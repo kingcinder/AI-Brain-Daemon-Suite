@@ -9,7 +9,7 @@
 ## What this is
 
 The AI Brain Daemon Suite is a persistent cognitive harness for a single
-agent (Juno): a set of 19 neurologically-mapped organ skills that encode,
+agent: a set of 19 neurologically-mapped organ skills that encode,
 decay, consolidate, and reflect on experience; a scheduler daemon that runs
 their passes on a fixed table; a keeper that moves questions and answers
 between the organs and the agent; a signal gate that routes everything the
