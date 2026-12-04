@@ -14,6 +14,13 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
+# (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
+# has not been written since. The live transcript shape is the corpus
+# maintained by conversation-transcript-export, the same source the ACC
+# encoders read via the helm-drain. Default TRANSCRIPT_DIR to it; an
+# explicit TRANSCRIPT_DIR in the environment still wins.
+export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/emotional-signals.jsonl"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"

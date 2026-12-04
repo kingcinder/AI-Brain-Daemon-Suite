@@ -18,6 +18,13 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
+# (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
+# has not been written since. The live transcript shape is the corpus
+# maintained by conversation-transcript-export, the same source the ACC
+# encoders read via the helm-drain. Default TRANSCRIPT_DIR to it; an
+# explicit TRANSCRIPT_DIR in the environment still wins.
+export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/habit-signals.jsonl"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
@@ -55,6 +62,10 @@ echo "📊 Step 2: Found $SIGNAL_COUNT signals"
 
 if [ "$SIGNAL_COUNT" -eq 0 ]; then
     echo "✅ No new signals. Done."
+    # Face render (F3 fix 2026-12-03): the unconditional sync-state.sh at the
+    # end of this pipeline is unreachable on the 0-signal path, so the face
+    # only advanced on the daily decay — render here too, on every round.
+    WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/sync-state.sh" 2>/dev/null || true
     exit 0
 fi
 

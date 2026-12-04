@@ -14,6 +14,22 @@ set -e
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 STATE_FILE="$WORKSPACE/memory/heartbeat-state.json"
+
+# Beat singleton (A-11, 2026-11-28): the daemon fires this script
+# hourly, the doctor runs it as the heartbeat organ's queue pass, and it
+# can be run by hand — three callers, no shared guard. A second beat
+# must not run a parallel decide/ask pipeline against the same queue
+# (the state flock below only serializes state writes; a queued second
+# beat still ran a full duplicate pipeline after the first finished).
+# Non-blocking: if a beat is already in progress, this firing skips —
+# the in-flight beat does the work for both.
+mkdir -p "$WORKSPACE/memory"
+exec 201>"$WORKSPACE/memory/beat.lock"
+if ! flock -n 201; then
+    echo "⏭️ Beat already in progress — skipping this firing."
+    exit 0
+fi
+
 exec 200>"$STATE_FILE.lock"
 flock 200
 PFC_DECIDE="$WORKSPACE/skills/prefrontal-cortex-memory/scripts/decide.sh"
@@ -104,7 +120,11 @@ print(json.dumps(candidates))
 CANDIDATE_COUNT=$(echo "$CANDIDATES" | jq 'length')
 if [ "$CANDIDATE_COUNT" -eq 0 ]; then
     echo "Nothing eligible right now (cooldowns / quiet hours). Skipping this beat."
-    [ "$DRY_RUN" = false ] && jq --arg now "$NOW" '.lastBeat = $now | .beatCount += 1' "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
+    [ "$DRY_RUN" = false ] && jq --arg now "$NOW" '.lastBeat = $now | .beatCount += 1 | .lastUpdated = $now' "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
+    # Face render (F3 fix 2026-12-03): beat.sh is the organ's scheduled round;
+    # it must render HEARTBEAT_STATE.md itself — previously only log-action.sh
+    # did, so the face froze 2026-11-28 while the state JSON kept advancing.
+    [ "$DRY_RUN" = false ] && WORKSPACE="$WORKSPACE" "$SCRIPT_DIR/sync-state.sh" 2>/dev/null || true
     exit 0
 fi
 
@@ -142,7 +162,9 @@ echo "  $SCRIPT_DIR/log-action.sh --action $CHOSEN_ID --note \"what you actually
 
 if [ "$DRY_RUN" = false ]; then
     jq --arg now "$NOW" --arg action "$CHOSEN_ID" \
-      '.lastBeat = $now | .beatCount += 1 | .lastChosenAction = $action | .lastChosenAt = $now' \
+      '.lastBeat = $now | .beatCount += 1 | .lastChosenAction = $action | .lastChosenAt = $now | .lastUpdated = $now' \
       "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
     "$SCRIPT_DIR/log-event.sh" beat phase="$PHASE" chosen="$CHOSEN_ID" 2>/dev/null || true
+    # Face render (F3 fix 2026-12-03): see the no-candidates branch above.
+    WORKSPACE="$WORKSPACE" "$SCRIPT_DIR/sync-state.sh" 2>/dev/null || true
 fi

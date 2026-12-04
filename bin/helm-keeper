@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """helm-keeper — durability keeper for the Juno helm queue.
 
-Runs as a user systemd service (helm-keeper.service, Restart=always) so the
+Runs as a system systemd service (helm-keeper.service, Restart=always,
+RestartSec=10 — settled 2026-11-28; the unit is installed from
+~/.juno-brain/systemd/ into /etc/systemd/system/ by helm-keepalive) so the
 queue endpoint survives shell-session crashes and reboots. Every cycle it:
 
   1. Ensures the queue files exist.
@@ -10,7 +12,8 @@ queue endpoint survives shell-session crashes and reboots. Every cycle it:
      the shim appends with, so no append can be lost to a rename).
   3. Merges result drops: files Juno leaves in ~/bigpipe-share/results-drop/
      (*.jsonl — {"id","outcome","note"} acks and {"id","response"} llm
-     answers) are applied to the results log with the same semantics as
+     answers; *.json and extensionless bare-id files get the same guarded
+     merge) are applied to the results log with the same semantics as
      `openclaw drain:ack` / `drain:respond`, then deleted.
   4. Refreshes helm-health.json in the workspace and mirrors it to
      ~/bigpipe-share/helm-health.json, where Juno's VM-side wake watcher
@@ -21,7 +24,9 @@ The keeper never executes tasks and never deletes an unacked task.
 import fcntl
 import glob
 import json
+import math
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -63,10 +68,86 @@ SHARE = os.path.expanduser("~/bigpipe-share")
 DROPS = os.path.join(SHARE, "results-drop")
 HEALTH_MIRROR = os.path.join(SHARE, "helm-health.json")
 
+# C-16 (audit 2026-11-28; keeper half landed by fix run 2, item NF-1):
+# per-drop merge latency — drop-file mtime (drops are complete at creation,
+# C-04) vs the moment the keeper merges the record. One line per merged
+# record is appended to helm-merge-latency.jsonl; the last MERGE_WINDOW
+# samples feed the p90 published in helm-health.json. Until the first merge
+# is measured, both health fields are null (by design, not missing data).
+MERGE_LOG = os.path.join(MEM, "helm-merge-latency.jsonl")
+MERGE_WINDOW = 200
+_merge_latencies = []
+_last_merge_latency_s = None
+
+
+def _load_merge_latencies():
+    global _last_merge_latency_s
+    try:
+        with open(MERGE_LOG, "r", encoding="utf-8") as fh:
+            lines = fh.readlines()[-MERGE_WINDOW:]
+    except OSError:
+        return
+    for raw in lines:
+        try:
+            _merge_latencies.append(float(json.loads(raw)["latency_s"]))
+        except Exception:
+            continue
+    if _merge_latencies:
+        _last_merge_latency_s = _merge_latencies[-1]
+
+
+def record_merge_latency(tid, drop_mtime):
+    global _last_merge_latency_s
+    latency = max(0.0, time.time() - drop_mtime)
+    try:
+        append_line(MERGE_LOG, {
+            "id": tid,
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "latency_s": round(latency, 3),
+        })
+    except Exception as exc:
+        log("merge-latency log failed: %s" % exc)
+    _merge_latencies.append(latency)
+    del _merge_latencies[:-MERGE_WINDOW]
+    _last_merge_latency_s = latency
+
+
+def merge_latency_p90():
+    if not _merge_latencies:
+        return None
+    ordered = sorted(_merge_latencies)
+    return round(ordered[max(0, math.ceil(0.9 * len(ordered)) - 1)], 3)
+
+
+def boot_id():
+    try:
+        with open("/proc/sys/kernel/random/boot_id") as fh:
+            return fh.read().strip()[:8]
+    except Exception:
+        return "unknown"
+
 
 def log(msg):
-    sys.stderr.write("helm-keeper: %s\n" % msg)
+    # Timestamped since the 2026-11-27 debugging series (stage 2): the
+    # keeper's deaths were unclassifiable for three days because its log
+    # carried no timestamps and it handled no signals — 29 deaths, all
+    # silent. pacific_now() is defined below; it resolves at call time.
+    sys.stderr.write("helm-keeper: [%s] %s\n" % (pacific_now(), msg))
     sys.stderr.flush()
+
+
+def install_signal_handlers():
+    # Mirror the daemon's discipline: a SIGTERM/SIGINT is logged with the
+    # boot_id before exit, so a keeper death classifies itself in the log
+    # instead of vanishing. SystemExit is not an Exception subclass, so it
+    # propagates straight through main()'s cycle-error guard.
+    def _shutdown(signum, frame):
+        log("received %s — shutting down (boot=%s)"
+            % (signal.Signals(signum).name, boot_id()))
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, _shutdown)
+    signal.signal(signal.SIGINT, _shutdown)
 
 
 def pacific_now():
@@ -132,10 +213,11 @@ def find_task(queue, tid):
 
 
 def apply_result(rec):
-    """Same semantics as the shim's drain:ack / drain:respond."""
+    """Same semantics as the shim's drain:ack / drain:respond.
+    Returns True when the record was actually merged (C-16 latency)."""
     tid = rec.get("id")
     if not tid:
-        return
+        return False
     queue = read_jsonl(QUEUE)
     target = find_task(queue, tid)
     if "response" in rec:
@@ -150,10 +232,10 @@ def apply_result(rec):
             "outcome": "responded", "note": "via results-drop",
             "label": (target or {}).get("label", ""), "type": (target or {}).get("type", ""),
         })
-        return
+        return True
     outcome = rec.get("outcome")
     if outcome not in ("ok", "failed") or target is None:
-        return
+        return False
     append_line(RESULTS, {
         "id": tid, "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "outcome": outcome, "note": rec.get("note", "via results-drop"),
@@ -171,6 +253,7 @@ def apply_result(rec):
             retry = dict(target)
             retry["attempts"] = attempts
             append_line(QUEUE, retry)
+    return True
 
 
 def cycle():
@@ -185,10 +268,121 @@ def cycle():
 
         # 1) merge result drops
         for drop in sorted(glob.glob(os.path.join(DROPS, "*.jsonl"))):
+            try:
+                drop_mtime = os.path.getmtime(drop)
+            except OSError:
+                drop_mtime = None
             for rec in read_jsonl(drop):
                 try:
-                    apply_result(rec)
+                    if apply_result(rec) and drop_mtime is not None:
+                        record_merge_latency(rec.get("id"), drop_mtime)
                 except Exception as exc:  # one bad drop line never kills the cycle
+                    log("drop %s line failed: %s" % (drop, exc))
+            try:
+                os.unlink(drop)
+            except FileNotFoundError:
+                pass
+
+        # 1b) *.json drops (F-C11, fix run #5): some writers emit
+        # single-record .json answer files, which the *.jsonl glob above is
+        # structurally blind to — they accumulated forever, unmerged and
+        # undeleted. Guarded merge: apply_result does NOT dedupe, so a .json
+        # drop whose record ids are ALL already terminal is swept WITHOUT
+        # merging (an ask is never answered twice); a drop carrying any
+        # non-terminal id is merged via apply_result (the rescue path for
+        # answers only ever written as .json) and then unlinked; an
+        # unparseable drop is left in place and logged, never deleted.
+        for drop in sorted(glob.glob(os.path.join(DROPS, "*.json"))):
+            try:
+                drop_mtime = os.path.getmtime(drop)
+            except OSError:
+                drop_mtime = None
+            recs = read_jsonl(drop)
+            if not recs:
+                try:
+                    with open(drop, "r", encoding="utf-8") as fh:
+                        raw = fh.read().strip()
+                    if raw:
+                        obj = json.loads(raw)
+                        if isinstance(obj, dict):
+                            recs = [obj]
+                except Exception:
+                    recs = []
+            if not recs:
+                log("unparseable .json drop left in place: %s" % drop)
+                continue
+            done_now = terminal_ids()
+            if all(rec.get("id") is not None and rec.get("id") in done_now
+                   for rec in recs):
+                try:
+                    os.unlink(drop)
+                    log("swept already-responded .json drop %s"
+                        % os.path.basename(drop))
+                except FileNotFoundError:
+                    pass
+                continue
+            for rec in recs:
+                try:
+                    if apply_result(rec) and drop_mtime is not None:
+                        record_merge_latency(rec.get("id"), drop_mtime)
+                except Exception as exc:  # one bad drop never kills the cycle
+                    log("drop %s line failed: %s" % (drop, exc))
+            try:
+                os.unlink(drop)
+            except FileNotFoundError:
+                pass
+
+        # 1c) extensionless drops (S5, harness fix run 2026-12-03): some
+        # writers emit single-record answer files named by the bare task
+        # id with NO extension at all, which both globs above are
+        # structurally blind to — they accumulated forever, unmerged and
+        # undeleted (t1796183459513-f31b00a8, t1796269938840-97ddfa6b).
+        # Same guarded merge as 1b: apply_result does NOT dedupe, so a
+        # bare drop whose record ids are ALL already terminal is swept
+        # WITHOUT merging (an ask is never answered twice); a drop
+        # carrying any non-terminal id is merged via apply_result and
+        # then unlinked; an unparseable drop is left in place and
+        # logged, never deleted. Only regular files with no extension
+        # are matched, so this loop can never re-see a *.jsonl/*.json
+        # drop or touch a subdirectory.
+        for drop in sorted(glob.glob(os.path.join(DROPS, "*"))):
+            if not os.path.isfile(drop):
+                continue
+            if os.path.splitext(os.path.basename(drop))[1]:
+                continue
+            try:
+                drop_mtime = os.path.getmtime(drop)
+            except OSError:
+                drop_mtime = None
+            recs = read_jsonl(drop)
+            if not recs:
+                try:
+                    with open(drop, "r", encoding="utf-8") as fh:
+                        raw = fh.read().strip()
+                    if raw:
+                        obj = json.loads(raw)
+                        if isinstance(obj, dict):
+                            recs = [obj]
+                except Exception:
+                    recs = []
+            if not recs:
+                log("unparseable extensionless drop left in place: %s" % drop)
+                continue
+            done_now = terminal_ids()
+            if all(rec.get("id") is not None and rec.get("id") in done_now
+                   for rec in recs):
+                try:
+                    os.unlink(drop)
+                    log("swept already-responded extensionless drop %s"
+                        % os.path.basename(drop))
+                except FileNotFoundError:
+                    pass
+                continue
+            for rec in recs:
+                try:
+                    if apply_result(rec) and drop_mtime is not None:
+                        record_merge_latency(rec.get("id"), drop_mtime)
+                except Exception as exc:  # one bad drop never kills the cycle
                     log("drop %s line failed: %s" % (drop, exc))
             try:
                 os.unlink(drop)
@@ -240,6 +434,10 @@ def cycle():
             "deadletter_count": len(read_jsonl(DEAD)),
             "watermark": wm,
             "last_result_ts": results[-1].get("ts") if results else None,
+            "last_merge_latency_s": (
+                round(_last_merge_latency_s, 3)
+                if _last_merge_latency_s is not None else None),
+            "merge_latency_p90_s": merge_latency_p90(),
             "workspace": WS,
         }
         payload = (json.dumps(health, indent=1) + "\n").encode("utf-8")
@@ -269,7 +467,10 @@ def main():
             log("gate lease refused: %s"
                 % (r.stderr.strip() or r.stdout.strip()))
             sys.exit(1)
-    log("starting; workspace=%s cycle=%ds" % (WS, CYCLE_SECONDS))
+    install_signal_handlers()
+    _load_merge_latencies()
+    log("starting; workspace=%s cycle=%ds boot=%s"
+        % (WS, CYCLE_SECONDS, boot_id()))
     while True:
         try:
             cycle()

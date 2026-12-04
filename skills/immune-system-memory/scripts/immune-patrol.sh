@@ -46,7 +46,7 @@ declare -A ORGAN_STATE=(
   [hypothalamus]="hypothalamus-state.json" [neuromod]="neuromod-state.json"
   [prefrontal-cortex]="pfc-state.json" [social]="social-state.json"
   [thalamus]="thalamus-state.json" [verification]="verification-state.json"
-  [vta]="reward-state.json"
+  [vta]="reward-state.json" [womb]="womb-state.json"
 )
 for organ in "${!ORGAN_STATE[@]}"; do
   age_check "$WS/memory/${ORGAN_STATE[$organ]}" "organ $organ" 93600
@@ -60,7 +60,12 @@ else line "spinal cord (openclaw shim): NOT FOUND on harness PATH — WARNING"; 
 qd=$(~/.local/bin/openclaw drain:next --limit 200 2>/dev/null | grep -c '' || echo '?')
 line "spawn queue unacked: $qd"
 # 5. Backlogs (existence + age; growth judged across patrols in IMMUNE_STATE.md)
-for f in pending-memories.json pending-emotions.json; do
+# pending-held/pending-clean added 2026-11-28 (fixall, audit D-09): the
+# immune filter's own output queues (627 held-for-review + 247 clean items)
+# sat frozen and unwatched since 2026-11-25 while this section watched only
+# the two front-door files. Same treatment: size + mtime every patrol, so a
+# frozen queue is visible on the face.
+for f in pending-memories.json pending-emotions.json pending-held.json pending-clean.json; do
   if [ -f "$WS/memory/$f" ]; then line "backlog $f: $(stat -c %s "$WS/memory/$f") bytes, mtime $(stat -c %y "$WS/memory/$f" | cut -d. -f1)"
   else line "backlog $f: absent"; fi
 done

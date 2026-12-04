@@ -27,6 +27,9 @@
 #                the loop is observable, not just implicit.
 
 set -euo pipefail
+# JUNO-BC-PATH (2026-11-15, Dither-ordered; applied to thalamus 2026-11-27
+# gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
+export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -499,7 +502,7 @@ _process() {
 
     # Update last run timestamp
     local tmp="$STATE_FILE.tmp.$$"
-    jq --arg now "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" '.lastGateRun = $now' "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
+    jq --arg now "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" '.lastGateRun = $now | .lastUpdated = $now' "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
 }
 
 # ── Process single signal from stdin ────────────────────────────────────
@@ -699,6 +702,11 @@ esac
 # state-mutating modes. --status is read-only and called frequently (e.g.
 # session startup per AGENTS.md); it must not rebuild the dashboard.
 if [ "$MODE" != "status" ]; then
+    # Face render (F3 fix 2026-12-03): gate.sh is the organ's scheduled round;
+    # it must render THALAMUS_STATE.md via sync-state.sh — previously only
+    # install.sh did, so the face froze 2026-11-28 while thalamus-state.json
+    # kept advancing. sync-state.sh also rebuilds the dashboard fragment.
+    WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}" bash "$SCRIPT_DIR/sync-state.sh" >/dev/null 2>&1 || true
     [ -x "$SCRIPT_DIR/generate-dashboard.sh" ] && bash "$SCRIPT_DIR/generate-dashboard.sh" >/dev/null 2>&1 || true
 fi
 

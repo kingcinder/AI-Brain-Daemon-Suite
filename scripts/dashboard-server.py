@@ -48,6 +48,7 @@ import os
 import secrets
 import subprocess
 import sys
+from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 WORKSPACE = os.path.expanduser(os.environ.get("WORKSPACE", "~/.juno-brain/workspace"))
@@ -59,6 +60,20 @@ PORT = int(os.environ.get("DASHBOARD_PORT", "8123"))
 REFRESH_SECONDS = int(os.environ.get("DASHBOARD_REFRESH_SECONDS", "5"))
 DASHBOARD = os.path.join(WORKSPACE, "brain-dashboard.html")
 FRAGMENTS_DIR = os.path.join(WORKSPACE, "memory", "dashboard-fragments")
+# Regenerate outcomes land in the dashboard log (fix-all F-12, 2026-11-28):
+# generator failures used to go to DEVNULL, leaving a silently failing
+# organ writer with no evidence trail anywhere.
+REGEN_LOG = os.path.join(os.path.dirname(WORKSPACE), "logs", "aibrain-dashboard.log")
+
+
+def _regen_log(line):
+    try:
+        os.makedirs(os.path.dirname(REGEN_LOG), exist_ok=True)
+        ts = datetime.now().astimezone().isoformat(timespec="seconds")
+        with open(REGEN_LOG, "a") as fh:
+            fh.write("%s [dashboard-server] %s\n" % (ts, line))
+    except OSError:
+        pass
 
 # Regenerate is a mutation, so it requires a per-server-session token that is
 # injected into the served page. A cross-origin form POST cannot set the
@@ -349,17 +364,24 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 p = subprocess.run(
                     ["bash", script], env=env, timeout=30,
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                    check=False,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True, check=False,
                 )
                 if p.returncode == 0:
                     results["ran"].append(name)
                 else:
                     results["failed"].append("%s (rc=%d)" % (name, p.returncode))
-            except subprocess.TimeoutExpired:
+                    _regen_log(
+                        "regenerate FAILED %s rc=%d stderr_tail=%r"
+                        % (name, p.returncode, (p.stderr or "")[-300:])
+                    )
+            except subprocess.TimeoutExpired as e:
                 results["failed"].append(name + " (timeout)")
-            except OSError:
+                tail = e.stderr.decode(errors="replace")[-300:] if isinstance(e.stderr, bytes) else (e.stderr or "")[-300:]
+                _regen_log("regenerate FAILED %s timeout after 30s stderr_tail=%r" % (name, tail))
+            except OSError as e:
                 results["failed"].append(name)
+                _regen_log("regenerate FAILED %s oserror=%r" % (name, e))
         # Final canonical assembly (any single fragment writer's builder call
         # would also assemble, but an explicit call guarantees the full page
         # reflects every fragment that just changed).
@@ -367,12 +389,25 @@ class Handler(SimpleHTTPRequestHandler):
         if os.path.isfile(builder):
             try:
                 p = subprocess.run(["bash", builder], env=env, timeout=60,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                   check=False)
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, check=False)
                 if p.returncode != 0:
                     results["failed"].append("dashboard-builder (rc=%d)" % p.returncode)
-            except (subprocess.TimeoutExpired, OSError):
+                    _regen_log(
+                        "regenerate FAILED dashboard-builder rc=%d stderr_tail=%r"
+                        % (p.returncode, (p.stderr or "")[-300:])
+                    )
+            except (subprocess.TimeoutExpired, OSError) as e:
                 results["failed"].append("dashboard-builder")
+                _regen_log("regenerate FAILED dashboard-builder %r" % (e,))
+        _regen_log(
+            "regenerate done: ran=%d failed=%d%s"
+            % (
+                len(results["ran"]),
+                len(results["failed"]),
+                (" failed_names=" + ",".join(results["failed"])) if results["failed"] else "",
+            )
+        )
         results["mtime_ns"] = self._dashboard_mtime_ns()
         return results
 

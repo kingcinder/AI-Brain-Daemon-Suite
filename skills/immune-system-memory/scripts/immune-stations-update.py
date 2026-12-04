@@ -38,6 +38,9 @@ ASPECT_ORGAN = {
     "backlog pending-memories.json": "hippocampus",
     "heart (heartbeat organ state)": "heartbeat",
     "organ directories enumerated": "immune-system",
+    "womb face": "womb",
+    "placenta barrier": "womb",
+    "womb conservation": "womb",
 }
 
 

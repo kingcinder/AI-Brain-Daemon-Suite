@@ -48,7 +48,7 @@ fi
 # Update the queue: keep only still-pending signals (atomic tmp+mv under lock)
 tmp="$STATE_FILE.tmp.$$"
 jq --arg now "$NOW" \
-  '.suppressedQueue = [.suppressedQueue[] | select(.retryAfter > $now)]' \
+  '.suppressedQueue = [.suppressedQueue[] | select(.retryAfter > $now)] | .lastUpdated = $now' \
   "$STATE_FILE" > "$tmp" 2>/dev/null && mv "$tmp" "$STATE_FILE"
 
 # Count remaining

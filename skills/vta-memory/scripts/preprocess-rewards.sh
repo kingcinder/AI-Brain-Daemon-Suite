@@ -44,6 +44,26 @@ full_mode = '$FULL_MODE' == 'true'
 signals = []
 found_watermark = False if watermark else True
 
+# Session-rotation guard (F3 fix 2026-12-03, mirroring amygdala's
+# preprocess-emotions.sh): if the stored watermark id does not occur in
+# this session file at all, the session has rotated — without this check
+# every message is skipped forever and the pipeline silently writes
+# 0 signals on every run. Treat a missing watermark as a fresh session.
+if watermark:
+    _found = False
+    with open(session_file, 'r', encoding='utf-8', errors='replace') as _f:
+        for _line in _f:
+            try:
+                if json.loads(_line).get('id', '') == watermark:
+                    _found = True
+                    break
+            except Exception:
+                continue
+    if not _found:
+        print(f'WARNING: Session rotation detected - watermark {watermark[:13]}... not found in current session')
+        print('Processing all messages in new session')
+        found_watermark = True
+
 # Reward/accomplishment keywords
 reward_keywords = [
     # Accomplishment

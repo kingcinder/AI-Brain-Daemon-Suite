@@ -1,0 +1,27 @@
+[Unit]
+Description=AI Brain Herdr reverse tunnel — codypc 127.0.0.1:2223 -> VM sshd 127.0.0.1:22
+# Source of truth lives HERE, in home, so a VM replacement cannot orphan
+# the unit (same lesson as aibrain-dashboard.service, 2026-11-27).
+# Built 2026-12-04 for the Herdr build Dither explicitly ordered:
+# codypc's Herdr reaches this VM as user juno via `ssh juno`. The
+# runner probes REAL_PC and execs the ssh in the foreground;
+# Restart=always treats route death as weather. Restart=always is
+# authorized for THIS unit by that same explicit order (Dither's
+# standing rule: no self-restarting software without his order).
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/.juno-brain/workspace
+ExecStartPre=/bin/systemctl start systemd-user-sessions.service
+ExecStart=/bin/bash /home/hatch/workspace/bin/herdr-tunnel-run.sh
+Environment=HOME=/home/hatch
+Environment=HTTPS_PROXY=http://hatch-runtime:b439d39163a246ef8e1a4151f673936f@hatch-egress-proxy:3128
+Environment=https_proxy=http://hatch-runtime:b439d39163a246ef8e1a4151f673936f@hatch-egress-proxy:3128
+Environment=PATH=/home/hatch/.juno-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
+StandardOutput=append:/home/hatch/.juno-brain/logs/herdr-tunnel.log
+StandardError=append:/home/hatch/.juno-brain/logs/herdr-tunnel.log
+Restart=always
+RestartSec=20
+
+[Install]
+WantedBy=default.target

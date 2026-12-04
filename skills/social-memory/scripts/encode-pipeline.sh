@@ -3,6 +3,13 @@
 # Usage: ./encode-pipeline.sh [--no-spawn]
 set -e
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
+# (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
+# has not been written since. The live transcript shape is the corpus
+# maintained by conversation-transcript-export, the same source the ACC
+# encoders read via the helm-drain. Default TRANSCRIPT_DIR to it; an
+# explicit TRANSCRIPT_DIR in the environment still wins.
+export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/social-signals.jsonl"
 NO_SPAWN="${1:-}"
@@ -26,6 +33,10 @@ echo ""
 
 if [ ! -s "$SIGNALS_FILE" ]; then
     echo "✅ No social signals to process. Done."
+    # Face render (F3 fix 2026-12-03): this 3-hourly round is the organ's
+    # frequent round, but only the daily decay.sh rendered SOCIAL_STATE.md,
+    # so the face aged up to ~24h. Render on every round, signals or not.
+    WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/sync-state.sh" 2>/dev/null || true
     exit 0
 fi
 

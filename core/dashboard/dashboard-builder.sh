@@ -32,7 +32,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 OUTPUT_FILE="$WORKSPACE/brain-dashboard.html"
 FOCUS_ID=""
@@ -53,6 +53,17 @@ mkdir -p "$FRAGMENTS_DIR"
 # writers must hold this lock for their entire write.
 exec 200>"$OUTPUT_FILE.lock"
 flock 200
+
+# Atomic publish (fix-all F-08 follow-through, 2026-11-28): assemble into a
+# temp sibling and rename into place at the end. Readers (the dashboard
+# server, the telemetry delivery) used to catch this file mid-assembly and
+# serve/ship a truncated page — observed over the tunnel (audit F-08) and
+# locally during a regenerate storm. The lock above stays on the real path;
+# every write below targets $OUTPUT_FILE, which names the temp file until
+# the publish step at the end of this script.
+OUTPUT_FILE_REAL="$OUTPUT_FILE"
+OUTPUT_FILE="$OUTPUT_FILE.tmp.$$"
+trap 'rm -f "$OUTPUT_FILE"' EXIT
 
 # ── Static registry of known AI Brain Series tabs ────────────────────────────
 # order|id|label|icon|install_slug
@@ -130,6 +141,8 @@ cat > "$OUTPUT_FILE" << 'HTMLHEAD'
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Auto-reload every 300s (fix-all F-06, 2026-11-28): the Desktop file:// copy has no server poller, so without this it fossilizes between deliveries; 300s matches the 5-min delivery cadence. The served copy keeps its mtime poller as well; tab state survives via localStorage. -->
+    <meta http-equiv="refresh" content="300">
     <title>Brain Dashboard</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -228,6 +241,7 @@ cat > "$OUTPUT_FILE" << 'HTMLHEAD'
         .footer { text-align: center; margin-top: 24px; padding-top: 16px; font-size: 0.7rem; color: var(--text-muted); }
         .footer a { color: var(--accent); text-decoration: none; }
         .footer a:hover { color: var(--pink); }
+        .frag-stamp { text-align: right; font-size: 0.65rem; color: var(--text-muted); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
         .statusbar { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; font-size: 0.72rem; color: var(--text-muted); flex-wrap: wrap; backdrop-filter: blur(8px); }
         .statusbar-item { display: flex; align-items: center; gap: 6px; }
         .statusbar-item.warn { color: #f59e0b; }
@@ -262,6 +276,48 @@ else
     echo "            <div class=\"avatar-placeholder\">🧠</div>" >> "$OUTPUT_FILE"
 fi
 
+
+# ── Juno link indicator: DATA-PLANE probe, never control-plane status ──────
+# The link state baked into the status bar below comes ONLY from the
+# heartbeat card's cached probe artifact (heartbeat-check-latest.json):
+# its dashboard_tunnel check verifies the path end-to-end FROM codypc
+# itself (HTTP 200 on codypc 127.0.0.1:18123 behind the REAL_PC identity
+# guard), and the checker rewrites the artifact every card run (30 min).
+# The builder never probes and never SSHes — it reads the cached result
+# and its timestamp. Fresh (<=35m) pass = UP/green, fresh fail =
+# DOWN/red, anything older or unreadable = UNKNOWN/amber, never green.
+# JUNO_LINK_PROBE_FILE overrides the artifact path (fixture testing).
+JUNO_LINK_PROBE_FILE="${JUNO_LINK_PROBE_FILE:-$HOME/workspace/memory-backups/heartbeat-check-latest.json}"
+read -r LINK_STATE LINK_DOT LINK_TIME <<< "$(JUNO_LINK_PROBE_FILE="$JUNO_LINK_PROBE_FILE" python3 - <<'PYEOF'
+import json, os, sys
+from datetime import datetime
+from zoneinfo import ZoneInfo
+PT = ZoneInfo("America/Los_Angeles")
+try:
+    d = json.load(open(os.environ["JUNO_LINK_PROBE_FILE"]))
+    raw = d.get("ran_at", "")
+    naive = datetime.strptime(raw.rsplit(" ", 1)[0], "%Y-%m-%d %H:%M:%S")
+    when = naive.replace(tzinfo=PT)
+    age_m = (datetime.now(PT) - when).total_seconds() / 60.0
+    res = {r.get("check"): r.get("pass") for r in d.get("results", [])}
+    ok = res.get("dashboard_tunnel")
+    hhmm = when.strftime("%H:%M")
+    if age_m > 35 or age_m < -5 or ok is None:
+        print("unknown stale %s" % hhmm)
+    elif ok:
+        print("up alive %s" % hhmm)
+    else:
+        print("down down %s" % hhmm)
+except Exception:
+    print("unknown stale --:--")
+PYEOF
+)"
+case "$LINK_STATE" in
+  up)   LINK_TEXT="🔗 Juno link UP · probe $LINK_TIME" ;;
+  down) LINK_TEXT="🔗 Juno link DOWN · probe $LINK_TIME" ;;
+  *)    LINK_TEXT="🔗 Juno link unknown — last probe $LINK_TIME" ;;
+esac
+
 cat >> "$OUTPUT_FILE" << HEADER
             <div class="status-dot" style="background: var(--accent);"></div>
         </div>
@@ -279,6 +335,7 @@ cat >> "$OUTPUT_FILE" << HEADER
         <div class="statusbar-item"><span id="statusHealth">✅ —</span></div>
         <div class="statusbar-item" id="statusAutoWrap" title="autonomy contract mode (deep-brain-kernel.py --autonomy)"><span id="statusAuto"><span class="autonomy-pill steward">🛡 steward</span></span></div>
         <div class="statusbar-item" id="statusDeferWrap" title="weekly self-mod cycle deferral"><span id="statusDefer">⏸ cycle —</span></div>
+        <div class="statusbar-item" id="statusLinkWrap" title="Juno link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT</span></div>
         <button class="regen-btn" id="regenBtn" title="Run every skill's sync-state.sh, then rebuild the dashboard">🔄 Regenerate</button>
     </div>
 
@@ -305,6 +362,30 @@ for i in $SORTED_IDX; do
     echo "    <div class=\"tab-content\" id=\"tab-$id\">" >> "$OUTPUT_FILE"
 
     if [ -f "$FRAG_FILE" ]; then
+        # Data-age stamp (fix-all F-05, 2026-11-28; fix-run-#3 F-1): surface
+        # the fragment's own state timestamp so a tab fed by quiet organs is
+        # visibly older than a live one. Uses the fragment DATA's timestamp
+        # (never the file mtime — writers re-emit stale state into fresh
+        # files). Fragments whose data carries no timestamp key get no stamp
+        # rather than a fake one. "data as of" is the last REAL WRITE
+        # (.lastUpdated), never the last consultation (.lastConsultedAt):
+        # the drain's step-7 readers stamp lastConsultedAt on EVERY drain,
+        # including rounds whose pipelines wrote nothing, so preferring it
+        # made a failed encode round invisible (09:55 drain: Errors tab
+        # showed 18:33:05Z over 18:07:28Z data). When both exist and
+        # differ, the consultation time is shown alongside, honestly
+        # labelled, so the consultation signal is kept, not hidden.
+        FRAG_ASOF=$(jq -r '.data | (.lastUpdated // .lastConsultedAt // .lastRun // .scoredAt // .lastGate // .lastCycle // .lastEvent // .lastBeat // "")' "$FRAG_FILE" 2>/dev/null)
+        [ "$FRAG_ASOF" = "null" ] && FRAG_ASOF=""
+        FRAG_CONSULTED=$(jq -r '.data | (.lastConsultedAt // "")' "$FRAG_FILE" 2>/dev/null)
+        [ "$FRAG_CONSULTED" = "null" ] && FRAG_CONSULTED=""
+        if [ -n "$FRAG_ASOF" ]; then
+            if [ -n "$FRAG_CONSULTED" ] && [ "$FRAG_CONSULTED" != "$FRAG_ASOF" ]; then
+                echo "        <div class=\"frag-stamp\">data as of $FRAG_ASOF &middot; consulted $FRAG_CONSULTED</div>" >> "$OUTPUT_FILE"
+            else
+                echo "        <div class=\"frag-stamp\">data as of $FRAG_ASOF</div>" >> "$OUTPUT_FILE"
+            fi
+        fi
         jq -r '.html // ""' "$FRAG_FILE" >> "$OUTPUT_FILE"
         FRAG_DATA=$(jq -c '.data // {}' "$FRAG_FILE")
         FRAG_SCRIPT=$(jq -r '.script // ""' "$FRAG_FILE")
@@ -518,5 +599,59 @@ cat << 'JSEND'
 </html>
 JSEND
 } >> "$OUTPUT_FILE"
+
+# Publish atomically (see the lock block above): the assembled temp file
+# replaces the live page in one rename, so no reader ever sees a partial
+# generation. Preserve the previous page's permissions across the rename.
+[ -f "$OUTPUT_FILE_REAL" ] && { chmod --reference="$OUTPUT_FILE_REAL" "$OUTPUT_FILE" 2>/dev/null; chown --reference="$OUTPUT_FILE_REAL" "$OUTPUT_FILE" 2>/dev/null; } || true
+mv -f "$OUTPUT_FILE" "$OUTPUT_FILE_REAL"
+OUTPUT_FILE="$OUTPUT_FILE_REAL"
+trap - EXIT
+
+# ── Placeholder sanity check (fix-all F-10, 2026-11-28) ─────────────────────
+# Fragment HTML renders stat values as literal "0"/"0%" sentinels that the
+# fragment's own JS must overwrite from its data. If a writer ever renames an
+# element id (or drops the filler), the face shows a zero indistinguishable
+# from a real zero — silently. At generation time, verify every sentinel
+# element id is referenced (as a quoted string) by its own fragment's script;
+# log a loud warning per offender to the dashboard log. NEVER fail generation
+# for this — a warned page beats no page.
+DASH_LOG="$(dirname "$WORKSPACE")/logs/aibrain-dashboard.log"
+FRAGMENTS_DIR="$FRAGMENTS_DIR" DASH_LOG="$DASH_LOG" python3 - <<'PYEOF10' || true
+import glob, json, os, re
+from datetime import datetime
+
+frag_dir = os.environ.get("FRAGMENTS_DIR", "")
+log_path = os.environ.get("DASH_LOG", "")
+ph_re = re.compile(
+    r'<(?:div|span)[^>]*class="(?:stat-val|stat-val-sm|drive-val)"'
+    r'[^>]*id="([^"]+)"[^>]*>(0%?)</(?:div|span)>'
+)
+warnings = []
+for path in sorted(glob.glob(os.path.join(frag_dir, "*.json"))):
+    try:
+        frag = json.load(open(path))
+    except Exception:
+        continue
+    script = frag.get("script", "") or ""
+    for pid, sentinel in ph_re.findall(frag.get("html", "") or ""):
+        if ("'%s'" % pid) not in script and ('"%s"' % pid) not in script:
+            warnings.append((frag.get("id", os.path.basename(path)), pid, sentinel))
+if warnings and log_path:
+    try:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        ts = datetime.now().astimezone().isoformat(timespec="seconds")
+        with open(log_path, "a") as fh:
+            for fid, pid, sentinel in warnings:
+                fh.write(
+                    "%s [dashboard-builder] ⚠️ PLACEHOLDER WARNING: fragment "
+                    "'%s' element #%s holds sentinel '%s' in static HTML and "
+                    "no script in the fragment references it — the face will "
+                    "render a silent zero for this field.\n"
+                    % (ts, fid, pid, sentinel)
+                )
+    except Exception:
+        pass
+PYEOF10
 
 echo "🧠 Dashboard generated: $OUTPUT_FILE"

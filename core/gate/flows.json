@@ -939,6 +939,53 @@
       "semantics": "replace",
       "sla_seconds": 86400,
       "store": "memory/pending-held.json"
+    },
+    {
+      "evidence": {
+        "field": "lastConsultedAt",
+        "path": "memory/womb-state.json"
+      },
+      "id": "womb-state",
+      "kind": "state",
+      "producer": "womb-memory/gestation-sweep.sh",
+      "reader": "helm-drain",
+      "semantics": "merge",
+      "sla_seconds": 93600,
+      "store": "memory/womb-state.json"
+    },
+    {
+      "evidence": {
+        "path": "memory/womb-ledger.jsonl"
+      },
+      "id": "womb-ledger",
+      "kind": "log",
+      "producer": "womb-memory/gestation-sweep.sh",
+      "reader": "invariant-patrol",
+      "semantics": "append",
+      "sla_seconds": 691200,
+      "store": "memory/womb-ledger.jsonl"
+    },
+    {
+      "evidence": {
+        "path": "memory/womb-corpus/"
+      },
+      "id": "womb-corpus",
+      "producer": "womb-memory/gestation-sweep.sh",
+      "reader": "juno",
+      "semantics": "append",
+      "sla_seconds": 2592000,
+      "store": "memory/womb-corpus/"
+    },
+    {
+      "evidence": {
+        "path": "memory/womb-births/"
+      },
+      "id": "womb-births",
+      "producer": "womb-memory/gestation-sweep.sh",
+      "reader": "juno",
+      "semantics": "append",
+      "sla_seconds": 2592000,
+      "store": "memory/womb-births/"
     }
   ],
   "internal_stores": [

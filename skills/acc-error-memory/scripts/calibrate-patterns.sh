@@ -26,12 +26,14 @@ fi
 export INPUT_FILE SAMPLE_RATE LEARNED_FILE CALIBRATION_STATE
 
 python3 << 'PYTHON'
+import hashlib
 import json
 import random
 import re
 import subprocess
 import sys
 import os
+import time
 from datetime import datetime, timezone
 
 input_file = os.environ['INPUT_FILE']
@@ -66,6 +68,52 @@ except (json.JSONDecodeError, FileNotFoundError):
         "runCount": 0, "calibrationInterval": 10, "lastCalibration": None,
         "stats": {"calibrationRuns": 0, "samplesAnalyzed": 0, "regexMisses": 0, "patternsAdded": 0}
     }
+
+# --- Calibration output plumbing (NF-2, fix run 2, 2026-11-28) ---
+# The three C-15/C-01 output files used to be written only by the
+# completion block at the very end of this script, after the ask loop.
+# In drain conditions that loop (15% of ~1,200 exchanges = ~180
+# sequential asks at up to 120s each) can never finish inside the
+# caller's ~12-minute slice cap, so the process was killed mid-loop on
+# every run and the completion block never executed once (calibration
+# state froze at 2026-11-26 while launches continued). The outputs are
+# now persisted after EVERY sample, so a mid-loop kill leaves every
+# judgment durable, and the ask loop carries a soft time budget after
+# which the run completes with the samples it has.
+workspace = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspace'))
+memory_dir = os.path.join(workspace, 'memory')
+os.makedirs(memory_dir, exist_ok=True)
+
+def atomic_json_write(path, data):
+    tmp = path + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(data, f, indent=2)
+        f.write('\n')
+    os.replace(tmp, path)
+
+calib_errors_file = os.path.join(memory_dir, 'calibration-errors.json')
+calib_unjudged_file = os.path.join(memory_dir, 'calibration-unjudged.json')
+verdicts_file = os.path.join(memory_dir, 'calibration-verdicts.json')
+
+def persist_calibration_outputs():
+    """Write the C-15/C-01 ledgers from the judgments gathered so far.
+    INVARIANT (C-01): calibration-errors.json is built ONLY from
+    juno_errors — exchanges Juno actually answered YES to. Unjudged
+    samples go to calibration-unjudged.json and nowhere else.
+    INVARIANT (C-15): verdicts live in calibration's OWN ledger, every
+    entry marked "source": "calibration" — never in
+    errors-screening-state.json, so screening counts stay honest."""
+    atomic_json_write(calib_errors_file, juno_errors)
+    atomic_json_write(calib_unjudged_file, juno_unjudged)
+    try:
+        with open(verdicts_file) as f:
+            existing_verdicts = json.load(f)
+        if not isinstance(existing_verdicts, dict):
+            existing_verdicts = {}
+    except (json.JSONDecodeError, FileNotFoundError, OSError):
+        existing_verdicts = {}
+    existing_verdicts.update(calibration_verdicts)
+    atomic_json_write(verdicts_file, existing_verdicts)
 
 # --- Hardcoded patterns (same as prefilter-exchanges.sh) ---
 
@@ -155,8 +203,8 @@ def juno_classify(assistant_text, user_text):
         return None
     try:
         result = subprocess.run(
-            ['bash', JUNO_ASK, '--user', prompt, '--timeout', '120'],
-            capture_output=True, text=True, timeout=150
+            ['bash', JUNO_ASK, '--user', prompt, '--timeout', '180'],
+            capture_output=True, text=True, timeout=210
         )
         if result.returncode == 0 and result.stdout.strip():
             return 'YES' in result.stdout.strip().upper()
@@ -164,24 +212,67 @@ def juno_classify(assistant_text, user_text):
         return None
     return None
 
+def candidate_key(exchange):
+    """Screening-state key derivation — kept identical to juno-screen.sh
+    and the drain body so calibration verdicts can be told apart from
+    screening verdicts without key collisions going invisible."""
+    session = exchange.get('session')
+    line = exchange.get('line')
+    if session and line is not None:
+        return f"{session}:{line}"
+    digest = hashlib.sha256(
+        (str(exchange.get('timestamp', ''))
+         + exchange.get('user_text', '')
+         + exchange.get('assistant_text', '')).encode('utf-8')
+    ).hexdigest()
+    return 'sha256:' + digest
+
 # Classify each sample exchange
 juno_errors = []      # Juno says YES
 juno_non_errors = []  # Juno says NO
+juno_unjudged = []    # Juno did not answer — NEVER treated as confirmed
+calibration_verdicts = {}  # C-15: calibration's own ledger, source-marked
+
+# NF-2: soft wall-clock budget for the ask loop. When it expires the run
+# stops asking and completes (pattern extraction + state + ledgers) with
+# the samples gathered, instead of being killed mid-loop by the caller's
+# slice cap and losing the whole run. Override: CALIBRATION_TIME_BUDGET_S.
+try:
+    time_budget_s = float(os.environ.get('CALIBRATION_TIME_BUDGET_S', '600'))
+except ValueError:
+    time_budget_s = 600.0
+loop_started = time.monotonic()
+samples_attempted = 0
 
 for exchange in sample:
     user_text = exchange.get('user_text', '')
     assistant_text = exchange.get('assistant_text', '')
     if not user_text:
         continue
+    if samples_attempted and (time.monotonic() - loop_started) > time_budget_s:
+        print(f"  CALIBRATION: time budget {time_budget_s:.0f}s reached after {samples_attempted} samples — completing with partial sample", file=sys.stderr)
+        break
 
     is_error = juno_classify(assistant_text, user_text)
+    samples_attempted += 1
     if is_error is None:
-        print(f"  Juno failed on exchange, skipping", file=sys.stderr)
+        # C-01 (calibration door): an unanswered sample is unjudged. It is
+        # recorded in calibration-unjudged.json only — it must never reach
+        # calibration-errors.json, which the pipeline treats as confirmed.
+        print(f"  Juno failed on exchange — left unjudged (NOT confirmed)", file=sys.stderr)
+        juno_unjudged.append(exchange)
+        persist_calibration_outputs()
         continue
+    calibration_verdicts[candidate_key(exchange)] = {
+        "verdict": "YES" if is_error else "NO",
+        "source": "calibration",
+        "judged_at": datetime.now(timezone.utc).isoformat(),
+    }
     if is_error:
         juno_errors.append(exchange)
     else:
         juno_non_errors.append(exchange)
+    persist_calibration_outputs()
 
 print(f"CALIBRATION: Juno classified {len(juno_errors)} errors, {len(juno_non_errors)} non-errors from {sample_size} samples", file=sys.stderr)
 
@@ -304,33 +395,27 @@ for exchange in regex_misses:
 # --- Update state files ---
 
 cal_state["stats"]["calibrationRuns"] += 1
-cal_state["stats"]["samplesAnalyzed"] += len(sample)
+cal_state["stats"]["samplesAnalyzed"] += samples_attempted
 cal_state["stats"]["regexMisses"] += len(regex_misses)
 cal_state["stats"]["patternsAdded"] += new_patterns_added
 cal_state["lastCalibration"] = datetime.now(timezone.utc).isoformat()
 
-with open(learned_file, 'w') as f:
-    json.dump(learned_data, f, indent=2)
-    f.write('\n')
-
-with open(calibration_state_file, 'w') as f:
-    json.dump(cal_state, f, indent=2)
-    f.write('\n')
+atomic_json_write(learned_file, learned_data)
+atomic_json_write(calibration_state_file, cal_state)
 
 # --- Save confirmed errors for pipeline to use ---
-# This allows calibration runs to skip Juno screening
-workspace = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspace'))
-calib_errors_file = os.path.join(workspace, 'memory', 'calibration-errors.json')
-with open(calib_errors_file, 'w') as f:
-    json.dump(juno_errors, f, indent=2)
-    f.write('\n')
+# This allows calibration runs to skip Juno screening. The ledgers were
+# already persisted after every sample during the ask loop (NF-2); this
+# final write is the same content through the same single code path.
+persist_calibration_outputs()
 
 # --- Report ---
 
 print(f"", file=sys.stderr)
 print(f"CALIBRATION COMPLETE:", file=sys.stderr)
-print(f"  Samples analyzed: {len(sample)}", file=sys.stderr)
+print(f"  Samples analyzed: {samples_attempted}", file=sys.stderr)
 print(f"  Juno errors found: {len(juno_errors)}", file=sys.stderr)
+print(f"  Unjudged samples (not confirmed): {len(juno_unjudged)}", file=sys.stderr)
 print(f"  Regex misses: {len(regex_misses)}", file=sys.stderr)
 print(f"  New patterns learned: {new_patterns_added}", file=sys.stderr)
 print(f"  Total learned patterns: {len(learned_data['patterns'])}", file=sys.stderr)

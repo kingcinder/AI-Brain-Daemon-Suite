@@ -14,6 +14,14 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Driver wiring (F3 fix 2026-12-03; same pattern as the 2026-11-28 fixall,
+# audit D-08, which patched the other five encoders but missed this one):
+# the legacy session dir (~/.openclaw/agents/main/sessions) froze
+# 2026-11-22 — its transcript file has not been written since. The live
+# transcript shape is the corpus maintained by conversation-transcript-export.
+# Default TRANSCRIPT_DIR to it; an explicit TRANSCRIPT_DIR in the
+# environment still wins.
+export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/reward-signals.jsonl"
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
@@ -68,6 +76,28 @@ WORKSPACE = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspac
 SIGNALS_FILE = f"{WORKSPACE}/memory/reward-signals.jsonl"
 STATE_FILE = f"{WORKSPACE}/memory/reward-state.json"
 PENDING_FILE = f"{WORKSPACE}/memory/pending-rewards.json"
+LEDGER_FILE = f"{WORKSPACE}/memory/vta-judged.jsonl"
+
+# F-C12: ids already judged by a prior drain round (append-only ledger,
+# seeded from prior judged rounds; the drain appends new verdicts).
+# The producer must never re-present these — dedupe against the current
+# pending list alone re-dumped 77 judged entries repeatedly on Nov 30.
+judged_ids = set()
+if os.path.exists(LEDGER_FILE):
+    try:
+        with open(LEDGER_FILE, 'r') as _lf:
+            for _line in _lf:
+                _line = _line.strip()
+                if not _line:
+                    continue
+                try:
+                    _entry = json.loads(_line)
+                except Exception:
+                    continue
+                if isinstance(_entry, dict) and _entry.get('id'):
+                    judged_ids.add(_entry['id'])
+    except Exception:
+        judged_ids = set()
 
 # Load signals
 signals = []
@@ -148,13 +178,19 @@ def estimate_intensity(text, rewards):
 # Process signals
 pending = []
 skipped = 0
+skipped_judged = 0
 today = datetime.now().strftime('%Y-%m-%d')
 
 for sig in signals:
     text = sig.get('text', '')
     role = sig.get('role', 'user')
     sig_id = sig.get('id', '')
-    
+
+    # F-C12: already judged in a prior round — skip before scoring.
+    if sig_id and sig_id in judged_ids:
+        skipped_judged += 1
+        continue
+
     # Skip very short messages
     if len(text) < 15:
         skipped += 1
@@ -180,6 +216,13 @@ for sig in signals:
         "estimated_intensity": round(intensity, 2),
         "timestamp": sig.get('timestamp', today)
     })
+
+# F-C12 belt-and-braces: never merge an already-judged id into pending,
+# even if it reached the built list by a path other than the loop above.
+if judged_ids:
+    _before = len(pending)
+    pending = [e for e in pending if e.get('id') not in judged_ids]
+    skipped_judged += _before - len(pending)
 
 # Save pending for Juno's analysis — MERGE via the shared conservation
 # writer (I3, Gated-Ingress Refactor 2026-11-20): the unconsumed backlog
@@ -215,6 +258,7 @@ else:
 
 print(f"   Pending for Juno analysis: {len(pending)}")
 print(f"   Skipped (no clear reward): {skipped}")
+print(f"   Skipped (already judged, F-C12): {skipped_judged}")
 
 # Show sample
 if pending:

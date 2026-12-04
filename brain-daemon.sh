@@ -98,6 +98,10 @@ basal_ganglia_decay|direct|20|12|basal-ganglia-memory/scripts/decay-habits.sh
 insula_encoding|direct|1,4,7,10,13,16,19,22|40|insula-memory/scripts/encode-pipeline.sh
 insula_decay|direct|0,4,8,12,16,20|14|insula-memory/scripts/decay-sense.sh
 acc_conflict_encoding|direct|1,4,7,10,13,16,19,22|50|anterior-cingulate-memory/scripts/encode-pipeline.sh
+amygdala_encoding|direct|1,4,7,10,13,16,19,22|3|amygdala-memory/scripts/encode-pipeline.sh
+basal_ganglia_encoding|direct|1,4,7,10,13,16,19,22|9|basal-ganglia-memory/scripts/encode-pipeline.sh
+social_encoding|direct|1,4,7,10,13,16,19,22|13|social-memory/scripts/encode-pipeline.sh
+hippocampus_encoding|direct|1,4,7,10,13,16,19,22|18|hippocampus-memory/scripts/encode-pipeline.sh
 acc_conflict_decay|direct|0,4,8,12,16,20|16|anterior-cingulate-memory/scripts/decay-load.sh
 pfc_decay|direct|4,10,16,22|22|prefrontal-cortex-memory/scripts/decay-load.sh
 social_decay|direct|16|24|social-memory/scripts/decay.sh
@@ -115,6 +119,7 @@ claustrum_bind|direct|*|27|claustrum-memory/scripts/bind.sh
 heartbeat_state_beat|direct|*|33|heartbeat-memory/scripts/beat.sh
 vta_encoding|direct|1,4,7,10,13,16,19,22|44|vta-memory/scripts/encode-pipeline.sh
 glymphatic_sweep|direct|0,4,8,12,16,20|19|glymphatic-memory/scripts/clearance-sweep.sh
+womb_sweep|direct|*|29|womb-memory/scripts/gestation-sweep.sh
 "
 
 log() {
@@ -215,10 +220,30 @@ fi
 mkdir -p "$PIDS_DIR"
 
 # ── Signal handling: log clean shutdown, exit promptly ───────────────────────
-trap 'log "received SIGTERM — shutting down"; exit 0' TERM
-trap 'log "received SIGINT — shutting down"; exit 0' INT
+# Death-evidence instrumentation (2026-11-27 debugging series, stage 2):
+# every start and shutdown line stamps the boot_id (short form — the shadow
+# watchdog's convention) so a death can be paired with an environment
+# replacement from this log alone. 30 of 31 deaths on 2026-11-25→27 were
+# external SIGTERMs at replacements and none could be boot-paired: the
+# receipts carried the signal and nothing else.
+BOOT_ID=$(cut -c1-8 /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)
+trap 'log "received SIGTERM — shutting down (boot=$BOOT_ID ppid=$PPID)"; exit 0' TERM
+trap 'log "received SIGINT — shutting down (boot=$BOOT_ID ppid=$PPID)"; exit 0' INT
 
-log "brain-daemon.sh starting. WORKSPACE=$WORKSPACE, tick=${TICK_SECONDS}s"
+log "brain-daemon.sh starting. WORKSPACE=$WORKSPACE, tick=${TICK_SECONDS}s boot=$BOOT_ID"
+
+# ── Launch trace (restored 2026-11-28, fix run branch A / audit F-2) ──────
+# Every start — supervised or hand-run, lease-granted or lease-refused —
+# appends one line to the historical launch log BEFORE the lease check
+# below, so an unsupervised duplicate can never again appear with no
+# trace (the 2026-11-28 duplicate left no record anywhere, and this log
+# had been silent since 2026-11-20 when the daemon's stdout moved).
+LAUNCH_LOG="$HOME/.juno-brain/logs/brain-daemon-launch.log"
+LAUNCH_SRC="$(tr '\0' ' ' < "/proc/$PPID/cmdline" 2>/dev/null | sed 's/ *$//')"
+[ -n "${INVOCATION_ID:-}" ] && LAUNCH_SRC="systemd invocation=$INVOCATION_ID ppid-cmd: $LAUNCH_SRC"
+printf '[%s] [INFO] brain-daemon.sh LAUNCH pid=%s ppid=%s boot=%s src=%s\n' \
+  "$(TZ=America/Los_Angeles date +"%Y-%m-%dT%H:%M:%S %Z")" "$$" "$PPID" "$BOOT_ID" "${LAUNCH_SRC:-unknown}" \
+  >> "$LAUNCH_LOG" 2>/dev/null || true
 
 # ── Gate lease (I7, Gated-Ingress Refactor 2026-11-20) ──────────────────────
 # Singleton producers register a lease at the gate; a second live
@@ -305,7 +330,16 @@ run_job() {
         err "$name: script not found or not executable at $SCRIPT_PATH — skipping"
       fi
     else
-      if command -v openclaw > /dev/null 2>&1; then
+      # The jam (Dither-ordered 2026-11-27): while any organ holds >= 3
+      # accumulated immune cells, the organs' reasoning work (spawn jobs)
+      # is deferred — loudly, at every firing — until Juno repairs the
+      # underlying aspect and a patrol stands the cells down. Direct jobs
+      # never seize: the heartbeat is the alarm, the patrol is the senses,
+      # and the repair path stays open. Same seam as PSI backpressure.
+      if [ -f "$WORKSPACE/memory/immune-jam.json" ] && grep -q '"jammed": true' "$WORKSPACE/memory/immune-jam.json"; then
+        JAM_ORGANS=$(python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print("; ".join("%s %s cells" % (o.get("organ"), o.get("cells")) for o in j.get("organs", [])))' "$WORKSPACE/memory/immune-jam.json" 2>/dev/null || echo "jammed organ unreadable")
+        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Juno repairs it"
+      elif command -v openclaw > /dev/null 2>&1; then
         log "$name: spawning agent session (waiting on shared spawn lock if another spawn job is mid-run)"
         # Single shared lock across all spawn-kind jobs: two Juno turns
         # reasoning concurrently would contend for the same queue seat.

@@ -90,6 +90,33 @@ NEW_LOAD=$(printf "%.4f" "$NEW_LOAD")
 RESOLUTION_HINT_ESCAPED=$(echo "$RESOLUTION_HINT" | sed 's/"/\\"/g')
 DESCRIPTION_ESCAPED=$(echo "$DESCRIPTION" | sed 's/"/\\"/g')
 
+# ── Dedupe exact re-detections (2026-11-28 fixall, audit D-05) ─────────────
+# An exact re-detection of an already-active conflict (same type +
+# description) is not a new conflict. Previously it minted a fresh entry and
+# applied a second full load boost for the same underlying conflict — one of
+# the inflows pinning conflictLoad at its 1.0 cap. Now: refresh lastSeen,
+# count the re-detection on the existing entry, no new entry, no load change,
+# no totalConflictsLogged increment.
+EXISTING_ID=$(jq -r --arg t "$TYPE" --arg d "$DESCRIPTION_ESCAPED" \
+  '.activeConflicts | to_entries[] | select(.value.type == $t and .value.description == $d) | .key' \
+  "$STATE_FILE" | head -n 1)
+if [[ -n "$EXISTING_ID" ]]; then
+  UPDATED=$(jq --arg id "$EXISTING_ID" --arg now "$NOW" '
+    .activeConflicts[$id].lastSeen = $now |
+    .activeConflicts[$id].redetected = ((.activeConflicts[$id].redetected // 0) + 1) |
+    .lastUpdated = $now' "$STATE_FILE")
+  echo "$UPDATED" > "$STATE_FILE"
+  "$SKILL_DIR/scripts/sync-state.sh" --quiet
+  "$SKILL_DIR/scripts/log-event.sh" \
+    conflict-redetected \
+    "type=$TYPE" \
+    "id=$EXISTING_ID" 2>/dev/null || true
+  echo "♻️ Conflict already active (re-detection): $TYPE"
+  echo "   ID:    $EXISTING_ID"
+  echo "   Desc:  $DESCRIPTION"
+  exit 0
+fi
+
 UPDATED=$(jq \
   --arg id "$CONFLICT_ID" \
   --arg type "$TYPE" \

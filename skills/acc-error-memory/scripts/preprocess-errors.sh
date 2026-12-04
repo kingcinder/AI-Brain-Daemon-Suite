@@ -6,8 +6,13 @@
 #   preprocess-errors.sh                # Process exchanges after watermark
 #   preprocess-errors.sh --full         # Process ALL exchanges (ignore watermark)
 #   preprocess-errors.sh --limit N      # Limit to last N exchanges
+#   preprocess-errors.sh --output FILE  # Write to FILE instead of the
+#                                       # canonical pending-errors.json
+#                                       # (the encode pipeline uses a
+#                                       # staging file + atomic rename, C-08)
 #
-# Output: pending-errors.json with exchanges to analyze
+# Output: pending-errors.json with exchanges to analyze (written
+# atomically; duplicate exchanges deduped by content hash, C-14)
 
 set -e
 
@@ -24,9 +29,13 @@ while [[ $# -gt 0 ]]; do
     case $1 in
         --full) FULL_MODE=true; shift ;;
         --limit) LIMIT="$2"; shift 2 ;;
+        --output) OUTPUT="$2"; shift 2 ;;
         *) shift ;;
     esac
 done
+# Screening state (read-only here): used only to prefer the already-judged
+# twin when deduplicating (C-14), so existing line keys stay stable.
+SCREENING_STATE="$WORKSPACE/memory/errors-screening-state.json"
 
 # Count session files
 SESSION_COUNT=$(ls "$TRANSCRIPT_DIR"/*.jsonl 2>/dev/null | wc -l | tr -d ' ')
@@ -38,9 +47,10 @@ fi
 echo "⚡ ACC Preprocess: Extracting exchanges from $SESSION_COUNT session files"
 echo "Mode: $([ "$FULL_MODE" = true ] && echo 'FULL' || echo 'incremental')"
 
-export TRANSCRIPT_DIR OUTPUT WATERMARK_FILE FULL_MODE LIMIT
+export TRANSCRIPT_DIR OUTPUT WATERMARK_FILE FULL_MODE LIMIT SCREENING_STATE
 
 python3 << 'PYTHON_SCRIPT'
+import hashlib
 import os
 import sys
 import json
@@ -53,6 +63,7 @@ watermark_file = os.environ.get('WATERMARK_FILE', '')
 full_mode = os.environ.get('FULL_MODE', 'false') == 'true'
 limit_str = os.environ.get('LIMIT', '')
 limit = int(limit_str) if limit_str and limit_str.isdigit() else None
+screening_state_file = os.environ.get('SCREENING_STATE', '')
 
 # Get watermark timestamp
 watermark_ts = None
@@ -159,13 +170,57 @@ for i, msg in enumerate(all_messages):
                 'line': next_msg['line']
             })
 
+# C-14: dedupe by content hash — the transcript bridge can carry the same
+# exchange twice (verbatim duplication), and line-keyed screening would
+# judge the duplicate as a distinct candidate. Same
+# timestamp+user_text+assistant_text = one candidate. When one twin's
+# "<session>:<line>" key is already in the screening state, keep THAT twin
+# so existing judged keys stay attached to the surviving entry.
+def content_hash(ex):
+    return hashlib.sha256(
+        (str(ex.get('timestamp', ''))
+         + ex.get('user_text', '')
+         + ex.get('assistant_text', '')).encode('utf-8')
+    ).hexdigest()
+
+judged_keys = set()
+if screening_state_file:
+    try:
+        with open(screening_state_file, 'r') as f:
+            judged_keys = set(json.load(f).get('judged', {}).keys())
+    except Exception:
+        judged_keys = set()
+
+_groups = {}
+for idx, ex in enumerate(exchanges):
+    _groups.setdefault(content_hash(ex), []).append(idx)
+_keep = set()
+_dups = 0
+for _h, idxs in _groups.items():
+    if len(idxs) == 1:
+        _keep.add(idxs[0])
+        continue
+    _dups += len(idxs) - 1
+    chosen = idxs[0]
+    for i in idxs:
+        if f"{exchanges[i].get('session')}:{exchanges[i].get('line')}" in judged_keys:
+            chosen = i
+            break
+    _keep.add(chosen)
+if _dups:
+    exchanges = [ex for i, ex in enumerate(exchanges) if i in _keep]
+    print(f"Deduped {_dups} duplicate exchange(s) by content hash")
+
 # Apply limit
 if limit and len(exchanges) > limit:
     exchanges = exchanges[-limit:]
 
-# Write output
-with open(output_file, 'w', encoding='utf-8') as f:
+# Write output atomically (tmp + os.replace): readers of the canonical
+# pending-errors.json must never see a half-written file (C-08).
+_tmp_output = output_file + '.tmp'
+with open(_tmp_output, 'w', encoding='utf-8') as f:
     json.dump(exchanges, f, indent=2, ensure_ascii=False)
+os.replace(_tmp_output, output_file)
 
 print(f"Found {len(exchanges)} exchanges to analyze")
 if exchanges:

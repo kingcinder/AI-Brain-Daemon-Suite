@@ -150,6 +150,50 @@ if pattern in active:
     if count >= config.get('alertThreshold', 5) and count % 5 == 0:
         print(f"🔴 ALERT: Error pattern '{pattern}' has occurred {count} times!")
         print(f"   Consider structural fix.")
+        # Persist the crossing (2026-11-28 fixall, audit D-01/D-02): the
+        # stdout alert above went nowhere for this organ's whole life —
+        # 22 patterns crossed >=10 with no durable artifact. Crossings now
+        # land in memory/pattern-fix-queue.json (shape mirrors the immune
+        # fix queue: {"updated", "queue"}), one OPEN entry per pattern,
+        # updated in place on later crossings. Written under the same
+        # flock this script already holds on the state file.
+        queue_file = Path(workspace) / 'memory' / 'pattern-fix-queue.json'
+        try:
+            if queue_file.exists():
+                qdata = json.loads(queue_file.read_text())
+            else:
+                qdata = {'updated': None, 'queue': []}
+        except Exception:
+            qdata = {'updated': None, 'queue': []}
+        entries = qdata.setdefault('queue', [])
+        pdata = active[pattern]
+        open_entry = next(
+            (e for e in entries
+             if e.get('pattern') == pattern and e.get('status', 'open') == 'open'),
+            None)
+        if open_entry is not None:
+            open_entry['count'] = count
+            open_entry['severity'] = pdata.get('severity', open_entry.get('severity'))
+            open_entry['lastSeen'] = pdata.get('lastSeen', now)
+            open_entry['context'] = pdata.get('context', open_entry.get('context', ''))
+            open_entry['mitigation'] = pdata.get('mitigation', open_entry.get('mitigation', ''))
+            open_entry['updatedAt'] = now
+        else:
+            entries.append({
+                'pattern': pattern,
+                'count': count,
+                'severity': pdata.get('severity', ''),
+                'firstSeen': pdata.get('firstSeen', now),
+                'lastSeen': pdata.get('lastSeen', now),
+                'context': pdata.get('context', ''),
+                'mitigation': pdata.get('mitigation', ''),
+                'queuedAt': now,
+                'status': 'open',
+            })
+        qdata['updated'] = now
+        with open(queue_file, 'w') as f:
+            json.dump(qdata, f, indent=2)
+        print(f"   📌 Structural-fix entry persisted to pattern-fix-queue.json (count {count}).")
 PYTHON
 
 # Sync state to markdown (this module's own sync-state.sh, not a sibling's)

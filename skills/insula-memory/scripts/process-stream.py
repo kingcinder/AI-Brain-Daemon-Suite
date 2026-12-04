@@ -41,6 +41,8 @@ MEM = WORKSPACE / "memory"
 STATE_PATH = MEM / "process-stream-state.json"
 FEATURES_PATH = MEM / "process-stream-features.jsonl"
 CLAIMS_PATH = MEM / "process-stream-claims.jsonl"
+CONTRADICTIONS_PATH = MEM / "self-state-contradictions.jsonl"
+DIGEST_PATH = MEM / "self-state-digest.json"
 WATERMARK_PATH = MEM / "process-stream-watermark.json"
 UPDATE_STATE = WORKSPACE / "skills" / "insula-memory" / "scripts" / "update-state.sh"
 
@@ -58,6 +60,22 @@ CLAIM_RE = re.compile(
     r"built|pushed|committed|created|wrote|updated|delivered|sent|completed|"
     r"finished|removed|deleted|configured|launched|started|stopped)\b", re.I)
 TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9\-]{4,}")
+# Self-state claims (ACC structural fix, 2026-11-27): sentences naming a
+# harness component are checked against the self-state digest registry
+# (heartbeat-memory's self-state-digest.py is the registry writer; the
+# alias lists MUST stay in step \u2014 the insula unit test asserts it).
+COMPONENT_ALIASES = {
+    "immune queue": ["immune queue", "immune fix queue", "fix queue"],
+    "helm queue": ["helm queue"],
+    "keeper": ["helm keeper", "keeper"],
+    "immune jam": ["immune jam"],
+}
+DENY_RE = re.compile(r"\b(don'?t|do not|doesn'?t|isn'?t|aren'?t|never|no|not|none)\b", re.I)
+EMPTY_RE = re.compile(r"\b(empty|cleared|nothing (?:in|queued|waiting))\b", re.I)
+DOWN_RE = re.compile(r"\b(down|dead|gone|stopped|offline|not running)\b", re.I)
+OK_RE = re.compile(r"\b(ok|fine|running|alive|healthy)\b", re.I)
+AFFIRM_COUNT_RE = re.compile(
+    r"\b(there (?:is|are)|has \d|have \d|\d+ (?:aspects?|items?|entries) (?:queued|waiting|in))\b", re.I)
 
 
 def now_iso():
@@ -144,6 +162,75 @@ def nudge_insula(feat, counts):
             print("insula nudge failed: %s" % e, file=sys.stderr)
 
 
+
+def check_self_state_claims(state_claims):
+    """Check state-claim events against the self-state digest.
+
+    A digest older than 2 hours yields no verdicts (returns 0): stale
+    facts must never contradict a live claim. Contradictions persist as
+    derived records only (hash + component + digest fact), honouring the
+    stream's founding rule — no raw text is written. Returns the number
+    of contradiction records appended."""
+    digest = load_json(DIGEST_PATH, {})
+    if not digest or not digest.get("components"):
+        return 0
+    try:
+        dts = datetime.strptime(digest["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc)
+        if (datetime.now(timezone.utc) - dts).total_seconds() > 7200:
+            return 0
+    except Exception:
+        return 0
+    components = digest["components"]
+    lines = []
+    for ev in state_claims:
+        text = ev.get("text") or ""
+        meta = ev.get("meta") or {}
+        comp = meta.get("component")
+        if comp not in components:
+            low = text.lower()
+            comp = None
+            for name, cdef in components.items():
+                if any(a in low for a in cdef.get("aliases", [])):
+                    comp = name
+                    break
+        if comp is None or comp not in components:
+            continue
+        polarity = components[comp].get("polarity")
+        deny = bool(DENY_RE.search(text))
+        contradiction = False
+        if polarity == "nonempty":
+            contradiction = deny or bool(EMPTY_RE.search(text))
+        elif polarity == "empty":
+            contradiction = bool(AFFIRM_COUNT_RE.search(text)) and not deny
+        elif polarity == "ok":
+            contradiction = bool(DOWN_RE.search(text))
+        elif polarity == "stale":
+            contradiction = bool(OK_RE.search(text)) and not deny
+        elif polarity == "jammed":
+            contradiction = bool(re.search(r"\b(not jammed|no jam|unjammed)\b", text, re.I))
+        elif polarity == "clear":
+            contradiction = bool(re.search(r"\bjammed\b", text, re.I)) and not deny
+        if contradiction:
+            lines.append({
+                "ts": ev.get("ts") or now_iso(),
+                "claimHash": hashlib.sha256(
+                    " ".join(text.lower().split()).encode()).hexdigest(),
+                "component": comp,
+                "digestPolarity": polarity,
+                "digestFact": components[comp].get("fact", ""),
+                "digestTs": digest["ts"],
+                "source": "process-stream",
+                "kind": "self-state-contradiction",
+            })
+    if lines:
+        MEM.mkdir(parents=True, exist_ok=True)
+        with open(CONTRADICTIONS_PATH, "a") as fh:
+            for line in lines:
+                fh.write(json.dumps(line) + "\n")
+    return len(lines)
+
+
 def process_batch(events, source):
     """Events are dicts {ts, kind, text?, meta?}. Raw text is used in memory
     only; everything persisted is counts, features, or hashes."""
@@ -153,6 +240,7 @@ def process_batch(events, source):
     digest = hashlib.sha256()
     work_tokens = set()
     claims = []
+    state_claims = []
     for ev in events:
         kind = ev.get("kind", "other")
         counts[kind if kind in counts else "other"] += 1
@@ -168,6 +256,8 @@ def process_batch(events, source):
                 work_tokens |= significant_tokens(text)
         if kind == "claim":
             claims.append(ev)
+        elif kind == "state-claim":
+            state_claims.append(ev)
     # Claim backing: explicit evidence flag, or a significant token shared
     # with the batch's work record. Candidates only — never verdicts.
     backed = 0
@@ -191,6 +281,8 @@ def process_batch(events, source):
     counts["claims"] = len(claims)
     counts["backedClaims"] = backed
     counts["unbackedClaims"] = len(unbacked_lines)
+    counts["stateClaims"] = len(state_claims)
+    counts["selfStateContradictions"] = check_self_state_claims(state_claims)
     words = max(1, agg["words"])
     valence = math.tanh((agg["certainty"] + agg["repair"] - agg["friction"]
                          - agg["hesitation"]) / max(1.0, words / 60.0))
@@ -303,6 +395,16 @@ def feed():
                 out.append({"kind": "claim", "text": sent[:400],
                             "ts": d.get("timestamp"),
                             "meta": {"verb": m.group(1).lower()}})
+            low = sent.lower()
+            for comp, aliases in sorted(
+                    COMPONENT_ALIASES.items(),
+                    key=lambda kv: -max(len(a) for a in kv[1])):
+                if any(re.search(r"\b" + re.escape(a) + r"\b", low)
+                       for a in aliases):
+                    out.append({"kind": "state-claim", "text": sent[:400],
+                                "ts": d.get("timestamp"),
+                                "meta": {"component": comp}})
+                    break
 
     collect(MEM / "spawn-results.jsonl", from_results)
     collect(Path.home() / "workspace" / "memory-backups" / "doctor-ledger.jsonl",

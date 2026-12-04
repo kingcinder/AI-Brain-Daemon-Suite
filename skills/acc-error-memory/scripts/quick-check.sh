@@ -14,7 +14,8 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/.juno-brain/workspace}}"
+export WORKSPACE
 STATE_FILE="$WORKSPACE/memory/acc-state.json"
 
 # Parse arguments
@@ -118,7 +119,7 @@ for pattern, label in low_patterns:
 
 # --- Context boost: check against active patterns ---
 # If user text matches context of an existing active pattern, boost the signal
-workspace = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspace'))
+workspace = os.environ.get('WORKSPACE', os.path.expanduser('~/.juno-brain/workspace'))
 state_file = os.path.join(workspace, 'memory', 'acc-state.json')
 matched_patterns = []
 try:
@@ -132,6 +133,63 @@ try:
             matched_patterns.append(name)
             weight += 2
 except:
+    pass
+
+
+# --- Performance-delivery loop breaker (ACC structural fix, 2026-11-27) ---
+# performance-direction-misfire: a coached direction missed repeatedly
+# because nothing counted consecutive misses on the same dimension.
+# This block is that counter. A delivery correction increments its
+# dimension; at 2 consecutive misses a STOP-AND-ASK directive is written
+# to memory/performance-loop-state.json; a confirmation cue clears it.
+PERF_LEXICON = [
+    (r"whisper|louder|can'?t hear|not hearing|\bvolume\b|scream|shout", "volume"),
+    (r"emotion|feeling|not traveling|not travelling|\bflat\b|into your voice", "emotion"),
+    (r"fourth wall|presence|\bperform", "form"),
+    (r"not landing|still not|do it again", "delivery"),
+]
+CONFIRM_CUES = [r"that'?s it", r"there it is", r"exactly", r"now you'?re", r"\bperfect\b"]
+perf = {"dimension": None, "consecutiveMisses": 0, "directiveActive": False, "reset": False}
+try:
+    import time as _time
+    _sid = os.environ.get('SESSION_ID', 'main')
+    _loop_path = os.path.join(workspace, 'memory', 'performance-loop-state.json')
+    _loop = {}
+    if os.path.exists(_loop_path):
+        with open(_loop_path) as _f:
+            _loop = json.load(_f)
+    _sess = _loop.setdefault('sessions', {}).setdefault(
+        _sid, {"dimensions": {}, "directive": None})
+    if any(re.search(c, user_lower) for c in CONFIRM_CUES) and \
+            (_sess.get('dimensions') or _sess.get('directive')):
+        _sess['dimensions'] = {}
+        _sess['directive'] = None
+        perf["reset"] = True
+    else:
+        _dim = None
+        for _pat, _d in PERF_LEXICON:
+            if re.search(_pat, user_lower):
+                _dim = _d
+                break
+        if _dim:
+            _entry = _sess['dimensions'].setdefault(_dim, {"count": 0})
+            _entry['count'] += 1
+            _entry['lastTs'] = _time.strftime('%Y-%m-%dT%H:%M:%SZ', _time.gmtime())
+            perf["dimension"] = _dim
+            perf["consecutiveMisses"] = _entry['count']
+            if _entry['count'] >= 2 and not _sess.get('directive'):
+                _sess['directive'] = {
+                    "dimension": _dim,
+                    "since": _entry['lastTs'],
+                    "instruction": ("STOP-AND-ASK: two consecutive misses on %s. "
+                                    "Do not produce another variant. Ask Dither "
+                                    "what specifically is missing." % _dim),
+                }
+            perf["directiveActive"] = bool(_sess.get('directive'))
+    _loop['updated'] = _time.strftime('%Y-%m-%dT%H:%M:%SZ', _time.gmtime())
+    with open(_loop_path, 'w') as _f:
+        json.dump(_loop, _f, indent=1)
+except Exception:
     pass
 
 # === DETERMINE SIGNAL LEVEL ===
@@ -156,6 +214,9 @@ result = {
 
 if matched_patterns:
     result["matchedActivePatterns"] = matched_patterns
+
+if perf["dimension"] or perf["directiveActive"] or perf["reset"]:
+    result["performanceLoop"] = perf
 
 # Add suggestion for high signals
 if signal == "high":

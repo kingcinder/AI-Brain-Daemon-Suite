@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""certify.py — apply spec §7d/§7e to a gestation's sealed-eval record
+(Womb plan Task 6).
+
+Reads memory/womb-births/<id>.eval.json and the corpus manifest, and
+renders the certificate FROM those records — never hand-written
+(anti-I3: the announcement cannot launder the tier because it is
+rendered from the same fields the placenta stamped).
+
+Exit codes:
+  0 = a determination was made (birth certificate OR stillbirth
+      certificate — both are outcomes, both are written and ledgered).
+  2 = the eval record fails validation — above all, a record missing
+      its provenance fields (tier, validator_caveat) certifies
+      NOTHING (§7d.4). No certificate is written, state untouched.
+  3 = refused (no eval record, unknown gestation, or the gestation
+      is not in `birthing` state).
+
+Pass (§7d, all required): birth_score beats baseline_score by at
+least the contract margin (default margin 0 = any true improvement)
+AND no protected sub-score regresses beyond its contract tolerance
+AND the frozen corpus hash still verifies. Pass -> birth certificate
+at memory/womb-births/<id>.certificate.json, gestation birthing ->
+shadow (registered alive in shadow/nurture ONLY; weaning to live is
+a separate later gate-signed step, §7d.5).
+
+Fail (any §7e criterion) -> stillbirth certificate naming the failing
+criteria, the eval/birth records archived read-only under
+memory/womb-births/stillborn/<id>/, a diagnosis ledgered, gestation
+-> stillborn awaiting Juno-as-gate's fate choice (re-gestate as a
+NEW gestation / reabsorb / archive — never automatic). Two
+stillbirths on one contract hypothesis escalate to Dither via the
+ledger + stderr (§7e.4).
+
+CLI: certify.py --gestation <id> [--workspace <path>]
+"""
+import argparse, hashlib, importlib.util, json, os, shutil, sys
+from datetime import datetime, timezone
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+CERT_REQUIRED = ("gestation_id", "type", "corpus_hash", "tier",
+                 "validator_caveat", "suite_version", "baseline_score",
+                 "birth_score", "certified_at")
+EVAL_REQUIRED = ("gestation_id", "baseline_score", "birth_score",
+                 "suite_version", "tier", "validator_caveat",
+                 "protected_subscores")
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def corpus_hash(corpus_dir):
+    h = hashlib.sha256()
+    for name in ("corpus.jsonl", "manifest.json"):
+        p = os.path.join(corpus_dir, name)
+        if os.path.exists(p):
+            h.update(name.encode())
+            h.update(b"\0")
+            with open(p, "rb") as f:
+                h.update(f.read())
+    return h.hexdigest()
+
+
+def validate_certificate(cert):
+    """validate_certificate(cert: dict) -> list[str]
+
+    A certificate that cannot prove its own provenance is not a
+    certificate. Stillbirth certificates additionally must name at
+    least one failing criterion."""
+    errors = []
+    for field in CERT_REQUIRED:
+        v = cert.get(field)
+        if v is None or v == "" or v == {}:
+            errors.append(f"certificate.{field}: missing or empty")
+    if cert.get("type") == "stillbirth" and not cert.get("failing_criteria"):
+        errors.append("certificate.failing_criteria: a stillbirth "
+                      "certificate must name its failing criteria")
+    if cert.get("type") not in ("birth", "stillbirth"):
+        errors.append(f"certificate.type: {cert.get('type')!r} is not "
+                      "birth or stillbirth")
+    return errors
+
+
+def _load_gestation_module():
+    spec = importlib.util.spec_from_file_location(
+        "gestation", os.path.join(SCRIPT_DIR, "gestation.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="certify.py")
+    ap.add_argument("--gestation", required=True)
+    ap.add_argument("--workspace",
+                    default=os.environ.get("WORKSPACE") or
+                    os.path.expanduser("~/.juno-brain/workspace"))
+    args = ap.parse_args(argv)
+    ws = args.workspace
+    mem = os.path.join(ws, "memory")
+    state_path = os.path.join(mem, "womb-state.json")
+    ledger_path = os.path.join(mem, "womb-ledger.jsonl")
+    births = os.path.join(mem, "womb-births")
+    gid = args.gestation
+
+    def ledger(event, **fields):
+        rec = {"ts": now(), "event": event}
+        rec.update(fields)
+        with open(ledger_path, "a") as f:
+            f.write(json.dumps(rec) + "\n")
+
+    try:
+        state = json.load(open(state_path))
+    except Exception as e:
+        print(f"certify: state unreadable: {e}", file=sys.stderr)
+        return 2
+    g = next((x for x in state.get("gestations", [])
+              if x.get("id") == gid), None)
+    if g is None:
+        print(f"certify: REFUSED gestation_not_found: no gestation "
+              f"{gid} in womb-state.json", file=sys.stderr)
+        return 3
+    eval_path = os.path.join(births, f"{gid}.eval.json")
+    if not os.path.exists(eval_path):
+        print(f"certify: REFUSED eval_record_missing: no eval record "
+              f"at memory/womb-births/{gid}.eval.json", file=sys.stderr)
+        return 3
+    try:
+        ev = json.load(open(eval_path))
+    except Exception as e:
+        print(f"certify: eval record INVALID: unreadable: {e}",
+              file=sys.stderr)
+        return 2
+
+    # Validation before any determination: provenance is mandatory.
+    problems = []
+    for field in EVAL_REQUIRED:
+        v = ev.get(field)
+        if v is None or v == "" or v == {}:
+            problems.append(f"eval.{field}: missing or empty")
+    if ev.get("gestation_id") != gid:
+        problems.append(f"eval.gestation_id: {ev.get('gestation_id')!r} "
+                        f"!= {gid!r}")
+    for field in ("baseline_score", "birth_score"):
+        if not isinstance(ev.get(field), (int, float)) or \
+                isinstance(ev.get(field), bool):
+            problems.append(f"eval.{field}: must be numeric")
+    if problems:
+        print("certify: eval record INVALID — certifies nothing: "
+              + "; ".join(problems), file=sys.stderr)
+        return 2
+    if g.get("state") != "birthing":
+        print(f"certify: REFUSED gestation_not_birthing: state is "
+              f"{g.get('state')!r}; only a birthing gestation can be "
+              "certified", file=sys.stderr)
+        return 3
+
+    contract = g.get("contract") or {}
+    cdir = os.path.join(mem, "womb-corpus", gid)
+    manifest = {}
+    try:
+        manifest = json.load(open(os.path.join(cdir, "manifest.json")))
+    except Exception:
+        pass
+    frozen = (g.get("corpus") or {}).get("hash")
+    current = corpus_hash(cdir) if os.path.isdir(cdir) else None
+
+    failing = []
+    margin = contract.get("eval_margin",
+                          (contract.get("readiness") or {}).get("birth_margin", 0))
+    if not isinstance(margin, (int, float)) or isinstance(margin, bool):
+        margin = 0
+    delta = ev["birth_score"] - ev["baseline_score"]
+    if not (ev["birth_score"] > ev["baseline_score"] and delta >= margin):
+        failing.append("sealed_eval_delta")
+    base_protected = (g.get("baseline_eval") or {}).get("protected_subscores") or {}
+    for name, tol in (contract.get("protected_subscores") or {}).items():
+        if name not in base_protected or name not in (ev.get("protected_subscores") or {}):
+            failing.append(f"protected_subscore_missing:{name}")
+        elif base_protected[name] - ev["protected_subscores"][name] > tol:
+            failing.append(f"protected_subscore_regression:{name}")
+    if not frozen or current != frozen:
+        failing.append("corpus_integrity")
+
+    cert = {"gestation_id": gid,
+            "type": "birth" if not failing else "stillbirth",
+            "lineage": {"thing": contract.get("thing"),
+                        "class": g.get("class")},
+            "corpus_hash": frozen,
+            "corpus_version": (g.get("corpus") or {}).get("version"),
+            "tier": ev.get("tier"),
+            "tier_mix": manifest.get("tier_mix") or ev.get("tier_mix") or {},
+            "validator_caveat": ev.get("validator_caveat"),
+            "suite_version": ev.get("suite_version"),
+            "baseline_score": ev["baseline_score"],
+            "birth_score": ev["birth_score"],
+            "delta": delta,
+            "contract_margin": margin,
+            "protected_subscores": ev.get("protected_subscores") or {},
+            "certified_at": now(),
+            "registered_state": "shadow" if not failing else "stillborn"}
+    if failing:
+        cert["failing_criteria"] = failing
+        cert["diagnosis"] = (
+            "stillbirth criteria met: " + ", ".join(failing) +
+            f" (baseline {ev['baseline_score']}, birth "
+            f"{ev['birth_score']}, margin {margin}, corpus "
+            f"{'hash verified' if current == frozen else 'HASH MISMATCH'}); "
+            "fate is Juno-as-gate's choice — re-gestate as a new "
+            "gestation, reabsorb, or archive — never automatic")
+    errors = validate_certificate(cert)
+    if errors:
+        print("certify: certificate INVALID — not written: "
+              + "; ".join(errors), file=sys.stderr)
+        return 2
+
+    gm = _load_gestation_module()
+    os.makedirs(births, exist_ok=True)
+    if not failing:
+        with open(os.path.join(births, f"{gid}.certificate.json"), "w") as f:
+            json.dump(cert, f, indent=1)
+        gm.transition(g, "shadow",
+                      "sealed eval passed §7d; registered alive in "
+                      "shadow/nurture only (certify.py)", now())
+        totals = state.setdefault("totals", {})
+        totals["births"] = totals.get("births", 0) + 1
+        ledger("birth_certified", gestation_id=gid,
+               baseline_score=ev["baseline_score"],
+               birth_score=ev["birth_score"], delta=delta,
+               tier=ev.get("tier"))
+        outcome = f"birth certificate issued for {gid} — registered in shadow"
+    else:
+        archive = os.path.join(births, "stillborn", gid)
+        os.makedirs(archive, exist_ok=True)
+        with open(os.path.join(archive, "certificate.json"), "w") as f:
+            json.dump(cert, f, indent=1)
+        with open(os.path.join(births, f"{gid}.certificate.json"), "w") as f:
+            json.dump(cert, f, indent=1)
+        for name in (f"{gid}.eval.json", f"{gid}.birth-record.json",
+                     f"{gid}.dispatch.json"):
+            src = os.path.join(births, name)
+            if os.path.exists(src):
+                shutil.copy2(src, os.path.join(archive, name))
+        for name in os.listdir(archive):
+            try:
+                os.chmod(os.path.join(archive, name), 0o444)
+            except OSError:
+                pass
+        gm.transition(g, "stillborn",
+                      "sealed eval failed §7e criteria: "
+                      + ", ".join(failing) + " (certify.py)", now())
+        totals = state.setdefault("totals", {})
+        totals["stillbirths"] = totals.get("stillbirths", 0) + 1
+        ledger("stillbirth_certified", gestation_id=gid,
+               failing_criteria=failing, diagnosis=cert["diagnosis"],
+               baseline_score=ev["baseline_score"],
+               birth_score=ev["birth_score"])
+        same_hypothesis = [x for x in state.get("gestations", [])
+                           if x.get("state") == "stillborn"
+                           and (x.get("contract") or {}).get("thing")
+                           == contract.get("thing")]
+        if len(same_hypothesis) >= 2:
+            ledger("stillbirth_escalation", gestation_id=gid,
+                   stillbirths_on_hypothesis=len(same_hypothesis),
+                   note="two stillbirths on one contract hypothesis — "
+                        "escalated to Dither with the full ledger (§7e.4)")
+            print("certify: ESCALATION — two stillbirths on one "
+                  "contract hypothesis; see womb-ledger.jsonl "
+                  "(stillbirth_escalation)", file=sys.stderr)
+        outcome = (f"stillbirth certificate issued for {gid} — "
+                   f"failing criteria: {', '.join(failing)}; artifact "
+                   f"archived read-only under "
+                   f"memory/womb-births/stillborn/{gid}/")
+    state["lastUpdated"] = now()
+    tmp = state_path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(state, f, indent=1)
+    os.replace(tmp, state_path)
+    print(f"certify: {outcome}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

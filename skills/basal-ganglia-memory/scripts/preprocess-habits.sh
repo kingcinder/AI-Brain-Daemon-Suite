@@ -24,7 +24,7 @@ set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 AGENT_ID="${AGENT_ID:-main}"
-TRANSCRIPT_DIR="$HOME/.openclaw/agents/$AGENT_ID/sessions"
+TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.openclaw/agents/$AGENT_ID/sessions}"
 OUTPUT="$WORKSPACE/memory/habit-signals.jsonl"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
 LIMIT_FILE="$WORKSPACE/memory/.basal-ganglia-signal-limit"

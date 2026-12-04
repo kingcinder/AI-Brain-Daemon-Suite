@@ -298,7 +298,8 @@ try:
     r = subprocess.run(
         [os.path.join(HOME, "workspace", "bin", "codypc-exec"), "--route", "1",
          'grep -q "Ryzen 7 3700X" /proc/cpuinfo && test -d "/home/cody/Documents/nvr-emulator" && df --output=pcent / | tail -1 || echo GUARD_FAIL'],
-        capture_output=True, text=True, timeout=60)
+        capture_output=True, text=True, timeout=60,
+        env={**os.environ, "CODYPC_EXEC_TIMEOUT": "45"})
     out = (r.stdout or "").strip()
     m = re.search(r"(\d+)%", out)
     if "GUARD_FAIL" in out or not m:

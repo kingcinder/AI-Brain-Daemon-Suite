@@ -194,6 +194,22 @@ def main() -> int:
     tmp.write_text(json.dumps(state, indent=1))
     tmp.replace(MEM / "field-state.json")
 
+    # Face render (F3 fix 2026-12-03): FIELD_STATE.md had no writer anywhere
+    # in the tree — it was a one-off render from 2026-11-27 while this scorer
+    # kept field-state.json fresh every pulse. Render the face here, at the
+    # source, each scoring run.
+    try:
+        lines = ["# 🧭 The Field", "",
+                 f"Scored: {state.get('scoredAt') or state.get('lastUpdated') or 'see field-state.json'}",
+                 ""]
+        for c in state.get("criteria", []):
+            lines.append(f"- **{c.get('name')}**: {c.get('value')} — {c.get('note', '')} "
+                         f"({c.get('source', '')}; {c.get('basis', '')})")
+        lines += ["", f"Method: {state.get('method', '')}", ""]
+        (WORKSPACE / "FIELD_STATE.md").write_text("\n".join(lines))
+    except Exception as e:
+        print(f"field-score: FIELD_STATE.md render failed: {e}")
+
     frag_path = MEM / "dashboard-fragments" / "field.json"
     frag = load_json(frag_path, {})
     if frag:

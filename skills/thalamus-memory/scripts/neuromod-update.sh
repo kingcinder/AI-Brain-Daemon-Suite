@@ -13,6 +13,9 @@
 # Hardened write: flock + $$-scoped tmp + atomic mv (2026-08-08 audit pattern).
 
 set -euo pipefail
+# JUNO-BC-PATH (2026-11-15, Dither-ordered; applied to thalamus 2026-11-27
+# gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
+export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

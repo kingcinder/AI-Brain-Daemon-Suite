@@ -326,3 +326,31 @@ launching a second one, and retries the identity probe three times
 inside the run instead of losing a whole restart cycle to one blip.
 Verified 2026-11-27 ~10:48: unit active in monitor mode on the live
 fallback ssh, exactly one tunnel ssh, card 12/12.
+
+---
+
+## Addendum — 2026-12-04 (PST): the Womb organ and this sync
+
+- **Organs: 20/20.** The WOMB organ (organ 20, `skills/womb-memory/`) was
+  built and verified live on 2026-12-01: Placenta Engine governed as a
+  Registry with a Lineage conscience; gestation = corpus-building through
+  the placenta filter; birth = gated fine-tune (7 at-term triggers,
+  fail-closed birth-run, sealed-eval certificate or recorded stillbirth).
+  The heartbeat card now carries womb checks (organs_present bar 20/20,
+  womb face freshness, placenta barrier leak == 0, conservation balance).
+  Design and verification records ship in `docs_dev/womb/`.
+- **No birth has occurred.** The gestation is blocked on the corpus only:
+  the 1,185 resolved wa-appellate rows proved unrecoverable everywhere
+  (registry hunt and sqlite .recover surgery both closed proven negative,
+  2026-12-02); regeneration from passages + proposals is the remaining
+  path and has not been ordered. The LLM-factory plan (T1–T17) is
+  verified and ready to execute on the operator's order.
+- **Toolchain (codypc):** DirectML on the RX 5700 XT is the one proven GPU
+  training path (plain PyTorch manual loop); Unsloth is CPU-only there;
+  PEFT/LoRA on DirectML crashes in backward. Base model Qwen2.5-7B-Instruct
+  staged on the PC.
+- **This sync** publishes the live tree as of 2026-12-04 (20 organs, womb
+  design docs, herdr tunnel unit source) on top of remote main d0f4037;
+  the remote README (2026-12-02) is preserved verbatim, and code paths
+  carry the live build, which is ahead of the last remote code push
+  (2026-11-27) by the Nov 28 – Dec 3 fix runs.

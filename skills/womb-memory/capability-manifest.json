@@ -1,0 +1,106 @@
+{
+ "capabilities": [
+  "gestation_registry",
+  "placenta_filtering",
+  "readiness_evaluation",
+  "barrier_probing",
+  "fine_tune_birth_dispatch",
+  "sealed_eval_birth_gate",
+  "stillbirth_archival",
+  "foundation_growth",
+  "experience_integration",
+  "consolidation_cycle",
+  "automatic_growth",
+  "organ_module_architecture"
+ ],
+ "dependencies": [],
+ "inputs": [
+  {
+   "name": "gestation_contracts",
+   "source": "memory/womb-gate/",
+   "type": "state_file"
+  },
+  {
+   "name": "corpus_inboxes",
+   "required": false,
+   "source": "memory/womb-corpus/",
+   "type": "state_file"
+  },
+  {
+   "name": "flow_registry",
+   "source": "core/gate/flows.json",
+   "type": "state_file"
+  }
+ ],
+ "module": "womb-memory",
+ "outputs": [
+  {
+   "name": "womb_state",
+   "target": "memory/womb-state.json",
+   "type": "state_write"
+  },
+  {
+   "name": "womb_ledger",
+   "target": "memory/womb-ledger.jsonl",
+   "type": "log_entry"
+  },
+  {
+   "name": "birth_registry",
+   "target": "memory/womb-births/",
+   "type": "state_write"
+  }
+ ],
+ "schema": 1,
+ "side_effects": [
+  "writes_shared_state",
+  "filesystem_write"
+ ],
+ "tests": [
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_scaffold.sh"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_gestation.py"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_round.py"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_barrier.py"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_birth_gates.sh"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_expansion.py"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_experience.py"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_modules.py"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_autogrowth.py"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_foundation_config.py"
+  },
+  {
+   "kind": "unit",
+   "path": "tests/test_womb_growth.py"
+  }
+ ],
+ "version": "1.0.0",
+ "immutable": false
+}
