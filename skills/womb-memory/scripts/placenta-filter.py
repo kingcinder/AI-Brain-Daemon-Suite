@@ -100,6 +100,46 @@ def _sealed_similarity(row_hashes: set, fingerprint_groups: list) -> float:
     return best
 
 
+class _SealedIndex:
+    """Inverted index over the sealed fingerprint groups.
+
+    Patch 2026-12-04 (Dither-ordered, D3 run): semantics-identical
+    acceleration of _sealed_similarity. Groups sharing no shingle with
+    the row have inter == 0 and contribute exactly 0.0 to the max, so
+    evaluating only groups that share >= 1 shingle — with the identical
+    float expression inter / (len(row) + len(group) - inter), which
+    equals inter / len(row | group) exactly — returns the bit-identical
+    maximum. The brute-force _sealed_similarity above is retained
+    unchanged as the reference implementation.
+    """
+
+    def __init__(self, fingerprint_groups: list):
+        self.sizes = [len(g) for g in fingerprint_groups]
+        self.postings = {}
+        for gid, group in enumerate(fingerprint_groups):
+            for h in group:
+                self.postings.setdefault(h, []).append(gid)
+
+    def similarity(self, row_hashes: set) -> float:
+        if not row_hashes:
+            return 0.0
+        counts = {}
+        postings = self.postings
+        for h in row_hashes:
+            for gid in postings.get(h, ()):
+                counts[gid] = counts.get(gid, 0) + 1
+        best = 0.0
+        n = len(row_hashes)
+        sizes = self.sizes
+        for gid, inter in counts.items():
+            union = n + sizes[gid] - inter
+            if union:
+                sim = inter / union
+                if sim > best:
+                    best = sim
+        return best
+
+
 def filter_rows(rows: Iterable[dict], sealed_fingerprints,
                 allowed_source_prefixes=None, author: str = "juno") -> list:
     """sealed_fingerprints: either a flat set of shingle hashes (treated as
@@ -109,6 +149,7 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
     else:
         groups = [set(g) for g in sealed_fingerprints]
     prefixes = list(allowed_source_prefixes) if allowed_source_prefixes is not None else []
+    sealed_index = _SealedIndex(groups)
     decisions = []
     for row in rows:
         row_id = str(row.get("row_id", ""))
@@ -133,7 +174,7 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
                               "reason": "private_or_uncontracted_source"})
             continue
         # Rule 4: sealed contamination (exact or near-duplicate)
-        sim = _sealed_similarity(shingle_hashes(row.get("text", "")), groups)
+        sim = sealed_index.similarity(shingle_hashes(row.get("text", "")))
         if sim >= NEAR_DUP_THRESHOLD:
             decisions.append({**base, "decision": "quarantine",
                               "reason": "sealed_contamination"})
