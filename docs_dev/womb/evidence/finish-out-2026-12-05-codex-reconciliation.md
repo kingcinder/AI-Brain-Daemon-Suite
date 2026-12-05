@@ -58,3 +58,9 @@ The Windows and Womb fixes in this checkpoint were pushed directly to GitHub `ma
 A fresh production-tokenizer verification was then run in a disposable temp copy with the exact D3 trainer source and `tokenizers==0.20.3`. It accepted all 41,584 admitted texts, confirmed tokenizer SHA-256 `848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3`, vocab size 32,768, `[PAD]` id 0, and matched the existing trainer audit. Modified artifact hash was refused; padded and unpadded loss matched; the CPU fixture produced finite loss `10.397208213806152` over six valid targets. Runtime audit SHA-256: `137c2cfbf2ed62237270dc11d794f7ef63248553cc8f1c405cbe4a98622c2eb0`. Scratch outputs were not copied into the staged supply. The verifier itself labels certification pending; this replay does not close A5 without an evaluated checkpoint, twenty held-out measurements, independent review, and gate signature.
 
 No post-push GitHub Actions run was returned for the implementation tip. Local gates above are the verified CI evidence for this continuation.
+
+## Latest live access check
+
+After publication, a new read-only `ssh juno` probe succeeded as `uid=1000(juno)`, but `stat` reported permission denied at `/home/hatch/.juno-brain`; state and ledger are unreadable, and `command -v openclaw` returned no executable. `/home/hatch` is `drwxrws--- root:nogroup`, and juno has no supplementary group shown by `id`. This confirms the live ACL repair described in earlier correspondence is not effective for this current session. No permissions or host state were changed. Re-run the root-owned ACL repair or provide a daemon-owner deployment route before C1/C8 and dependent live drills can proceed.
+
+GitHub Actions lookup for the published documentation tip `d1c2d51cd75a24082000e4a2229ee76d7e2ca6d2` returned no push-triggered workflow runs. Local gate evidence remains the only run result available in this session.
