@@ -86,3 +86,17 @@ Initial fix `7fea07f` was refined in `1a0fc312bb5754ba53c117496569c42557ab9906`:
 This code fix does not alter existing lots. The six current directories still need the root-owned owner repair; only juno can read four of ten current lot directories. The repository fix must also be deployed to the live Womb workspace before future lots inherit the corrected mode.
 
 GitHub Actions returned no push run for `1a0fc31`. The earlier local Windows CI results and the focused ACL proofs are the available verification.
+
+## Post-deployment live round — 2026-12-05 09:30 Pacific
+
+GitHub `main` is at `4a93d6bd26b173f0c3faac5e8746e648692a1b9c`. The live `womb_lots.py` SHA-256 is `ca84aaafd92f4e26571e9cc955ae9b1cdd9311e8f722bb1f98bc6ec92d51fad4`, matching the main build. `brain-daemon.sh --check` passes all 30 job rows with `WORKSPACE=/home/hatch/.juno-brain/workspace`; OpenClaw resolves, and the daemon runs from that workspace.
+
+The first scheduled sweep after the 17:03:15Z daemon restart completed at 17:29:20Z (`round_20261205T172917Z`). It recorded 40 barrier probes, zero leaks, and conservation `OK`. Independent current checks pass bar registry v2 hash `12d2cb86…8f5127`, conservation, ledger/member inventory agreement, and obligation agreement. The hash-chained ledger has 345 records and head `28c890ceaceb6f95100cc0aaee9284f4627494d124038097be1d50bbbee70c89`. The live audit's placenta and counselor negative controls pass.
+
+A new lot created after deployment, `f65f7c0f7214b55238145e0fb50a9e54bcb3cfd548acd29dcbd45d083f36e913`, was born at 17:29:19Z with mode 0750, effective `user:juno:r-x`, and mask `r-x`. Juno recounted its 555 rows against 555 expected. The deployed writer also passed disposable ACL and private-mode checks.
+
+Eleven of twelve current lots now recount `MATCH` as juno. The only remaining unreadable lot is `2f834f980e12bb592746122daaceac01a315db7b5e19fd7aa153a38f720bcdab`; it was created at 16:29:07Z, before the daemon restart, with mode 0700 and effective ACL mask `---`. It is a pre-deployment artifact, not a failed post-deployment lot. The owner still needs to grant juno read/traverse on that one existing directory.
+
+The live Womb paper check still reports `womb_paper_locations_unconfigured`; `memory/womb-paper-locations.json` is absent. C1/C2 pass and C3 now has a post-restart live receipt. C4 has current merge-latency measurements (12.526 seconds, p90 18.815 seconds at 17:29:45Z), but the last environment record still says `merge_latency_bar_unavailable` and denies dispatch. A member restore, two-evaluation parity, and H3–H13 lineage evidence remain unavailable with one T1 gestation and zero births. No live Loin endpoint exists for C7. A5, D3 adjudication, and GPU/freeze gates remain open.
+
+The Codex GitHub Actions lookup returned no run for commit `4a93d6b`; focused Windows and live POSIX ACL proofs remain the available code verification. The local build tree is synchronized with main: 1,067 files, zero differences.
