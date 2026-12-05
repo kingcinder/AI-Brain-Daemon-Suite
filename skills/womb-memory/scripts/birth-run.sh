@@ -32,7 +32,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
 export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
 exec python3 - "$@" <<'PYEOF'
-import importlib.util, json, os, re, subprocess, sys
+import importlib.util, json, os, re, shutil, subprocess, sys
 from datetime import datetime, timezone
 
 WS = os.environ["WORKSPACE"]
@@ -295,8 +295,13 @@ def main():
 
     def run_remote(cmd, timeout=None):
         try:
-            r = subprocess.run([CODYPX, "--route", "1", cmd],
-                               capture_output=True, text=True,
+            argv = [CODYPX, "--route", "1", cmd]
+            # The test transport is a Bash script. Windows Python cannot
+            # execute a shebang script directly, so route it through Git Bash.
+            if os.name == "nt" and not os.path.splitext(CODYPX)[1]:
+                bash = shutil.which("bash.exe") or shutil.which("bash") or "bash"
+                argv = [bash, *argv]
+            r = subprocess.run(argv, capture_output=True, text=True,
                                timeout=timeout or TIMEOUT)
             return r.returncode, (r.stdout or "") + (r.stderr or "")
         except Exception as e:

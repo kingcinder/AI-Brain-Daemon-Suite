@@ -17,6 +17,11 @@ check(){ # check <name> <condition-already-evaluated 0/1>
 }
 
 TMP="$(mktemp -d)"
+TMP_MSYS="$TMP"
+# Native Windows Python needs Windows paths for fixture files passed by this test.
+if command -v cygpath >/dev/null 2>&1; then
+  TMP="$(cygpath -am "$TMP")"
+fi
 trap 'rm -rf "$TMP"' EXIT
 export WORKSPACE="$TMP/ws"
 mkdir -p "$WORKSPACE/memory"
@@ -54,6 +59,8 @@ contract = {"thing": "test capability", "class": "capability",
             "gate_signature": {"signed_by": "juno-gate", "at": "2026-12-01T00:00:00Z"}}
 g = {"id": gid, "class": "capability", "contract": contract,
      "trimester": "T3", "state": gstate,
+     "midwife": {"reader": "independent-fixture-reader", "at": "2026-12-01T00:00:00Z",
+                 "verdict": "concur", "notes": "fixture read"},
      "corpus": {"version": 1, "hash": digest, "tier_mix": {tier: len(rows)}},
      "readiness": {"gestation_id": gid, "at_term": at_term == "1",
                    "triggers": {}, "evaluated_at": "2026-12-01T00:00:00Z"},
@@ -163,6 +170,27 @@ PYEOF
 #    containing tier and validator_caveat; gestation -> shadow
 python3 "$TMP/build_fixture.py" "$WORKSPACE" g5 "$REAL_TIER" 1 birthing "$SCRIPTS"
 mk_eval g5 24 0.82 1
+python3 - "$WORKSPACE/memory/womb-state.json" <<'PYEOF'
+import json, sys
+path = sys.argv[1]
+state = json.load(open(path))
+next(g for g in state["gestations"] if g["id"] == "g5")["midwife"] = {
+    "reader": "independent-fixture-reader", "at": "2026-12-01T00:00:00Z",
+    "verdict": "dissent", "notes": "measured concern"}
+json.dump(state, open(path, "w"))
+PYEOF
+out="$(python3 "$CERTIFY" --gestation g5 2>&1)"; rc=$?
+[ $rc -eq 3 ] && [ ! -f "$WORKSPACE/memory/womb-births/g5.certificate.json" ]
+check "5: independent dissent vetoes birth certificate" $?
+echo "$out" | grep -q "independent_birth_veto"
+check "5: veto reason named" $?
+python3 - "$WORKSPACE/memory/womb-state.json" <<'PYEOF'
+import json, sys
+path = sys.argv[1]
+state = json.load(open(path))
+next(g for g in state["gestations"] if g["id"] == "g5")["midwife"]["verdict"] = "concur"
+json.dump(state, open(path, "w"))
+PYEOF
 out="$(python3 "$CERTIFY" --gestation g5 2>&1)"; rc=$?
 [ $rc -eq 0 ]; check "5: certify passing eval -> exit 0" $?
 cert="$WORKSPACE/memory/womb-births/g5.certificate.json"
@@ -248,7 +276,7 @@ EOF
 }
 export STUB_EV="$TMP/ev.txt" STUB_ID="$TMP/id.txt" STUB_HASH="$TMP/hash.txt"
 run_stubbed() { # run_stubbed <gid>
-  WOMB_CODYPX_EXEC="$TMP/stub-codypc-exec" WOMB_GPU_STABILITY_CMD="STAB_OK" \
+  WOMB_CODYPX_EXEC="$TMP_MSYS/stub-codypc-exec" WOMB_GPU_STABILITY_CMD="STAB_OK" \
     WOMB_EVIDENCE_TIMEOUT=10 bash "$BIRTH" "$1" 2>&1
 }
 
@@ -377,7 +405,7 @@ torch.save({"config": fm.tiny_config(), "state_dict": parent.state_dict()},
 PYEOF
 
 run_found() { # run_found <gid>
-  WOMB_CODYPX_EXEC="$TMP/stub-codypc-exec" WOMB_GPU_STABILITY_CMD="STAB_OK" \
+  WOMB_CODYPX_EXEC="$TMP_MSYS/stub-codypc-exec" WOMB_GPU_STABILITY_CMD="STAB_OK" \
     WOMB_EVIDENCE_TIMEOUT=10 WOMB_PYTHON="$TORCH_PY" \
     WOMB_PROBES="$TMP/probes-$1.txt" bash "$BIRTH" "$1" 2>&1
 }

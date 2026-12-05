@@ -1,6 +1,9 @@
 import json
+import os
 from pathlib import Path
 import shutil
+import stat
+import subprocess
 import sys
 
 import pytest
@@ -90,6 +93,49 @@ def test_paper_reconciliation_reports_tamper_and_divergence(tmp_path):
     local.write_text(local.read_text().replace("historical_event", "tampered_event"))
     with pytest.raises(ValueError, match="ledger_chain_broken"):
         womb_ledger.read(local)
+
+
+@pytest.fixture
+def grant_read_acl():
+    setfacl = shutil.which("setfacl")
+    if not setfacl:
+        pytest.skip("setfacl is unavailable")
+    reader = 65534 if os.getuid() != 65534 else 65533
+
+    def grant(path):
+        path.chmod(0o600)
+        subprocess.run([setfacl, "-m", f"u:{reader}:r--,m::r--", str(path)], check=True)
+        return os.getxattr(path, "system.posix_acl_access")
+
+    return grant
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="requires Linux POSIX ACLs")
+def test_ledger_append_preserves_existing_read_only_acl(tmp_path, grant_read_acl):
+    ledger = tmp_path / "womb-ledger.jsonl"
+    womb_ledger.append(ledger, [{"action": "first"}])
+    access = grant_read_acl(ledger)
+
+    womb_ledger.append(ledger, [{"action": "second"}])
+
+    assert stat.S_IMODE(ledger.stat().st_mode) == 0o640
+    assert os.getxattr(ledger, "system.posix_acl_access") == access
+    entries, _ = womb_ledger.read(ledger, require_chain=True)
+    assert [entry["action"] for entry in entries] == ["first", "second"]
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="requires Linux POSIX ACLs")
+def test_admission_publish_preserves_existing_read_only_acl(tmp_path, grant_read_acl):
+    contract, manifests = fixture(tmp_path)
+    state = tmp_path / "womb-state.json"
+    access = grant_read_acl(state)
+    report = admission.counsel(tmp_path, "member", contract, manifests, "fixture-verifier")
+
+    admission.admit(tmp_path, "member", contract, manifests, report, signed(report))
+
+    assert stat.S_IMODE(state.stat().st_mode) == 0o640
+    assert os.getxattr(state, "system.posix_acl_access") == access
+    assert json.loads(state.read_bytes())["totals"]["gestationsAdmitted"] == 1
 
 
 def test_expansion_without_negative_control_refuses_training():

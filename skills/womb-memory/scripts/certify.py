@@ -195,6 +195,20 @@ def _certify(args):
     if not frozen or current != frozen:
         failing.append("corpus_integrity")
 
+    if not failing:
+        midwife = g.get("midwife") or {}
+        reader = midwife.get("reader")
+        if not reader or reader == "juno-gate" or midwife.get("verdict") not in ("concur", "dissent"):
+            print("certify: REFUSED independent_birth_reader_missing: "
+                  "an independent midwife read is required", file=sys.stderr)
+            return 3
+        if midwife["verdict"] == "dissent":
+            ledger("birth_vetoed", gestation_id=gid, reader=reader,
+                   reason=midwife.get("notes") or "independent reader dissent")
+            print(f"certify: REFUSED independent_birth_veto: {reader}: "
+                  f"{midwife.get('notes') or 'independent reader dissent'}", file=sys.stderr)
+            return 3
+
     cert = {"gestation_id": gid,
             "type": "birth" if not failing else "stillbirth",
             "lineage": {"thing": contract.get("thing"),

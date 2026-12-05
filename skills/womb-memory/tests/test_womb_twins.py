@@ -179,6 +179,8 @@ def test_twins_retry_start_and_isolate_addressed_consumption(tmp_path):
         corpus.mkdir(parents=True)
         (corpus / "corpus.jsonl").write_text("{}")
         g = state["gestations"][index]
+        g["midwife"] = {"reader": "independent-fixture-reader", "at": NOW.isoformat(),
+                        "verdict": "concur", "notes": "fixture read"}
         g["corpus"]["hash"] = certify.corpus_hash(corpus)
         artifact = folder / f"{member}.pt"
         birth = {"gestation_id": member, "status": "completed", "artifact": str(artifact)}

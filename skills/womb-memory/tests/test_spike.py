@@ -89,7 +89,9 @@ def test_manifest_count_matches_documented_count():
     out_path = os.path.join(WORK, "decisions.jsonl")
     man_path = os.path.join(WORK, "manifest.json")
     subprocess.run([sys.executable, os.path.join(SCRIPTS, "placenta-filter.py"),
-                    "classify", "--in", corpus_path,
+                    "classify", "--lot-store", os.path.join(WORK, "womb-lots"),
+                    "--contract", "fallback-spike", "--memory", WORK,
+                    "--in", corpus_path,
                     "--sealed-fingerprints", fps_path,
                     "--out", out_path, "--manifest", man_path,
                     "--allowed-source-prefix", "transcripts/", "--author", "juno"],
