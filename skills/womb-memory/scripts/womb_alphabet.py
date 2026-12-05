@@ -55,6 +55,11 @@ def verified_encoding(path, config):
     return encode, pad
 
 
+def _is_sha256(value):
+    return (isinstance(value, str) and len(value) == 64
+            and all(character in "0123456789abcdefABCDEF" for character in value))
+
+
 def inspect(config, *, tokenizer_path=None, measured_certificate=None, fixture=False):
     import torch
 
@@ -123,12 +128,16 @@ def validate_certificate(alphabet, tokenizer, mapping, organs, certificate, *, e
     artifact = certificate.get("evaluated_checkpoint_hash")
     if (certificate.get("scope") != "lineage" or signer != "juno-gate"
             or not verifier or verifier in (signer, certificate.get("builder"))
-            or not certificate.get("signed_at") or not isinstance(artifact, str) or len(artifact) != 64
+            or not certificate.get("signed_at") or not _is_sha256(artifact)
             or (certificate.get("alphabet_hash"), certificate.get("tokenizer_sha256"),
                 certificate.get("child_flow_map_hash")) != (alphabet, tokenizer, mapping)
+            or not all(_is_sha256(value) for value in (alphabet, tokenizer, mapping))
             or set(values) != set(organs)
-            or not all(type(value.get("score")) in (int, float) and math.isfinite(value["score"])
-                       and value.get("suite_version") and value.get("evidence_hash")
+            or not all(isinstance(value, dict)
+                       and type(value.get("score")) in (int, float) and math.isfinite(value["score"])
+                       and isinstance(value.get("suite_version"), str)
+                       and bool(value["suite_version"].strip())
+                       and _is_sha256(value.get("evidence_hash"))
                        for value in values.values())):
         raise ValueError("founder_independent_organ_measurements_required")
 
