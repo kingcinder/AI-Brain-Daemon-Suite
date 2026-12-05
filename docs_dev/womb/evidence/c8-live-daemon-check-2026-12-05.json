@@ -1,0 +1,14 @@
+{
+  "kind": "c8_live_daemon_environment_check",
+  "checked_at_utc": "2026-12-05T21:30:01Z",
+  "host": "htch-runtime",
+  "identity": "uid 1000 (juno), read-only audit identity",
+  "command": "WORKSPACE=/home/hatch/.juno-brain/workspace SKILLS_DIR=/home/hatch/.juno-brain/workspace/skills PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/hatch/.local/bin bash /home/hatch/.juno-brain/workspace/brain-daemon.sh --check",
+  "exit_code": 0,
+  "result": "All checks passed.",
+  "openclaw": {
+    "resolved": true,
+    "path": "/home/hatch/.local/bin/openclaw"
+  },
+  "scope": "This closes the requested live daemon check for C8. It does not close C2-C7 live member, lineage, or reciprocal-dispatch drills."
+}

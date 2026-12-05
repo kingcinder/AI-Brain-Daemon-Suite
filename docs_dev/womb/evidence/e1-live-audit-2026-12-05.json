@@ -1,6 +1,6 @@
 {
   "kind": "e1_e2_live_readonly_audit",
-  "observed_at_utc": "2026-12-05T21:25:13Z",
+  "observed_at_utc": "2026-12-05T21:30:01Z",
   "host": "htch-runtime",
   "identity": "uid 1000 (juno), read-only audit path",
   "live_code_matches_main": {
@@ -85,6 +85,11 @@
   },
   "direct_oracle_provenance": {
     "status": "open",
-    "reason": "the private-repo root files are verified at commit e8f5adf, but the configured off-machine replica is Juno-local and the approved vps.py invocation is unavailable in the current Juno runtime. The path /home/ubuntu/womb-ledger is absent on htch-runtime, so direct Oracle VPS provenance is still unverified."
+    "driver": "/home/hatch/workspace/vps-tools/vps.py",
+    "attempt": "vps.py run hostname 30",
+    "failure": "PermissionError reading /home/hatch/.ssh/known_hosts_vps before remote command dispatch.",
+    "blocking_permissions": "/home/hatch/.ssh is root:nogroup mode 0700; the Juno identity cannot traverse it. The VPS private key was not read or copied.",
+    "reason": "the private-repo root files are verified at commit e8f5adf, but the configured off-machine replica is Juno-local and the approved VPS driver cannot run under the read-only Juno identity. The path /home/ubuntu/womb-ledger is absent on htch-runtime, so direct Oracle VPS provenance is still unverified.",
+    "safe_resolution": "Have the authorized operator run the read-only hash/count command through vps.py or expose a constrained read-only helper. Do not grant the Juno audit identity the VPS private key."
   }
 }
