@@ -1,0 +1,8 @@
+{
+  "scope": "cpu synthetic tokenizer fixture",
+  "vocabulary_size": 32768,
+  "untampered_encoding_valid": true,
+  "modified_hash_refused": true,
+  "mask_pad_id": 0,
+  "padding_mask_loss_finite": true
+}

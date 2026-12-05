@@ -6,6 +6,7 @@
 # birth record and invokes NO training), the lineage-head rule,
 # and the growth certificate shape.
 import hashlib
+import shutil
 import importlib.util
 import json
 import os
@@ -185,7 +186,7 @@ def _birth_fixture(tmp_path, probes_lines):
 
 def _run_birth(ws, gid, env):
     return subprocess.run(
-        ["bash", os.path.join(SCRIPTS, "birth-run.sh"), gid],
+        [shutil.which("bash") or "bash", os.path.join(SCRIPTS, "birth-run.sh"), gid],
         capture_output=True, text=True, env=env, timeout=300)
 
 

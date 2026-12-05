@@ -30,6 +30,8 @@
 # Juno Moneta, 2026-12-01.
 import hashlib
 import math
+import importlib.util
+from pathlib import Path
 
 import torch
 import torch.nn as nn
@@ -207,6 +209,20 @@ class FoundationLM(nn.Module):
         reward_cfg = cfg.get("reward_head") or {}
         self.reward_head = nn.Linear(d, 1) if reward_cfg.get("enabled") \
             else None
+        self.inherited_reward = None
+        if "inherited_reward" in cfg:
+            path = Path(__file__).with_name("inherited_control.py")
+            spec = importlib.util.spec_from_file_location("womb_inherited_control", path)
+            controls = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(controls)
+            self.inherited_reward = controls.InheritedRewardLoop(cfg["inherited_reward"])
+        self.flow_router = None
+        if "child_flow_map_hash" in cfg:
+            path = Path(__file__).with_name("inherited_flows.py")
+            spec = importlib.util.spec_from_file_location("womb_inherited_flows", path)
+            flows = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(flows)
+            self.flow_router = flows.InheritedFlowRouter(cfg["child_flow_map_hash"])
         self.collect_diagnostics = False
         self.last_diag = {}
 
@@ -226,6 +242,51 @@ class FoundationLM(nn.Module):
             reward = self.reward_head(h.mean(dim=1)).squeeze(-1)
             return logits, reward
         return logits
+
+    def handle_observation(self, prior, observation):
+        if self.inherited_reward is None:
+            raise ValueError("founder_has_no_inherited_reward_interface")
+        return self.inherited_reward.decide(prior, observation)
+
+    def handle_flow(self, prior, observation, now):
+        if self.flow_router is None:
+            raise ValueError("founder_has_no_inherited_flow_interface")
+        return self.flow_router.publish(prior, observation, now)
+
+    def handle_reward_flow(self, prior, observation, now):
+        if self.flow_router is None:
+            raise ValueError("founder_has_no_inherited_flow_interface")
+        reward, decision = self.handle_observation(prior.get("reward_control", {}), observation)
+        outcome = decision["disposition"]
+        if outcome in ("duplicate", "awaiting_observation"):
+            return prior, decision, []
+        event_id = observation["id"]
+        flow = prior
+        revision = prior.get("reward_revision", 0) + 1
+        receipts = []
+
+        def publish(path, data, key=None):
+            nonlocal flow
+            route = self.flow_router.routes[self.flow_router.by_flow[path]]
+            event = {"id": f"{event_id}:{path}", "child": flow["child"], "flow": path,
+                     "owner": route["state_owner"], "observed_at": now, "revision": revision,
+                     "record": data}
+            if key is not None:
+                event["key"] = key
+            flow, receipt = self.handle_flow(flow, event, now)
+            receipts.append(receipt)
+
+        publish("reward-state", {"expected_reward": reward["expected_reward"], "drive": reward["drive"]})
+        if outcome != "below_publish_threshold":
+            publish("brain-signals", {"kind": "reward_prediction_error", "event_id": event_id,
+                                       "rpe": decision["rpe"]})
+            publish("thalamus-state", {"event_id": event_id, "disposition": outcome,
+                                        "suppressed_events": reward.get("suppressed_events", {})}, key=event_id)
+        for effect in decision["effects"]:
+            publish("conflict-state", effect, key=effect["topic"])
+        flow["reward_control"] = reward
+        flow["reward_revision"] = revision
+        return flow, decision, receipts
 
     @classmethod
     def from_config(cls, cfg):

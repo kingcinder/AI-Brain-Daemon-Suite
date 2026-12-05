@@ -394,8 +394,15 @@ out="$(run_found g13)"; rc=$?
 [ $rc -eq 0 ]; check "13: foundation real parent hash -> exit 0 (dispatched)" $?
 TRUE_HASH="$(sha256sum "$TMP/parent-g13.ckpt" | cut -d' ' -f1)"
 [ "$TRUE_HASH" = "$(cat "$TMP/hash-g13.txt")" ]; check "13: fixture hash == sha256sum of artifact" $?
-grep -q '"event": "parent_evidence"' "$WORKSPACE/memory/womb-ledger.jsonl" && \
-  grep -q "$TRUE_HASH" "$WORKSPACE/memory/womb-ledger.jsonl"
+python3 - "$WORKSPACE/memory/womb-ledger.jsonl" "$TRUE_HASH" <<'PYEOF'
+import json
+import sys
+with open(sys.argv[1], encoding="utf-8") as ledger:
+    events = [json.loads(line) for line in ledger]
+sys.exit(0 if any(event.get("event") == "parent_evidence"
+                 and event.get("gestation_id") == "g13"
+                 and event.get("measured_hash") == sys.argv[2] for event in events) else 1)
+PYEOF
 check "13: ledger parent_evidence carries the measured true hash" $?
 [ -f "$WORKSPACE/memory/womb-births/g13.birth-record.json" ]; check "13: birth record written" $?
 [ "$(state_field g13 state)" = "birthing" ]; check "13: gestation at_term -> birthing" $?

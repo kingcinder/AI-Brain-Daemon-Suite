@@ -1,0 +1,15 @@
+{
+  "gate": "S1",
+  "status": "failed",
+  "reason": "RuntimeError: directml_identity_failed",
+  "sample": {
+    "error": "RuntimeError: directml_identity_failed"
+  },
+  "fingerprint": null,
+  "context": {},
+  "bar_registry": {
+    "version": 1,
+    "sha256": "e89448ccb0d626d8b87a72d2693425118d139f402e5bfdfdeb646085818e5b44"
+  },
+  "at": "2026-12-04T20:19:45.118222+00:00"
+}

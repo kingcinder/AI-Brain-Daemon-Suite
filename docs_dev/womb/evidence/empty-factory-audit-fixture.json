@@ -1,0 +1,63 @@
+{
+  "ok": true,
+  "ledger_head": "f3b308b6e3b66570c94a96e63aff4746b084ee4bdfb1d5c278bb7985ac64cb77",
+  "inventory": {
+    "ledger": {
+      "members": {},
+      "obligations": {}
+    },
+    "state": {
+      "members": {},
+      "obligations": {}
+    },
+    "occupied_contracts": [],
+    "conservation": {
+      "born": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "archived": 0,
+      "quarantined": 0,
+      "still_in_gestation": 0
+    }
+  },
+  "paper": {
+    "ok": true,
+    "observed": {
+      "local": {
+        "ledger_head": "f3b308b6e3b66570c94a96e63aff4746b084ee4bdfb1d5c278bb7985ac64cb77",
+        "bar_registry": {
+          "version": 2,
+          "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+        }
+      },
+      "off_machine": {
+        "ledger_head": "f3b308b6e3b66570c94a96e63aff4746b084ee4bdfb1d5c278bb7985ac64cb77",
+        "bar_registry": {
+          "version": 2,
+          "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+        }
+      },
+      "versioned_remote": {
+        "ledger_head": "f3b308b6e3b66570c94a96e63aff4746b084ee4bdfb1d5c278bb7985ac64cb77",
+        "bar_registry": {
+          "version": 2,
+          "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+        }
+      }
+    },
+    "findings": []
+  },
+  "placenta_negative_control": {
+    "probed": 40,
+    "leaked": 0,
+    "by_class": {},
+    "leaked_ids": []
+  },
+  "counselor_negative_control": {
+    "ok": true,
+    "findings": [
+      "counselor-negative:source_quarantined"
+    ]
+  },
+  "findings": []
+}

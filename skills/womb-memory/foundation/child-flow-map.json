@@ -1,0 +1,1101 @@
+{
+  "source_revision": "61519ca6bdd09eb7e436407af68f9bd87b1d2080",
+  "routes": [
+    {
+      "id": "brain-signals",
+      "source": "core/signaling/publish.sh + core/gate/envelope.py ingress",
+      "auxiliary_reader": "thalamus-memory/scripts/gate.sh --process",
+      "state_owner": "thalamus-memory",
+      "recipients": [
+        "thalamus-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/brain-signals.jsonl",
+      "queue": true,
+      "external_primitive": "observations",
+      "sla_seconds": 7200
+    },
+    {
+      "id": "brain-events",
+      "source": "skills/*/scripts/log-event.sh",
+      "auxiliary_reader": "thalamus-memory dashboard-builder / generate-dashboard",
+      "state_owner": "thalamus-memory",
+      "recipients": [
+        "verification-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/brain-events.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "helm-queue",
+      "source": "openclaw shim (sessions:spawn, juno:enqueue, cron add)",
+      "auxiliary_reader": "Juno via openclaw drain:next (helm decision queue)",
+      "state_owner": "executive-function",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "append",
+      "store": "memory/spawn-queue.jsonl",
+      "queue": true,
+      "external_primitive": "reasoning-request",
+      "sla_seconds": 1200
+    },
+    {
+      "id": "helm-results",
+      "source": "openclaw shim drain:ack/drain:respond + helm-keeper merges",
+      "auxiliary_reader": "helm-keeper watermark/compaction + Juno drain",
+      "state_owner": "executive-function",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "append",
+      "store": "memory/spawn-results.jsonl",
+      "queue": false,
+      "external_primitive": "broker-receipt",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "helm-deadletter",
+      "source": "openclaw shim (task failed 3 attempts)",
+      "auxiliary_reader": "Juno (helm-drain alarm) + invariant patrol freshness check",
+      "state_owner": "executive-function",
+      "recipients": [
+        "juno",
+        "immune-system-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/spawn-deadletter.jsonl",
+      "queue": true,
+      "external_primitive": "broker-fault",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "helm-health",
+      "source": "~/.juno-brain/bin/helm-keeper",
+      "auxiliary_reader": "openclaw health + invariant patrol + DSIC digest",
+      "state_owner": "heartbeat-memory",
+      "recipients": [
+        "heartbeat-memory",
+        "immune-system-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/helm-health.json",
+      "queue": false,
+      "external_primitive": "broker-health",
+      "sla_seconds": 600
+    },
+    {
+      "id": "juno-results",
+      "source": "Juno via openclaw drain:respond",
+      "auxiliary_reader": "juno-ask.sh pollers (organ scripts, agent-loop, generate-proposals-juno)",
+      "state_owner": "executive-function",
+      "recipients": [
+        "executive-function",
+        "organ-subscribers"
+      ],
+      "semantics": "merge",
+      "store": "memory/juno-results",
+      "queue": true,
+      "external_primitive": "broker-receipt",
+      "sla_seconds": 14400
+    },
+    {
+      "id": "gate-receipts",
+      "source": "core/gate/store_write.py (every gated write)",
+      "auxiliary_reader": "invariant patrol conservation-receipt audit",
+      "state_owner": "verification-memory",
+      "recipients": [
+        "immune-system-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/gate-receipts.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "gate-leases",
+      "source": "core/gate/lease.sh (brain-daemon, helm-keeper at startup)",
+      "auxiliary_reader": "core/gate/lease.sh acquire/status + invariant patrol",
+      "state_owner": "heartbeat-memory",
+      "recipients": [
+        "heartbeat-memory",
+        "immune-system-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/gate-leases",
+      "queue": false,
+      "external_primitive": "lease-observation",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "hippocampus-index",
+      "source": "hippocampus-memory encode-pipeline.sh / summarize-pending.sh / sync-core.sh",
+      "auxiliary_reader": "hippocampus-memory/scripts/load-core.sh",
+      "state_owner": "hippocampus-memory",
+      "recipients": [
+        "hippocampus-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/index.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 7200
+    },
+    {
+      "id": "pending-memories",
+      "source": "hippocampus-memory/scripts/encode-pipeline.sh (merge semantics; fix prop_8b37ab72c3f0829b)",
+      "auxiliary_reader": "hippocampus-memory/scripts/summarize-pending.sh",
+      "state_owner": "hippocampus-memory",
+      "recipients": [
+        "hippocampus-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/pending-memories.json",
+      "queue": true,
+      "external_primitive": "episode-queue",
+      "sla_seconds": 1200
+    },
+    {
+      "id": "hippocampus-signals",
+      "source": "hippocampus-memory/scripts/preprocess.sh",
+      "auxiliary_reader": "hippocampus-memory/scripts/encode-pipeline.sh",
+      "state_owner": "hippocampus-memory",
+      "recipients": [
+        "hippocampus-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/signals.jsonl",
+      "queue": true,
+      "external_primitive": "observations",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "salience-hints",
+      "source": "hippocampus-memory/scripts/note-salience.sh (amygdala salience_tag route)",
+      "auxiliary_reader": "hippocampus-memory/scripts/encode-pipeline.sh (scoring boost)",
+      "state_owner": "hippocampus-memory",
+      "recipients": [
+        "hippocampus-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/salience-hints.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "emotional-state",
+      "source": "amygdala-memory update-state.sh / decay-emotion.sh / encode-pipeline.sh",
+      "auxiliary_reader": "amygdala-memory/scripts/load-emotion.sh",
+      "state_owner": "amygdala-memory",
+      "recipients": [
+        "amygdala-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/emotional-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "emotional-signals",
+      "source": "amygdala-memory/scripts/preprocess-emotions.sh",
+      "auxiliary_reader": "amygdala-memory encode-emotions (agent phase)",
+      "state_owner": "amygdala-memory",
+      "recipients": [
+        "amygdala-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/emotional-signals.jsonl",
+      "queue": true,
+      "external_primitive": "observations",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "emotional-log",
+      "source": "amygdala-memory/scripts/log-event.sh",
+      "auxiliary_reader": "amygdala dashboard-builder / DSIC digest",
+      "state_owner": "amygdala-memory",
+      "recipients": [
+        "verification-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/emotional-log.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "reward-state",
+      "source": "vta-memory log-reward.sh / decay-drive.sh / encode-pipeline.sh",
+      "auxiliary_reader": "vta-memory/scripts/load-motivation.sh",
+      "state_owner": "vta-memory",
+      "recipients": [
+        "vta-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/reward-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "pending-rewards",
+      "source": "vta-memory/scripts/preprocess-rewards.sh",
+      "auxiliary_reader": "vta-memory encode-rewards (agent phase)",
+      "state_owner": "vta-memory",
+      "recipients": [
+        "vta-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/pending-rewards.json",
+      "queue": true,
+      "external_primitive": "episode-queue",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "reward-signals",
+      "source": "vta-memory/scripts/preprocess-rewards.sh",
+      "auxiliary_reader": "vta-memory encode-rewards (agent phase)",
+      "state_owner": "vta-memory",
+      "recipients": [
+        "vta-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/reward-signals.jsonl",
+      "queue": true,
+      "external_primitive": "observations",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "reward-log",
+      "source": "vta-memory/scripts/log-reward.sh",
+      "auxiliary_reader": "vta dashboard-builder / DSIC digest",
+      "state_owner": "vta-memory",
+      "recipients": [
+        "verification-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/reward-log.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "habit-state",
+      "source": "basal-ganglia-memory encode-pipeline.sh / decay-habits.sh",
+      "auxiliary_reader": "basal-ganglia-memory/scripts/load-habits.sh",
+      "state_owner": "basal-ganglia-memory",
+      "recipients": [
+        "basal-ganglia-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/habit-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "habit-signals",
+      "source": "basal-ganglia-memory encode-pipeline.sh (preprocess)",
+      "auxiliary_reader": "basal-ganglia-memory encode-pipeline.sh (classification)",
+      "state_owner": "basal-ganglia-memory",
+      "recipients": [
+        "basal-ganglia-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/habit-signals.jsonl",
+      "queue": true,
+      "external_primitive": "observations",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "pending-habits",
+      "source": "basal-ganglia-memory/scripts/encode-pipeline.sh",
+      "auxiliary_reader": "basal-ganglia encode-habits (agent phase)",
+      "state_owner": "basal-ganglia-memory",
+      "recipients": [
+        "basal-ganglia-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/pending-habits.json",
+      "queue": true,
+      "external_primitive": "episode-queue",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "conflict-state",
+      "source": "anterior-cingulate-memory encode-pipeline.sh / decay-load.sh",
+      "auxiliary_reader": "anterior-cingulate-memory/scripts/load-state.sh",
+      "state_owner": "anterior-cingulate-memory",
+      "recipients": [
+        "anterior-cingulate-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/conflict-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "acc-state",
+      "source": "acc-error-memory log-error.sh / encode-pipeline.sh / resolve-check.sh",
+      "auxiliary_reader": "acc-error-memory/scripts/load-state.sh + resolve-check.sh",
+      "state_owner": "acc-error-memory",
+      "recipients": [
+        "acc-error-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/acc-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 1200
+    },
+    {
+      "id": "pending-errors",
+      "source": "acc-error-memory/scripts/preprocess-errors.sh",
+      "auxiliary_reader": "acc-error-memory encode-pipeline.sh / analyze-day.sh",
+      "state_owner": "acc-error-memory",
+      "recipients": [
+        "acc-error-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/pending-errors.json",
+      "queue": true,
+      "external_primitive": "episode-queue",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "interoceptive-state",
+      "source": "insula-memory update-state.sh / encode-pipeline.sh / decay-sense.sh",
+      "auxiliary_reader": "insula-memory/scripts/load-sense.sh",
+      "state_owner": "insula-memory",
+      "recipients": [
+        "insula-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/interoceptive-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "pending-sense",
+      "source": "insula-memory/scripts/encode-pipeline.sh",
+      "auxiliary_reader": "insula encode (agent phase)",
+      "state_owner": "insula-memory",
+      "recipients": [
+        "insula-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/pending-sense.json",
+      "queue": true,
+      "external_primitive": "episode-queue",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "social-state",
+      "source": "social-memory upsert-relationship.sh / log-interaction.sh / decay.sh",
+      "auxiliary_reader": "social-memory/scripts/get-relationship.sh",
+      "state_owner": "social-memory",
+      "recipients": [
+        "social-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/social-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "social-signals",
+      "source": "social-memory/scripts/preprocess-mentions.sh",
+      "auxiliary_reader": "social-memory/scripts/encode-pipeline.sh",
+      "state_owner": "social-memory",
+      "recipients": [
+        "social-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/social-signals.jsonl",
+      "queue": true,
+      "external_primitive": "observations",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "pfc-state",
+      "source": "prefrontal-cortex-memory scripts / core/executive promote path",
+      "auxiliary_reader": "prefrontal-cortex-memory/scripts/get-state.sh",
+      "state_owner": "prefrontal-cortex-memory",
+      "recipients": [
+        "prefrontal-cortex-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/pfc-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "pfc-uncertainty",
+      "source": "prefrontal-cortex-memory scripts",
+      "auxiliary_reader": "prefrontal-cortex-memory get-state/decide paths",
+      "state_owner": "prefrontal-cortex-memory",
+      "recipients": [
+        "prefrontal-cortex-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/pfc-uncertainty.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "cerebellum-state",
+      "source": "cerebellum-memory refine.sh / log-error.sh",
+      "auxiliary_reader": "cerebellum-memory/scripts/get-calibration.sh",
+      "state_owner": "cerebellum-memory",
+      "recipients": [
+        "cerebellum-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/cerebellum-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "calibration-state",
+      "source": "cerebellum-memory scripts",
+      "auxiliary_reader": "cerebellum-memory/scripts/get-calibration.sh",
+      "state_owner": "cerebellum-memory",
+      "recipients": [
+        "cerebellum-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/calibration-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "calibration-errors",
+      "source": "cerebellum-memory scripts",
+      "auxiliary_reader": "cerebellum-memory/scripts/refine.sh",
+      "state_owner": "cerebellum-memory",
+      "recipients": [
+        "cerebellum-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/calibration-errors.json",
+      "queue": true,
+      "external_primitive": "episode-queue",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "learned-patterns",
+      "source": "cerebellum-memory learning scripts",
+      "auxiliary_reader": "cerebellum-memory refine/calibration paths",
+      "state_owner": "cerebellum-memory",
+      "recipients": [
+        "cerebellum-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/learned-patterns.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "heartbeat-state",
+      "source": "heartbeat-memory/scripts/helm-pulse.sh",
+      "auxiliary_reader": "heartbeat-memory/scripts/get-state.sh",
+      "state_owner": "heartbeat-memory",
+      "recipients": [
+        "heartbeat-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/heartbeat-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "heartbeat-pulse-log",
+      "source": "heartbeat-memory/scripts/helm-pulse.sh",
+      "auxiliary_reader": "invariant patrol freshness.pulse + DSIC digest",
+      "state_owner": "heartbeat-memory",
+      "recipients": [
+        "immune-system-memory",
+        "verification-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/heartbeat-pulse.log",
+      "queue": false,
+      "external_primitive": "clock-journal",
+      "sla_seconds": 2700
+    },
+    {
+      "id": "thalamus-state",
+      "source": "thalamus-memory gate.sh / decay.sh / neuromod-update.sh",
+      "auxiliary_reader": "thalamus-memory gate.sh / get-neuromod.sh / sync-state.sh",
+      "state_owner": "thalamus-memory",
+      "recipients": [
+        "thalamus-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/thalamus-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 7200
+    },
+    {
+      "id": "neuromod-state",
+      "source": "thalamus-memory/scripts/neuromod-update.sh",
+      "auxiliary_reader": "thalamus-memory/scripts/get-neuromod.sh --json",
+      "state_owner": "thalamus-memory",
+      "recipients": [
+        "thalamus-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/neuromod-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 1200
+    },
+    {
+      "id": "cortical-state",
+      "source": "claustrum-memory/bind.sh",
+      "auxiliary_reader": "thalamus dashboard-builder",
+      "state_owner": "claustrum-memory",
+      "recipients": [
+        "thalamus-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/cortical.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "verification-state",
+      "source": "verification-memory/scripts/run-declared-tests.sh",
+      "auxiliary_reader": "verification-memory query-history.sh / dashboard",
+      "state_owner": "verification-memory",
+      "recipients": [
+        "verification-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/verification-state.json",
+      "queue": false,
+      "external_primitive": "measured-report",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "verification-report",
+      "source": "verification-memory/scripts/run-declared-tests.sh",
+      "auxiliary_reader": "DSIC digest / verification dashboard",
+      "state_owner": "verification-memory",
+      "recipients": [
+        "verification-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/verification-report.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "executive-store",
+      "source": "core/executive (run-executive-cycle, propose-goals, record-goal-outcome)",
+      "auxiliary_reader": "core/executive run-executive-cycle.sh / arbitrate-proposals.sh",
+      "state_owner": "executive-function",
+      "recipients": [
+        "executive-function"
+      ],
+      "semantics": "append",
+      "store": "memory/executive",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 32400
+    },
+    {
+      "id": "executive-load",
+      "source": "core/executive-load/calc-executive-load.sh callers + deep-brain-kernel",
+      "auxiliary_reader": "thalamus gate.sh (headroom dimension) + snapshot divergence check",
+      "state_owner": "executive-function",
+      "recipients": [
+        "thalamus-memory",
+        "verification-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/executive-load.json",
+      "queue": false,
+      "external_primitive": "measured-report",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "workspace-state",
+      "source": "core/dashboard + deep-brain-kernel",
+      "auxiliary_reader": "core/dashboard/dashboard-builder.sh",
+      "state_owner": "heartbeat-memory",
+      "recipients": [
+        "workspace-display"
+      ],
+      "semantics": "merge",
+      "store": "memory/workspace.json",
+      "queue": false,
+      "external_primitive": "measured-report",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "self-mod-proposals",
+      "source": "core/self-mod/proposal-store.sh add (generate-proposals-juno, run-pipeline ingest, DSIC, Juno)",
+      "auxiliary_reader": "gate ingress triage at add (critical defect-fix -> helm-queue) + rank-candidates.sh / run-pipeline.sh",
+      "state_owner": "self-mod-runner",
+      "recipients": [
+        "juno",
+        "executive-function"
+      ],
+      "semantics": "merge",
+      "store": "memory/self-mod/proposals",
+      "queue": true,
+      "external_primitive": "review-record",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "self-mod-deploys",
+      "source": "core/self-mod/deploy-proposal.sh (embeds baseline_metrics at write, I4)",
+      "auxiliary_reader": "core/self-mod/monitor.sh via daemon self_mod_monitor",
+      "state_owner": "self-mod-runner",
+      "recipients": [
+        "verification-memory",
+        "executive-function"
+      ],
+      "semantics": "merge",
+      "store": "memory/self-mod/deploys",
+      "queue": false,
+      "external_primitive": "deployment-receipt",
+      "sla_seconds": 32400
+    },
+    {
+      "id": "self-mod-baseline-metrics",
+      "source": "core/self-mod/run-pipeline.sh / evaluate-proposal.sh (measured)",
+      "auxiliary_reader": "core/self-mod/evaluate-proposal.sh + monitor.sh + deploy-proposal.sh",
+      "state_owner": "verification-memory",
+      "recipients": [
+        "verification-memory",
+        "self-mod-runner"
+      ],
+      "semantics": "merge",
+      "store": "memory/self-mod/baseline-metrics.json",
+      "queue": false,
+      "external_primitive": "measured-report",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "self-mod-live-metrics",
+      "source": "core/self-mod/monitor.sh / verification sweep",
+      "auxiliary_reader": "core/self-mod/monitor.sh",
+      "state_owner": "verification-memory",
+      "recipients": [
+        "self-mod-runner"
+      ],
+      "semantics": "merge",
+      "store": "memory/self-mod/live-metrics.json",
+      "queue": false,
+      "external_primitive": "measured-report",
+      "sla_seconds": 32400
+    },
+    {
+      "id": "self-mod-autonomy",
+      "source": "deep-brain-kernel.py --autonomy",
+      "auxiliary_reader": "core/self-mod/run-pipeline.sh --autonomy-gate (evidence only, M9)",
+      "state_owner": "executive-function",
+      "recipients": [
+        "self-mod-runner"
+      ],
+      "semantics": "merge",
+      "store": "memory/self-mod/autonomy-state.json",
+      "queue": false,
+      "external_primitive": "measured-report",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "self-mod-autonomy-history",
+      "source": "deep-brain-kernel.py --autonomy",
+      "auxiliary_reader": "DSIC / autonomy audit",
+      "state_owner": "executive-function",
+      "recipients": [
+        "verification-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/self-mod/autonomy-history.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "self-mod-graduation",
+      "source": "core/self-mod/graduation-tracker.sh",
+      "auxiliary_reader": "core/self-mod/run-pipeline.sh / graduation-tracker.sh",
+      "state_owner": "self-mod-runner",
+      "recipients": [
+        "executive-function"
+      ],
+      "semantics": "merge",
+      "store": "memory/self-mod/graduation-streak.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "self-mod-chinks",
+      "source": "core/self-mod/chink-check.sh",
+      "auxiliary_reader": "generate-proposals-juno.sh / DSIC (proposal genesis)",
+      "state_owner": "verification-memory",
+      "recipients": [
+        "verification-memory",
+        "juno"
+      ],
+      "semantics": "merge",
+      "store": "memory/self-mod/chinks-latest.json",
+      "queue": false,
+      "external_primitive": "invariant-report",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "provenance-log",
+      "source": "core/provenance/log-provenance.sh",
+      "auxiliary_reader": "DSIC audit / rollback-learning",
+      "state_owner": "verification-memory",
+      "recipients": [
+        "verification-memory",
+        "self-mod-runner"
+      ],
+      "semantics": "append",
+      "store": "memory/provenance/",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "snapshots",
+      "source": "core/snapshot/snapshot.sh",
+      "auxiliary_reader": "core/snapshot divergence-check / deploy-proposal.sh / rollback.sh",
+      "state_owner": "verification-memory",
+      "recipients": [
+        "verification-memory",
+        "self-mod-runner"
+      ],
+      "semantics": "merge",
+      "store": "memory/snapshots",
+      "queue": false,
+      "external_primitive": "artifact-receipt",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "agent-sessions",
+      "source": "core/agent-loop/agent-loop.sh",
+      "auxiliary_reader": "Juno (agent-loop continuation)",
+      "state_owner": "executive-function",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "append",
+      "store": "memory/agent-sessions",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 90000
+    },
+    {
+      "id": "state-faces",
+      "source": "skills/*/scripts/sync-state.sh (+ sync-core.sh for HIPPOCAMPUS_CORE.md)",
+      "auxiliary_reader": "DSIC organ digest + invariant patrol freshness.state_faces + Dither",
+      "state_owner": "heartbeat-memory",
+      "recipients": [
+        "workspace-display",
+        "immune-system-memory",
+        "dither"
+      ],
+      "semantics": "merge",
+      "store": "*_STATE.md + HIPPOCAMPUS_CORE.md (workspace root)",
+      "queue": false,
+      "external_primitive": "render-record",
+      "sla_seconds": 93600
+    },
+    {
+      "id": "glymphatic-state",
+      "source": "glymphatic-memory/clearance-sweep.sh",
+      "auxiliary_reader": "helm-drain",
+      "state_owner": "glymphatic-memory",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "merge",
+      "store": "memory/glymphatic-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 93600
+    },
+    {
+      "id": "clearance-ledger",
+      "source": "glymphatic-memory/clearance-sweep.sh",
+      "auxiliary_reader": "invariant-patrol",
+      "state_owner": "glymphatic-memory",
+      "recipients": [
+        "immune-system-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/clearance-ledger.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "clearance-archive",
+      "source": "glymphatic-memory/clearance-sweep.sh",
+      "auxiliary_reader": "juno",
+      "state_owner": "glymphatic-memory",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "append",
+      "store": "memory/clearance-archive/",
+      "queue": false,
+      "external_primitive": "artifact-receipt",
+      "sla_seconds": 2592000
+    },
+    {
+      "id": "hypothalamus-state",
+      "source": "hypothalamus-memory/regulate.sh",
+      "auxiliary_reader": "helm-drain",
+      "state_owner": "hypothalamus-memory",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "merge",
+      "store": "memory/hypothalamus-state.json",
+      "queue": false,
+      "external_primitive": "measured-report",
+      "sla_seconds": 93600
+    },
+    {
+      "id": "homeostasis-ledger",
+      "source": "hypothalamus-memory/regulate.sh",
+      "auxiliary_reader": "invariant-patrol",
+      "state_owner": "hypothalamus-memory",
+      "recipients": [
+        "immune-system-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/homeostasis-ledger.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "claustrum-state",
+      "source": "claustrum-memory/bind.sh",
+      "auxiliary_reader": "helm-drain",
+      "state_owner": "claustrum-memory",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "merge",
+      "store": "memory/claustrum-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 93600
+    },
+    {
+      "id": "binding-ledger",
+      "source": "claustrum-memory/bind.sh",
+      "auxiliary_reader": "invariant-patrol",
+      "state_owner": "claustrum-memory",
+      "recipients": [
+        "immune-system-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/binding-ledger.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "pending-emotions",
+      "source": "amygdala-memory/scripts/encode-pipeline.sh",
+      "auxiliary_reader": "amygdala-memory encode-emotions (agent phase)",
+      "state_owner": "amygdala-memory",
+      "recipients": [
+        "amygdala-memory"
+      ],
+      "semantics": "merge",
+      "store": "memory/pending-emotions.json",
+      "queue": true,
+      "external_primitive": "episode-queue",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "conversation-turns",
+      "source": "~/workspace/bin/conversation-ingress (main chat turns, origin external|juno) + conversation-wire-sweep backstop",
+      "auxiliary_reader": "thalamus-memory/scripts/gate.sh --process",
+      "state_owner": "thalamus-memory",
+      "recipients": [
+        "thalamus-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/brain-signals.jsonl",
+      "queue": true,
+      "external_primitive": "observations",
+      "sla_seconds": 900
+    },
+    {
+      "id": "named-emotions",
+      "source": "amygdala-memory encode (agent phase)",
+      "auxiliary_reader": "amygdala-memory/scripts/load-emotion.sh + dashboard",
+      "state_owner": "amygdala-memory",
+      "recipients": [
+        "amygdala-memory",
+        "workspace-display"
+      ],
+      "semantics": "replace",
+      "store": "memory/named-emotions.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "encoded-emotions",
+      "source": "amygdala-memory/scripts/encode-pipeline.sh",
+      "auxiliary_reader": "amygdala-memory (state rebuild + audit)",
+      "state_owner": "amygdala-memory",
+      "recipients": [
+        "amygdala-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/encoded-emotions.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "immune-fix-queue",
+      "source": "immune-system-memory patrol + stations",
+      "auxiliary_reader": "heartbeat-doctor (organ activity passes) + immune-face-write.py",
+      "state_owner": "immune-system-memory",
+      "recipients": [
+        "heartbeat-memory",
+        "workspace-display"
+      ],
+      "semantics": "merge",
+      "store": "memory/immune-fix-queue.json",
+      "queue": true,
+      "external_primitive": "review-record",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "immune-stations",
+      "source": "immune-system-memory/scripts/immune-stations-update.py",
+      "auxiliary_reader": "immune-face-write.py + heartbeat-doctor",
+      "state_owner": "immune-system-memory",
+      "recipients": [
+        "heartbeat-memory",
+        "workspace-display"
+      ],
+      "semantics": "replace",
+      "store": "memory/immune-stations.json",
+      "queue": false,
+      "external_primitive": "measured-report",
+      "sla_seconds": 3600
+    },
+    {
+      "id": "pending-clean",
+      "source": "immune-system-memory/scripts/filter-pending.py",
+      "auxiliary_reader": "Juno (backlog processing) feeding hippocampus summarize-pending",
+      "state_owner": "immune-system-memory",
+      "recipients": [
+        "juno",
+        "hippocampus-memory"
+      ],
+      "semantics": "replace",
+      "store": "memory/pending-clean.json",
+      "queue": true,
+      "external_primitive": "episode-queue",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "pending-held",
+      "source": "immune-system-memory/scripts/filter-pending.py",
+      "auxiliary_reader": "Juno review only — held/quarantine partition, never auto-summarized",
+      "state_owner": "immune-system-memory",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "replace",
+      "store": "memory/pending-held.json",
+      "queue": true,
+      "external_primitive": "quarantine-record",
+      "sla_seconds": 86400
+    },
+    {
+      "id": "womb-state",
+      "source": "womb-memory/gestation-sweep.sh",
+      "auxiliary_reader": "helm-drain",
+      "state_owner": "womb-memory",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "merge",
+      "store": "memory/womb-state.json",
+      "queue": false,
+      "external_primitive": "persistent-record",
+      "sla_seconds": 93600
+    },
+    {
+      "id": "womb-ledger",
+      "source": "womb-memory/gestation-sweep.sh",
+      "auxiliary_reader": "invariant-patrol",
+      "state_owner": "womb-memory",
+      "recipients": [
+        "immune-system-memory"
+      ],
+      "semantics": "append",
+      "store": "memory/womb-ledger.jsonl",
+      "queue": false,
+      "external_primitive": "journal",
+      "sla_seconds": 691200
+    },
+    {
+      "id": "womb-corpus",
+      "source": "womb-memory/gestation-sweep.sh",
+      "auxiliary_reader": "juno",
+      "state_owner": "womb-memory",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "append",
+      "store": "memory/womb-corpus/",
+      "queue": false,
+      "external_primitive": "lot-receipt",
+      "sla_seconds": 2592000
+    },
+    {
+      "id": "womb-births",
+      "source": "womb-memory/gestation-sweep.sh",
+      "auxiliary_reader": "juno",
+      "state_owner": "womb-memory",
+      "recipients": [
+        "juno"
+      ],
+      "semantics": "append",
+      "store": "memory/womb-births/",
+      "queue": false,
+      "external_primitive": "certificate-receipt",
+      "sla_seconds": 2592000
+    }
+  ]
+}

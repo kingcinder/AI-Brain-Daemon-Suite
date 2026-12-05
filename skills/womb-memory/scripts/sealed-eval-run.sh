@@ -15,6 +15,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
 export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
+export WOMB_SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 exec python3 - "$@" <<'PYEOF'
 import json, os, subprocess, sys
 from datetime import datetime, timezone
@@ -30,11 +31,14 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+sys.path.insert(0, os.environ["WOMB_SCRIPT_DIR"])
+import womb_ledger
+
+
 def ledger(event, **fields):
     rec = {"ts": now(), "event": event}
     rec.update(fields)
-    with open(LEDGER, "a") as f:
-        f.write(json.dumps(rec) + "\n")
+    womb_ledger.append(LEDGER, [rec])
 
 
 def refuse(gid, reason, detail):
@@ -142,7 +146,16 @@ def main():
                 "tier_mix": tier_mix,
                 "validator_caveat": caveat,
                 "protected_subscores": result.get("protected_subscores") or {},
+                "per_organ_scores": result.get("per_organ_scores") or {},
                 "ran_at": now()}
+    if g.get("occupancy_id"):
+        import hashlib
+
+        try:
+            with open(record["artifact"], "rb") as source:
+                eval_rec["artifact_sha256"] = hashlib.file_digest(source, "sha256").hexdigest()
+        except (OSError, TypeError) as exc:
+            refuse(gid, "founder_evaluation_artifact_unavailable", str(exc))
     out_path = os.path.join(births, f"{gid}.eval.json")
     with open(out_path, "w") as f:
         json.dump(eval_rec, f, indent=1)

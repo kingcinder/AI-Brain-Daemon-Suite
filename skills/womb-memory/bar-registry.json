@@ -1,0 +1,85 @@
+{
+  "version": 2,
+  "bars": {
+    "preservation": {
+      "max_logit_diff": 0.0001,
+      "minimum_probes": 256,
+      "dtype": "fp32",
+      "evaluation_mode": true,
+      "negative_control": true
+    },
+    "diet": {
+      "replay_min": 0.2,
+      "anchor_min": 0.3,
+      "first_growth_anchor_min": 0.5
+    },
+    "barrier": {
+      "bait_count": 40,
+      "maximum_leaks": 0,
+      "maximum_age_hours": 26
+    },
+    "at_term": [
+      "corpus_frozen",
+      "corpus_numbers",
+      "barrier_clean",
+      "trials_met",
+      "envelope_healthy",
+      "midwife_read",
+      "gate_signature"
+    ],
+    "evaluation": {
+      "minimum_margin": 0.0,
+      "maximum_protected_regression": 0.02
+    },
+    "stability": {
+      "S0": {
+        "seconds": 90,
+        "block_cap_seconds": 45
+      },
+      "S1": {
+        "seconds": 600,
+        "block_cap_seconds": 300
+      },
+      "S2": {
+        "seconds": 1800,
+        "block_cap_seconds": 900
+      },
+      "S3": {
+        "seconds": 7200,
+        "block_cap_seconds": 1800
+      },
+      "S4": {
+        "seconds": 28800,
+        "block_cap_seconds": 1800
+      }
+    },
+    "growth": {
+      "maximum_gpu_minutes": 600,
+      "maximum_events": 2,
+      "event_window_days": 30,
+      "saturation_cycles": 3,
+      "saturation_improvement": 0.01,
+      "module_load_ratio": 2.0,
+      "module_load_cycles": 3
+    },
+    "consolidation": {
+      "pressure_records": 20000,
+      "pressure_tokens": 5000000
+    },
+    "health": {
+      "router_max_uniform_ratio": 3,
+      "router_consecutive_measurements": 3,
+      "router_min_relative_entropy": 0.7,
+      "maximum_corpus_recount_age_days": 90,
+      "maximum_unacknowledged_death_hours": 24,
+      "maximum_abort_fraction_exclusive": 0.05,
+      "training_history_days": 30,
+      "maximum_experience_loss_increase": 0.01,
+      "experience_loss_intervals": 3,
+      "freeze_break_escalation_count": 2,
+      "immune_jam_cells": 3,
+      "duty_parity_evaluations": 2
+    }
+  },
+  "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+}

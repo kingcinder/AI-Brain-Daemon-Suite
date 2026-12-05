@@ -157,10 +157,16 @@ def expand(parent_ckpt, parent_cfg, child_cfg, out_path,
     order: widen, then deepen, then module growth. Verifies the
     expanded state dict loads strictly into the child architecture
     before writing anything."""
-    ckpt = torch.load(parent_ckpt, map_location="cpu", weights_only=False)
+    out_path = os.fspath(out_path)
+    ckpt = torch.load(parent_ckpt, map_location="cpu", weights_only=True)
     sd = ckpt["state_dict"] if isinstance(ckpt, dict) and \
         "state_dict" in ckpt else ckpt
-    sd = {k: v.float() for k, v in sd.items()}
+    if parent_cfg.get("inherited_reward") != child_cfg.get("inherited_reward"):
+        raise ValueError("growth_inherited_reward_controls_changed")
+    if parent_cfg.get("child_flow_map_hash") != child_cfg.get("child_flow_map_hash"):
+        raise ValueError("growth_inherited_flow_map_changed")
+    sd = {name: tensor.clone() if name.startswith(("inherited_reward.", "flow_router.")) else tensor.float()
+          for name, tensor in sd.items()}
     lineage_ops = {}
     event = (child_cfg.get("growth") or {}).get("event", "seed")
     if event in ("widen", "widen+deepen") or \
@@ -176,7 +182,12 @@ def expand(parent_ckpt, parent_cfg, child_cfg, out_path,
             sd, child_cfg, grow_modules, rank_growth=rank_growth, seed=seed)
     child = fm.FoundationLM.from_config(child_cfg)
     child.load_state_dict(sd, strict=True)
-    torch.save({"config": child_cfg, "state_dict": sd}, out_path)
+    checkpoint = {"config": child_cfg, "state_dict": sd}
+    if isinstance(ckpt, dict) and "state_dict" in ckpt:
+        for field in ("event_state", "initial_episode_state", "flow_state"):
+            if field in ckpt:
+                checkpoint[field] = ckpt[field]
+    torch.save(checkpoint, out_path)
     lineage = {
         "parent_hash": sha256_file(parent_ckpt),
         "child_hash_at_expansion": sha256_file(out_path),

@@ -75,6 +75,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y jq shellcheck
 
+      - name: Set up Python for Womb fixtures
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Womb fixture dependencies
+        run: |
+          python3 -m pip install pytest==9.2.0
+          python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu
+          {
+            echo 'OMP_NUM_THREADS=1'
+            echo 'MKL_NUM_THREADS=1'
+          } >> "$GITHUB_ENV"
+
       - name: Validate capability manifests (schema + registry rules)
         run: bash core/schema/validate-manifest.sh --all
 
@@ -83,10 +97,8 @@ jobs:
           # Point SKILLS_DIR at the checkout so --check resolves every direct
           # job's script under <repo>/skills instead of ~/.hermes/workspace.
           WORKSPACE: ${{ github.workspace }}
-          # hermes can't exist on the runner — that's a host-environment
-          # concern, not a job-table-integrity one. The gate must fail on
-          # table problems only; see deep-brain-kernel.py check_schedule_table().
-          DEEP_BRAIN_KERNEL_SKIP_HERMES_CHECK: "1"
+          # Juno and its transport queue are supplied by the deployment host.
+          DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK: "1"
         run: python3 deep-brain-kernel.py --check
 
       - name: Skill unit tests (tests/test_*.sh)

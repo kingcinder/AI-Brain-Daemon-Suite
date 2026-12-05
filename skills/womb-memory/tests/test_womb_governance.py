@@ -1,0 +1,105 @@
+import json
+from pathlib import Path
+import shutil
+import sys
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+import womb_admission as admission
+import womb_bars
+import womb_ledger
+from womb_lots import write_lot
+
+
+def fixture(tmp_path):
+    at = "2026-12-04T20:00:00Z"
+    contract = {"thing": "fixture task", "class": "capability", "intended_duty": "fixture duty",
+                "owning_organ_domain": "womb", "tier_targets": {"ai_adjudicated_candidate_not_human_gold": 1.0},
+                "corpus_sources": ["fixture:"],
+                "readiness": {"min_corpus_rows": 1}, "stillbirth": {"delta": "<=0"},
+                "max_term_rounds": 10, "hyperparameters": {},
+                "envelope": {"disk_gb": 1, "gpu_minutes": 15, "agent_turns": 10},
+                "gate_signature": {"signed_by": "juno-gate", "at": at}}
+    row = {"row_id": "fixture-row", "text": "An unrelated training lesson from the fixture corpus",
+           "source": "fixture:lesson", "validator": "fixture-extractor",
+           "tier": "ai_adjudicated_candidate_not_human_gold"}
+    lot = write_lot(tmp_path / "womb-lots", [row], source="fixture", contract="member", expected=1)
+    hashes = admission.placenta.shingle_hashes("A wholly different event is reserved for evaluation")
+    (tmp_path / "womb-sealed-fingerprints.jsonl").write_text(json.dumps({"shingles": sorted(hashes)}) + "\n")
+    (tmp_path / "womb-state.json").write_text('{"gestations":[],"totals":{"gestationsAdmitted":0}}')
+    return contract, [lot["lot_hash"]]
+
+
+def signed(report):
+    return {key: report[key] for key in ("gestation_id", "contract_hash", "manifest_hash",
+                                          "dry_run_hash", "bar_registry")} | {
+        "counselor_hash": admission._digest(report),
+        "signed_by": "juno-gate", "at": "2026-12-04T20:05:00Z",
+    }
+
+
+def test_refusal_cannot_be_overridden_by_the_gate(tmp_path):
+    contract, manifests = fixture(tmp_path)
+    contract["corpus_profile"] = "resolved_wa_appellate"
+    report = admission.counsel(tmp_path, "member", contract, manifests, "fixture-verifier")
+    assert report["verdict"] == "refuse"
+    assert any("adjudication_not_final" in reason for reason in report["findings"])
+    with pytest.raises(ValueError, match="counselor_refused_admission"):
+        admission.admit(tmp_path, "member", contract, manifests, report, signed(report))
+    altered = {**report, "verdict": "admit", "findings": []}
+    with pytest.raises(ValueError, match="counselor_evidence_changed_or_refused"):
+        admission.admit(tmp_path, "member", contract, manifests, altered, signed(altered))
+    assert not (tmp_path / "womb-ledger.jsonl").exists()
+
+
+def test_independent_admission_retry_is_idempotent(tmp_path):
+    contract, manifests = fixture(tmp_path)
+    report = admission.counsel(tmp_path, "member", contract, manifests, "fixture-verifier")
+    assert report["verdict"] == "admit", report["findings"]
+    signature = signed(report)
+    with pytest.raises(ValueError, match="admission_signature_not_independent"):
+        admission.admit(tmp_path, "member", contract, manifests, report, {**signature, "signed_by": "womb"})
+    first = admission.admit(tmp_path, "member", contract, manifests, report, signature)
+    assert admission.admit(tmp_path, "member", contract, manifests, report, signature) == first
+    state = json.loads((tmp_path / "womb-state.json").read_bytes())
+    records, _ = womb_ledger.read(tmp_path / "womb-ledger.jsonl", require_chain=True)
+    assert state["totals"]["gestationsAdmitted"] == len(state["gestations"]) == len(records) == 1
+
+
+def test_paper_reconciliation_reports_tamper_and_divergence(tmp_path):
+    local = tmp_path / "womb-ledger.jsonl"
+    local.write_text('{"action":"historical_event"}\n')
+    womb_ledger.append(local, [{"action": "new_event"}])
+    files = {}
+    for name in ("off_machine", "versioned_remote"):
+        directory = tmp_path / name
+        directory.mkdir()
+        files[name] = directory
+        shutil.copyfile(local, directory / local.name)
+        shutil.copyfile(womb_bars.REGISTRY_PATH, directory / "bar-registry.json")
+    assert womb_ledger.reconcile(local, files)["ok"]
+    fork = files["off_machine"] / local.name
+    womb_ledger.append(fork, [{"action": "diverged"}])
+    old = fork.read_bytes()
+    result = womb_ledger.reconcile(local, files)
+    assert result["findings"][0]["reason"] == "ledger_head_diverged"
+    assert fork.read_bytes() == old
+    local.write_text(local.read_text().replace("historical_event", "tampered_event"))
+    with pytest.raises(ValueError, match="ledger_chain_broken"):
+        womb_ledger.read(local)
+
+
+def test_expansion_without_negative_control_refuses_training():
+    from womb_blocks import require_preservation
+
+    registry = womb_bars.load_registry()
+    record = {"bar_registry": womb_bars.identity(registry), "dtype": "fp32",
+              "eval_mode": True, "preserved": True, "parent_hash": "parent",
+              "expanded_hash": "expanded", "max_logit_diff": 0, "n_probes": 256}
+    with pytest.raises(ValueError, match="womb_preservation_verified"):
+        require_preservation(registry, record, "parent", "expanded")
+    require_preservation(registry, {**record, "negative_control": True}, "parent", "expanded")
+

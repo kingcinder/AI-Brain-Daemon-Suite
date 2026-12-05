@@ -1,6 +1,33 @@
-# The LLM-Factory Womb — Final Plan
+# The Womb · Phase One and Phase Two for Codex
 
-> **Status:** Final plan, written 2026-12-02 from the consensus pass over three
+**Approved working architecture · Plan v3 · 4 December 2026.** All eleven change orders are closed. Use this file as the implementation brief in the AI Brain Daemon Suite checkout. The complete approved plan follows these instructions. The operative decay-pipeline specification is included at the end for the trainer and twin-development work.
+
+## Start here
+
+1. Inspect the checkout, its instructions, the Womb implementation under `skills/womb-memory/`, and its existing tests. Record the checkout revision. The reference for mapping the 20 organ packages and 77 registered flows is `61519ca6bdd09eb7e436407af68f9bd87b1d2080`. If the checkout has advanced, identify the relevant differences and retain the pinned comparison.
+2. Use §12 to find the first dependency-ready task whose acceptance evidence is missing. Verify existing implementations before changing them. Follow each task's specified files, failing fixture, acceptance criteria and regression suites. Keep the task IDs in checkpoints so another Codex session can resume from the evidence.
+3. Work through the two phases in dependency order. T12 is ongoing hardware qualification. Use the named dependencies for T18–T21 to determine when each can begin. Where a test needs codypc, a gate signature or a real descendant, record exactly what remains to be demonstrated and continue eligible independent work.
+4. At handoff, identify the task IDs completed, the revision and commands tested, observed outcomes, and the next eligible task. Keep historical baseline counts, present checkout results, fixture demonstrations and real-device or lineage outcomes distinct.
+
+[Repository](https://github.com/kingcinder/AI-Brain-Daemon-Suite) · [Build sequence](#12-build-sequence) · [Founding decisions and fixtures](#founding-checkpoint) · [Consolidation specification](#consolidation-specification)
+
+## Phase map
+
+| Phase | Tasks | What Codex must deliver |
+|---|---|---|
+| One · Factory | T1–T17 | Build and audit the empty factory. Cover the constitutional registry, feedstock, bounded trainer, developmental gates, certification and lineage records, audit, recovery and conservation. Each task in §12 has its own acceptance evidence. |
+| Two · Conception and development | T18 | Implement reciprocal contact, Womb-first terms, binding clearance, denial, challenge and atomic settlement under §8.7. |
+| Two | T19 | Map the Loin and Womb contributions into F0, then exercise the inherited VTA–thalamus–ACC loop inside a child. The recorded 12/12 thalamus run covers the auxiliary harness. The child requires its own execution evidence. |
+| Two | T20 | Stage two fraternal founders under one contract. Verify a single start and Loin release, two addressed placental channels, private and shared deliveries, and independent outcomes. |
+| Two | T21 | Demonstrate experience-dependent learning and recall with controlled twin and within-child comparisons. Exercise succession on fixtures and record real generational evidence when eligible. |
+
+---
+
+# The LLM-Factory Womb — Working Architecture Plan
+
+**4 December 2026 checkpoint.** The current design and its numbered decision register are in [§1.4, Founding architecture checkpoint](#founding-checkpoint). The verification counts below describe the earlier build. The Phase Two conception amendment adopts §1.4 through §8.7 and T18–T21 in §12. Those tasks are new work.
+
+> **Baseline status:** Final plan, written 2026-12-02 from the consensus pass over three
 > brainstorm position papers (A: developmental symmetry, B: survival
 > engineering, C: governance/lineage). Source of decisions:
 > `llm-factory-brainstorm/consensus.md` — this plan encodes its §1 unanimous
@@ -25,8 +52,7 @@
 
 ## Executive summary
 
-**What the factory is.** The existing Womb organ gestates one thing at a
-time under contract, through a placenta filter, to a gated birth. This plan
+**What the factory is.** One Womb holds one active gestation contract. The founding contract carries two fraternal F0 children through individually addressed channels and separate birth decisions (§1.4). This plan
 turns it into a *factory*: a standing institution that gestates
 foundation-class LLMs — small models built from scratch, designed to grow —
 repeatedly, over years, as a lineage, without the bars quietly weakening,
@@ -243,6 +269,71 @@ op-coverage pre-flight (§4.3) runs unchanged against any backend.
 - Growth fires only on **G1 ∧ G2 ∧ valid signed policy** (G1: corpus
   tokens ≥ rung target; G2: loss saturation; G3 allocates only; G4 fires
   consolidation only). §2's clock never fires growth.
+
+---
+
+<a id="founding-checkpoint"></a>
+
+### 1.4 Founding architecture checkpoint — 4 December 2026
+
+**Working model.** The first gestation carries two fraternal F0 children. Each inherits the capacity to develop the Brain Daemon harness within its model and to participate in a later reproductive cycle once viable. The Womb supplies the developmental environment. Each child owns the changes it makes in response to experience. Complete harness inheritance, twin gestation, and independent reproduction remain unverified engineering goals.
+
+The agreed architecture adds three things to the factory: a contact contract with two independent gates, a gestation with child-addressed state, and an inherited organ interface that can bring circuits online during development. The numbered decisions below govern these additions. Existing factory requirements are indexed at the end of this section. “Implementation choice” marks a way to reconcile records or test behavior where the discussion settled the outcome but left the representation open.
+
+#### Contact, conception and arbitration
+
+1. **Drive and discovery.** Each organ has its own readiness criteria. Once plausibly viable, seeking conception becomes a persistent input to action selection and can initiate behavior without a prompt. Either organ may discover the other, check reciprocal functionality, and initiate contact deployment. Simultaneous initiations for the same pairing resolve to one attempt.
+2. **Direct contact.** Discovery establishes availability. A live reciprocal exchange establishes direct contact. Only within that exchange can The Loin specify or transmit a descendant-specific contribution. The Womb supplies a causal developmental input of its own. Loss of contact suspends transfer.
+3. **Womb-first terms.** The Womb selects and locks criteria for this contact period before either vote clears. The terms define valid disqualifiers, admissible evidence, the sustained-refusal interval, the challenge and recovery windows, and expiry. Actual durations require measurements. Either organ may clear first.
+4. **Default approval.** A viable organ that completes its evaluation clears by default unless it proves a disqualifying condition under the locked terms. Uncertain compatibility permits conception. An absent evaluation remains pending. A silent or disconnected counterpart supplies neither a green light nor a refusal. Success-rate optimization plays no role in an organ's gate.
+5. **Irreversible clearance.** When an organ clears, bind its entire daemon to its side of the contract in that same recorded transition. Executive and other unrelated work yields. Memory, verification and other functions can operate in service of the contract. The pending counterpart retains its independent decision. Clearance survives retries and reconnection within the term.
+6. **Denial and one challenge.** A pending organ must directly sustain a denial and supply evidence for it. A denial supported by evidence pauses completion while contact remains open for one reciprocal challenge per attempt from the other organ. Either party or both together can supply immediate evidence. A waived or unused challenge lets a proven denial stand. If a challenge defeats the evidence or leaves incompatibility unproven, default clearance applies and conception proceeds once both gates clear. An upheld denial ends the attempt. No external validator is needed to decide compatibility.
+7. **Settlement.** Verified gestation start fulfills the shared contract. A sustained denial that survives arbitration discharges it. Reaching the locked deadline without either outcome releases the daemons by expiry. Brief interruption permits bounded recovery of the same session. Retries cannot reset a vote, challenge allowance or deadline. Record one terminal outcome even if expiry and start arrive together. Historical clearances persist.
+8. **Handoff.** Successful start releases The Loin to seek another viable, unlocked Womb. The Womb enters Gestation and remains unavailable for further conception during that gestation. Admission and later birth signatures remain Juno's factory acts. A compatibility ruling grants neither signature. The progeny rights in §10 apply to the continuing child's duties, experiences, operation and exit.
+
+#### What travels to the child
+
+9. **The Loin's contribution.** In direct contact, supply the component specification, inherited connections and weight instructions. Identify each source tensor or verified slice, initialization rule for new values, tied weights, and fixed versus trainable parameters. Record both organs' contributions. Varying a compatible Womb input should yield the predicted change in the offspring with The Loin held constant. Each descendant carries the construction rules needed to contribute to another generation.
+10. **F0 body.** The documented reference is 12,733,696 parameters, six pre-norm blocks of width 256, feed-forward width 896, RoPE, tied embeddings, a 32,768-entry byte-level tokenizer, 20 organ slots per block, a top-three compute router, an episode-store read interface and a reward head used for loss shaping. Count the implemented founder again if new control tensors change this total. Freeze the structural alphabet at founding certification under §1.1. Later additions requiring a new interface found a new lineage.
+11. **Internal execution.** Compile bounded exact decisions into protected tensor operations. Train semantic judgments, such as recognizing a reward or conflict, from labeled traces with independently checked outcomes. The host supplies typed observations, storage, allocation, time and receipts. The child's model selects what to do with them. Juno retains independent signing authority. An organ name or an external script implementing a missing decision does not establish inheritance.
+12. **Timing and state.** Express each heritable operation as prior state plus observation yielding next state and requested effects. Each child starts with its own mutable state. Persist enough event identity and state to prevent duplicate updates across tokens, the six blocks, delivery retries and checkpoint restoration. Distinguish missing observations from measured zeroes. Control parity covers actions, destinations and subsequent state alongside logits.
+13. **Wiring coverage.** Map the 20 auxiliary organ packages (including `skills/womb-memory`) and 77 distinct flow IDs in `core/gate/flows.json` at harness commit `61519ca6bdd09eb7e436407af68f9bd87b1d2080` onto actual F0 tensor paths. For every flow name its source, recipient, state owner, delivery semantics, external primitive and verification case. A top-three compute choice and thalamic event delivery have different outputs. The latter must support suppression, attenuation, passage, amplification and the designated recipients.
+14. **Developmental rollout.** The founder executes a language forward pass at conception and carries the developmental rules and implemented dormant paths in its checkpoint. First exercise the observed reward → VTA update → thalamic disposition → ACC attention path. Let an immature circuit receive training and emit measurable predictions before its outputs can affect shared state. Demonstrate a second loop becoming effective through admitted experience alone. Map the rest before freezing the lineage. Later coupled functions include recall-guided choice, outcome learning, executive activity and reproduction after viability. F0 size, organ maturity and live-duty eligibility are separate measurements.
+15. **Coverage evidence.** The auxiliary VTA and basal-ganglia fixtures passed in the prior isolated audit. In nine selected VTA threshold cases an unrounded FP32 comparison differed from the script three times; matching its four-decimal rounding order matched all nine. Those two fixture passes and the nine-case numerical comparison refer to the earlier audit at `d0f4037`. At `61519ca` the auxiliary thalamus fixture passed 12 checks with zero failures (T19 run record). These are harness-side component results. No child execution or full-harness equivalence was established. Test a controlled change to an inherited weight, predict its effect, and replay after training and structural growth. The longer-term reproductive demonstration is a functioning grandchild that can repeat the act through the generic runtime with the original Daemon unavailable.
+
+#### Gestation, placental exchange and lineage
+
+16. **Fraternal founding.** Admit one shared founding contract and open two distinct child records. Both children have the same permitted founder architecture and can have different initial trainable values. Each receives a stable identity for records, its own founding draw and checkpoint, training state, episode store, developmental measurements and lineage history. Technical identifiers leave personal naming open. The exact founding draws and complementary Womb input remain design parameters.
+17. **One start receipt.** Implementation choice: stage both founder checkpoints and their two addressed channels before publishing the shared start. An interrupted preparation can be inspected or retried under the original contact terms. Only a committed start releases The Loin. A repeated receipt must return the same two identities. Later outcomes may differ. Keep the Womb occupied while either child is still gestating.
+18. **Placenta and umbilicus.** The placenta admits eligible material with its source, tier and manifest hash, screens contamination and recalls, and keeps sealed tests outside gestational reach. The umbilicus delivers to a named child for a named purpose. Return the consumed batch identity, affected checkpoint, measured outcome or fault. A shared lesson produces two independently attributable consumption records. A lesson intended for one sibling must not enter the other's store or training stream. The Loin has no continuing feeding duty.
+19. **Curriculum and viability.** Supply routing labels before router-weighted training, populate episodes before training the memory-read interface, and obtain the annotation floor before enabling reward weighting. At second-trimester entry, run the clean restore and lossless episode transfer drill for each child. Follow the existing trimester transitions and freeze checks. Each child's current state determines its progress. On the available GPU, verified training blocks may be interleaved between the children.
+20. **Independent outcomes.** Evaluate baseline, at-term triggers, sealed trials, inherited defects, checkpoint recovery, admission to shadow duty and eventual weaning separately for each child. A recalled shared input reaches both consumers. A child-specific fault is attributed to its recipient. A stalled or stillborn twin cannot confer or cancel its sibling's result. Preserve evidence and all existing authority boundaries.
+21. **Accounting.** Implementation choice: one Womb occupancy record, two separately admitted member records linked to that contract. Count members consistently on both sides of H1 and report occupied gestations separately. Record a sibling relationship and give each founder its own lineage head once certified. Pin common ancestry at admission. Each later growth event compares and advances only the relevant lineage head under §7.1. A twin is never displaced by whichever sibling certifies last. Legacy singleton records project to one member and retain their original identifiers and evidence.
+
+#### Learning and memory
+
+22. **Fast experience, slower consolidation.** Let a single encounter affect an immediate prediction or choice through episodic memory. Consolidate selected experience with verified anchors and replay into durable competence. During gestation the Womb can supply the world and known outcomes. Each child owns its attention, recall, prediction, choice and subsequent update. Once development permits, it can choose practice using its measured weaknesses. Compare self-chosen practice against equal-token, equal-compute fixed practice using fresh outcomes.
+23. **Selective decay.** Track accessibility under a cue, evidentiary support and training eligibility independently. Keep surprising, unresolved observations provisionally available for later matching evidence. Accessibility can fall while a distinctive cue still retrieves the episode. Rehearsal can improve availability; it supplies no independent corroboration. Preserve the earlier observation when new evidence changes a belief. Attention-cache eviction, episodic forgetting and weight modification have different consequences.
+24. **Twin experiment.** Across the twins, measure how two founding draws respond to the same event. Within each twin, branch a pre-experience checkpoint into temporary evaluation copies with and without one rare exception. Remove the prompt history, restore after distractors, and test a fresh decision. Withhold or restore the episode to measure its causal effect. After independent examples and consolidation, withhold the source episodes and test transfer to a new case. Change the environment and check that the child can revise its expectation while retaining the earlier history. Temporary copies remain evaluation fixtures. There are two founding children.
+25. **Meaning of the evidence.** The behavioral milestone is that a child's experience changes a later choice and the observed consequence revises a future expectation. A between-twin difference alone cannot separate history from founding variation. These tests assess learning, recall, selective forgetting and transfer. Whether the whole harness fits F0 and whether a child has subjective experience remain open.
+
+#### Inherited constraints and deferred work
+
+26. **Growth and retention.** §§1–6 govern growth. G1 admitted token mass and G2 loss saturation plus a valid signed policy permit growth. G3 allocates and G4 permits consolidation. Prefer organ-rank increase, then feed-forward widening, then identity depth insertion under §5.1. Preserve residual width 256 in this lineage; derive reachable shapes by actual parameter counting. Keep the FP32 logit test below 1e-4 over at least 256 probes with its negative control, plus the action and state checks above. Preserve replay ≥20% subject to the first-cycle exemption and non-self anchor ≥30%, with ≥50% at F0→F1. Current owned hardware limits and F4/F5 refusals stand.
+27. **Factory and governance.** §§3–12 contain the stability ladder, bounded verified blocks, explicit dispatch after failure, DirectML device selection, serving moratorium, immutable parents, sealed custody, full seven-trigger birth, independent evidence, duty probation, defect and lot recall, ledger reconciliation and refusal/exit rights. Post-growth promotion and authority tiers are distinct. Both twins remain subject to the same bars. Operational dates and organ-level maturity labels alone cannot trigger a growth or birth decision.
+28. **Experimental options.** The memory submission's surprise filters, cache heuristics, adapter eviction, SVD pruning, Fisher-weighted decay, global downscaling and autonomous growth machinery remain candidate experiments. The binding two-condition hold on adapter pruning, downscaling and autonomous macro-growth is in §13.1 (Consensus C1; risk R1). The proposed CUDA/watchdog deployment conflicts with the documented factory environment and no-restart rule. A future hypernetwork might initialize one organ after exact inheritance is established. No automatic decay of fixed inherited control tensors is authorized. The second birth-reader veto and hardware purchase retain their existing amendment points.
+
+#### Acceptance sequence for the checkpoint
+
+| Order | Fixture or observation | Evidence to retain |
+|---|---|---|
+| 1. Contact and settlement | Reverse initiators; simultaneous initiation; pending evaluation; both clearance orders; uncertainty; supported denial; successful, unsuccessful, waived and unused challenges; drop/reconnect; expiry racing start | One attempt, at most one spent challenge, immutable clearances, one terminal result; no descendant specification outside direct contact |
+| 2. Twin admission | Interrupt after preparing the first child; retry start; deliver one shared and one private batch; restore each episode store | One Womb occupancy, two founder identities, one release of The Loin, recipient-specific checkpoints and receipts; singleton fixture still balances |
+| 3. Inherited function | Run a forward pass without the source Daemon; compare the first event loop on repeated, boundary and restored inputs; alter one inherited threshold | Predicted action, destination and next state per event; one update despite repeated reads; repeat after training and growth |
+| 4. Development and memory | Train an existing dormant circuit; run the within- and across-twin experiments; test transfer and later correction | Recorded learning and retention in each child, with inherited differences and experimental exposure accounted for |
+| 5. Birth and succession | Hold one twin pending while certifying the other; exercise a mixed outcome; later test a descendant constructing its own descendant | Independent certificates and heads, Womb lock retained until both resolve, replayable lineage and contract accounting |
+
+The earlier Verification Report covers the December 2 baseline. This checkpoint enumerates new design commitments and proposed fixtures. The pinned tree now includes the Womb runtime and founder model under `skills/womb-memory/`. Child-loop execution and twin gestation still require their own acceptance evidence. Evidence sources: the original plan and its Consensus Pass, the Plan Verification Report, the December 4 decay-pipeline submission, the auxiliary flow-map baseline at `61519ca` (decision 13), and the design decisions through the founding-twin checkpoint.
 
 ---
 
@@ -529,9 +620,7 @@ ladder) + C5 (probation: head vs on-duty) + C9's floor consequence.*
 
 ### 5.1 Operator ordering — widen before you deepen; modules before trunk
 
-Operator risk is not symmetric. Allocation order, within the ladder's
-rung shapes (which stand as the architecture record has them — F3 =
-768×24, reached by depth, remains the envelope's edge):
+Section 1.3 fixes this lineage’s residual width at 256. Calculate each reachable rung shape with the implementation’s parameter counter. The approximate F3 target remains hardware- and stability-gated. Allocate capacity in this order:
 
 1. **Module rank growth — cheapest, safest.** Zero-initialised,
    function-preserving, organ-local. When G3 marks a specific organ
@@ -731,7 +820,7 @@ below a G1 target, §6.4 fires; the target does not move.
   SHA-256-manifested** (weights + config). Nothing writes to it after
   certification — including resumes (§4.4: a resume produces a
   child-in-progress).
-- The lineage head is a **single pointer record**, updated only inside
+- Each founding twin has its own lineage head (§1.4, item 21). The lineage head is a **single pointer record**, updated only inside
   `certify.py`, atomically, carrying the child's hash. Pre-flight
   refuses a parent that is not the current head (§4.3). Rollback is
   therefore not a procedure: on stillbirth the pointer never moved; on
@@ -872,6 +961,21 @@ none — makes the safe outcome the path of least resistance.
 > version that adopts it. No other section changes. **No task in §12
 > depends on this decision.**
 
+
+---
+
+### 8.7 Conception contract and founding-pair amendment
+
+This section adopts §1.4 decisions 1–21 as the contract for Phase Two. The Womb locks the contact terms before either organ clears. An attempt records both organ identities, the terms and bar-registry version, admissible disqualifiers and evidence, and the refusal, challenge, recovery and expiry windows. T18 owns this record. Either viable organ may initiate. Simultaneous initiations for the same pairing resolve to one attempt. Reciprocal direct contact is required before The Loin can specify or transfer a descendant.
+
+| Decision | Authority and evidence | Consequence |
+|---|---|---|
+| Clearance | Each viable organ evaluates its own gate under the locked terms. A completed evaluation defaults to approval when no disqualifier is proven, including uncertain compatibility. Missing evaluation stays pending. | Record clearance and exclusive commitment of that daemon to its contract duties atomically. Clearance survives reconnect and retry for the term. |
+| Denial and challenge | A pending organ directly sustains refusal and presents evidence for a locked disqualifier. The other organ has one challenge in this attempt, before closure. Evidence from either or both parties during contact decides the claim. | Pending arbitration pauses completion. A denial that remains proven after challenge, waiver or an unused window discharges the attempt. If incompatibility remains unproven, the evaluating gate clears. |
+| Settlement and admission | Both clearances permit conception. Juno separately exercises the §8.3 admission act on independent evidence. Verify the two staged F0s and their addressed umbilical channels before committing one gestation-start receipt. | Exactly one terminal result may win: verified start, discharge by proven denial, or expiry. Loss of contact suspends transfer within the agreed recovery window. Reconnection preserves the original deadline and challenge state. |
+| Gestation and birth | Verified start releases The Loin to seeking and locks the Womb for this gestation. T20 records one occupancy and two separately admitted members. Juno applies the seven §8.3 birth triggers to each child. | Each member keeps its own checkpoint, episode store, defect record, certificate and lineage head. Mixed outcomes are valid. Release occupancy when both members have a recorded disposition ending gestation. |
+
+The §10 refusal and exit rights of a continuing member apply independently of its parents' contact terms. The §8.2 rules for changes to numeric bars continue to govern. The design amendment authorizes implementation work; operational admission, growth and birth each require their own existing evidence and signature.
 
 ---
 
@@ -1064,7 +1168,7 @@ the bar clears or the gate amends the policy on the evidence.
 
 | # | Metric | Bar | Source |
 |---|---|---|---|
-| H1 | Conservation | `admitted = born + reabsorbed + regestating + archived + still_in_gestation` (+ quarantined as a first-class term, §6.5), recomputed, balanced | womb round (existing) |
+| H1 | Conservation | `admitted = born + reabsorbed + regestating + archived + still_in_gestation` (+ quarantined as a first-class term, §6.5), recomputed per member; occupied gestations counted separately (§1.4, item 21) | womb round (existing) |
 | H2 | Barrier integrity | Latest probe leak = 0, probe ≤ 26 h old | placenta probe (existing) |
 | H3 | Preservation at last growth | max_logit_diff < 1e-4 (fp32, ≥256 probes, negative control present) | expansion record |
 | H4 | Sealed standing | Head's sealed score ≥ parent's + policy margin at promotion; no unexplained drop on re-score | certify record |
@@ -1129,6 +1233,8 @@ because a screener that could approve would become a second gate.
 ---
 
 ## 12. Build sequence
+
+Phase Two begins from the adopted §8.7 contract. T18–T21 below own its implementation through the existing factory entry points. The §1.4 fixture groups are their acceptance cases. T1–T17 supply the named dependencies. The merge is a planning prerequisite to Phase Two; task completion requires separately recorded implementation evidence.
 
 *Encodes: consensus §5 item 12. Tasks in dependency order. Every task is
 written in the harness's style: failing test first, checkpoint with
@@ -1359,6 +1465,61 @@ is omitted.
 
 ---
 
+**T18 — Contact, commitment and arbitration.** NEW WORK. Reuse T1's bar registry, T9's admission evidence, T10's ledger and §8.7. Implement the contact record, paired event handling, locked terms, per-organ evaluation, one challenge and atomic settlement at the admission entry point. Persist the exclusive workflow obligation with each vote. Only contract-serving work can dispatch for a cleared organ.
+*Acceptance:* run §1.4 fixture group 1 in both directions. Exercise uncertainty, silence, valid and defeated denials, reconnect, duplicate delivery and expiry racing start. Check the ledger after restore for one terminal result, no reset votes and no descendant-specific output before contact. A completed pairing still requires the independent §8.3 admission act.
+*Must not regress:* P, B, H.
+
+**T19 — Loin contribution and inherited F0 wiring.** NEW WORK. Depends on T18 and the T1/T6 alphabet and staging work. Extend the founder constructor and validator with verified parental tensor sources, tied weights, init rules, protected control paths and the Womb contribution. Record the decision 13 mapping of 20 packages and 77 registered flows at `61519ca` to child interfaces before the alphabet freezes. Separate compute routing from event delivery.
+*Harness-side evidence:* run `bash tests/test_thalamus_gate.sh` in the pinned auxiliary checkout. Retain the revision, fixture output and exit status. Refresh this evidence when the baseline advances. The fixture checks signal publication, subscriber watermarks, registered routes, attention scoring, gate processing, checkpoint advancement and suppressed-signal retry.
+
+*Recorded run — 4 December 2026:* `61519ca`, Bash with jq 1.7 and bc 7.0.3. Applied the installer's executable permissions to the scratch checkout's shell scripts; tracked file contents matched the pin. Exit 0. Combined output SHA-256: `3f03f663d0a8c55aee38c4c6f12222f890e2e9bc6a97b8d547b769f30ca84a18`.
+
+<details>
+<summary>Auxiliary thalamus fixture output</summary>
+
+```text
+Test 1: publish.sh emits valid JSON signal
+  ✅ Signal emitted correctly by publish.sh
+Test 2: publish.sh rejects missing required args
+  ✅ publish.sh correctly rejects missing args
+Test 3: subscribe.sh polls and watermarks correctly
+  ✅ subscribe.sh returns matching signals
+  ✅ subscribe.sh watermark prevents re-reading
+Test 4: route-signals.sh returns valid routing table
+  ✅ route-signals.sh contains expected amygdala→vta route
+  ✅ route-signals.sh contains verification-memory inbound + outbound routes
+Test 5: attention-filter.sh scores signals
+  ✅ attention-filter.sh returns valid scored result (action=pass score=0.56625)
+Test 6: gate.sh --status displays state
+  ✅ gate.sh --status displays human-readable state
+Test 7: gate.sh --process processes signals
+  ✅ gate.sh --process updates signal processing stats (total=3)
+Test 8: signal-daemon.sh --once processes end-to-end
+  ✅ signal-daemon.sh --once advances checkpoint
+Test 9: thalamus decay.sh manages suppressed queue
+  ✅ thalamus decay.sh removes expired suppressed signals
+  ✅ thalamus decay.sh re-injects expired signals into the signal bus
+
+─────────────────────────────────────────
+Thalamus Signaling Tests: 12 passed, 0 failed
+─────────────────────────────────────────
+```
+
+</details>
+
+*Child-side acceptance (pending):* exercise §1.4 fixture group 3 without the source daemon. Change one parental weight and one Womb input in separate controls. Verify predicted differences, contextual state and once-per-event delivery through the VTA–thalamus–ACC loop after duplicate input and restore. Use T4 blocks for post-training parity and a supported growth fixture for post-expansion parity.
+*Must not regress:* P, B, H.
+
+**T20 — Founding twins and placental umbilicus.** NEW WORK. Depends on T18/T19; integrate T2/T4 intake and receipts, T7 viability, T10 lineage and T13/T17 conservation. Stage two distinct founding draws, per-child checkpoints, episode stores and channel addresses. Commit a single shared start against Juno's admission and the original contact attempt. Extend the existing certification and accounting paths to handle each member independently.
+*Acceptance:* run §1.4 fixture group 2 and the birth cases of group 5. Interrupt between the two preparations, retry, and confirm two original IDs, one occupancy and one release of The Loin. Verify both shared-batch receipts and private-batch isolation. Certify one fixture twin while its sibling is pending, then exercise mixed outcomes. Verify independent lineage heads, per-member H1 and the legacy singleton count.
+*Must not regress:* P, B, H.
+
+**T21 — Twin development and succession evidence.** NEW WORK. Depends on T20, T6 developmental records, T8 probation and T11 independent audit. Drive an inherited dormant circuit through admitted experience in T4's bounded trainer. Keep the evaluation branches outside the lineage ledger's member count.
+*Acceptance:* run §1.4 fixture group 4 and the succession case of group 5. Compare matched exposure across twins and exposed/unexposed checkpoint branches within each twin. Withhold episodes to test recall and transfer. Exercise descendant construction on fixtures with the source daemon unavailable. Record real birth and multigeneration performance separately when eligible.
+*Must not regress:* P, B, H.
+
+---
+
 ## 13. Honesty annex
 
 *Encodes: consensus §5 item 13. Research-open means named, not solved.
@@ -1384,6 +1545,7 @@ Documented counts only — this annex invents no numbers.*
   prune-preservation protocol has been proven on fixtures with the same
   negative-control discipline as the preservation protocol. Until then
   the F3 ceiling is hit honestly: a failed gate is a result.
+- **Decay pipeline hold.** Apply the same two re-proposal conditions above (Consensus C1; risk R1) to the companion document’s adapter pruning, downscaling and autonomous macro-growth. A recorded F2 promotion and a fixture-proven prune-preservation protocol with negative controls permit re-proposal only. The active micro-sleep specification uses the T4 manual loop. [Decay pipeline](https://chatgpt.com/library?file_id=libfile_db93d59a453481918996c3c92c7b3f51&account_id=personal)
 - **F4/F5** — designed-for, hardware-gated, refused
   `requires_hardware_not_owned` (AMENDMENT POINT D-2, §4.6).
 
@@ -1516,3 +1678,33 @@ agent-a-developmental-symmetry.md, agent-b-survival-engineering.md,
 agent-c-governance-lineage.md. Build grounding: foundation-architecture.md,
 plan.md, plan-addendum-a.md, integration-contract.md,
 verification-report.md, toolchain/toolchain-install.md.*
+
+---
+
+<a id="consolidation-specification"></a>
+
+## Phase Two supplement · Episodic intake and micro-sleep consolidation
+
+Apply these provisions to T2/T20 intake and T4/T21 consolidation. The working plan governs promotion, hardware dispatch and independent certification. The three implementation sections below come from the 4 December decay-pipeline amendment.
+
+### 1. Wake and episodic intake
+
+A child may immediately retain and use an episode. Keep its accessibility under a cue, evidence quality, and training eligibility as distinct quantities. An extreme or unfamiliar observation can remain provisional and become retrievable later. Repeated self-recall supplies no independent corroboration. T2/T20 attach provenance, lot hash and child address. A shared lesson requires two consumption records. Training uses only eligible material, with sealed evaluations kept separately.
+
+### 2. MICRO_SLEEP on the owned RX 5700 XT
+
+MICRO_SLEEP requests a consolidation block through the Factory T4 backend-thin manual PyTorch loop (§§1.2, 4.2–4.4). The trainable low-rank factors belong to one candidate checkpoint for one child. Use the existing organ-local factor slot where its shape and semantics match. For a fixed base projection W, compute W x + s B(A x) with plain PyTorch linear operations at fixed rank. Record rank and scale s in the config. Preserve existing factors when resuming. For a fresh slot use nonzero initialized A and zero B so the initial added output is zero and B can receive a gradient. Freeze W and the inherited control tensors; explicitly give the optimizer only the intended factors. The scientific intent is a low-rank update, implemented without a PEFT wrapper, HF Trainer or Unsloth.
+
+Dispatch and acceptance on the real device:
+
+1. Use the pinned torch 2.4.1 and torch-directml 0.2.5 environment, explicitly selecting DirectML device 1. Run §4.3's pre-flight with the actual proposed tensor layout and operators. PEFT/LoRA backward suspended this GPU in the prior report; Unsloth was CPU-only. Plain-factor backward remains a hypothesis until measured.
+
+2. On a tiny fixture execute a forward pass, loss, backward and one optimizer step. Check finite values, a nonzero update to B on a fixture with nonzero loss gradient, and identical frozen tensors. Verify the initial zero residual, expected discrete organ actions and repeatability after restore. A failure stops GPU dispatch and is recorded. §4.5 governs any explicit degraded-mode work.
+
+3. On a passed device, use a named, placenta-admitted replay/anchor mix. Apply the active §6 floors and first-cycle exception. At each block boundary run probes and loss sanity, write/read-back-verify the checkpoint and append the progress receipt under that child's identity. Preserve factors, optimizer and RNG state, cursor and all §4.2 hashes. Remain inside the current stability cap. Explicit dispatch is required after a stopped run.
+
+4. Evaluate the candidate against the child's reference on held-out competence and discrete organ decisions. Keep the low-rank factors in the candidate checkpoint; promotion uses the factory's existing rules. MICRO_SLEEP has no automatic SVD, LFU weight eviction, adapter merge, global weight downscaling or transition to MACRO_GROWTH. D-2 remains a deferred purchase decision; no §12 task depends on it.
+
+### 3. Binding hold on structural decay and autonomous macro-growth
+
+Adapter pruning (including SVD truncation and LFU removal), weight downscaling and autonomous macro-growth are experimental. Re-proposal requires BOTH a recorded F2 promotion AND a prune-preservation protocol proven on fixtures with negative controls, under Factory §13.1, Consensus C1 and risk R1. Satisfying both permits review of a future amendment only. It does not dispatch an operator. Ordinary growth remains governed by G1, G2, signed policy and the three §1.3 operators. Idle time, pool exhaustion, surprise, rank saturation and Fisher scores may report observations only. Preserve width 256 throughout this lineage.

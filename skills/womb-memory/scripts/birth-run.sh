@@ -40,6 +40,9 @@ MEM = os.path.join(WS, "memory")
 STATE = os.path.join(MEM, "womb-state.json")
 LEDGER = os.path.join(MEM, "womb-ledger.jsonl")
 SCRIPT_DIR = os.environ["WOMB_SCRIPT_DIR"]
+sys.path.insert(0, SCRIPT_DIR)
+import womb_bars
+import womb_ledger
 CODYPX = os.environ.get("WOMB_CODYPX_EXEC") or os.path.expanduser("~/workspace/bin/codypc-exec")
 TIMEOUT = int(os.environ.get("WOMB_PROBE_TIMEOUT", "30"))
 FALLBACK_TIER = "harness_transcript_unadjudicated"
@@ -53,8 +56,7 @@ def ledger(event, **fields):
     rec = {"ts": now(), "event": event}
     rec.update(fields)
     os.makedirs(MEM, exist_ok=True)
-    with open(LEDGER, "a") as f:
-        f.write(json.dumps(rec) + "\n")
+    womb_ledger.append(LEDGER, [rec])
 
 
 def corpus_hash(corpus_dir):
@@ -149,6 +151,16 @@ def main():
     if readiness.get("at_term") is not True:
         refuse(gid, "readiness_not_at_term",
                f"stored readiness at_term is {readiness.get('at_term')!r}, not true")
+
+    try:
+        registry = womb_bars.load_registry()
+        for reader, artifact in (("birth signature", sig), ("gate", readiness),
+                                 ("sweep", state.get("lastRound") or {})):
+            if "bar_registry" in artifact:
+                womb_bars.require_identity(registry, artifact["bar_registry"], reader)
+    except womb_bars.BarRegistryError as exc:
+        preflight_fail(gid, "bar_registry", str(exc))
+    bar_identity = womb_bars.identity(registry)
 
     cdir = os.path.join(MEM, "womb-corpus", gid)
     frozen = (g.get("corpus") or {}).get("hash")
@@ -249,7 +261,13 @@ def main():
                 pres = json.loads(r.stdout.strip().splitlines()[-1])
             except Exception:
                 pres = {}
-            ledger("growth_preservation_verified", gestation_id=gid,
+            try:
+                womb_bars.require_identity(registry, pres.get("bar_registry"), "preservation verifier")
+                if pres.get("bar") != registry["bars"]["preservation"]["max_logit_diff"]:
+                    raise womb_bars.BarRegistryError("bar_registry_reader_mismatch: preservation threshold")
+            except womb_bars.BarRegistryError as exc:
+                preflight_fail(gid, "bar_registry", str(exc))
+            ledger("growth_preservation_verified", gestation_id=gid, bar_registry=bar_identity,
                    max_logit_diff=pres.get("max_logit_diff"),
                    n_probes=pres.get("n_probes"))
             g["growth_expansion"] = {
@@ -537,7 +555,7 @@ def main():
                                    "(genie/Data space, measured by data_volume)",
               "process": "plain process, no wrapper restarts it"}
     record = {"gestation_id": gid, "status": "dispatched",
-              "dispatched_at": now(), "corpus_hash": frozen,
+              "dispatched_at": now(), "corpus_hash": frozen, "bar_registry": bar_identity,
               "gate_signature": sig, "readiness": readiness,
               "method": method, "artifact": None}
     if g.get("growth_expansion"):

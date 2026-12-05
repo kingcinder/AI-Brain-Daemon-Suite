@@ -1,0 +1,49 @@
+{
+  "gate": "S1",
+  "status": "failed",
+  "reason": "UserWarning: The operator 'aten::lerp.Scalar_out' is not currently supported on the DML backend and will fall back to run on the CPU. This may have performance implications. (Triggered internally at C:\\__w\\1\\s\\pytorch-directml-plugin\\torch_directml\\csrc\\dml\\dml_cpu_fallback.cpp:17.)",
+  "sample": {
+    "losses": [],
+    "probes": [],
+    "model_config": {
+      "name": "F0-qualification",
+      "d_model": 256,
+      "n_layers": 6,
+      "n_heads": 8,
+      "d_ff": 896,
+      "vocab_size": 32768,
+      "context": 128,
+      "rope_theta": 10000.0,
+      "dropout": 0.0,
+      "growth": {
+        "parent": null,
+        "event": "seed",
+        "target_params": 0
+      }
+    },
+    "batch_shape": [
+      8,
+      32
+    ],
+    "error": "UserWarning: The operator 'aten::lerp.Scalar_out' is not currently supported on the DML backend and will fall back to run on the CPU. This may have performance implications. (Triggered internally at C:\\__w\\1\\s\\pytorch-directml-plugin\\torch_directml\\csrc\\dml\\dml_cpu_fallback.cpp:17.)",
+    "suspended": false,
+    "seconds": 1.0780000000013388,
+    "steps": 0
+  },
+  "fingerprint": "f0e389834bf5fd878bd9b565aad60344555cb8e6e5118659937924a6433a9bea",
+  "context": {
+    "host": "DESKTOP-B6NEHFT",
+    "device": "AMD Radeon RX 5700 XT",
+    "device_index": 1,
+    "driver": "32.0.21045.29003",
+    "python": "3.12.10",
+    "venv": "C:\\Users\\cody\\womb\\dml-venv",
+    "torch": "2.4.1+cpu",
+    "torch_directml": "0.2.5.dev240914"
+  },
+  "bar_registry": {
+    "version": 1,
+    "sha256": "e89448ccb0d626d8b87a72d2693425118d139f402e5bfdfdeb646085818e5b44"
+  },
+  "at": "2026-12-04T20:20:17.972659+00:00"
+}

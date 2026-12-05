@@ -1,0 +1,18 @@
+{
+  "scope": "CPU fixture",
+  "operator_count": 865,
+  "stages": [
+    "forward_loss",
+    "backward",
+    "optimizer_step",
+    "check_updated_and_frozen_tensors"
+  ],
+  "verdict": {
+    "loss": 12.38571548461914,
+    "initial_output_equal": true,
+    "factor_b_nonzero": 96,
+    "frozen_tensors_equal": 15,
+    "restored_output_equal": true
+  },
+  "original_trace_sha256": "73df3a30739f8a01d32b2d2debbdaf05c213e5230c527fb69894fd721c304f8a"
+}

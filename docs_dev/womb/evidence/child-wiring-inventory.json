@@ -1,0 +1,1631 @@
+{
+  "baseline_revision": "61519ca6bdd09eb7e436407af68f9bd87b1d2080",
+  "flow_registry_sha256": "4097deabbc95819ef002d8466a3a1b06ddc218f8b2ea5d096008e6b65c5a3c90",
+  "child_flow_map_hash": "e6017f9676f33e7ab1f55909b207558cf688b8b654681b2b2f456b7745a42185",
+  "organs": [
+    {
+      "package": "skills/acc-error-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.acc-error-memory",
+      "owned_flow_paths": [
+        "acc-state",
+        "pending-errors"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/amygdala-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.amygdala-memory",
+      "owned_flow_paths": [
+        "emotional-state",
+        "emotional-signals",
+        "emotional-log",
+        "pending-emotions",
+        "named-emotions",
+        "encoded-emotions"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/anterior-cingulate-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.anterior-cingulate-memory",
+      "owned_flow_paths": [
+        "conflict-state"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/basal-ganglia-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.basal-ganglia-memory",
+      "owned_flow_paths": [
+        "habit-state",
+        "habit-signals",
+        "pending-habits"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/cerebellum-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.cerebellum-memory",
+      "owned_flow_paths": [
+        "cerebellum-state",
+        "calibration-state",
+        "calibration-errors",
+        "learned-patterns"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/claustrum-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.claustrum-memory",
+      "owned_flow_paths": [
+        "cortical-state",
+        "claustrum-state",
+        "binding-ledger"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/executive-function",
+      "configured_compute_slot": "blocks.*.modules_by_organ.executive-function",
+      "owned_flow_paths": [
+        "helm-queue",
+        "helm-results",
+        "helm-deadletter",
+        "juno-results",
+        "executive-store",
+        "executive-load",
+        "self-mod-autonomy",
+        "self-mod-autonomy-history",
+        "agent-sessions"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/glymphatic-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.glymphatic-memory",
+      "owned_flow_paths": [
+        "glymphatic-state",
+        "clearance-ledger",
+        "clearance-archive"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/heartbeat-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.heartbeat-memory",
+      "owned_flow_paths": [
+        "helm-health",
+        "gate-leases",
+        "heartbeat-state",
+        "heartbeat-pulse-log",
+        "workspace-state",
+        "state-faces"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/hippocampus-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.hippocampus-memory",
+      "owned_flow_paths": [
+        "hippocampus-index",
+        "pending-memories",
+        "hippocampus-signals",
+        "salience-hints"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/hypothalamus-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.hypothalamus-memory",
+      "owned_flow_paths": [
+        "hypothalamus-state",
+        "homeostasis-ledger"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/immune-system-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.immune-system-memory",
+      "owned_flow_paths": [
+        "immune-fix-queue",
+        "immune-stations",
+        "pending-clean",
+        "pending-held"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/insula-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.insula-memory",
+      "owned_flow_paths": [
+        "interoceptive-state",
+        "pending-sense"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/prefrontal-cortex-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.prefrontal-cortex-memory",
+      "owned_flow_paths": [
+        "pfc-state",
+        "pfc-uncertainty"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/self-mod-runner",
+      "configured_compute_slot": "blocks.*.modules_by_organ.self-mod-runner",
+      "owned_flow_paths": [
+        "self-mod-proposals",
+        "self-mod-deploys",
+        "self-mod-graduation"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/social-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.social-memory",
+      "owned_flow_paths": [
+        "social-state",
+        "social-signals"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/thalamus-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.thalamus-memory",
+      "owned_flow_paths": [
+        "brain-signals",
+        "brain-events",
+        "thalamus-state",
+        "neuromod-state",
+        "conversation-turns"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/verification-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.verification-memory",
+      "owned_flow_paths": [
+        "gate-receipts",
+        "verification-state",
+        "verification-report",
+        "self-mod-baseline-metrics",
+        "self-mod-live-metrics",
+        "self-mod-chinks",
+        "provenance-log",
+        "snapshots"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/vta-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.vta-memory",
+      "owned_flow_paths": [
+        "reward-state",
+        "pending-rewards",
+        "reward-signals",
+        "reward-log"
+      ],
+      "certified_lineage_measurement": null
+    },
+    {
+      "package": "skills/womb-memory",
+      "configured_compute_slot": "blocks.*.modules_by_organ.womb-memory",
+      "owned_flow_paths": [
+        "womb-state",
+        "womb-ledger",
+        "womb-corpus",
+        "womb-births"
+      ],
+      "certified_lineage_measurement": null
+    }
+  ],
+  "flows": [
+    {
+      "id": "brain-signals",
+      "source": "core/signaling/publish.sh + core/gate/envelope.py ingress",
+      "auxiliary_reader": "thalamus-memory/scripts/gate.sh --process",
+      "child_recipients": [
+        "thalamus-memory"
+      ],
+      "auxiliary_store": "memory/brain-signals.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "thalamus-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "observations",
+      "child_tensor_path": "flow_router.routes_tensor[0] and receivers_tensor[0]",
+      "verification_case": "test_mapped_flow_delivery[brain-signals]",
+      "domain_control": "inherited_reward prediction-error disposition",
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "brain-events",
+      "source": "skills/*/scripts/log-event.sh",
+      "auxiliary_reader": "thalamus-memory dashboard-builder / generate-dashboard",
+      "child_recipients": [
+        "verification-memory"
+      ],
+      "auxiliary_store": "memory/brain-events.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "thalamus-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[1] and receivers_tensor[1]",
+      "verification_case": "test_mapped_flow_delivery[brain-events]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "helm-queue",
+      "source": "openclaw shim (sessions:spawn, juno:enqueue, cron add)",
+      "auxiliary_reader": "Juno via openclaw drain:next (helm decision queue)",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/spawn-queue.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "executive-function",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "reasoning-request",
+      "child_tensor_path": "flow_router.routes_tensor[2] and receivers_tensor[2]",
+      "verification_case": "test_mapped_flow_delivery[helm-queue]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "helm-results",
+      "source": "openclaw shim drain:ack/drain:respond + helm-keeper merges",
+      "auxiliary_reader": "helm-keeper watermark/compaction + Juno drain",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/spawn-results.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "executive-function",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "broker-receipt",
+      "child_tensor_path": "flow_router.routes_tensor[3] and receivers_tensor[3]",
+      "verification_case": "test_mapped_flow_delivery[helm-results]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "helm-deadletter",
+      "source": "openclaw shim (task failed 3 attempts)",
+      "auxiliary_reader": "Juno (helm-drain alarm) + invariant patrol freshness check",
+      "child_recipients": [
+        "juno",
+        "immune-system-memory"
+      ],
+      "auxiliary_store": "memory/spawn-deadletter.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "executive-function",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "broker-fault",
+      "child_tensor_path": "flow_router.routes_tensor[4] and receivers_tensor[4]",
+      "verification_case": "test_mapped_flow_delivery[helm-deadletter]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "helm-health",
+      "source": "~/.juno-brain/bin/helm-keeper",
+      "auxiliary_reader": "openclaw health + invariant patrol + DSIC digest",
+      "child_recipients": [
+        "heartbeat-memory",
+        "immune-system-memory"
+      ],
+      "auxiliary_store": "memory/helm-health.json",
+      "delivery_semantics": "merge",
+      "state_owner": "heartbeat-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "broker-health",
+      "child_tensor_path": "flow_router.routes_tensor[5] and receivers_tensor[5]",
+      "verification_case": "test_mapped_flow_delivery[helm-health]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "juno-results",
+      "source": "Juno via openclaw drain:respond",
+      "auxiliary_reader": "juno-ask.sh pollers (organ scripts, agent-loop, generate-proposals-juno)",
+      "child_recipients": [
+        "executive-function",
+        "organ-subscribers"
+      ],
+      "auxiliary_store": "memory/juno-results",
+      "delivery_semantics": "merge",
+      "state_owner": "executive-function",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "broker-receipt",
+      "child_tensor_path": "flow_router.routes_tensor[6] and receivers_tensor[6]",
+      "verification_case": "test_mapped_flow_delivery[juno-results]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "gate-receipts",
+      "source": "core/gate/store_write.py (every gated write)",
+      "auxiliary_reader": "invariant patrol conservation-receipt audit",
+      "child_recipients": [
+        "immune-system-memory"
+      ],
+      "auxiliary_store": "memory/gate-receipts.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "verification-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[7] and receivers_tensor[7]",
+      "verification_case": "test_mapped_flow_delivery[gate-receipts]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "gate-leases",
+      "source": "core/gate/lease.sh (brain-daemon, helm-keeper at startup)",
+      "auxiliary_reader": "core/gate/lease.sh acquire/status + invariant patrol",
+      "child_recipients": [
+        "heartbeat-memory",
+        "immune-system-memory"
+      ],
+      "auxiliary_store": "memory/gate-leases",
+      "delivery_semantics": "merge",
+      "state_owner": "heartbeat-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "lease-observation",
+      "child_tensor_path": "flow_router.routes_tensor[8] and receivers_tensor[8]",
+      "verification_case": "test_mapped_flow_delivery[gate-leases]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "hippocampus-index",
+      "source": "hippocampus-memory encode-pipeline.sh / summarize-pending.sh / sync-core.sh",
+      "auxiliary_reader": "hippocampus-memory/scripts/load-core.sh",
+      "child_recipients": [
+        "hippocampus-memory"
+      ],
+      "auxiliary_store": "memory/index.json",
+      "delivery_semantics": "merge",
+      "state_owner": "hippocampus-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[9] and receivers_tensor[9]",
+      "verification_case": "test_mapped_flow_delivery[hippocampus-index]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pending-memories",
+      "source": "hippocampus-memory/scripts/encode-pipeline.sh (merge semantics; fix prop_8b37ab72c3f0829b)",
+      "auxiliary_reader": "hippocampus-memory/scripts/summarize-pending.sh",
+      "child_recipients": [
+        "hippocampus-memory"
+      ],
+      "auxiliary_store": "memory/pending-memories.json",
+      "delivery_semantics": "merge",
+      "state_owner": "hippocampus-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "episode-queue",
+      "child_tensor_path": "flow_router.routes_tensor[10] and receivers_tensor[10]",
+      "verification_case": "test_mapped_flow_delivery[pending-memories]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "hippocampus-signals",
+      "source": "hippocampus-memory/scripts/preprocess.sh",
+      "auxiliary_reader": "hippocampus-memory/scripts/encode-pipeline.sh",
+      "child_recipients": [
+        "hippocampus-memory"
+      ],
+      "auxiliary_store": "memory/signals.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "hippocampus-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "observations",
+      "child_tensor_path": "flow_router.routes_tensor[11] and receivers_tensor[11]",
+      "verification_case": "test_mapped_flow_delivery[hippocampus-signals]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "salience-hints",
+      "source": "hippocampus-memory/scripts/note-salience.sh (amygdala salience_tag route)",
+      "auxiliary_reader": "hippocampus-memory/scripts/encode-pipeline.sh (scoring boost)",
+      "child_recipients": [
+        "hippocampus-memory"
+      ],
+      "auxiliary_store": "memory/salience-hints.json",
+      "delivery_semantics": "merge",
+      "state_owner": "hippocampus-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[12] and receivers_tensor[12]",
+      "verification_case": "test_mapped_flow_delivery[salience-hints]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "emotional-state",
+      "source": "amygdala-memory update-state.sh / decay-emotion.sh / encode-pipeline.sh",
+      "auxiliary_reader": "amygdala-memory/scripts/load-emotion.sh",
+      "child_recipients": [
+        "amygdala-memory"
+      ],
+      "auxiliary_store": "memory/emotional-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "amygdala-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[13] and receivers_tensor[13]",
+      "verification_case": "test_mapped_flow_delivery[emotional-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "emotional-signals",
+      "source": "amygdala-memory/scripts/preprocess-emotions.sh",
+      "auxiliary_reader": "amygdala-memory encode-emotions (agent phase)",
+      "child_recipients": [
+        "amygdala-memory"
+      ],
+      "auxiliary_store": "memory/emotional-signals.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "amygdala-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "observations",
+      "child_tensor_path": "flow_router.routes_tensor[14] and receivers_tensor[14]",
+      "verification_case": "test_mapped_flow_delivery[emotional-signals]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "emotional-log",
+      "source": "amygdala-memory/scripts/log-event.sh",
+      "auxiliary_reader": "amygdala dashboard-builder / DSIC digest",
+      "child_recipients": [
+        "verification-memory"
+      ],
+      "auxiliary_store": "memory/emotional-log.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "amygdala-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[15] and receivers_tensor[15]",
+      "verification_case": "test_mapped_flow_delivery[emotional-log]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "reward-state",
+      "source": "vta-memory log-reward.sh / decay-drive.sh / encode-pipeline.sh",
+      "auxiliary_reader": "vta-memory/scripts/load-motivation.sh",
+      "child_recipients": [
+        "vta-memory"
+      ],
+      "auxiliary_store": "memory/reward-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "vta-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[16] and receivers_tensor[16]",
+      "verification_case": "test_mapped_flow_delivery[reward-state]",
+      "domain_control": "inherited_reward.expected_reward and drive",
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pending-rewards",
+      "source": "vta-memory/scripts/preprocess-rewards.sh",
+      "auxiliary_reader": "vta-memory encode-rewards (agent phase)",
+      "child_recipients": [
+        "vta-memory"
+      ],
+      "auxiliary_store": "memory/pending-rewards.json",
+      "delivery_semantics": "merge",
+      "state_owner": "vta-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "episode-queue",
+      "child_tensor_path": "flow_router.routes_tensor[17] and receivers_tensor[17]",
+      "verification_case": "test_mapped_flow_delivery[pending-rewards]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "reward-signals",
+      "source": "vta-memory/scripts/preprocess-rewards.sh",
+      "auxiliary_reader": "vta-memory encode-rewards (agent phase)",
+      "child_recipients": [
+        "vta-memory"
+      ],
+      "auxiliary_store": "memory/reward-signals.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "vta-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "observations",
+      "child_tensor_path": "flow_router.routes_tensor[18] and receivers_tensor[18]",
+      "verification_case": "test_mapped_flow_delivery[reward-signals]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "reward-log",
+      "source": "vta-memory/scripts/log-reward.sh",
+      "auxiliary_reader": "vta dashboard-builder / DSIC digest",
+      "child_recipients": [
+        "verification-memory"
+      ],
+      "auxiliary_store": "memory/reward-log.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "vta-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[19] and receivers_tensor[19]",
+      "verification_case": "test_mapped_flow_delivery[reward-log]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "habit-state",
+      "source": "basal-ganglia-memory encode-pipeline.sh / decay-habits.sh",
+      "auxiliary_reader": "basal-ganglia-memory/scripts/load-habits.sh",
+      "child_recipients": [
+        "basal-ganglia-memory"
+      ],
+      "auxiliary_store": "memory/habit-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "basal-ganglia-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[20] and receivers_tensor[20]",
+      "verification_case": "test_mapped_flow_delivery[habit-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "habit-signals",
+      "source": "basal-ganglia-memory encode-pipeline.sh (preprocess)",
+      "auxiliary_reader": "basal-ganglia-memory encode-pipeline.sh (classification)",
+      "child_recipients": [
+        "basal-ganglia-memory"
+      ],
+      "auxiliary_store": "memory/habit-signals.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "basal-ganglia-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "observations",
+      "child_tensor_path": "flow_router.routes_tensor[21] and receivers_tensor[21]",
+      "verification_case": "test_mapped_flow_delivery[habit-signals]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pending-habits",
+      "source": "basal-ganglia-memory/scripts/encode-pipeline.sh",
+      "auxiliary_reader": "basal-ganglia encode-habits (agent phase)",
+      "child_recipients": [
+        "basal-ganglia-memory"
+      ],
+      "auxiliary_store": "memory/pending-habits.json",
+      "delivery_semantics": "merge",
+      "state_owner": "basal-ganglia-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "episode-queue",
+      "child_tensor_path": "flow_router.routes_tensor[22] and receivers_tensor[22]",
+      "verification_case": "test_mapped_flow_delivery[pending-habits]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "conflict-state",
+      "source": "anterior-cingulate-memory encode-pipeline.sh / decay-load.sh",
+      "auxiliary_reader": "anterior-cingulate-memory/scripts/load-state.sh",
+      "child_recipients": [
+        "anterior-cingulate-memory"
+      ],
+      "auxiliary_store": "memory/conflict-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "anterior-cingulate-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[23] and receivers_tensor[23]",
+      "verification_case": "test_mapped_flow_delivery[conflict-state]",
+      "domain_control": "inherited_reward.attention_flags",
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "acc-state",
+      "source": "acc-error-memory log-error.sh / encode-pipeline.sh / resolve-check.sh",
+      "auxiliary_reader": "acc-error-memory/scripts/load-state.sh + resolve-check.sh",
+      "child_recipients": [
+        "acc-error-memory"
+      ],
+      "auxiliary_store": "memory/acc-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "acc-error-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[24] and receivers_tensor[24]",
+      "verification_case": "test_mapped_flow_delivery[acc-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pending-errors",
+      "source": "acc-error-memory/scripts/preprocess-errors.sh",
+      "auxiliary_reader": "acc-error-memory encode-pipeline.sh / analyze-day.sh",
+      "child_recipients": [
+        "acc-error-memory"
+      ],
+      "auxiliary_store": "memory/pending-errors.json",
+      "delivery_semantics": "merge",
+      "state_owner": "acc-error-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "episode-queue",
+      "child_tensor_path": "flow_router.routes_tensor[25] and receivers_tensor[25]",
+      "verification_case": "test_mapped_flow_delivery[pending-errors]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "interoceptive-state",
+      "source": "insula-memory update-state.sh / encode-pipeline.sh / decay-sense.sh",
+      "auxiliary_reader": "insula-memory/scripts/load-sense.sh",
+      "child_recipients": [
+        "insula-memory"
+      ],
+      "auxiliary_store": "memory/interoceptive-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "insula-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[26] and receivers_tensor[26]",
+      "verification_case": "test_mapped_flow_delivery[interoceptive-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pending-sense",
+      "source": "insula-memory/scripts/encode-pipeline.sh",
+      "auxiliary_reader": "insula encode (agent phase)",
+      "child_recipients": [
+        "insula-memory"
+      ],
+      "auxiliary_store": "memory/pending-sense.json",
+      "delivery_semantics": "merge",
+      "state_owner": "insula-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "episode-queue",
+      "child_tensor_path": "flow_router.routes_tensor[27] and receivers_tensor[27]",
+      "verification_case": "test_mapped_flow_delivery[pending-sense]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "social-state",
+      "source": "social-memory upsert-relationship.sh / log-interaction.sh / decay.sh",
+      "auxiliary_reader": "social-memory/scripts/get-relationship.sh",
+      "child_recipients": [
+        "social-memory"
+      ],
+      "auxiliary_store": "memory/social-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "social-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[28] and receivers_tensor[28]",
+      "verification_case": "test_mapped_flow_delivery[social-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "social-signals",
+      "source": "social-memory/scripts/preprocess-mentions.sh",
+      "auxiliary_reader": "social-memory/scripts/encode-pipeline.sh",
+      "child_recipients": [
+        "social-memory"
+      ],
+      "auxiliary_store": "memory/social-signals.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "social-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "observations",
+      "child_tensor_path": "flow_router.routes_tensor[29] and receivers_tensor[29]",
+      "verification_case": "test_mapped_flow_delivery[social-signals]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pfc-state",
+      "source": "prefrontal-cortex-memory scripts / core/executive promote path",
+      "auxiliary_reader": "prefrontal-cortex-memory/scripts/get-state.sh",
+      "child_recipients": [
+        "prefrontal-cortex-memory"
+      ],
+      "auxiliary_store": "memory/pfc-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "prefrontal-cortex-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[30] and receivers_tensor[30]",
+      "verification_case": "test_mapped_flow_delivery[pfc-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pfc-uncertainty",
+      "source": "prefrontal-cortex-memory scripts",
+      "auxiliary_reader": "prefrontal-cortex-memory get-state/decide paths",
+      "child_recipients": [
+        "prefrontal-cortex-memory"
+      ],
+      "auxiliary_store": "memory/pfc-uncertainty.json",
+      "delivery_semantics": "merge",
+      "state_owner": "prefrontal-cortex-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[31] and receivers_tensor[31]",
+      "verification_case": "test_mapped_flow_delivery[pfc-uncertainty]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "cerebellum-state",
+      "source": "cerebellum-memory refine.sh / log-error.sh",
+      "auxiliary_reader": "cerebellum-memory/scripts/get-calibration.sh",
+      "child_recipients": [
+        "cerebellum-memory"
+      ],
+      "auxiliary_store": "memory/cerebellum-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "cerebellum-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[32] and receivers_tensor[32]",
+      "verification_case": "test_mapped_flow_delivery[cerebellum-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "calibration-state",
+      "source": "cerebellum-memory scripts",
+      "auxiliary_reader": "cerebellum-memory/scripts/get-calibration.sh",
+      "child_recipients": [
+        "cerebellum-memory"
+      ],
+      "auxiliary_store": "memory/calibration-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "cerebellum-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[33] and receivers_tensor[33]",
+      "verification_case": "test_mapped_flow_delivery[calibration-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "calibration-errors",
+      "source": "cerebellum-memory scripts",
+      "auxiliary_reader": "cerebellum-memory/scripts/refine.sh",
+      "child_recipients": [
+        "cerebellum-memory"
+      ],
+      "auxiliary_store": "memory/calibration-errors.json",
+      "delivery_semantics": "merge",
+      "state_owner": "cerebellum-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "episode-queue",
+      "child_tensor_path": "flow_router.routes_tensor[34] and receivers_tensor[34]",
+      "verification_case": "test_mapped_flow_delivery[calibration-errors]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "learned-patterns",
+      "source": "cerebellum-memory learning scripts",
+      "auxiliary_reader": "cerebellum-memory refine/calibration paths",
+      "child_recipients": [
+        "cerebellum-memory"
+      ],
+      "auxiliary_store": "memory/learned-patterns.json",
+      "delivery_semantics": "merge",
+      "state_owner": "cerebellum-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[35] and receivers_tensor[35]",
+      "verification_case": "test_mapped_flow_delivery[learned-patterns]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "heartbeat-state",
+      "source": "heartbeat-memory/scripts/helm-pulse.sh",
+      "auxiliary_reader": "heartbeat-memory/scripts/get-state.sh",
+      "child_recipients": [
+        "heartbeat-memory"
+      ],
+      "auxiliary_store": "memory/heartbeat-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "heartbeat-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[36] and receivers_tensor[36]",
+      "verification_case": "test_mapped_flow_delivery[heartbeat-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "heartbeat-pulse-log",
+      "source": "heartbeat-memory/scripts/helm-pulse.sh",
+      "auxiliary_reader": "invariant patrol freshness.pulse + DSIC digest",
+      "child_recipients": [
+        "immune-system-memory",
+        "verification-memory"
+      ],
+      "auxiliary_store": "memory/heartbeat-pulse.log",
+      "delivery_semantics": "append",
+      "state_owner": "heartbeat-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "clock-journal",
+      "child_tensor_path": "flow_router.routes_tensor[37] and receivers_tensor[37]",
+      "verification_case": "test_mapped_flow_delivery[heartbeat-pulse-log]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "thalamus-state",
+      "source": "thalamus-memory gate.sh / decay.sh / neuromod-update.sh",
+      "auxiliary_reader": "thalamus-memory gate.sh / get-neuromod.sh / sync-state.sh",
+      "child_recipients": [
+        "thalamus-memory"
+      ],
+      "auxiliary_store": "memory/thalamus-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "thalamus-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[38] and receivers_tensor[38]",
+      "verification_case": "test_mapped_flow_delivery[thalamus-state]",
+      "domain_control": "inherited_reward.suppressed_events",
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "neuromod-state",
+      "source": "thalamus-memory/scripts/neuromod-update.sh",
+      "auxiliary_reader": "thalamus-memory/scripts/get-neuromod.sh --json",
+      "child_recipients": [
+        "thalamus-memory"
+      ],
+      "auxiliary_store": "memory/neuromod-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "thalamus-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[39] and receivers_tensor[39]",
+      "verification_case": "test_mapped_flow_delivery[neuromod-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "cortical-state",
+      "source": "claustrum-memory/bind.sh",
+      "auxiliary_reader": "thalamus dashboard-builder",
+      "child_recipients": [
+        "thalamus-memory"
+      ],
+      "auxiliary_store": "memory/cortical.json",
+      "delivery_semantics": "merge",
+      "state_owner": "claustrum-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[40] and receivers_tensor[40]",
+      "verification_case": "test_mapped_flow_delivery[cortical-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "verification-state",
+      "source": "verification-memory/scripts/run-declared-tests.sh",
+      "auxiliary_reader": "verification-memory query-history.sh / dashboard",
+      "child_recipients": [
+        "verification-memory"
+      ],
+      "auxiliary_store": "memory/verification-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "verification-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "measured-report",
+      "child_tensor_path": "flow_router.routes_tensor[41] and receivers_tensor[41]",
+      "verification_case": "test_mapped_flow_delivery[verification-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "verification-report",
+      "source": "verification-memory/scripts/run-declared-tests.sh",
+      "auxiliary_reader": "DSIC digest / verification dashboard",
+      "child_recipients": [
+        "verification-memory"
+      ],
+      "auxiliary_store": "memory/verification-report.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "verification-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[42] and receivers_tensor[42]",
+      "verification_case": "test_mapped_flow_delivery[verification-report]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "executive-store",
+      "source": "core/executive (run-executive-cycle, propose-goals, record-goal-outcome)",
+      "auxiliary_reader": "core/executive run-executive-cycle.sh / arbitrate-proposals.sh",
+      "child_recipients": [
+        "executive-function"
+      ],
+      "auxiliary_store": "memory/executive",
+      "delivery_semantics": "append",
+      "state_owner": "executive-function",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[43] and receivers_tensor[43]",
+      "verification_case": "test_mapped_flow_delivery[executive-store]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "executive-load",
+      "source": "core/executive-load/calc-executive-load.sh callers + deep-brain-kernel",
+      "auxiliary_reader": "thalamus gate.sh (headroom dimension) + snapshot divergence check",
+      "child_recipients": [
+        "thalamus-memory",
+        "verification-memory"
+      ],
+      "auxiliary_store": "memory/executive-load.json",
+      "delivery_semantics": "merge",
+      "state_owner": "executive-function",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "measured-report",
+      "child_tensor_path": "flow_router.routes_tensor[44] and receivers_tensor[44]",
+      "verification_case": "test_mapped_flow_delivery[executive-load]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "workspace-state",
+      "source": "core/dashboard + deep-brain-kernel",
+      "auxiliary_reader": "core/dashboard/dashboard-builder.sh",
+      "child_recipients": [
+        "workspace-display"
+      ],
+      "auxiliary_store": "memory/workspace.json",
+      "delivery_semantics": "merge",
+      "state_owner": "heartbeat-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "measured-report",
+      "child_tensor_path": "flow_router.routes_tensor[45] and receivers_tensor[45]",
+      "verification_case": "test_mapped_flow_delivery[workspace-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "self-mod-proposals",
+      "source": "core/self-mod/proposal-store.sh add (generate-proposals-juno, run-pipeline ingest, DSIC, Juno)",
+      "auxiliary_reader": "gate ingress triage at add (critical defect-fix -> helm-queue) + rank-candidates.sh / run-pipeline.sh",
+      "child_recipients": [
+        "juno",
+        "executive-function"
+      ],
+      "auxiliary_store": "memory/self-mod/proposals",
+      "delivery_semantics": "merge",
+      "state_owner": "self-mod-runner",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "review-record",
+      "child_tensor_path": "flow_router.routes_tensor[46] and receivers_tensor[46]",
+      "verification_case": "test_mapped_flow_delivery[self-mod-proposals]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "self-mod-deploys",
+      "source": "core/self-mod/deploy-proposal.sh (embeds baseline_metrics at write, I4)",
+      "auxiliary_reader": "core/self-mod/monitor.sh via daemon self_mod_monitor",
+      "child_recipients": [
+        "verification-memory",
+        "executive-function"
+      ],
+      "auxiliary_store": "memory/self-mod/deploys",
+      "delivery_semantics": "merge",
+      "state_owner": "self-mod-runner",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "deployment-receipt",
+      "child_tensor_path": "flow_router.routes_tensor[47] and receivers_tensor[47]",
+      "verification_case": "test_mapped_flow_delivery[self-mod-deploys]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "self-mod-baseline-metrics",
+      "source": "core/self-mod/run-pipeline.sh / evaluate-proposal.sh (measured)",
+      "auxiliary_reader": "core/self-mod/evaluate-proposal.sh + monitor.sh + deploy-proposal.sh",
+      "child_recipients": [
+        "verification-memory",
+        "self-mod-runner"
+      ],
+      "auxiliary_store": "memory/self-mod/baseline-metrics.json",
+      "delivery_semantics": "merge",
+      "state_owner": "verification-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "measured-report",
+      "child_tensor_path": "flow_router.routes_tensor[48] and receivers_tensor[48]",
+      "verification_case": "test_mapped_flow_delivery[self-mod-baseline-metrics]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "self-mod-live-metrics",
+      "source": "core/self-mod/monitor.sh / verification sweep",
+      "auxiliary_reader": "core/self-mod/monitor.sh",
+      "child_recipients": [
+        "self-mod-runner"
+      ],
+      "auxiliary_store": "memory/self-mod/live-metrics.json",
+      "delivery_semantics": "merge",
+      "state_owner": "verification-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "measured-report",
+      "child_tensor_path": "flow_router.routes_tensor[49] and receivers_tensor[49]",
+      "verification_case": "test_mapped_flow_delivery[self-mod-live-metrics]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "self-mod-autonomy",
+      "source": "deep-brain-kernel.py --autonomy",
+      "auxiliary_reader": "core/self-mod/run-pipeline.sh --autonomy-gate (evidence only, M9)",
+      "child_recipients": [
+        "self-mod-runner"
+      ],
+      "auxiliary_store": "memory/self-mod/autonomy-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "executive-function",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "measured-report",
+      "child_tensor_path": "flow_router.routes_tensor[50] and receivers_tensor[50]",
+      "verification_case": "test_mapped_flow_delivery[self-mod-autonomy]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "self-mod-autonomy-history",
+      "source": "deep-brain-kernel.py --autonomy",
+      "auxiliary_reader": "DSIC / autonomy audit",
+      "child_recipients": [
+        "verification-memory"
+      ],
+      "auxiliary_store": "memory/self-mod/autonomy-history.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "executive-function",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[51] and receivers_tensor[51]",
+      "verification_case": "test_mapped_flow_delivery[self-mod-autonomy-history]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "self-mod-graduation",
+      "source": "core/self-mod/graduation-tracker.sh",
+      "auxiliary_reader": "core/self-mod/run-pipeline.sh / graduation-tracker.sh",
+      "child_recipients": [
+        "executive-function"
+      ],
+      "auxiliary_store": "memory/self-mod/graduation-streak.json",
+      "delivery_semantics": "merge",
+      "state_owner": "self-mod-runner",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[52] and receivers_tensor[52]",
+      "verification_case": "test_mapped_flow_delivery[self-mod-graduation]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "self-mod-chinks",
+      "source": "core/self-mod/chink-check.sh",
+      "auxiliary_reader": "generate-proposals-juno.sh / DSIC (proposal genesis)",
+      "child_recipients": [
+        "verification-memory",
+        "juno"
+      ],
+      "auxiliary_store": "memory/self-mod/chinks-latest.json",
+      "delivery_semantics": "merge",
+      "state_owner": "verification-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "invariant-report",
+      "child_tensor_path": "flow_router.routes_tensor[53] and receivers_tensor[53]",
+      "verification_case": "test_mapped_flow_delivery[self-mod-chinks]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "provenance-log",
+      "source": "core/provenance/log-provenance.sh",
+      "auxiliary_reader": "DSIC audit / rollback-learning",
+      "child_recipients": [
+        "verification-memory",
+        "self-mod-runner"
+      ],
+      "auxiliary_store": "memory/provenance/",
+      "delivery_semantics": "append",
+      "state_owner": "verification-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[54] and receivers_tensor[54]",
+      "verification_case": "test_mapped_flow_delivery[provenance-log]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "snapshots",
+      "source": "core/snapshot/snapshot.sh",
+      "auxiliary_reader": "core/snapshot divergence-check / deploy-proposal.sh / rollback.sh",
+      "child_recipients": [
+        "verification-memory",
+        "self-mod-runner"
+      ],
+      "auxiliary_store": "memory/snapshots",
+      "delivery_semantics": "merge",
+      "state_owner": "verification-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "artifact-receipt",
+      "child_tensor_path": "flow_router.routes_tensor[55] and receivers_tensor[55]",
+      "verification_case": "test_mapped_flow_delivery[snapshots]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "agent-sessions",
+      "source": "core/agent-loop/agent-loop.sh",
+      "auxiliary_reader": "Juno (agent-loop continuation)",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/agent-sessions",
+      "delivery_semantics": "append",
+      "state_owner": "executive-function",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[56] and receivers_tensor[56]",
+      "verification_case": "test_mapped_flow_delivery[agent-sessions]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "state-faces",
+      "source": "skills/*/scripts/sync-state.sh (+ sync-core.sh for HIPPOCAMPUS_CORE.md)",
+      "auxiliary_reader": "DSIC organ digest + invariant patrol freshness.state_faces + Dither",
+      "child_recipients": [
+        "workspace-display",
+        "immune-system-memory",
+        "dither"
+      ],
+      "auxiliary_store": "*_STATE.md + HIPPOCAMPUS_CORE.md (workspace root)",
+      "delivery_semantics": "merge",
+      "state_owner": "heartbeat-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "render-record",
+      "child_tensor_path": "flow_router.routes_tensor[57] and receivers_tensor[57]",
+      "verification_case": "test_mapped_flow_delivery[state-faces]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "glymphatic-state",
+      "source": "glymphatic-memory/clearance-sweep.sh",
+      "auxiliary_reader": "helm-drain",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/glymphatic-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "glymphatic-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[58] and receivers_tensor[58]",
+      "verification_case": "test_mapped_flow_delivery[glymphatic-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "clearance-ledger",
+      "source": "glymphatic-memory/clearance-sweep.sh",
+      "auxiliary_reader": "invariant-patrol",
+      "child_recipients": [
+        "immune-system-memory"
+      ],
+      "auxiliary_store": "memory/clearance-ledger.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "glymphatic-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[59] and receivers_tensor[59]",
+      "verification_case": "test_mapped_flow_delivery[clearance-ledger]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "clearance-archive",
+      "source": "glymphatic-memory/clearance-sweep.sh",
+      "auxiliary_reader": "juno",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/clearance-archive/",
+      "delivery_semantics": "append",
+      "state_owner": "glymphatic-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "artifact-receipt",
+      "child_tensor_path": "flow_router.routes_tensor[60] and receivers_tensor[60]",
+      "verification_case": "test_mapped_flow_delivery[clearance-archive]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "hypothalamus-state",
+      "source": "hypothalamus-memory/regulate.sh",
+      "auxiliary_reader": "helm-drain",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/hypothalamus-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "hypothalamus-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "measured-report",
+      "child_tensor_path": "flow_router.routes_tensor[61] and receivers_tensor[61]",
+      "verification_case": "test_mapped_flow_delivery[hypothalamus-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "homeostasis-ledger",
+      "source": "hypothalamus-memory/regulate.sh",
+      "auxiliary_reader": "invariant-patrol",
+      "child_recipients": [
+        "immune-system-memory"
+      ],
+      "auxiliary_store": "memory/homeostasis-ledger.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "hypothalamus-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[62] and receivers_tensor[62]",
+      "verification_case": "test_mapped_flow_delivery[homeostasis-ledger]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "claustrum-state",
+      "source": "claustrum-memory/bind.sh",
+      "auxiliary_reader": "helm-drain",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/claustrum-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "claustrum-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[63] and receivers_tensor[63]",
+      "verification_case": "test_mapped_flow_delivery[claustrum-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "binding-ledger",
+      "source": "claustrum-memory/bind.sh",
+      "auxiliary_reader": "invariant-patrol",
+      "child_recipients": [
+        "immune-system-memory"
+      ],
+      "auxiliary_store": "memory/binding-ledger.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "claustrum-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[64] and receivers_tensor[64]",
+      "verification_case": "test_mapped_flow_delivery[binding-ledger]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pending-emotions",
+      "source": "amygdala-memory/scripts/encode-pipeline.sh",
+      "auxiliary_reader": "amygdala-memory encode-emotions (agent phase)",
+      "child_recipients": [
+        "amygdala-memory"
+      ],
+      "auxiliary_store": "memory/pending-emotions.json",
+      "delivery_semantics": "merge",
+      "state_owner": "amygdala-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "episode-queue",
+      "child_tensor_path": "flow_router.routes_tensor[65] and receivers_tensor[65]",
+      "verification_case": "test_mapped_flow_delivery[pending-emotions]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "conversation-turns",
+      "source": "~/workspace/bin/conversation-ingress (main chat turns, origin external|juno) + conversation-wire-sweep backstop",
+      "auxiliary_reader": "thalamus-memory/scripts/gate.sh --process",
+      "child_recipients": [
+        "thalamus-memory"
+      ],
+      "auxiliary_store": "memory/brain-signals.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "thalamus-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "observations",
+      "child_tensor_path": "flow_router.routes_tensor[66] and receivers_tensor[66]",
+      "verification_case": "test_mapped_flow_delivery[conversation-turns]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "named-emotions",
+      "source": "amygdala-memory encode (agent phase)",
+      "auxiliary_reader": "amygdala-memory/scripts/load-emotion.sh + dashboard",
+      "child_recipients": [
+        "amygdala-memory",
+        "workspace-display"
+      ],
+      "auxiliary_store": "memory/named-emotions.json",
+      "delivery_semantics": "replace",
+      "state_owner": "amygdala-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[67] and receivers_tensor[67]",
+      "verification_case": "test_mapped_flow_delivery[named-emotions]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "encoded-emotions",
+      "source": "amygdala-memory/scripts/encode-pipeline.sh",
+      "auxiliary_reader": "amygdala-memory (state rebuild + audit)",
+      "child_recipients": [
+        "amygdala-memory"
+      ],
+      "auxiliary_store": "memory/encoded-emotions.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "amygdala-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[68] and receivers_tensor[68]",
+      "verification_case": "test_mapped_flow_delivery[encoded-emotions]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "immune-fix-queue",
+      "source": "immune-system-memory patrol + stations",
+      "auxiliary_reader": "heartbeat-doctor (organ activity passes) + immune-face-write.py",
+      "child_recipients": [
+        "heartbeat-memory",
+        "workspace-display"
+      ],
+      "auxiliary_store": "memory/immune-fix-queue.json",
+      "delivery_semantics": "merge",
+      "state_owner": "immune-system-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "review-record",
+      "child_tensor_path": "flow_router.routes_tensor[69] and receivers_tensor[69]",
+      "verification_case": "test_mapped_flow_delivery[immune-fix-queue]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "immune-stations",
+      "source": "immune-system-memory/scripts/immune-stations-update.py",
+      "auxiliary_reader": "immune-face-write.py + heartbeat-doctor",
+      "child_recipients": [
+        "heartbeat-memory",
+        "workspace-display"
+      ],
+      "auxiliary_store": "memory/immune-stations.json",
+      "delivery_semantics": "replace",
+      "state_owner": "immune-system-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "measured-report",
+      "child_tensor_path": "flow_router.routes_tensor[70] and receivers_tensor[70]",
+      "verification_case": "test_mapped_flow_delivery[immune-stations]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pending-clean",
+      "source": "immune-system-memory/scripts/filter-pending.py",
+      "auxiliary_reader": "Juno (backlog processing) feeding hippocampus summarize-pending",
+      "child_recipients": [
+        "juno",
+        "hippocampus-memory"
+      ],
+      "auxiliary_store": "memory/pending-clean.json",
+      "delivery_semantics": "replace",
+      "state_owner": "immune-system-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "episode-queue",
+      "child_tensor_path": "flow_router.routes_tensor[71] and receivers_tensor[71]",
+      "verification_case": "test_mapped_flow_delivery[pending-clean]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "pending-held",
+      "source": "immune-system-memory/scripts/filter-pending.py",
+      "auxiliary_reader": "Juno review only — held/quarantine partition, never auto-summarized",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/pending-held.json",
+      "delivery_semantics": "replace",
+      "state_owner": "immune-system-memory",
+      "delivery": "one_time",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "quarantine-record",
+      "child_tensor_path": "flow_router.routes_tensor[72] and receivers_tensor[72]",
+      "verification_case": "test_mapped_flow_delivery[pending-held]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "womb-state",
+      "source": "womb-memory/gestation-sweep.sh",
+      "auxiliary_reader": "helm-drain",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/womb-state.json",
+      "delivery_semantics": "merge",
+      "state_owner": "womb-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "persistent-record",
+      "child_tensor_path": "flow_router.routes_tensor[73] and receivers_tensor[73]",
+      "verification_case": "test_mapped_flow_delivery[womb-state]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "womb-ledger",
+      "source": "womb-memory/gestation-sweep.sh",
+      "auxiliary_reader": "invariant-patrol",
+      "child_recipients": [
+        "immune-system-memory"
+      ],
+      "auxiliary_store": "memory/womb-ledger.jsonl",
+      "delivery_semantics": "append",
+      "state_owner": "womb-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "journal",
+      "child_tensor_path": "flow_router.routes_tensor[74] and receivers_tensor[74]",
+      "verification_case": "test_mapped_flow_delivery[womb-ledger]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "womb-corpus",
+      "source": "womb-memory/gestation-sweep.sh",
+      "auxiliary_reader": "juno",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/womb-corpus/",
+      "delivery_semantics": "append",
+      "state_owner": "womb-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "lot-receipt",
+      "child_tensor_path": "flow_router.routes_tensor[75] and receivers_tensor[75]",
+      "verification_case": "test_mapped_flow_delivery[womb-corpus]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    },
+    {
+      "id": "womb-births",
+      "source": "womb-memory/gestation-sweep.sh",
+      "auxiliary_reader": "juno",
+      "child_recipients": [
+        "juno"
+      ],
+      "auxiliary_store": "memory/womb-births/",
+      "delivery_semantics": "append",
+      "state_owner": "womb-memory",
+      "delivery": "state_update",
+      "delay": "release at typed deliver_after, record SLA latency",
+      "external_primitive": "certificate-receipt",
+      "child_tensor_path": "flow_router.routes_tensor[76] and receivers_tensor[76]",
+      "verification_case": "test_mapped_flow_delivery[womb-births]",
+      "domain_control": null,
+      "coverage": "child_transport_mapped"
+    }
+  ],
+  "alphabet_freeze_ready": false
+}

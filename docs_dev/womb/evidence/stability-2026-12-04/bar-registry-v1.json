@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "bars": {
+    "preservation": {
+      "max_logit_diff": 0.0001,
+      "minimum_probes": 256,
+      "dtype": "fp32",
+      "evaluation_mode": true,
+      "negative_control": true
+    },
+    "diet": {
+      "replay_min": 0.2,
+      "anchor_min": 0.3,
+      "first_growth_anchor_min": 0.5
+    },
+    "barrier": {
+      "bait_count": 40,
+      "maximum_leaks": 0,
+      "maximum_age_hours": 26
+    },
+    "at_term": [
+      "corpus_frozen",
+      "corpus_numbers",
+      "barrier_clean",
+      "trials_met",
+      "envelope_healthy",
+      "midwife_read",
+      "gate_signature"
+    ],
+    "evaluation": {
+      "minimum_margin": 0.0,
+      "maximum_protected_regression": 0.02
+    },
+    "stability": {
+      "S0": {
+        "seconds": 90,
+        "block_cap_seconds": 45
+      },
+      "S1": {
+        "seconds": 600,
+        "block_cap_seconds": 300
+      },
+      "S2": {
+        "seconds": 1800,
+        "block_cap_seconds": 900
+      },
+      "S3": {
+        "seconds": 7200,
+        "block_cap_seconds": 1800
+      },
+      "S4": {
+        "seconds": 28800,
+        "block_cap_seconds": 1800
+      }
+    },
+    "growth": {
+      "maximum_gpu_minutes": 600,
+      "maximum_events": 2,
+      "event_window_days": 30,
+      "saturation_cycles": 3,
+      "saturation_improvement": 0.01,
+      "module_load_ratio": 2.0,
+      "module_load_cycles": 3
+    },
+    "consolidation": {
+      "pressure_records": 20000,
+      "pressure_tokens": 5000000
+    }
+  },
+  "sha256": "e89448ccb0d626d8b87a72d2693425118d139f402e5bfdfdeb646085818e5b44"
+}

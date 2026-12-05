@@ -4,10 +4,11 @@
 # manifest count reproduced). Corpus is the PARTIAL fallback corpus
 # (real wa-appellate rows are on codypc, routes down — plan Step 1).
 import importlib.util, json, os, subprocess, sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
-WORK = "/tmp/womb-spike"
+WORK = os.path.join(tempfile.gettempdir(), "womb-spike")
 ALLOWED = ["transcripts/"]
 
 

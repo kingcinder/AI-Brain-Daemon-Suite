@@ -1,0 +1,9 @@
+{
+  "phase": "A6",
+  "founding_start": "refused",
+  "reason": "founding_full_alphabet_verification_required",
+  "bar_registry": {
+    "version": 2,
+    "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+  }
+}

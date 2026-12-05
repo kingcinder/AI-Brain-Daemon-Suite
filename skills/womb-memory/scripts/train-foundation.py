@@ -34,10 +34,14 @@ import sys
 
 import torch
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import womb_bars
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOUNDATION = os.path.join(HERE, "..", "foundation")
-REPLAY_FLOOR = 0.20
-DEFAULT_ANCHOR_FLOOR = 0.30
+_DIET = womb_bars.load_registry()["bars"]["diet"]
+REPLAY_FLOOR = _DIET["replay_min"]
+DEFAULT_ANCHOR_FLOOR = _DIET["anchor_min"]
 
 
 def _load(name, path):
@@ -80,7 +84,7 @@ def check_mix_manifest(manifest, anchor_fraction_min=DEFAULT_ANCHOR_FLOOR):
     return errors
 
 
-def _rows_to_batch(rows, vocab, length=32):
+def _rows_to_batch(rows, vocab, length=32, *, encode=None):
     batch, weights = [], []
     for row in rows:
         w = row.get("weight", 1.0)
@@ -89,11 +93,44 @@ def _rows_to_batch(rows, vocab, length=32):
         if w < 0:
             raise ValueError(f"row {row.get('row_id')}: negative reward "
                              "weight is refused (amendment (b))")
-        batch.append(fm.encode_text(row.get("text", ""), vocab,
-                                    length=length))
+        text = row.get("text", "")
+        ids = encode(text, length) if encode else fm.encode_text(text, vocab, length=length)
+        batch.append(ids)
         weights.append(float(w))
     return (torch.tensor(batch, dtype=torch.long),
             torch.tensor(weights, dtype=torch.float32))
+
+
+def language_loss(model, batch, weights, *, pad_id=None):
+    logits = model(batch[:, :-1])
+    targets = batch[:, 1:]
+    per = torch.nn.functional.cross_entropy(
+        logits.reshape(-1, logits.shape[-1]),
+        targets.reshape(-1), reduction="none")
+    per = per.view(batch.shape[0], -1)
+    if pad_id is None:
+        per = per.mean(dim=1)
+    else:
+        known = targets.ne(pad_id)
+        per = (per * known).sum(dim=1) / known.sum(dim=1).clamp(min=1)
+    return (per * weights).sum() / weights.sum()
+
+
+def training_step(model, optimizer, batch, weights, *, observe=None, pad_id=None):
+    optimizer.zero_grad(set_to_none=True)
+    if observe:
+        observe("forward_loss")
+    loss = language_loss(model, batch, weights, pad_id=pad_id)
+    value = loss.item()
+    if not 0 <= value < float("inf"):
+        raise ValueError("training_loss_nonfinite")
+    if observe:
+        observe("backward")
+    loss.backward()
+    if observe:
+        observe("optimizer_step")
+    optimizer.step()
+    return value
 
 
 def train(config, rows, out_dir, steps=20, init_from=None,
@@ -114,17 +151,7 @@ def train(config, rows, out_dir, steps=20, init_from=None,
         if len(idx) == 0:
             idx = torch.arange(min(4, n))
         batch = ids[idx]
-        logits = model(batch[:, :-1])
-        targets = batch[:, 1:]
-        per = torch.nn.functional.cross_entropy(
-            logits.reshape(-1, config["vocab_size"]),
-            targets.reshape(-1), reduction="none")
-        per = per.view(batch.shape[0], -1).mean(dim=1)
-        loss = (per * weights[idx]).sum() / weights[idx].sum()
-        opt.zero_grad()
-        loss.backward()
-        opt.step()
-        losses.append(loss.item())
+        losses.append(training_step(model, opt, batch, weights[idx]))
         if (step + 1) % checkpoint_every == 0 or step == steps - 1:
             path = os.path.join(out_dir, f"ckpt-step{step + 1}.pt")
             torch.save({"config": config,

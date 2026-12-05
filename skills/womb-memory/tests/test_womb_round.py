@@ -4,6 +4,7 @@
 # readiness AND, overdue escalation, the T3 freeze race (Review Focus
 # #3), and frozen-gestation conservation (Review Focus #5).
 import importlib.util, json, os, subprocess, sys
+from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
@@ -110,6 +111,10 @@ def test_placenta_pass_admits_and_ledgers(tmp_path):
          "source": "transcripts/x.jsonl", "validator": "juno",
          "tier": "harness_transcript_unadjudicated"},
     ]
+    from womb_lots import write_lot
+    lot = write_lot(ws / "memory" / "womb-lots", rows, source="fixture",
+                    contract="g1", expected=len(rows))
+    rows = [{**row, "lot_hash": lot["lot_hash"]} for row in rows]
     (cdir / "inbox.jsonl").write_text("\n".join(json.dumps(x) for x in rows) + "\n")
     fp = ws / "memory" / "womb-sealed-fingerprints.jsonl"
     fp.write_text(json.dumps({"shingles": sorted(pf.shingle_hashes(sealed_text))}) + "\n")
@@ -132,7 +137,7 @@ def test_readiness_requires_all_seven(tmp_path):
     g["midwife"] = {"reader": "verifier-1", "at": "2026-12-01T00:00:00Z",
                     "verdict": "concur", "notes": ""}
     st = _state([g])
-    st["lastBarrierProbe"] = {"at": "2026-12-01T00:00:00Z", "probed": 40, "leaked": 0}
+    st["lastBarrierProbe"] = {"at": datetime.now(timezone.utc).isoformat(), "probed": 40, "leaked": 0}
     ws = _workspace(tmp_path, st)
     cdir = ws / "memory" / "womb-corpus" / "g1"
     cdir.mkdir(parents=True)

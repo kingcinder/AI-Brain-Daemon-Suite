@@ -34,10 +34,23 @@
 # Juno Moneta, 2026-12-01.
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import womb_bars
 
 POLICY_PATH_DEFAULT = os.path.join("womb-gate", "growth-policy.json")
-SATURATION_IMPROVEMENT = 0.01   # < 1% relative improvement = saturated
-SATURATION_CYCLES = 3
+_BARS = womb_bars.load_registry()["bars"]
+_GROWTH = _BARS["growth"]
+SATURATION_IMPROVEMENT = _GROWTH["saturation_improvement"]
+SATURATION_CYCLES = _GROWTH["saturation_cycles"]
+_POLICY_BARS = {
+    "max_gpu_minutes_per_event": _GROWTH["maximum_gpu_minutes"],
+    "max_events_per_30d": _GROWTH["maximum_events"],
+    "eval_margin": _BARS["evaluation"]["minimum_margin"],
+    "regression_tolerance": _BARS["evaluation"]["maximum_protected_regression"],
+    "anchor_fraction_min": _BARS["diet"]["anchor_min"],
+}
 
 
 def validate_policy(policy, current_round=None):
@@ -54,12 +67,26 @@ def validate_policy(policy, current_round=None):
     steps = policy.get("allowed_steps")
     if not isinstance(steps, list) or not steps:
         errors.append("policy.allowed_steps: must be a non-empty list")
-    for field in ("max_gpu_minutes_per_event", "max_events_per_30d",
-                  "eval_margin", "regression_tolerance",
-                  "anchor_fraction_min", "expires_after_rounds"):
-        v = policy.get(field)
-        if not isinstance(v, (int, float)) or isinstance(v, bool):
-            errors.append(f"policy.{field}: must be numeric, got {v!r}")
+    try:
+        registry = womb_bars.load_registry()
+        if "bar_registry" in policy:
+            womb_bars.require_identity(registry, policy["bar_registry"], "growth policy")
+            for field in _POLICY_BARS.keys() & policy.keys():
+                errors.append(f"policy.{field}: must be read from the bar registry")
+        else:
+            # The pure evaluator still reads historical records when their bars
+            # agree. A signed policy on disk must use the pinned reference.
+            for field, authorized in _POLICY_BARS.items():
+                if type(policy.get(field)) not in (int, float) or policy[field] != authorized:
+                    errors.append(f"policy.{field}: does not match the constitutional bar")
+    except womb_bars.BarRegistryError as exc:
+        errors.append(str(exc))
+    for field, minimum in (("signed_round", 0), ("expires_after_rounds", 1)):
+        if type(policy.get(field)) is not int or policy[field] < minimum:
+            errors.append(f"policy.{field}: requires an integer >= {minimum}")
+    if "starvation_rounds" in policy and (
+            type(policy["starvation_rounds"]) is not int or policy["starvation_rounds"] <= 0):
+        errors.append("policy.starvation_rounds: requires a positive round count")
     if current_round is not None and \
             isinstance(policy.get("signed_round"), (int, float)) and \
             isinstance(policy.get("expires_after_rounds"), (int, float)):
@@ -81,7 +108,10 @@ def load_policy(mem_dir):
         policy = json.load(open(path))
     except Exception as e:
         return None, [f"policy: unreadable ({e})"]
-    return policy, validate_policy(policy)
+    errors = validate_policy(policy)
+    if isinstance(policy, dict) and "bar_registry" not in policy:
+        errors.append("policy.bar_registry: signed policy must reference the constitutional registry")
+    return policy, errors
 
 
 def _g3_marked_modules(module_metrics):
@@ -94,8 +124,9 @@ def _g3_marked_modules(module_metrics):
         if not isinstance(m, dict):
             continue
         streak = m.get("streak", 0)
-        if streak >= 3 and (m.get("error_vs_median", 0) > 2.0 or
-                            m.get("activation_vs_uniform", 0) > 2.0):
+        if streak >= _GROWTH["module_load_cycles"] and (
+                max(m.get("error_vs_median", 0), m.get("activation_vs_uniform", 0))
+                > _GROWTH["module_load_ratio"]):
             marked.append(organ)
     return marked
 
@@ -134,6 +165,10 @@ def evaluate_triggers(metrics, policy, lineage):
                        "improvise")
         return out
 
+    if step in ("F4", "F5"):
+        out["escalate"] = True
+        reasons.append(f"{step} requires hardware not owned")
+        return out
     if metrics.get("in_flight_growth"):
         reasons.append("a growth is already in flight for this "
                        "lineage — in-flight is a fire-blocker")
@@ -175,6 +210,12 @@ def evaluate_triggers(metrics, policy, lineage):
 
     # G3 — module load (directing only; can never fire or block).
     marked = _g3_marked_modules(metrics.get("module_metrics"))
+    if "module_stages" in metrics:
+        stages = metrics["module_stages"]
+        data = [name for name in marked if stages.get(name) not in ("differentiating", "functional", "mature")]
+        marked = [name for name in marked if name not in data]
+        if data:
+            reasons.append(f"G3 founded or unverified modules require targeted data: {data}")
     if marked:
         out["allocation"] = {"trunk_fraction": 0.5,
                              "module_fraction": 0.5,
@@ -190,7 +231,7 @@ def evaluate_triggers(metrics, policy, lineage):
         return out
 
     events = metrics.get("events_last_30d", 0)
-    cap = policy.get("max_events_per_30d")
+    cap = _GROWTH["maximum_events"]
     if events >= cap:
         reasons.append(f"event cap reached: {events} growth events "
                        f"in the last 30d at policy cap {cap} — "

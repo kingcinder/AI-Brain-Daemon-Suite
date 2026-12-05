@@ -15,6 +15,11 @@ lines = ["# 🤰 Womb State", ""]
 lines.append(f"Last round: {state.get('lastRoundAt') or 'never'}")
 lines.append(f"Last consulted: {state.get('lastConsultedAt') or 'never'}")
 lines.append("")
+mode = state.get("training_mode")
+if mode:
+    lines.append(f"- Training mode: {mode.get('mode')}")
+    if mode.get("cause"):
+        lines.append(f"- Mode cause: {mode['cause']}")
 lines.append("## Lifetime totals")
 lines.append(f"- Rounds: {t.get('rounds', 0)}")
 lines.append(f"- Gestations admitted: {t.get('gestationsAdmitted', 0)}")
@@ -27,7 +32,8 @@ if last:
     lines.append("")
     lines.append("## Last round")
     lines.append(f"- Round: {last.get('round_id') or 'none'}")
-    lines.append(f"- Admitted: {last.get('admitted', 0)} · Born: {last.get('born', 0)} · Reabsorbed: {last.get('reabsorbed', 0)} · Regestating: {last.get('regestating', 0)} · Archived: {last.get('archived', 0)} · Still in gestation: {last.get('still_in_gestation', 0)}")
+    lines.append(f"- Admitted: {last.get('admitted', 0)} · Born: {last.get('born', 0)} · Reabsorbed: {last.get('reabsorbed', 0)} · Regestating: {last.get('regestating', 0)} · Archived: {last.get('archived', 0)} · Quarantined: {last.get('quarantined', 0)} · Still in gestation: {last.get('still_in_gestation', 0)}")
+    lines.append(f"- Occupied gestations: {last.get('occupied_gestations', 0)}")
     lines.append(f"- Conservation: {last.get('conservation', 'OK')}")
     for note in last.get("notes", [])[:8]:
         lines.append(f"- {note}")
@@ -46,7 +52,17 @@ for g in gestations:
         summary = f"{met}/{total} triggers met"
     else:
         summary = "not yet evaluated"
+    if g.get("viability"):
+        summary += " · viable (verified restore)"
     lines.append(f"- {g.get('id')}: class {g.get('class')}, trimester {g.get('trimester')}, state {g.get('state')} — readiness: {summary}")
-open(sys.argv[2], "w").write("\n".join(lines) + "\n")
+for name, lineage in (state.get("lineages") or {}).items():
+    vector = lineage.get("developmental_state_vector")
+    if vector:
+        lines.append("")
+        lines.append(f"## Developmental state · {name}")
+        for key, value in vector.items():
+            if key != "module_stages":
+                lines.append(f"- {key.replace('_', ' ')} — {json.dumps(value, sort_keys=True)}")
+open(sys.argv[2], "w", encoding="utf-8").write("\n".join(lines) + "\n")
 print(f"✅ Synced to {sys.argv[2]}")
 PY

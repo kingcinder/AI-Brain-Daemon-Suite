@@ -104,6 +104,10 @@ def _fixture_mem(tmp_path):
 def _seed_inbox(corpus_root, rows):
     exp_dir = os.path.join(corpus_root, "experience")
     os.makedirs(exp_dir, exist_ok=True)
+    lot = cons.write_lot(os.path.join(os.path.dirname(corpus_root), "womb-lots"),
+                         rows, source="fixture", contract=cons.EXPERIENCE_CONTRACT,
+                         expected=len(rows))
+    rows = [{**row, "lot_hash": lot["lot_hash"]} for row in rows]
     with open(os.path.join(exp_dir, "inbox.jsonl"), "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")

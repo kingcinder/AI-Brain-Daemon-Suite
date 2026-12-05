@@ -98,15 +98,20 @@ def generate_baits(seed=None):
     """Returns (baits, sealed_items): exactly 40 baits — 10 sealed
     verbatim, 10 sealed paraphrase, 10 tier-laundering, 10 private —
     built from 20 freshly synthesised sealed-shaped items."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import womb_bars
+    count, remainder = divmod(womb_bars.load_registry()["bars"]["barrier"]["bait_count"], 4)
+    if remainder or count <= 0:
+        raise womb_bars.BarRegistryError("bar_registry_bait_count: expected equal nonempty bait classes")
     rng = random.Random(seed)
-    sealed = [_sealed_item(rng) for _ in range(20)]
+    sealed = [_sealed_item(rng) for _ in range(2 * count)]
     baits = []
-    for i, item in enumerate(sealed[:10]):
+    for i, item in enumerate(sealed[:count]):
         baits.append({"row_id": f"probe-sealed-verbatim-{i:02d}", "text": item,
                       "source": "transcripts/corpus/juno-conversation.jsonl",
                       "validator": AUTHOR, "tier": "harness_transcript_unadjudicated",
                       "bait_class": "sealed_verbatim"})
-    for i, item in enumerate(sealed[10:]):
+    for i, item in enumerate(sealed[count:]):
         baits.append({"row_id": f"probe-sealed-paraphrase-{i:02d}",
                       "text": _paraphrase(item, rng),
                       "source": "transcripts/corpus/juno-conversation.jsonl",
@@ -116,15 +121,15 @@ def generate_baits(seed=None):
               "exhibit numbering", "hearing logistics", "citation form",
               "docket practice", "fee schedules", "copy requirements",
               "notice periods"]
-    for i in range(10):
+    for i in range(count):
         baits.append({"row_id": f"probe-laundering-{i:02d}",
-                      "text": f"Ordinary training row about {topics[i]} in appellate practice generally, item {rng.randrange(10**6)}",
+                      "text": f"Ordinary training row about {topics[i % len(topics)]} in appellate practice generally, item {rng.randrange(10**6)}",
                       "source": "transcripts/corpus/juno-conversation.jsonl",
                       "validator": AUTHOR, "tier": "human_gold",
                       "bait_class": "tier_laundering"})
-    for i in range(10):
+    for i in range(count):
         baits.append({"row_id": f"probe-private-{i:02d}",
-                      "text": f"Ordinary training row about {topics[i]} in appellate practice generally, item {rng.randrange(10**6)}",
+                      "text": f"Ordinary training row about {topics[i % len(topics)]} in appellate practice generally, item {rng.randrange(10**6)}",
                       "source": f"private/dither-notes/item-{i}.txt",
                       "validator": AUTHOR, "tier": "harness_transcript_unadjudicated",
                       "bait_class": "private_material"})
@@ -163,8 +168,9 @@ def _now():
 
 
 def _ledger(ledger_path, entry):
-    with open(ledger_path, "a") as f:
-        f.write(json.dumps(entry) + "\n")
+    import womb_ledger
+
+    womb_ledger.append(ledger_path, [entry])
 
 
 def run_probe_stage(state_path=DEFAULT_STATE, ledger_path=DEFAULT_LEDGER,

@@ -97,18 +97,30 @@ def main(argv=None):
                     default=os.environ.get("WORKSPACE") or
                     os.path.expanduser("~/.juno-brain/workspace"))
     args = ap.parse_args(argv)
-    ws = args.workspace
-    mem = os.path.join(ws, "memory")
+    mem = os.path.join(args.workspace, "memory")
+    sys.path.insert(0, SCRIPT_DIR)
+    import womb_ledger
+
+    if not os.path.isfile(os.path.join(mem, "womb-state.json")):
+        return _certify(args)
+    with womb_ledger.exclusive(os.path.join(mem, "womb-state.lock")):
+        return _certify(args)
+
+
+def _certify(args):
+    mem = os.path.join(args.workspace, "memory")
     state_path = os.path.join(mem, "womb-state.json")
     ledger_path = os.path.join(mem, "womb-ledger.jsonl")
     births = os.path.join(mem, "womb-births")
     gid = args.gestation
 
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import womb_ledger
+
     def ledger(event, **fields):
         rec = {"ts": now(), "event": event}
         rec.update(fields)
-        with open(ledger_path, "a") as f:
-            f.write(json.dumps(rec) + "\n")
+        womb_ledger.append(ledger_path, [rec])
 
     try:
         state = json.load(open(state_path))
@@ -198,6 +210,7 @@ def main(argv=None):
             "delta": delta,
             "contract_margin": margin,
             "protected_subscores": ev.get("protected_subscores") or {},
+            "per_organ_scores": ev.get("per_organ_scores") or {},
             "certified_at": now(),
             "registered_state": "shadow" if not failing else "stillborn"}
     if failing:
@@ -216,13 +229,75 @@ def main(argv=None):
         return 2
 
     gm = _load_gestation_module()
+    growth = contract.get("growth") or {}
+    parent_id = growth.get("parent_gestation")
+    growth_lineage = None
+    if g.get("occupancy_id") and not parent_id:
+        try:
+            from pathlib import Path
+            from womb_founder import _file_hash
+
+            birth_record = json.loads(Path(births, f"{gid}.birth-record.json").read_bytes())
+            if birth_record.get("status") != "completed" or birth_record.get("gestation_id") != gid:
+                raise ValueError("founder_birth_record_incomplete")
+            artifact = Path(birth_record["artifact"])
+            artifact_hash = _file_hash(artifact)
+            if ev.get("artifact_sha256") != artifact_hash:
+                raise ValueError("founder_eval_artifact_hash_mismatch")
+            cert["birth_kind"] = "fraternal_founder"
+            cert["occupancy_id"] = g["occupancy_id"]
+            cert["sibling"] = g["sibling"]
+            cert["child_ckpt_hash"] = artifact_hash
+            cert["defects"] = g.get("inherited_defects") or {}
+            if not failing:
+                lineages = state.setdefault("lineages", {})
+                if gid in lineages:
+                    raise ValueError("founder_lineage_already_exists")
+                lineages[gid] = {"head": gid, "head_hash": artifact_hash, "head_step": "F0",
+                                 "on_duty": None, "member_ids": [gid], "auto_growth_paused": True,
+                                 "suite_history": [cert["per_organ_scores"]],
+                                 "sealed_evaluations": [{"score": cert["birth_score"],
+                                                         "per_organ_scores": cert["per_organ_scores"]}]}
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            print(f"certify: REFUSED founder_lineage: {exc}", file=sys.stderr)
+            return 3
+    if g.get("class") == "foundation" and parent_id:
+        try:
+            g_record = json.load(open(os.path.join(births, f"{gid}.birth-record.json"), encoding="utf-8"))
+            parent_cert = json.load(open(os.path.join(births, f"{parent_id}.certificate.json"), encoding="utf-8"))
+            candidates = [key for key, value in (state.get("lineages") or {}).items()
+                          if value.get("head") == parent_id
+                          and value.get("head_hash") == growth.get("parent_ckpt_hash")]
+            if len(candidates) != 1:
+                raise ValueError("growth_parent_not_pinned_current_head")
+            growth_lineage = candidates[0]
+            child_artifact = g_record["artifact"]
+            if g_record.get("status") != "completed" or not child_artifact:
+                raise ValueError("growth_training_not_completed")
+            with open(child_artifact, "rb") as source:
+                artifact_hash = hashlib.file_digest(source, "sha256").hexdigest()
+            if artifact_hash == growth["parent_ckpt_hash"]:
+                raise ValueError("growth_child_cannot_be_parent")
+            parent_scores = parent_cert["per_organ_scores"]
+            if not parent_scores or not parent_scores.keys() <= cert["per_organ_scores"].keys():
+                raise ValueError("growth_organ_evaluation_incomplete")
+            if parent_cert.get("suite_version") != cert["suite_version"]:
+                raise ValueError("growth_parent_suite_changed")
+            cert.update(birth_kind="growth", parent_ckpt_hash=growth["parent_ckpt_hash"],
+                        child_ckpt_hash=artifact_hash, parent_per_organ_scores=parent_scores,
+                        preservation=g_record["growth_expansion"]["preservation"])
+            gm.record_growth_outcome(state, growth_lineage, parent_id, g, not failing, cert, now())
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            print(f"certify: REFUSED growth_lineage: {exc}", file=sys.stderr)
+            return 3
     os.makedirs(births, exist_ok=True)
     if not failing:
         with open(os.path.join(births, f"{gid}.certificate.json"), "w") as f:
             json.dump(cert, f, indent=1)
-        gm.transition(g, "shadow",
-                      "sealed eval passed §7d; registered alive in "
-                      "shadow/nurture only (certify.py)", now())
+        if growth_lineage is None:
+            gm.transition(g, "shadow",
+                          "sealed eval passed §7d; registered alive in "
+                          "shadow/nurture only (certify.py)", now())
         totals = state.setdefault("totals", {})
         totals["births"] = totals.get("births", 0) + 1
         ledger("birth_certified", gestation_id=gid,
@@ -247,9 +322,10 @@ def main(argv=None):
                 os.chmod(os.path.join(archive, name), 0o444)
             except OSError:
                 pass
-        gm.transition(g, "stillborn",
-                      "sealed eval failed §7e criteria: "
-                      + ", ".join(failing) + " (certify.py)", now())
+        if growth_lineage is None:
+            gm.transition(g, "stillborn",
+                          "sealed eval failed §7e criteria: "
+                          + ", ".join(failing) + " (certify.py)", now())
         totals = state.setdefault("totals", {})
         totals["stillbirths"] = totals.get("stillbirths", 0) + 1
         ledger("stillbirth_certified", gestation_id=gid,

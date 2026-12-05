@@ -138,7 +138,7 @@ SPAWN_PROVIDER_SHIM = Path(__file__).resolve().parent / "core" / "spawn" / "spaw
 # WORKSPACE/memory. Falls back to a workspace-local dir if no real user
 # session owns /run/user/<uid> (e.g. run outside systemd-logind, exactly
 # the situation in this build sandbox).
-_uid = os.getuid()
+_uid = os.getuid() if hasattr(os, "getuid") else -1
 _xdg_runtime = Path(f"/run/user/{_uid}")
 if _xdg_runtime.is_dir() and os.access(_xdg_runtime, os.W_OK):
     RUNTIME_DIR = _xdg_runtime / "aibrain"
@@ -170,11 +170,15 @@ _LOAD_REDUCTION_ACTIVE: bool = False
 # hasattr(os, 'pidfd_open') == True, hasattr(os, 'pidfd_send_signal') == False.
 # The raw syscall (pidfd_send_signal(2), syscall NR 424 on x86_64, present
 # since Linux 5.1) has to go through ctypes.
-_libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6", use_errno=True)
+_libc = None
+if sys.platform.startswith("linux"):
+    _libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6", use_errno=True)
 _SYS_pidfd_send_signal = 424  # x86_64; see /usr/include/asm-generic/unistd.h on other arches
 
 
 def pidfd_send_signal(pidfd: int, sig: int) -> None:
+    if _libc is None:
+        raise OSError(errno.ENOSYS, "pidfd signaling requires Linux")
     res = _libc.syscall(_SYS_pidfd_send_signal, ctypes.c_int(pidfd), ctypes.c_int(sig), None, ctypes.c_uint(0))
     if res != 0:
         e = ctypes.get_errno()

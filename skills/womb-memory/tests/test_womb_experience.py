@@ -155,16 +155,21 @@ def test_pressure_trigger_fires_without_circadian(tmp_path):
     corpus_root = str(tmp_path / "memory" / "womb-corpus")
     exp_dir = os.path.join(corpus_root, "experience")
     os.makedirs(exp_dir, exist_ok=True)
-    with open(os.path.join(exp_dir, "inbox.jsonl"), "w") as f:
-        for i in range(20_000):
-            f.write(json.dumps({
+    rows = []
+    for i in range(20_000):
+        rows.append({
                 "row_id": f"pressure-{i}",
                 "source": "hippocampus-memory:pending-memories.json",
                 "validator": "hippocampus-memory",
                 "tier": "harness_transcript_unadjudicated",
                 "text": f"pressure fixture row {i}",
                 "payload": {"organ": "hippocampus-memory",
-                            "kind": "episode"}}) + "\n")
+                            "kind": "episode"}})
+    lot = cons.write_lot(mem / "womb-lots", rows, source="pressure fixture",
+                         contract=cons.EXPERIENCE_CONTRACT, expected=len(rows))
+    with open(os.path.join(exp_dir, "inbox.jsonl"), "w") as f:
+        for row in rows:
+            f.write(json.dumps({**row, "lot_hash": lot["lot_hash"]}) + "\n")
     result = cons.consolidate(str(mem / "womb-state.json"), corpus_root,
                               ACTIVE)
     assert result["trigger"] == "pressure", result

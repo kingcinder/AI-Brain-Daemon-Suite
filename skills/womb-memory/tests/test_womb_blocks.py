@@ -1,0 +1,122 @@
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+import torch
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+import womb_blocks as blocks
+import womb_bars
+import womb_stability as stability
+
+
+def make_plan(run_id="first", steps=4):
+    def row(key):
+        return {"row_id": key, "text": f"Fixture lesson {key}"}
+
+    config = blocks.TRAINER.fm.tiny_config(d_model=16, n_layers=1, n_heads=2, d_ff=32, vocab_size=128)
+    return {"run_id": run_id, "child": "fixture-child", "config": config,
+            "steps": steps, "block_steps": 2, "seed": 309,
+            "factors": {"projection": "blocks.0.qkv", "rank": 2, "scale": 0.5},
+            "mix": {"corpus_version": "fixture-v1", "categories": {
+                "new": [row("new-a"), row("new-b")], "replay": [row("replay")],
+                "anchor": [row("anchor-a"), row("anchor-b")]}},
+            "probes": ["Different text used for boundary scoring"]}
+
+
+def test_ladder_recomputes_failed_corrupt_suspended_and_expired(tmp_path):
+    passed = {"seconds": 600, "losses": [4.0, 2.0], "probes": []}
+    for sample, reason in (({**passed, "losses": [4.0, 4.0]}, "loss_did_not_descend"),
+                           ({**passed, "losses": [4.0, "bad"]}, "invalid_training_losses"),
+                           ({**passed, "seconds": 611}, "invalid_qualification_duration"),
+                           ({**passed, "seconds": 599}, "invalid_qualification_duration")):
+        event = stability.record_attempt(tmp_path, "S1", "stack-a", {}, sample)
+        assert (event["status"], event["reason"]) == ("failed", reason)
+    good = stability.record_attempt(tmp_path, "S1", "stack-a", {}, passed)
+    assert stability.standing(stability.read_attempts(tmp_path), "stack-a") == "S1"
+    assert stability.standing(stability.read_attempts(tmp_path), "stack-b") is None
+    reset = stability.record_attempt(tmp_path, "S1", "stack-a", {}, {"suspended": True})
+    assert stability.standing([good, reset], "stack-a") is None
+    corrupt = {**good, "sample": {**passed, "losses": [5.0, 6.0]}}
+    with pytest.raises(ValueError, match="stability_evidence_verdict_mismatch"):
+        stability.standing([corrupt], "stack-a")
+
+
+def test_low_rank_starts_as_identity_and_preserves_frozen_weights(tmp_path):
+    plan = make_plan()
+    torch.manual_seed(plan["seed"])
+    baseline = blocks.build_model(plan["config"], None)
+    torch.manual_seed(plan["seed"])
+    composed = blocks.build_model(plan["config"], plan["factors"])
+    probe = torch.tensor([[2, 5, 11]])
+    assert torch.equal(baseline(probe), composed(probe))
+    out = blocks.run_blocks(plan, tmp_path)
+    checkpoint = torch.load(tmp_path / "first" / f"block-{out['step']:012d}.pt", weights_only=True)
+    assert out["step"] == 4
+    assert checkpoint["state_dict"]["blocks.0.qkv.factor_b"].count_nonzero() > 0
+    for name, tensor in baseline.state_dict().items():
+        assert torch.equal(tensor, checkpoint["state_dict"][name]), name
+
+
+def test_killed_block_never_resumes_until_dispatched(tmp_path):
+    plan = make_plan()
+    config = tmp_path / "plan.json"
+    config.write_text(json.dumps(plan))
+    child_code = ("import json,sys,time; from pathlib import Path; import womb_blocks as w;"
+                  "w.run_blocks(json.loads(Path(sys.argv[1]).read_bytes()),sys.argv[2],"
+                  "before_commit=lambda step: time.sleep(60) if step == 4 else None)")
+    env = dict(os.environ, PYTHONPATH=str(SCRIPTS), OMP_NUM_THREADS="1")
+    with subprocess.Popen([sys.executable, "-c", child_code, str(config), str(tmp_path)],
+                          env=env) as process:
+        try:
+            deadline = time.monotonic() + 30
+            receipt = tmp_path / "first" / "block-000000000002.json"
+            while not receipt.exists() and process.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.05)
+            assert receipt.exists()
+            # A Windows venv may use a redirector process. Kill the process
+            # that actually wrote the block, as verified by its run receipt.
+            running = json.loads((tmp_path / "first" / "run.json").read_bytes())
+            assert blocks._process_identity(running["pid"]) == running["process_start"]
+            os.kill(running["pid"], signal.SIGTERM)
+            process.wait(timeout=30)
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+    assert not (tmp_path / "first" / "block-000000000004.pt").exists()
+    dead = list(blocks.dead_runs(tmp_path))
+    assert len(dead) == 1 and dead[0]["last_verified_block"]["step"] == 2
+    assert not (tmp_path / "first" / "complete.json").exists()
+    resumed = blocks.run_blocks({**plan, "run_id": "resume"}, tmp_path, resume=tmp_path / "first")
+    continuous = blocks.run_blocks({**plan, "run_id": "continuous"}, tmp_path)
+    assert resumed["step"] == continuous["step"] == 4
+    assert resumed["probe_loss"] == continuous["probe_loss"]
+    for result in ("resume", "continuous"):
+        saved = torch.load(tmp_path / result / "block-000000000004.pt", weights_only=True)
+        if result == "resume":
+            resume_weights = saved["state_dict"]
+        else:
+            assert all(torch.equal(tensor, resume_weights[name])
+                       for name, tensor in saved["state_dict"].items())
+
+
+def test_spoofed_first_cycle_and_underfloor_anchor_are_refused(tmp_path):
+    plan = make_plan()
+    plan["mix"]["categories"]["replay"] = []
+    plan["mix"]["replay_exempt"] = "no_prior_corpus"
+    plan["mix"]["prior_rows_available"] = 2
+    plan["cycle"] = 1
+    with pytest.raises(ValueError, match="womb_replay_floor"):
+        blocks.run_blocks(plan, tmp_path)
+    plan["mix"]["categories"]["anchor"] = []
+    with pytest.raises(ValueError, match="womb_anchor_floor"):
+        blocks.run_blocks(plan, tmp_path)
+

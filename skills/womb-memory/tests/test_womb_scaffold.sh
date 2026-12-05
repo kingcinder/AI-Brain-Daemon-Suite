@@ -8,12 +8,20 @@
 #    lastUpdated is byte-identical before/after the read
 # 5. sync-state.sh exits 0 and WOMB_STATE.md contains "Last round:",
 #    "Last consulted:", "## Lifetime totals", "## Last round"
-set -u
-WS="${WORKSPACE:-$HOME/.juno-brain/workspace}"
-SKILL_DIR="$WS/skills/womb-memory"
+set -eu
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WS="$(mktemp -d)"
+trap 'rm -rf -- "$WS"' EXIT
+export WORKSPACE="$WS"
 STATE="$WS/memory/womb-state.json"
 FACE="$WS/WOMB_STATE.md"
 fail() { echo "FAIL: $1"; exit 1; }
+
+mkdir -p "$WS/memory"
+cat > "$STATE" <<'JSON'
+{"version":"1.0","lastConsultedAt":null,"lastRound":{"round_id":"scaffold-fixture"},"lastRoundAt":null,"lastUpdated":null,"totals":{},"gestations":[]}
+JSON
+printf '%s\n' '# Womb State' > "$FACE"
 
 # 1
 [ -f "$SKILL_DIR/SKILL.md" ] || fail "assertion 1: SKILL.md missing"

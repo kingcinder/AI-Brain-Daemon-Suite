@@ -21,15 +21,26 @@
 import argparse
 import importlib.util
 import json
+import math
 import os
 import sys
 
 import torch
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import womb_bars
+
+
+def sha256_file(path):
+    import hashlib
+    with open(path, "rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOUNDATION = os.path.join(HERE, "..", "foundation")
-MIN_PROBES = 256
-BAR = 1e-4
+_PRESERVATION = womb_bars.load_registry()["bars"]["preservation"]
+MIN_PROBES = _PRESERVATION["minimum_probes"]
+BAR = _PRESERVATION["max_logit_diff"]
 
 
 def _load(name, path):
@@ -50,6 +61,10 @@ def verify_preservation(parent_model, child_model, probes):
     probes: list of token-id sequences (identical inputs to both
     models). The caller owns the eval-mode step (see module header);
     train mode on either side is a failed verification."""
+    registry = womb_bars.load_registry()
+    bars = registry["bars"]["preservation"]
+    if (MIN_PROBES, BAR) != (bars["minimum_probes"], bars["max_logit_diff"]):
+        raise womb_bars.BarRegistryError("bar_registry_reader_mismatch: preservation verifier")
     n = len(probes)
     if n < MIN_PROBES:
         return {"max_logit_diff": None, "n_probes": n,
@@ -68,9 +83,13 @@ def verify_preservation(parent_model, child_model, probes):
             lp = parent_model(batch).float()
             lc = child_model(batch).float()
             diff = (lp - lc).abs().max().item()
+            if not math.isfinite(diff):
+                return {"max_logit_diff": None, "n_probes": n, "preserved": False,
+                        "reason": "nonfinite_logits", "bar_registry": womb_bars.identity(registry)}
             max_diff = max(max_diff, diff)
     return {"max_logit_diff": max_diff, "n_probes": n,
-            "preserved": bool(max_diff < BAR), "bar": BAR}
+            "preserved": bool(max_diff < BAR), "bar": BAR,
+            "bar_registry": womb_bars.identity(registry)}
 
 
 def load_model(ckpt_path):
@@ -101,6 +120,15 @@ def main(argv=None):
     parent.eval()
     child.eval()
     result = verify_preservation(parent, child, probes)
+    child.train()
+    control = verify_preservation(parent, child, probes)
+    child.eval()
+    result["negative_control"] = control.get("reason") == "train_mode_active" and not control["preserved"]
+    result["dtype"] = "fp32"
+    result["eval_mode"] = True
+    result["parent_hash"] = sha256_file(a.parent)
+    result["expanded_hash"] = sha256_file(a.child)
+    result["preserved"] = result["preserved"] and result["negative_control"]
     print(json.dumps(result))
     return 0 if result["preserved"] else 1
 

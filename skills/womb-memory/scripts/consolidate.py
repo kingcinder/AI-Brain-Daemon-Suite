@@ -34,13 +34,22 @@ import importlib.util
 import json
 import math
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import womb_bars
+import womb_environment
+from womb_lots import LotIntake, recalls, write_lot
+
+EXPERIENCE_CONTRACT = "factory-experience"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-PRESSURE_RECORDS = 20_000
-PRESSURE_TOKENS = 5_000_000
-REPLAY_FLOOR = 0.20
-ANCHOR_FLOOR = 0.30
+_BARS = womb_bars.load_registry()["bars"]
+PRESSURE_RECORDS = _BARS["consolidation"]["pressure_records"]
+PRESSURE_TOKENS = _BARS["consolidation"]["pressure_tokens"]
+REPLAY_FLOOR = _BARS["diet"]["replay_min"]
+ANCHOR_FLOOR = _BARS["diet"]["anchor_min"]
 
 
 def _load(name, filename):
@@ -149,7 +158,11 @@ def collect_inbox(store_root, corpus_root):
         seen = set(json.load(open(ids_path)))
     rows, _ = adapters.collect_all(store_root)
     fresh = [r for r in rows if r["row_id"] not in seen]
-    _append_jsonl(inbox_path, fresh)
+    if fresh:
+        manifest = write_lot(os.path.join(store_root, "womb-lots"), fresh,
+                             source="registered experience adapters", contract=EXPERIENCE_CONTRACT,
+                             expected=len(fresh))
+        _append_jsonl(inbox_path, [{**row, "lot_hash": manifest["lot_hash"]} for row in fresh])
     seen.update(r["row_id"] for r in fresh)
     with open(ids_path, "w") as f:
         json.dump(sorted(seen), f)
@@ -276,11 +289,17 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
             groups = pf.load_fingerprints(fp_path)
         except Exception:
             groups = []
-    decisions = pf.filter_rows(inbox, groups,
-                               allowed_source_prefixes=prefixes)
+    with open(state_path, encoding="utf-8") as source:
+        current_state = json.load(source)
+    environment = womb_environment.sample(mem, current_state)
+    intake = LotIntake(os.path.join(mem, "womb-lots"), EXPERIENCE_CONTRACT, recalls(mem))
+    decisions = pf.intake_rows(inbox, groups, intake, allowed_source_prefixes=prefixes)
     admitted, rejected = [], []
     per_organ, tier_mix = {}, {}
     for row, d in zip(inbox, decisions):
+        if d["decision"] == "admit" and womb_environment.cells_for_source(environment, row.get("source")):
+            d.update(decision="quarantine", reason="producing_organ_under_patrol")
+            _append_jsonl(os.path.join(exp_dir, "quarantine.jsonl"), [row])
         organ = (row.get("payload") or {}).get("organ") or \
             str(row.get("source", "")).split(":")[0]
         if d["decision"] == "admit":
@@ -301,9 +320,11 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
     _append_jsonl(os.path.join(vdir, "rows.jsonl"), admitted)
     manifest = {"version": version_name, "created_at": now,
                 "trigger": trigger, "inbox_rows": len(inbox),
+                "environment_state": environment,
                 "consolidated_rows": len(admitted),
                 "rejected_rows": len(rejected),
                 "per_organ": per_organ, "tier_mix": tier_mix,
+                "lots": sorted({r["lot_hash"] for r in admitted}),
                 "decision_ledger": "experience/rejected.jsonl + round ledger"}
     with open(os.path.join(vdir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1)
@@ -330,6 +351,6 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
             "replay_fraction": mix["replay_fraction"],
             "replay_exempt": mix.get("replay_exempt"),
             "anchor_fraction": mix["anchor_fraction"],
-            "trigger": trigger, "phase": phase,
+            "trigger": trigger, "phase": phase, "environment_state": environment,
             "rejected_rows": len(rejected),
             "tier_mix": tier_mix}

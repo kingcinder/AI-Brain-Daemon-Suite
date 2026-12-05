@@ -62,11 +62,13 @@ def import_midwife_record(gestation_id, gate_dir=DEFAULT_GATE_DIR,
         json.dump(state, f, indent=1)
     os.replace(tmp, state_path)
     if ledger_path:
-        with open(ledger_path, "a") as f:
-            f.write(json.dumps({"action": "midwife_imported",
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import womb_ledger
+
+        womb_ledger.append(ledger_path, [{"action": "midwife_imported",
                                 "gestation_id": gestation_id,
                                 "reader": rec["reader"], "at": rec["at"],
-                                "verdict": rec["verdict"]}) + "\n")
+                                "verdict": rec["verdict"]}])
     return rec
 
 

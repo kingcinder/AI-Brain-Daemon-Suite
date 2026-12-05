@@ -143,10 +143,27 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
     return decisions
 
 
+def intake_rows(rows, sealed_fingerprints, lot_intake, *, allowed_source_prefixes, author="juno"):
+    """Screen corpus intake through both the lot and original placenta rules."""
+    rows = list(rows)
+    decisions = filter_rows(rows, sealed_fingerprints, allowed_source_prefixes, author)
+    for row, decision in zip(rows, decisions):
+        reason = lot_intake.refusal(row)
+        if reason:
+            decision.update(decision="refuse", reason=reason)
+        elif not allowed_source_prefixes:
+            decision.update(decision="refuse", reason="feedstock_contract_sources_missing")
+        decision["lot_hash"] = row.get("lot_hash")
+    return decisions
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="placenta-filter.py")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("classify")
+    c.add_argument("--lot-store", required=True)
+    c.add_argument("--contract", required=True)
+    c.add_argument("--memory", required=True, help="Memory directory containing the recall ledger")
     c.add_argument("--in", dest="infile", required=True)
     c.add_argument("--sealed-fingerprints", required=True)
     c.add_argument("--out", required=True)
@@ -162,9 +179,10 @@ def main(argv=None) -> int:
             if line:
                 rows.append(json.loads(line))
     groups = load_fingerprints(args.sealed_fingerprints)
-    decisions = filter_rows(rows, groups,
-                            allowed_source_prefixes=args.allowed_source_prefix,
-                            author=args.author)
+    from womb_lots import LotIntake, recalls
+
+    decisions = intake_rows(rows, groups, LotIntake(args.lot_store, args.contract, recalls(args.memory)),
+                            allowed_source_prefixes=args.allowed_source_prefix, author=args.author)
     with open(args.out, "w") as f:
         for d in decisions:
             f.write(json.dumps(d) + "\n")

@@ -1,0 +1,122 @@
+{
+  "scope": "cpu fixture",
+  "wiring": {
+    "mapped_flows": 77,
+    "steps": 2,
+    "training_checkpoint_hash": "9e85b629fa5da8058895e80a7794f6337adea4161d2819db9a957483beca0186",
+    "widening_checkpoint_hash": "bc03a2a797d7dea7e44d4a1881d6e04c1a97e85ff8dd051270b1c415126692c6",
+    "post_training_action_destination_state_parity": true,
+    "post_widening_action_destination_state_parity": true
+  },
+  "structural_alphabet": {
+    "kind": "structural_fixture",
+    "alphabet_hash": "3f1a5e0b380ea3a347ebb0220cdc926b862b8b8ef92e3ef7d2fbdcad84842070",
+    "tokenizer_sha256": null,
+    "child_flow_map_hash": "e6017f9676f33e7ab1f55909b207558cf688b8b654681b2b2f456b7745a42185",
+    "per_organ_structural_probe": {
+      "acc-error-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.6436460018157959
+      },
+      "amygdala-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.607407808303833
+      },
+      "anterior-cingulate-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.5333868265151978
+      },
+      "basal-ganglia-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.6083751916885376
+      },
+      "cerebellum-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.5891798734664917
+      },
+      "claustrum-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.5879553556442261
+      },
+      "executive-function": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.6151434779167175
+      },
+      "glymphatic-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.6014085412025452
+      },
+      "heartbeat-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.5697108507156372
+      },
+      "hippocampus-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.652752161026001
+      },
+      "hypothalamus-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.8042380213737488
+      },
+      "immune-system-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.8385016918182373
+      },
+      "insula-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.7565805912017822
+      },
+      "prefrontal-cortex-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.6450798511505127
+      },
+      "self-mod-runner": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.6635189652442932
+      },
+      "social-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.6191948652267456
+      },
+      "thalamus-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.5347448587417603
+      },
+      "verification-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.7131690979003906
+      },
+      "vta-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.54925537109375
+      },
+      "womb-memory": {
+        "blocks": 6,
+        "observed_finite": true,
+        "maximum_absolute_activation": 0.8828287124633789
+      }
+    },
+    "parameters": 13551161,
+    "flow_count": 77,
+    "organ_count": 20
+  }
+}

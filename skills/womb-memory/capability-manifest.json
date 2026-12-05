@@ -11,7 +11,23 @@
   "experience_integration",
   "consolidation_cycle",
   "automatic_growth",
-  "organ_module_architecture"
+  "organ_module_architecture",
+  "constitutional_bar_verification",
+  "feedstock_lot_verification",
+  "stability_qualification",
+  "bounded_block_training",
+  "verified_resume",
+  "counselor_screening",
+  "paper_reconciliation",
+  "developmental_reporting",
+  "environment_and_viability",
+  "duty_probation",
+  "reciprocal_conception_contact",
+  "inherited_reward_loop_fixture",
+  "fraternal_founder_staging",
+  "addressed_placental_deliveries",
+  "episodic_recall_fixture",
+  "inherited_child_flow_routing"
  ],
  "dependencies": [],
  "inputs": [
@@ -58,47 +74,15 @@
  "tests": [
   {
    "kind": "unit",
-   "path": "tests/test_womb_scaffold.sh"
+   "path": "skills/womb-memory/tests/test_womb_scaffold.sh"
   },
   {
    "kind": "unit",
-   "path": "tests/test_womb_gestation.py"
+   "path": "skills/womb-memory/tests/test_womb_birth_gates.sh"
   },
   {
    "kind": "unit",
-   "path": "tests/test_womb_round.py"
-  },
-  {
-   "kind": "unit",
-   "path": "tests/test_womb_barrier.py"
-  },
-  {
-   "kind": "unit",
-   "path": "tests/test_womb_birth_gates.sh"
-  },
-  {
-   "kind": "unit",
-   "path": "tests/test_womb_expansion.py"
-  },
-  {
-   "kind": "unit",
-   "path": "tests/test_womb_experience.py"
-  },
-  {
-   "kind": "unit",
-   "path": "tests/test_womb_modules.py"
-  },
-  {
-   "kind": "unit",
-   "path": "tests/test_womb_autogrowth.py"
-  },
-  {
-   "kind": "unit",
-   "path": "tests/test_womb_foundation_config.py"
-  },
-  {
-   "kind": "unit",
-   "path": "tests/test_womb_growth.py"
+   "path": "skills/womb-memory/tests/run_womb_fixture_tests.sh"
   }
  ],
  "version": "1.0.0",

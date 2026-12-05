@@ -36,6 +36,9 @@ gestation is unknown.
 """
 import argparse, hashlib, json, os, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import womb_bars
+
 HASH_FILES = ("corpus.jsonl", "manifest.json")
 
 
@@ -122,6 +125,7 @@ def _envelope_healthy(g, mem_dir):
 
 
 def evaluate_gestation(g: dict, state: dict, mem_dir: str) -> dict:
+    registry = womb_bars.load_registry()
     gid = g.get("id")
     corpus_dir = os.path.join(mem_dir, "womb-corpus", str(gid))
     corpus = g.get("corpus") or {}
@@ -141,15 +145,18 @@ def evaluate_gestation(g: dict, state: dict, mem_dir: str) -> dict:
     triggers = {
         "corpus_frozen": frozen,
         "corpus_numbers": _corpus_numbers(g, corpus_dir),
-        "barrier_clean": bool(probe) and probe.get("leaked") == 0,
+        "barrier_clean": womb_bars.barrier_clean(registry, probe),
         "trials_met": _trials_met(g),
         "envelope_healthy": _envelope_healthy(g, mem_dir),
         "midwife_read": bool(midwife.get("reader"))
                         and midwife.get("verdict") in ("concur", "dissent"),
         "gate_signature": gate_ok,
     }
-    return {"gestation_id": gid, "triggers": triggers,
-            "at_term": all(triggers.values())}
+    required = registry["bars"]["at_term"]
+    if set(required) != triggers.keys():
+        raise womb_bars.BarRegistryError("bar_registry_trigger_mismatch: gate cannot evaluate all seven bars")
+    return {"gestation_id": gid, "triggers": triggers, "at_term": all(triggers[name] for name in required),
+            "bar_registry": womb_bars.identity(registry)}
 
 
 def main(argv=None) -> int:

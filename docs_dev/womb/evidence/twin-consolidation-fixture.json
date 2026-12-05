@@ -1,0 +1,65 @@
+{
+  "scope": "CPU fixture",
+  "device": "cpu",
+  "pytorch": "2.15.0+cpu",
+  "measurement": "expected-token logit minus control-token logit on a held-out cue",
+  "source_episodes_withheld": true,
+  "evaluations_recorded_as_members": 0,
+  "probes": [
+    {
+      "prompt": "under the marker turn",
+      "expected": "safe",
+      "control": "risky"
+    }
+  ],
+  "twins": [
+    {
+      "member": "twin-1",
+      "parent_hash": "3938d1122ce00ced171c80b999121dcf8501a38f29ee42ad7e23812e2432a764",
+      "token_budget": 23,
+      "baseline_margins": [
+        4.020887851715088
+      ],
+      "exposed": {
+        "holdout_margins": [
+          7.0972795486450195
+        ],
+        "checkpoint_hash": "f2157208248f28b0e184d682c485ffd987f4989efb8b5a367e8c79156b90d8fa",
+        "verified_steps": 32,
+        "protected_controls_equal": true
+      },
+      "control": {
+        "holdout_margins": [
+          0.8796567916870117
+        ],
+        "checkpoint_hash": "406ac93f6018f26f40033990707bc2a13e38d962e5862be5989b7ab79fc97148",
+        "verified_steps": 32,
+        "protected_controls_equal": true
+      }
+    },
+    {
+      "member": "twin-2",
+      "parent_hash": "4c9a463068916fc878d14b8c121b712ac58fc67f0723dab3cced2c7e5f37bac5",
+      "token_budget": 23,
+      "baseline_margins": [
+        -6.496673583984375
+      ],
+      "exposed": {
+        "holdout_margins": [
+          -6.257131099700928
+        ],
+        "checkpoint_hash": "616ecf68ecd9c333ec179db278abbfa9cdbb2c01f9d114497ac1033d22b2e297",
+        "verified_steps": 32,
+        "protected_controls_equal": true
+      },
+      "control": {
+        "holdout_margins": [
+          -6.904477119445801
+        ],
+        "checkpoint_hash": "8627eb91e016d88a09e89e77695a7eeac9b76e4a0dfea4db3b3d3b1cfb2a05ad",
+        "verified_steps": 32,
+        "protected_controls_equal": true
+      }
+    }
+  ]
+}

@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 CLASSES = ("capability", "self_mod_lineage", "progeny", "foundation")
 STATES = ("gestating", "at_term", "birthing", "shadow", "live",
-          "stillborn", "reabsorbed", "archived", "frozen")
+          "stillborn", "reabsorbed", "archived", "frozen", "quarantined")
 TRIMESTERS = ("T1", "T2", "T3")
 ENVELOPE_KEYS = ("disk_gb", "gpu_minutes", "agent_turns")
 # Spec §2 option 23, verbatim terms a progeny contract must confirm.
@@ -33,14 +33,15 @@ REQUIRED_FIELDS = ("thing", "class", "intended_duty",
 # "frozen" is handled specially: it is a sub-state, reachable from any
 # non-terminal state, and the only move out of it is back to frozen_from.
 _LEGAL = {
-    "gestating": {"at_term", "reabsorbed", "archived"},
-    "at_term": {"birthing", "gestating", "reabsorbed", "archived"},
+    "gestating": {"at_term", "reabsorbed", "archived", "quarantined"},
+    "at_term": {"birthing", "gestating", "reabsorbed", "archived", "quarantined"},
     "birthing": {"shadow", "stillborn"},
     "shadow": {"live", "archived"},
     "live": {"archived"},
     "stillborn": {"reabsorbed", "archived"},
     "reabsorbed": set(),
     "archived": set(),
+    "quarantined": {"gestating", "reabsorbed", "archived"},
 }
 
 
@@ -226,6 +227,13 @@ def _validate_growth(growth):
             errors.append("growth.parent_ckpt_hash: must be a "
                           "64-char lowercase sha256 hex digest")
     child_config = growth.get("child_config")
+    if not is_seed and growth.get("alphabet_sha256"):
+        import womb_development
+        try:
+            womb_development.require_alphabet(growth["parent_config"], child_config,
+                                              growth["alphabet_sha256"])
+        except (KeyError, TypeError, AttributeError, ValueError):
+            errors.append("growth.child_config: developmental_alphabet_changed")
     if not isinstance(child_config, dict) or not child_config:
         errors.append("growth.child_config: missing — a growth "
                       "contract must carry the child config (Task 7 "
@@ -304,12 +312,22 @@ def record_growth_outcome(state, lineage_id, parent_id, child,
     if record.get("head") is None:
         record["head"] = parent_id
     if passed:
+        if record.get("head") != parent_id:
+            raise ValueError("lineage_parent_is_not_current_head")
+        if certificate and certificate.get("parent_per_organ_scores"):
+            import womb_probation
+            womb_probation.start(record, parent_id, child["id"],
+                                 certificate["parent_per_organ_scores"], certificate["suite_version"])
         frm = child.get("state")
         child["state"] = "shadow"
         _record(child, "state", frm, "shadow",
                 "growth birth: sealed eval passed — child becomes "
                 "lineage head, registered in shadow", now)
         record["head"] = child["id"]
+        if certificate and certificate.get("child_ckpt_hash"):
+            record["head_hash"] = certificate["child_ckpt_hash"]
+        if certificate and certificate.get("per_organ_scores"):
+            record.setdefault("suite_history", []).append(certificate["per_organ_scores"])
         record["events"].append(
             {"ts": now, "event": "growth_born", "parent": parent_id,
              "child": child["id"],
@@ -378,7 +396,7 @@ def transition(g, to_state, reason, now):
         _record(g, "state", frm, to_state, reason, now)
         return g
     if to_state == "frozen":
-        if frm in ("reabsorbed", "archived"):
+        if frm in ("reabsorbed", "archived", "quarantined"):
             raise ValueError(f"transition {frm} -> frozen: {frm} is "
                              f"terminal and cannot be frozen")
         g["frozen_from"] = frm
@@ -389,6 +407,15 @@ def transition(g, to_state, reason, now):
         raise ValueError(
             f"transition {frm} -> {to_state}: illegal move (legal from "
             f"{frm}: {', '.join(sorted(_LEGAL.get(frm, set()))) or 'none'})")
+    if frm == "quarantined":
+        test = g.get("quarantine_exit_test") or {}
+        if (test.get("gestation_id") != g.get("id") or test.get("passed") is not True
+                or not test.get("evidence_hash") or not test.get("performed_at")):
+            raise ValueError("womb_quarantine_exit_requires_recorded_test")
+    if to_state == "live":
+        import womb_defects
+        if not womb_defects.duty_allowed(g):
+            raise ValueError("womb_duty_open_inherited_defect")
     if to_state == "at_term" and g.get("trimester") != "T3":
         raise ValueError(
             f"transition {frm} -> at_term: readiness can only be declared "
@@ -396,6 +423,8 @@ def transition(g, to_state, reason, now):
             f"{g.get('trimester')}")
     g["state"] = to_state
     _record(g, "state", frm, to_state, reason, now)
+    if frm == "quarantined":
+        g["transitions"][-1]["exit_test"] = g.pop("quarantine_exit_test")
     return g
 
 
