@@ -82,3 +82,13 @@ def test_lot_directory_preserves_inherited_named_user_acl(tmp_path):
     assert "mask::r-x" in access_acl
     assert "group::---" in access_acl
 
+
+def test_lot_directory_without_default_acl_stays_private(tmp_path):
+    if os.name != "posix":
+        pytest.skip("POSIX mode semantics required")
+    root = tmp_path / "womb-lots"
+    root.mkdir(mode=0o755)
+    manifest = write_lot(root, [row()], source="fixture", contract="child", expected=1)
+
+    assert (root / manifest["lot_hash"]).stat().st_mode & 0o777 == 0o700
+

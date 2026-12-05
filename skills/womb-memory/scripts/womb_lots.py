@@ -1,6 +1,7 @@
 """Write and recount immutable feedstock lots, and verify intake membership."""
 import argparse
 from collections import Counter
+import errno
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -9,6 +10,8 @@ from pathlib import Path
 import re
 import shutil
 import stat
+import struct
+import sys
 import tempfile
 
 HASH = re.compile(r"[a-f0-9]{64}")
@@ -21,6 +24,34 @@ def _encode(value):
 
 def _sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def _restore_inherited_acl_mode(path):
+    """Restore the default ACL's permissions after mkdtemp's private 0700 mode."""
+    if os.name != "posix" or not hasattr(os, "getxattr"):
+        return
+    try:
+        raw = os.getxattr(path, "system.posix_acl_default")
+    except OSError as exc:
+        unavailable = {errno.ENODATA, errno.ENOTSUP, getattr(errno, "ENOATTR", errno.ENODATA)}
+        if exc.errno in unavailable:
+            return
+        raise
+    endian = "<" if sys.byteorder == "little" else ">"
+    entry = struct.Struct(endian + "HHI")
+    if len(raw) < 4 or (len(raw) - 4) % entry.size or int.from_bytes(raw[:4], sys.byteorder) != 2:
+        raise ValueError("lot_default_acl_invalid")
+    permissions = {}
+    for offset in range(4, len(raw), entry.size):
+        tag, perms, _ = entry.unpack_from(raw, offset)
+        if tag in (0x01, 0x04, 0x10, 0x20):
+            permissions[tag] = perms
+    if 0x01 not in permissions or 0x04 not in permissions or 0x20 not in permissions:
+        raise ValueError("lot_default_acl_base_entries_missing")
+    group = permissions.get(0x10, permissions[0x04])
+    special = stat.S_IMODE(Path(path).stat().st_mode) & 0o7000
+    mode = special | ((permissions[0x01] & 0x7) << 6) | ((group & 0x7) << 3) | (permissions[0x20] & 0x7)
+    os.chmod(path, mode)
 
 
 def _rows(payload):
@@ -78,11 +109,8 @@ def write_lot(root, rows, *, source, contract, expected, revision=None, intake_d
                     output.write(data)
                     output.flush()
                     os.fsync(output.fileno())
-            # mkdtemp uses 0700. With inherited POSIX ACLs, that mode sets
-            # the access mask to --- and disables named-reader entries. Keep
-            # the parent's access policy on the staged lot directory.
-            if os.name == "posix":
-                os.chmod(stage, stat.S_IMODE(root.stat().st_mode))
+            # mkdtemp uses 0700, which can mask inherited named-reader ACLs to ---.
+            _restore_inherited_acl_mode(stage)
             try:
                 stage.rename(target)
             except OSError:
