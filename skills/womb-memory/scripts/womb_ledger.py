@@ -1,10 +1,12 @@
 """Append-only Womb ledger and read-only reconciliation."""
 import argparse
 from contextlib import contextmanager
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import tempfile
 
 import womb_bars
@@ -80,6 +82,32 @@ def exclusive(path):
                 fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
 
+def preserve_access(path, descriptor):
+    """Keep an existing destination's POSIX ownership, ACL, and mode on replacement."""
+    if os.name != "posix":
+        return
+    previous = path.stat()
+    staged = os.fstat(descriptor)
+    if (staged.st_uid, staged.st_gid) != (previous.st_uid, previous.st_gid):
+        os.fchown(descriptor, previous.st_uid, previous.st_gid)
+
+    if hasattr(os, "getxattr"):
+        acl = "system.posix_acl_access"
+        try:
+            source_attributes = os.listxattr(path)
+            staged_attributes = os.listxattr(descriptor)
+        except OSError as exc:
+            if exc.errno != errno.ENOTSUP:
+                raise
+        else:
+            if acl in source_attributes:
+                os.setxattr(descriptor, acl, os.getxattr(path, acl))
+            elif acl in staged_attributes:
+                os.removexattr(descriptor, acl)
+
+    os.fchmod(descriptor, stat.S_IMODE(previous.st_mode))
+
+
 def append(path, entries):
     entries = list(entries)
     if not entries:
@@ -102,6 +130,8 @@ def append(path, entries):
                     previous = _sha(_encode(content))
                     target.write(_encode({**content, "entry_hash": previous}) + b"\n")
                 target.flush()
+                if path.exists():
+                    preserve_access(path, target.fileno())
                 os.fsync(target.fileno())
             os.replace(tmp, path)
         finally:
