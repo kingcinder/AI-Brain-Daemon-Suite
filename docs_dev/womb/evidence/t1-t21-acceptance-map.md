@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, current tip before this evidence update f9f3843. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, checked at 769ae6dfec4f3c932509eed780b61572c20cbf99 on 2026-12-05. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Existing code or tests | Open proof |
 | --- | --- | --- | --- |
