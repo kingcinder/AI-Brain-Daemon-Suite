@@ -1,0 +1,90 @@
+{
+  "kind": "e1_e2_live_readonly_audit",
+  "observed_at_utc": "2026-12-05T21:25:13Z",
+  "host": "htch-runtime",
+  "identity": "uid 1000 (juno), read-only audit path",
+  "live_code_matches_main": {
+    "result": true,
+    "files": {
+      "womb_audit.py": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
+      "womb_ledger.py": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed",
+      "womb_bars.py": "9375df0fe6cab6eca7abbfadbb633ed98b76f47ed72963e0fd342890c4c625a4",
+      "womb_conservation.py": "4fc7b1aff821f2282e1be6b072f1246e6ee92ed91cf6a3d473b782583080f772",
+      "womb_admission.py": "c1974391c03e21c4f9f6cea71318c94ca5df038c3f38755fe7fcc226010f417a",
+      "womb_lots.py": "ca84aaafd92f4e26571e9cc955ae9b1cdd9311e8f722bb1f98bc6ec92d51fad4",
+      "womb_alphabet.py": "0a55c2315f331dce46be3c7b4efbe4e0743500e005191328bf97e47829896f13"
+    }
+  },
+  "state": {
+    "ledger_records": 358,
+    "ledger_head": "b27d2cfb35c7f8aba5e2d32334f88d92da97cd0972fad14dcf6424b8d1fde4e6",
+    "ledger_file_sha256": "a0a8433f321b8ee07fc7ac2cb1b135a0379a529834b5debb10d4a14a2008d8f5",
+    "gestations": 1,
+    "lineages": 0,
+    "conservation": {
+      "born": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "archived": 0,
+      "quarantined": 0,
+      "still_in_gestation": 1
+    },
+    "registry_identity": {
+      "version": 2,
+      "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    }
+  },
+  "configured_replicas": {
+    "off_machine": {
+      "configured_location": "memory/womb-replicas/off-machine",
+      "ledger_records": 349,
+      "ledger_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "ledger_file_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "registry_file_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+    },
+    "versioned_remote": {
+      "configured_location": "memory/womb-replicas/versioned-remote",
+      "ledger_records": 349,
+      "ledger_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "ledger_file_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "registry_file_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+      "repo_source": {
+        "repository": "kingcinder/womb-ledger",
+        "branch": "main",
+        "commit": "e8f5adf1391a9645efadcfc18a1fe867bb9fd67c",
+        "ledger_git_blob_sha": "feb8d074842103cbeae5355926895972508e4300",
+        "registry_git_blob_sha": "57ffb8825992940e95b306ea685de5b4ee91abe4",
+        "both_root_files_match_replica_bytes": true
+      },
+      "commit_message_note": "Commit title calls 76c681a9 the ledger head; current womb_ledger.read computes chain head 3aedac67 for those bytes, while 76c681a9 is the ledger file SHA-256."
+    }
+  },
+  "fresh_audit": {
+    "scope": "independent fresh-process womb_audit.audit on deployed code",
+    "ok": false,
+    "findings": [
+      "off_machine:ledger_head_diverged",
+      "versioned_remote:ledger_head_diverged"
+    ],
+    "conservation_balanced": true,
+    "placenta_negative_control": {
+      "probed": 40,
+      "leaked": 0
+    },
+    "counselor_negative_control": {
+      "ok": true,
+      "finding": "counselor-negative:source_quarantined"
+    }
+  },
+  "scratch_divergence_control": {
+    "source_snapshot_head": "b27d2cfb35c7f8aba5e2d32334f88d92da97cd0972fad14dcf6424b8d1fde4e6",
+    "consistent_baseline_accepted": true,
+    "valid_one_entry_divergence_refused": true,
+    "scratch_only": true,
+    "live_files_modified": false
+  },
+  "direct_oracle_provenance": {
+    "status": "open",
+    "reason": "the private-repo root files are verified at commit e8f5adf, but the configured off-machine replica is Juno-local and the approved vps.py invocation is unavailable in the current Juno runtime. The path /home/ubuntu/womb-ledger is absent on htch-runtime, so direct Oracle VPS provenance is still unverified."
+  }
+}

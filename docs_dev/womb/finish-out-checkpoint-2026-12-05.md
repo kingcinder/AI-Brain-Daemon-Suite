@@ -1,6 +1,6 @@
 # Womb Phase One and Two finish-out checkpoint
 
-Checked: 2026-12-05 21:15 UTC
+Checked: 2026-12-05 21:23 UTC
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
 Verified tip before this checkpoint: f9f3843f52f28689cf08882766e501e23925f963
@@ -13,6 +13,7 @@ Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finis
 - T18–T21 fixture suites passed 16/16 on 2026-12-05. These are fixture results, not live paired-contact, founding, or succession acceptance.
 - W1 production-tokenizer evidence was independently replayed on codypc. The exact source trainer and admitted row hashes matched the supplied training record. The retained tokenizer hash is 848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3, with 32,768 contiguous vocabulary entries and pad id 0. The runtime replay covered 41,584 texts at 1.482569 tokens per whitespace word and passed tokenizer-tamper refusal and padding-mask checks. Full receipt: evidence/a5-tokenizer-independent-verification-2026-12-05.json.
 - Host was DESKTOP-D5EBT8P, Ryzen 7 3700X, 31.9 GiB installed RAM. This replay used CPU and did not consume a 20 GiB training allocation.
+- A fresh read-only Juno audit used deployed code byte-matched to current main. Live state has one gestating member, zero births, zero lineages, and balanced conservation. Both negative controls passed. The overall audit correctly returned not-ok because the live ledger is 358 records at b27d2cfb… while both Juno-local replicas remain at 349 records at 3aedac67…. Full hashes, findings, and the scratch-only divergence control are in evidence/e1-live-audit-2026-12-05.json.
 
 ## Still open
 
@@ -24,7 +25,7 @@ A6 cannot be signed without a valid A5 certificate. B1–B5 remain gated by the 
 
 ### E1–E2
 
-Juno currently exposes two Juno-local replica directories in womb-paper-locations.json. A read through ssh juno confirmed that /home/ubuntu/womb-ledger is absent on htch-runtime. The approved vps.py reader invocation was not found in the current Juno workspace, so direct VPS provenance and the fresh three-source audit remain open. Do not describe the Juno-local mirrors as direct VPS verification.
+Juno currently exposes two stale Juno-local replica directories in womb-paper-locations.json. The versioned_remote files match the private repo root files at kingcinder/womb-ledger main commit e8f5adf1391a9645efadcfc18a1fe867bb9fd67c, verified by identical Git blob hashes. Both replicas remain at 349 records while the live ledger has 358. A read through ssh juno confirmed that /home/ubuntu/womb-ledger is absent on htch-runtime. The approved vps.py reader invocation was not found in the current Juno workspace, so direct Oracle VPS provenance remains open. Current three-source reconciliation fails on both stale replicas; no synchronization was done through the read-only audit identity.
 
 ### C2–C8, D3–D5, T18–T21 live, E3–E5, F1–F5, G3
 
