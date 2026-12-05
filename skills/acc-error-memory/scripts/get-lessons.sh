@@ -10,7 +10,6 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
-STATE_FILE="$WORKSPACE/memory/acc-state.json"
 
 PATTERN=""
 JSON_MODE=false

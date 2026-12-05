@@ -15,6 +15,12 @@ set -e
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 STATE_FILE="$WORKSPACE/memory/pfc-state.json"
+TMP_WORK="$(mktemp -d)"
+# Native Windows Python cannot open MSYS /tmp paths embedded in the scoring payload.
+if command -v cygpath >/dev/null 2>&1; then
+  TMP_WORK="$(cygpath -am "$TMP_WORK")"
+fi
+trap 'rm -rf "$TMP_WORK"' EXIT
 
 CONTEXT="general"
 OPTIONS_JSON="[]"
@@ -61,10 +67,10 @@ INTERO_DISC=$(read_field "$WORKSPACE/memory/pfc-uncertainty.json" '.interoceptiv
 # Snapshot habit + semantic state so the scoring below reads a stable
 # copy (Sept behavior, lost in the scrub rewrite): the live files can
 # change mid-run. A missing file means "no adjustment from that signal".
-cp "$WORKSPACE/memory/habit-state.json" /tmp/pfc_habit_state.$$ 2>/dev/null || echo '{"habits":[]}' > /tmp/pfc_habit_state.$$
-cp "$WORKSPACE/memory/semantic-state.json" /tmp/pfc_semantic_state.$$ 2>/dev/null || echo '{"patterns":{"themes":[],"strategies":[],"antipatterns":[]}}' > /tmp/pfc_semantic_state.$$
-HABIT_STATE_FILE="/tmp/pfc_habit_state.$$"
-SEMANTIC_STATE_FILE="/tmp/pfc_semantic_state.$$"
+cp "$WORKSPACE/memory/habit-state.json" "$TMP_WORK/pfc_habit_state" 2>/dev/null || echo '{"habits":[]}' > "$TMP_WORK/pfc_habit_state"
+cp "$WORKSPACE/memory/semantic-state.json" "$TMP_WORK/pfc_semantic_state" 2>/dev/null || echo '{"patterns":{"themes":[],"strategies":[],"antipatterns":[]}}' > "$TMP_WORK/pfc_semantic_state"
+HABIT_STATE_FILE="$TMP_WORK/pfc_habit_state"
+SEMANTIC_STATE_FILE="$TMP_WORK/pfc_semantic_state"
 HABIT_STRENGTH=$(read_field "$WORKSPACE/memory/habit-state.json" '([.habits[].strength] | if length > 0 then (add / length) else 0 end)' "0.0")
 CALIBRATION=$(read_field "$WORKSPACE/memory/cerebellum-state.json" '.globalCalibration' "0.5")
 OPEN_LOOPS=$(read_field "$WORKSPACE/memory/social-state.json" '([.relationships[].openLoops[]?] | length)' "0")
@@ -98,7 +104,7 @@ if [ "${PFC_SEMANTIC_MATCHING:-auto}" != "off" ] && [ -x "$SCRIPT_DIR/semantic-m
   # under `set -e`, a command substitution that legitimately returns non-zero
   # (semantic-match.sh's designed fallback signal) kills the WHOLE calling
   # script right there, before the next line even runs. if/then is exempt.
-  if SEMANTIC_RESULT=$("$SCRIPT_DIR/semantic-match.sh" --options "$OPTIONS_JSON" --goals "$GOALS" --inhibitions "$INHIBITIONS" 2>/tmp/pfc_semantic_err.$$); then
+  if SEMANTIC_RESULT=$("$SCRIPT_DIR/semantic-match.sh" --options "$OPTIONS_JSON" --goals "$GOALS" --inhibitions "$INHIBITIONS" 2>"$TMP_WORK/pfc_semantic_err"); then
     SEMANTIC_STATUS=0
   else
     SEMANTIC_STATUS=$?
@@ -111,23 +117,23 @@ if [ "${PFC_SEMANTIC_MATCHING:-auto}" != "off" ] && [ -x "$SCRIPT_DIR/semantic-m
       SEMANTIC_INHIBITION_MATCHES=$(echo "$SEMANTIC_RESULT" | jq -c '.inhibition_matches // []')
     fi
   fi
-  rm -f /tmp/pfc_semantic_err.$$
+  rm -f "$TMP_WORK/pfc_semantic_err"
 fi
 
-echo "$OPTIONS_JSON" > /tmp/pfc_options.$$
-echo "$GOALS" > /tmp/pfc_goals.$$
-echo "$INHIBITIONS" > /tmp/pfc_inhibitions.$$
-echo "$SEMANTIC_GOAL_MATCHES" > /tmp/pfc_semantic_goals.$$
-echo "$SEMANTIC_INHIBITION_MATCHES" > /tmp/pfc_semantic_inhibitions.$$
+echo "$OPTIONS_JSON" > "$TMP_WORK/pfc_options"
+echo "$GOALS" > "$TMP_WORK/pfc_goals"
+echo "$INHIBITIONS" > "$TMP_WORK/pfc_inhibitions"
+echo "$SEMANTIC_GOAL_MATCHES" > "$TMP_WORK/pfc_semantic_goals"
+echo "$SEMANTIC_INHIBITION_MATCHES" > "$TMP_WORK/pfc_semantic_inhibitions"
 
 RESULT=$(python3 -c "
 import json, random
 
-options = json.load(open('/tmp/pfc_options.$$'))
-goals = json.load(open('/tmp/pfc_goals.$$'))
-inhibitions = json.load(open('/tmp/pfc_inhibitions.$$'))
-semantic_goal_matches = json.load(open('/tmp/pfc_semantic_goals.$$'))
-semantic_inhibition_matches = json.load(open('/tmp/pfc_semantic_inhibitions.$$'))
+options = json.load(open('$TMP_WORK/pfc_options'))
+goals = json.load(open('$TMP_WORK/pfc_goals'))
+inhibitions = json.load(open('$TMP_WORK/pfc_inhibitions'))
+semantic_goal_matches = json.load(open('$TMP_WORK/pfc_semantic_goals'))
+semantic_inhibition_matches = json.load(open('$TMP_WORK/pfc_semantic_inhibitions'))
 using_semantic = '$SEMANTIC_METHOD' == 'semantic-juno'
 
 cognitive_load = float('$COGNITIVE_LOAD')
@@ -248,7 +254,7 @@ for opt in options:
         score *= 1.1
 
     # Low execution calibration favors lower-stakes options while the agent
-    # is "shaky"; high calibration is a light green light for project work.
+    # is shaky; high calibration is a light green light for project work.
     if calibration < 0.4 and high_effort:
         score *= 0.85
     elif calibration > 0.75 and high_effort:
@@ -327,7 +333,7 @@ else:
 ")
 
 echo "$RESULT"
-rm -f /tmp/pfc_options.$$ /tmp/pfc_goals.$$ /tmp/pfc_inhibitions.$$ /tmp/pfc_semantic_goals.$$ /tmp/pfc_semantic_inhibitions.$$ /tmp/pfc_habit_state.$$ /tmp/pfc_semantic_state.$$
+rm -f "$TMP_WORK"/pfc_options "$TMP_WORK"/pfc_goals "$TMP_WORK"/pfc_inhibitions "$TMP_WORK"/pfc_semantic_goals "$TMP_WORK"/pfc_semantic_inhibitions "$TMP_WORK"/pfc_habit_state "$TMP_WORK"/pfc_semantic_state
 
 # Log the decision (best-effort, never block the caller on this).
 # flock-guarded via safe-write.sh: this file is written on every decide.sh
@@ -344,7 +350,7 @@ LOG_ENTRY=$(echo "$RESULT" | jq -c --arg now "$NOW" '. + {timestamp: $now}')
 
 if [ -x "$SCRIPT_DIR/safe-write.sh" ]; then
   MUTATE_SCRIPT=$(mktemp)
-  echo "$LOG_ENTRY" > /tmp/pfc_log_entry.$$
+  echo "$LOG_ENTRY" > "$TMP_WORK/pfc_log_entry"
   cat > "$MUTATE_SCRIPT" << 'MUTATE_EOF'
 #!/bin/bash
 set -e
@@ -354,8 +360,8 @@ jq --argjson entry "$ENTRY" \
   "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
 MUTATE_EOF
   chmod +x "$MUTATE_SCRIPT"
-  PFC_LOG_ENTRY_FILE="/tmp/pfc_log_entry.$$" "$SCRIPT_DIR/safe-write.sh" "$STATE_FILE" "$MUTATE_SCRIPT" 2>/dev/null || true
-  rm -f "$MUTATE_SCRIPT" /tmp/pfc_log_entry.$$
+  PFC_LOG_ENTRY_FILE="$TMP_WORK/pfc_log_entry" "$SCRIPT_DIR/safe-write.sh" "$STATE_FILE" "$MUTATE_SCRIPT" 2>/dev/null || true
+  rm -f "$MUTATE_SCRIPT" "$TMP_WORK/pfc_log_entry"
 else
   jq --argjson entry "$LOG_ENTRY" '.decisionLog = ([$entry] + .decisionLog | .[0:30]) | .lastUpdated = $entry.timestamp' \
     "$STATE_FILE" > "$STATE_FILE.tmp" 2>/dev/null && mv "$STATE_FILE.tmp" "$STATE_FILE" || true

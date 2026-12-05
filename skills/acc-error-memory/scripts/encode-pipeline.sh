@@ -45,12 +45,11 @@ fi
 # holds the lock, on fast/no-op paths too, and the EXIT handler below
 # logs PIPELINE_EXIT on every exit path from here on.
 # Parse arguments
-NO_SPAWN=false
 EXTRA_ARGS=""
 PGID_FILE="${PIPELINE_PGID_FILE:-$WORKSPACE/memory/.errors-pipeline.pgid}"
 while [[ $# -gt 0 ]]; do
     case $1 in
-        --no-spawn) NO_SPAWN=true; shift ;;
+        --no-spawn) shift ;;
         --full) EXTRA_ARGS="--full"; shift ;;
         --pidfile) PGID_FILE="$2"; shift 2 ;;
         *) shift ;;

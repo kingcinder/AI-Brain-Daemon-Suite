@@ -10,12 +10,12 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FIX="$(mktemp -d)"
 trap 'rm -rf "$FIX"' EXIT
+FIX_PY="$(cygpath -am "$FIX")"
 FAILS=0
 ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS+1)); }
 
 mkdir -p "$FIX/core/gate" "$FIX/memory"
-cp "$ROOT/core/gate/store_write.py" "$ROOT/core/gate/"
 cp "$ROOT/core/gate/envelope.py" "$FIX/core/gate/"
 cp "$ROOT/core/gate/flows.json" "$FIX/core/gate/" 2>/dev/null || echo '{"flows": [], "internal_stores": []}' > "$FIX/core/gate/flows.json"
 cat > "$FIX/vars.json" <<'EOF'
@@ -25,20 +25,20 @@ cat > "$FIX/vars.json" <<'EOF'
 EOF
 echo '{"version": "1.0", "lastConsultedAt": null, "totals": {"passes": 0, "drivesIssued": 0}}' > "$FIX/memory/hypothalamus-state.json"
 
-OUT="$(WORKSPACE="$FIX" BRAIN_WORKSPACE="$FIX" OPENCLAW_WORKSPACE="$FIX" HYPOTHALAMUS_VARS_JSON="$FIX/vars.json" python3 "$ROOT/skills/hypothalamus-memory/scripts/regulate.py" 2>&1)"
+OUT="$(WORKSPACE="$FIX_PY" BRAIN_WORKSPACE="$FIX_PY" OPENCLAW_WORKSPACE="$FIX_PY" HYPOTHALAMUS_VARS_JSON="$FIX_PY/vars.json" python3 "$ROOT/skills/hypothalamus-memory/scripts/regulate.py" 2>&1)"
 echo "$OUT"
 echo "$OUT" | grep -q "2 corrective drive" && ok "two drives issued" || bad "drive count wrong"
 LEDGER="$FIX/memory/homeostasis-ledger.jsonl"
 grep -q '"variable": "queue_depth"' "$LEDGER" && ok "queue_depth drive ledgered" || bad "queue_depth drive missing"
 grep -q '"variable": "pending_total"' "$LEDGER" && ok "pending_total drive ledgered" || bad "pending_total drive missing"
 grep -q '"variable": "vm_disk_free_pct"' "$LEDGER" && bad "in-bounds variable drove" || ok "in-bounds variables silent"
-TOTALS="$(python3 -c "import json; t=json.load(open('$FIX/memory/hypothalamus-state.json'))['totals']; print(t['passes'], t['drivesIssued'])")"
+TOTALS="$(python3 -c "import json; t=json.load(open('$FIX_PY/memory/hypothalamus-state.json'))['totals']; print(t['passes'], t['drivesIssued'])")"
 [ "$TOTALS" = "1 2" ] && ok "state totals (1 pass, 2 drives)" || bad "state totals: $TOTALS"
 grep -q "homeostasis.drive" "$FIX/memory/brain-signals.jsonl" && ok "drive envelopes entered the signal bus" || bad "no drive envelopes on the bus"
 
-WORKSPACE="$FIX" bash "$ROOT/skills/hypothalamus-memory/scripts/sync-state.sh" >/dev/null 2>&1
-WORKSPACE="$FIX" bash "$ROOT/skills/hypothalamus-memory/scripts/read-state.sh" >/dev/null 2>&1
-STAMP="$(python3 -c "import json; print(json.load(open('$FIX/memory/hypothalamus-state.json')).get('lastConsultedAt'))")"
+WORKSPACE="$FIX_PY" bash "$ROOT/skills/hypothalamus-memory/scripts/sync-state.sh" >/dev/null 2>&1
+WORKSPACE="$FIX_PY" bash "$ROOT/skills/hypothalamus-memory/scripts/read-state.sh" >/dev/null 2>&1
+STAMP="$(python3 -c "import json; print(json.load(open('$FIX_PY/memory/hypothalamus-state.json')).get('lastConsultedAt'))")"
 [ "$STAMP" != "None" ] && [ -n "$STAMP" ] && ok "reader stamps lastConsultedAt" || bad "reader stamp missing"
 
 echo ""

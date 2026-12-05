@@ -474,7 +474,8 @@ keeper_alive() {
   # NOTE: the keeper lives at $HOME/.juno-brain/bin/helm-keeper, NOT
   # $WORKSPACE/bin/helm-keeper ($WORKSPACE is ~/.juno-brain/workspace) —
   # the $WORKSPACE form matches nothing and would defer every round.
-  local _keeper="$(dirname "$WORKSPACE")/bin/helm-keeper"
+  local _keeper
+  _keeper="$(dirname "$WORKSPACE")/bin/helm-keeper"
   local _out
   _out=$(ps -eo ppid,args 2>/dev/null) || return 0
   echo "$_out" | awk -v k="$_keeper" '
@@ -550,7 +551,8 @@ ASK_PLACED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 # never runs its fallback, so placement is the only moment its id is
 # guaranteed discoverable by the next round's apply_deferred_answer.
 export JUNO_ASK_DEFERRED_FILE="$DEFERRED_FILE"
-export JUNO_ASK_WINDOW_START="$("$SKILL_DIR/scripts/update-watermark.sh" --get 2>/dev/null || echo 0)"
+JUNO_ASK_WINDOW_START="$("$SKILL_DIR/scripts/update-watermark.sh" --get 2>/dev/null || echo 0)"
+export JUNO_ASK_WINDOW_START
 export JUNO_ASK_WINDOW_COUNT="$EXCHANGE_COUNT"
 export JUNO_ASK_PLACED_AT="$ASK_PLACED_AT"
 # S1 fix (2026-12-03): both prompts travel via temp files (--system-file /

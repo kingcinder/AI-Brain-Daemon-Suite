@@ -6,7 +6,6 @@ set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/acc-state.json"
-STATE_MD="$WORKSPACE/ACC_STATE.md"
 
 if [ ! -f "$STATE_FILE" ]; then
     echo "No acc-state.json found"

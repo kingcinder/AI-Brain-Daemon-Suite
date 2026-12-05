@@ -141,7 +141,7 @@ def _write(rel, body):
         applied.append(rel)
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(body if body.endswith("\n") else body + "\n")
+    dest.write_text(body if body.endswith("\n") else body + "\n", newline="\n")
     applied.append(rel)
 
 

@@ -35,12 +35,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 PROVIDER="${SPAWN_PROVIDER:-juno}"
 TASK=""
-YOLO=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --task) TASK="${2:-}"; shift 2 ;;
-    --yolo) YOLO=true; shift ;;
+    --yolo) shift ;;
     *) shift ;;
   esac
 done

@@ -33,6 +33,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 
@@ -147,11 +148,12 @@ def main():
                 counts["retained"] += 1
 
     # ── 3. Stale gate leases ────────────────────────────────────────
-    boot_id = None
-    try:
-        boot_id = open("/proc/sys/kernel/random/boot_id").read().strip()
-    except Exception:
-        pass
+    boot_id = os.environ.get("GLYMPHATIC_BOOT_ID")
+    if boot_id is None:
+        try:
+            boot_id = open("/proc/sys/kernel/random/boot_id").read().strip()
+        except Exception:
+            pass
     leases_dir = os.path.join(MEM, "gate-leases")
     if os.path.isdir(leases_dir):
         for path in sorted(glob.glob(os.path.join(leases_dir, "*.json"))):
@@ -225,14 +227,18 @@ def main():
         ledger_path = os.path.join(MEM, "clearance-ledger.jsonl")
         if os.path.exists(writer):
             for entry in ledger:
-                with open("/tmp/.glymphatic-entry.json", "w") as f:
+                with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as f:
                     json.dump(entry, f)
-                subprocess.run(["python3", writer, "append-jsonl",
+                    payload = f.name
+                try:
+                    subprocess.run([sys.executable, writer, "append-jsonl",
                                 "--store", ledger_path,
-                                "--entry", "/tmp/.glymphatic-entry.json",
+                                "--entry", payload,
                                 "--writer", "glymphatic-memory/clearance-sweep.sh"],
                                env={**os.environ, "WORKSPACE": WS},
                                capture_output=True)
+                finally:
+                    os.unlink(payload)
         else:
             with open(ledger_path, "a") as f:
                 for entry in ledger:
@@ -282,11 +288,15 @@ def main():
                 "provenance": {"parents": [SWEEP_ID], "evidence": ["memory/clearance-ledger.jsonl"]},
                 "payload_ref": entry.get("store", entry.get("file", "")),
             }
-            with open("/tmp/.glymphatic-env.json", "w") as f:
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as f:
                 json.dump(env_obj, f)
-            subprocess.run(["python3", gate, "ingress", "/tmp/.glymphatic-env.json"],
-                           env={**os.environ, "WORKSPACE": WS},
-                           capture_output=True, timeout=30)
+                payload = f.name
+            try:
+                subprocess.run([sys.executable, gate, "ingress", payload],
+                               env={**os.environ, "WORKSPACE": WS},
+                               capture_output=True, timeout=30)
+            finally:
+                os.unlink(payload)
 
     accounted = (counts["archived"] + counts["reaped"] + counts["escalated"]
                  + counts["reported"] + counts["retained"])

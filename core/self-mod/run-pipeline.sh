@@ -49,7 +49,6 @@ PROP_DIR=""
 NO_DEPLOY=0
 GENERATE_JUNO=0
 AUTONOMY_GATE=0
-DEFER_GATE=0
 JUNO_MODULE=""
 
 while [[ $# -gt 0 ]]; do
@@ -63,7 +62,7 @@ while [[ $# -gt 0 ]]; do
     --dry-run) NO_DEPLOY=1; shift ;;
     --generate-juno) GENERATE_JUNO=1; shift ;;
     --autonomy-gate) AUTONOMY_GATE=1; shift ;;
-    --defer-gate) DEFER_GATE=1; shift ;;
+    --defer-gate) shift ;;
     --juno-module) JUNO_MODULE="$2"; shift 2 ;;
     -h|--help)
       sed -n '2,25p' "$0"

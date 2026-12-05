@@ -174,6 +174,17 @@ _libc = None
 if sys.platform.startswith("linux"):
     _libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6", use_errno=True)
 _SYS_pidfd_send_signal = 424  # x86_64; see /usr/include/asm-generic/unistd.h on other arches
+BASH = shutil.which("bash") or "bash"
+
+
+def _bash_path(path: str | Path) -> str:
+    """Pass a Git Bash/MSYS-compatible path to an explicitly resolved Bash."""
+    native = os.path.abspath(path)
+    if os.name == "nt":
+        drive, tail = os.path.splitdrive(native)
+        if drive:
+            return "/" + drive[0].lower() + tail.replace("\\", "/")
+    return native
 
 
 def pidfd_send_signal(pidfd: int, sig: int) -> None:
@@ -186,17 +197,18 @@ def pidfd_send_signal(pidfd: int, sig: int) -> None:
 
 
 class TrackedProcess:
-    """Wraps a running child's pid with a pidfd for race-free signaling — the
-    whole point of Pillar 3. Takes a raw pid directly (asyncio's own
-    subprocess.Process objects aren't stdlib Popen instances, and don't need
-    to be wrapped as one just to get a pidfd — os.pidfd_open only needs the
-    pid itself)."""
+    """Track a child with a Linux pidfd, or its asyncio handle elsewhere."""
 
-    def __init__(self, pid: int):
+    def __init__(self, pid: int, process: "asyncio.subprocess.Process | None" = None):
         self.pid = pid
-        self.pidfd = os.pidfd_open(pid, 0)
+        self.process = process
+        self.pidfd = os.pidfd_open(pid, 0) if hasattr(os, "pidfd_open") else None
 
     def terminate(self) -> None:
+        if self.pidfd is None:
+            if self.process is not None and self.process.returncode is None:
+                self.process.terminate()
+            return
         try:
             pidfd_send_signal(self.pidfd, signal.SIGTERM)
         except OSError as e:
@@ -204,6 +216,10 @@ class TrackedProcess:
                 log.warning("pidfd terminate on pid %s failed: %s", self.pid, e)
 
     def kill(self) -> None:
+        if self.pidfd is None:
+            if self.process is not None and self.process.returncode is None:
+                self.process.kill()
+            return
         try:
             pidfd_send_signal(self.pidfd, signal.SIGKILL)
         except OSError as e:
@@ -211,6 +227,8 @@ class TrackedProcess:
                 log.warning("pidfd kill on pid %s failed: %s", self.pid, e)
 
     def close(self) -> None:
+        if self.pidfd is None:
+            return
         try:
             os.close(self.pidfd)
         except OSError:
@@ -899,7 +917,7 @@ async def _record_goal_outcomes(job_name: str, goal_descriptions: list[str],
     for desc in goal_descriptions:
         try:
             proc = await asyncio.create_subprocess_exec(
-                "bash", str(recorder), "outcome",
+                BASH, _bash_path(recorder), "outcome",
                 "--goal-description", desc, "--outcome", outcome,
                 "--job", job_name, "--task", task_text,
                 env=env,
@@ -1348,7 +1366,7 @@ async def _await_with_timeout(proc: "asyncio.subprocess.Process", tracked: Track
 
 async def run_direct(job: Job, direct_timeout: float, daemon_state: "DaemonState") -> None:
     script_path = SKILLS_DIR / job.target
-    if not (script_path.is_file() and os.access(script_path, os.X_OK)):
+    if not script_path.is_file() or (os.name != "nt" and not os.access(script_path, os.X_OK)):
         log.error("%s: script not found or not executable at %s — skipping", job.name, script_path)
         daemon_state.record_result(job.name, success=False,
                                     error=f"script not found or not executable at {script_path}")
@@ -1357,13 +1375,13 @@ async def run_direct(job: Job, direct_timeout: float, daemon_state: "DaemonState
     env = os.environ.copy()
     env["WORKSPACE"] = str(WORKSPACE)
     proc = await asyncio.create_subprocess_exec(
-        str(script_path), env=env,
+        BASH, _bash_path(script_path), env=env,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
     )
     # Track via pidfd for race-free shutdown signaling (Pillar 3) — populated
     # BEFORE awaiting completion, so a SIGTERM arriving mid-run can still find
     # and cleanly terminate this specific process, not an orphan.
-    tracked = TrackedProcess(proc.pid)
+    tracked = TrackedProcess(proc.pid, proc)
     _running_procs[job.name] = tracked
     try:
         out, timed_out = await _await_with_timeout(proc, tracked, direct_timeout, job.name)
@@ -1390,10 +1408,10 @@ async def run_direct(job: Job, direct_timeout: float, daemon_state: "DaemonState
             await asyncio.sleep(5)
             # Re-run the script fresh.
             proc2 = await asyncio.create_subprocess_exec(
-                str(script_path), env=env,
+                BASH, _bash_path(script_path), env=env,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             )
-            tracked2 = TrackedProcess(proc2.pid)
+            tracked2 = TrackedProcess(proc2.pid, proc2)
             _running_procs[job.name] = tracked2
             out2, timed_out2 = await _await_with_timeout(proc2, tracked2, direct_timeout, job.name)
             _running_procs.pop(job.name, None)
@@ -1504,14 +1522,14 @@ async def run_spawn(job: Job, vram_limit: float, spawn_timeout: float,
         # asking Juno to answer with tool calls or a final answer directly.
         if job.direct_reply:
             env["AGENT_DIRECT_REPLY"] = "1"
-        cmd = ["bash", str(SPAWN_PROVIDER_SHIM), "--task", task_text]
+        cmd = [BASH, _bash_path(SPAWN_PROVIDER_SHIM), "--task", task_text]
         if enable_yolo:
             cmd.append("--yolo")
         proc = await asyncio.create_subprocess_exec(
             *cmd, env=env,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
         )
-        tracked = TrackedProcess(proc.pid)
+        tracked = TrackedProcess(proc.pid, proc)
         _running_procs[job.name] = tracked
         infer_t0 = time.monotonic()
         spawn_outcome = "failure"
@@ -2181,7 +2199,8 @@ def print_autonomy() -> int:
     # be able to change the exit code.
     try:
         prov_script = Path(__file__).resolve().parent / "core" / "provenance" / "log-provenance.sh"
-        if prov_script.is_file():
+        bash = shutil.which("bash")
+        if bash and prov_script.is_file():
             detail = _json.dumps({
                 "mode": mode["mode"],
                 "auto": mode["auto"],
@@ -2189,11 +2208,11 @@ def print_autonomy() -> int:
                 "computed_at": mode["computed_at"],
             })
             subprocess.run(
-                ["bash", str(prov_script), "event",
+                [bash, prov_script.as_posix(), "event",
                  "--event", "autonomy.mode.decided",
                  "--actor", "deep-brain-kernel",
                  "--detail", detail],
-                env={**os.environ, "WORKSPACE": str(WORKSPACE)},
+                env={**os.environ, "WORKSPACE": WORKSPACE.as_posix()},
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=15,
@@ -2277,7 +2296,7 @@ def main() -> None:
     if args.check:
         problems = check_schedule_table()
         if problems == 0:
-            print("\n✅ All checks passed.")
+            print("\n[PASS] All checks passed.")
             sys.exit(0)
         else:
             print(f"\n❌ {problems} problem(s) found above.")

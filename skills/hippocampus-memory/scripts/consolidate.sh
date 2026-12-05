@@ -106,7 +106,7 @@ cortical['lastReplayAt'] = now
 tmp = cortical_path + '.tmp.' + str(os.getpid())
 with open(tmp, 'w') as f:
     json.dump(cortical, f, indent=2)
-os.rename(tmp, cortical_path)
+os.replace(tmp, cortical_path)
 
 for theme, t in sorted(themes.items()):
     print(f"   theme {theme}: weight={t['weight']:.2f} (traces replayed: {t['traceCount']})")

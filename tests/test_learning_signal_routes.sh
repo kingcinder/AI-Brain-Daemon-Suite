@@ -27,12 +27,13 @@ FAIL=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WS=$(mktemp -d)
 trap 'rm -rf "$WS"' EXIT
+WS_PY="$(cygpath -am "$WS")"
 # Export BOTH workspace vars: insula's update-state.sh prefers
 # OPENCLAW_WORKSPACE, everything else prefers WORKSPACE. Exporting both once
 # guarantees the test is fully self-contained and can never touch the live
 # ~/.juno-brain/workspace.
-export WORKSPACE="$WS"
-export OPENCLAW_WORKSPACE="$WS"
+export WORKSPACE="$WS_PY"
+export OPENCLAW_WORKSPACE="$WS_PY"
 mkdir -p "$WS/memory"
 
 pass() { PASS=$((PASS + 1)); echo "  ✅ $1"; }
@@ -173,10 +174,10 @@ OPTIONS='[{"id":"project_work","label":"work on the brain suite","weight":1.0},{
 # Baseline: remove the uncertainty file written by Test 8 (0.34 would already
 # damp at > 0.3) so this is a TRUE no-signal baseline, not a doubly-damped one.
 rm -f "$WS/memory/pfc-uncertainty.json"
-BASE_OUT=$(WORKSPACE="$WS" PFC_SEMANTIC_MATCHING=off bash "$PFC_DECIDE" --context "test arc C" --options "$OPTIONS" 2>/dev/null || echo '{}')
+BASE_OUT=$(WORKSPACE="$WS_PY" PFC_SEMANTIC_MATCHING=off bash "$PFC_DECIDE" --context "test arc C" --options "$OPTIONS" 2>/dev/null || echo '{}')
 # With uncertainty: write the file, then re-run — project_work must score lower.
 bash "$PFC_NOTE" --value 0.8 >/dev/null 2>&1
-DAMP_OUT=$(WORKSPACE="$WS" PFC_SEMANTIC_MATCHING=off bash "$PFC_DECIDE" --context "test arc C" --options "$OPTIONS" 2>/dev/null || echo '{}')
+DAMP_OUT=$(WORKSPACE="$WS_PY" PFC_SEMANTIC_MATCHING=off bash "$PFC_DECIDE" --context "test arc C" --options "$OPTIONS" 2>/dev/null || echo '{}')
 BASE_PW=$(echo "$BASE_OUT" | jq -r '.scores.project_work // 0')
 DAMP_PW=$(echo "$DAMP_OUT" | jq -r '.scores.project_work // 0')
 if awk -v b="$BASE_PW" -v d="$DAMP_PW" 'BEGIN { exit !(d < b) }'; then

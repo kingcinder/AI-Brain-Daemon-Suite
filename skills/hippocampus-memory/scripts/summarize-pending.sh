@@ -14,7 +14,6 @@ set -e
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 PENDING_FILE="$WORKSPACE/memory/pending-memories.json"
 INDEX_FILE="$WORKSPACE/memory/index.json"
-SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BATCH_SIZE="${BATCH_SIZE:-30}"
 
 # Parse args

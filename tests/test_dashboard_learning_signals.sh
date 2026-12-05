@@ -28,6 +28,8 @@ trap 'rm -rf "$TEST_WORKSPACE"' EXIT
 
 export WORKSPACE="$TEST_WORKSPACE"
 export OPENCLAW_WORKSPACE="$TEST_WORKSPACE"
+TEST_WORKSPACE="$(cygpath -am "$TEST_WORKSPACE")"
+export WORKSPACE="$TEST_WORKSPACE" OPENCLAW_WORKSPACE="$TEST_WORKSPACE"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$TEST_WORKSPACE/memory" "$TEST_WORKSPACE/memory/dashboard-fragments"
 

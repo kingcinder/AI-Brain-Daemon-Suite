@@ -143,7 +143,7 @@ if not no_record and losers:
     tmp = state_file + '.tmp.' + str(os.getpid())
     with open(tmp, 'w') as f:
         json.dump(sup_state, f, indent=2)
-    os.rename(tmp, state_file)
+    os.replace(tmp, state_file)
 
 print(json.dumps({
     'chosen': chosen,

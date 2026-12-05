@@ -1,6 +1,10 @@
 #!/bin/bash
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Test subprocesses exchange Unicode over stdout/stderr. Windows Python defaults
+# to the active OEM code page (often cp1252), which cannot encode those values.
+export PYTHONIOENCODING="${PYTHONIOENCODING:-utf-8}"
+export PYTHONUTF8="${PYTHONUTF8:-1}"
 FAIL=0; PASS=0
 UT_OUT="$(mktemp)"
 UT_ERR="$(mktemp)"

@@ -147,7 +147,7 @@ echo "Test 5: query-history sees the trend"
 HISTORY_JSON=$(WORKSPACE="$TEST_WORKSPACE" "$QUERY" --limit 12)
 POINTS=$(printf '%s' "$HISTORY_JSON" | jq '.history | length')
 if [ "$POINTS" -eq 6 ]; then pass "sparkline gets 6 points (was 1)"; else fail "history has $POINTS points, want 6"; fi
-ALL_RATES=$(printf '%s' "$HISTORY_JSON" | jq -r '.history[].pass_rate')
+ALL_RATES=$(printf '%s' "$HISTORY_JSON" | jq -br '.history[].pass_rate')
 if [ "$(printf '%s\n' "$ALL_RATES" | sort -u | wc -l)" -eq 1 ]; then pass "all backfilled points carry the real pass rate (1.0)"; else fail "pass rates inconsistent: $ALL_RATES"; fi
 
 # ── Summary ─────────────────────────────────────────────────────────────

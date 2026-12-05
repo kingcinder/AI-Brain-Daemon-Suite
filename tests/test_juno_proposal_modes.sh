@@ -15,6 +15,38 @@ trap 'rm -f "$WS/drainer.on" 2>/dev/null; rm -rf "$WS"' EXIT
 mkdir -p "$WS/memory" "$WS/bin"
 export PATH="$HOME/.local/bin:$PATH"
 
+# The test's queue round-trip is local by design. Deployment hosts install
+# their own `openclaw` CLI; this isolated fixture implements only the four
+# queue verbs used here, so the unit test never depends on a live CLI.
+cat > "$WS/bin/openclaw" <<'EOF'
+#!/bin/bash
+set -euo pipefail
+WS="${BRAIN_WORKSPACE:-${WORKSPACE:?WORKSPACE required}}"
+MEM="$WS/memory"
+mkdir -p "$MEM/juno-results"
+case "${1:-}" in
+  juno:enqueue)
+    id="fixture-$(date +%s%N)-$$"
+    req=$(cat)
+    printf '%s\n' "$req" | jq -c --arg id "$id" '. + {id:$id,type:"juno"}' >> "$MEM/spawn-queue.jsonl"
+    printf '%s\n' "$id"
+    ;;
+  juno:result)
+    if [ -f "$MEM/juno-results/$2.txt" ]; then cat "$MEM/juno-results/$2.txt"; exit 0; fi
+    exit 1
+    ;;
+  drain:next)
+    [ ! -f "$MEM/spawn-queue.jsonl" ] || jq -c 'select(.type == "juno")' "$MEM/spawn-queue.jsonl"
+    ;;
+  drain:respond)
+    cat > "$MEM/juno-results/$2.txt"
+    ;;
+  *) echo "unsupported fixture openclaw verb: ${1:-}" >&2; exit 2 ;;
+esac
+EOF
+chmod +x "$WS/bin/openclaw"
+export PATH="$(cygpath -u "$WS/bin"):$PATH"
+
 PASS=0; FAIL=0
 pass() { echo "  ✅ $1"; PASS=$((PASS+1)); }
 fail() { echo "  ❌ $1"; FAIL=$((FAIL+1)); }

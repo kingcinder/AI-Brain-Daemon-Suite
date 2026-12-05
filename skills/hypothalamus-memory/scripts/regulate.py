@@ -24,6 +24,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 
@@ -49,6 +50,12 @@ RULES = [
     ("insula_cognitive_load", "insula_cognitive_load_max", "max", "brain-signals", "elevated"),
     ("insula_context_saturation", "insula_context_saturation_max", "max", "brain-signals", "elevated"),
 ]
+
+
+def write_temp_json(value):
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as fh:
+        json.dump(value, fh)
+        return fh.name
 
 
 def live_variables():
@@ -124,12 +131,13 @@ def main():
     for d in drives:
         entry = {"ts": NOW, "pass_id": PASS_ID, "action": "corrective-drive", **d}
         if os.path.exists(writer):
-            with open("/tmp/.hypothalamus-entry.json", "w") as f:
-                json.dump(entry, f)
-            subprocess.run(["python3", writer, "append-jsonl", "--store", ledger_path,
-                            "--entry", "/tmp/.hypothalamus-entry.json",
-                            "--writer", "hypothalamus-memory/regulate.sh"],
-                           env={**os.environ, "WORKSPACE": WS}, capture_output=True)
+            payload = write_temp_json(entry)
+            try:
+                subprocess.run([sys.executable, writer, "append-jsonl", "--store", ledger_path,
+                                "--entry", payload, "--writer", "hypothalamus-memory/regulate.sh"],
+                               env={**os.environ, "WORKSPACE": WS}, capture_output=True)
+            finally:
+                os.unlink(payload)
         else:
             with open(ledger_path, "a") as f:
                 f.write(json.dumps(entry) + "\n")
@@ -143,10 +151,12 @@ def main():
                 "provenance": {"parents": [PASS_ID], "evidence": ["memory/homeostasis-ledger.jsonl"]},
                 "payload_ref": f"{d['variable']}={d['value']} (setpoint {d['direction']} {d['setpoint']})",
             }
-            with open("/tmp/.hypothalamus-env.json", "w") as f:
-                json.dump(env_obj, f)
-            subprocess.run(["python3", gate, "ingress", "/tmp/.hypothalamus-env.json"],
-                           env={**os.environ, "WORKSPACE": WS}, capture_output=True, timeout=40)
+            payload = write_temp_json(env_obj)
+            try:
+                subprocess.run([sys.executable, gate, "ingress", payload],
+                               env={**os.environ, "WORKSPACE": WS}, capture_output=True, timeout=40)
+            finally:
+                os.unlink(payload)
 
     totals = state.get("totals", {})
     totals["passes"] = totals.get("passes", 0) + 1

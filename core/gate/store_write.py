@@ -36,7 +36,11 @@ Subcommands:
 
 Exit codes: 0 ok · 2 usage · 5 conservation abort · 6 provenance reject.
 """
-import fcntl
+try:
+    import fcntl
+except ImportError:  # Windows fixture/host support; production uses POSIX flock.
+    fcntl = None
+    import msvcrt
 import json
 import os
 import sys
@@ -56,6 +60,19 @@ except Exception:
 
 def now_iso():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def lock_file(file_obj, unlock=False):
+    """Lock one byte portably; preserve flock semantics on POSIX."""
+    if fcntl is not None:
+        fcntl.flock(file_obj, fcntl.LOCK_UN if unlock else fcntl.LOCK_EX)
+        return
+    file_obj.seek(0, os.SEEK_END)
+    if file_obj.tell() == 0:
+        file_obj.write(b"\0")
+        file_obj.flush()
+    file_obj.seek(0)
+    msvcrt.locking(file_obj.fileno(), msvcrt.LK_UNLCK if unlock else msvcrt.LK_LOCK, 1)
 
 
 def emit_receipt(ws, receipt):
@@ -104,8 +121,8 @@ def cmd_merge_list(argv):
     ws = workspace()
 
     lock_path = store + ".lock"
-    lock_f = open(lock_path, "a")
-    fcntl.flock(lock_f, fcntl.LOCK_EX)
+    lock_f = open(lock_path, "a+b")
+    lock_file(lock_f)
     try:
         existing = []
         if os.path.exists(store):
@@ -159,7 +176,7 @@ def cmd_merge_list(argv):
         print(json.dumps(receipt))
         return 0
     finally:
-        fcntl.flock(lock_f, fcntl.LOCK_UN)
+        lock_file(lock_f, unlock=True)
         lock_f.close()
 
 

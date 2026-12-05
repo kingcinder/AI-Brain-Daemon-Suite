@@ -660,8 +660,8 @@ _envelope() {
         rm -f "$tmp_env"
         exit 3
     fi
-    local receipt
-    if ! receipt=$(WORKSPACE="$WORKSPACE" BRAIN_WORKSPACE="$WORKSPACE" python3 "$gate_lib" ingress "$tmp_env"); then
+    local receipt gate_workspace="$WORKSPACE"
+    if ! receipt=$(env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" ingress "$tmp_env"); then
         rm -f "$tmp_env"
         exit 3
     fi

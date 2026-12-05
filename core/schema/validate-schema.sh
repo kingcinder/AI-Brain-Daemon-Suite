@@ -57,6 +57,9 @@ validate_doc() {
   # Every required field must exist at top level
   local field missing=0
   while IFS= read -r field; do
+    # jq.exe on Windows emits CRLF; remove the line ending before using the
+    # field name as a JSON key so the carriage return is not treated as data.
+    field="${field%$'\r'}"
     [ -z "$field" ] && continue
     if ! jq -e --arg f "$field" 'has($f)' "$file" >/dev/null 2>&1; then
       echo "FAIL: missing required field '$field' in $file" >&2

@@ -46,6 +46,7 @@ import glob
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 from datetime import datetime
@@ -74,6 +75,18 @@ def _regen_log(line):
             fh.write("%s [dashboard-server] %s\n" % (ts, line))
     except OSError:
         pass
+
+
+def _bash_path(path):
+    """Translate native Windows paths for Git Bash/MSYS child processes."""
+    if os.name == "nt":
+        drive, tail = os.path.splitdrive(os.path.abspath(path))
+        if drive:
+            return "/" + drive[0].lower() + tail.replace("\\", "/")
+    return path
+
+
+BASH = shutil.which("bash") or "bash"
 
 # Regenerate is a mutation, so it requires a per-server-session token that is
 # injected into the served page. A cross-origin form POST cannot set the
@@ -363,7 +376,7 @@ class Handler(SimpleHTTPRequestHandler):
         for name, script in scripts:
             try:
                 p = subprocess.run(
-                    ["bash", script], env=env, timeout=30,
+                    [BASH, _bash_path(script)], env=env, timeout=30,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                     text=True, check=False,
                 )
@@ -388,7 +401,7 @@ class Handler(SimpleHTTPRequestHandler):
         builder = os.path.join(SUITE_ROOT, "skills", "cerebellum-memory", "scripts", "dashboard-builder.sh")
         if os.path.isfile(builder):
             try:
-                p = subprocess.run(["bash", builder], env=env, timeout=60,
+                p = subprocess.run([BASH, _bash_path(builder)], env=env, timeout=60,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    text=True, check=False)
                 if p.returncode != 0:

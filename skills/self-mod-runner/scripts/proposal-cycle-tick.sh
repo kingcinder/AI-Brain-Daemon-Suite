@@ -52,7 +52,8 @@ fi
 # Read-only and best-effort: a sensor failure never blocks the cycle.
 CHINK_CHECK="$SUITE_ROOT/core/self-mod/chink-check.sh"
 if [ -x "$CHINK_CHECK" ]; then
-  WORKSPACE="$WORKSPACE" bash "$CHINK_CHECK" --workspace "$WORKSPACE" \
+  export WORKSPACE
+  bash "$CHINK_CHECK" --workspace "$WORKSPACE" \
     >"$WORKSPACE/memory/self-mod/chink-scan.out" 2>/dev/null || true
 fi
 

@@ -17,6 +17,7 @@ import os
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 
@@ -26,6 +27,22 @@ NOW = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 PASS_ID = "bind_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 EPOCH = time.time()
 SKIP = {"claustrum-state.json", "cortical.json"}
+
+
+def write_temp_json(value):
+    """Write a subprocess payload to a host-native temporary path."""
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as fh:
+        json.dump(value, fh)
+        return fh.name
+
+
+def run_writer(args):
+    result = subprocess.run([sys.executable, *args[1:]], env={**os.environ, "WORKSPACE": WS},
+                            capture_output=True, text=True)
+    if result.returncode:
+        print(f"claustrum writer failed ({result.returncode}): "
+              f"{result.stderr.strip() or result.stdout.strip()}", file=sys.stderr)
+    return result
 
 
 def parse_ts(v):
@@ -94,12 +111,12 @@ def main():
     }
     writer = os.path.join(WS, "core", "gate", "store_write.py")
     if os.path.exists(writer):
-        with open("/tmp/.claustrum-record.json", "w") as f:
-            json.dump(cortical, f)
-        subprocess.run(["python3", writer, "write-record", "--store", cortical_path,
-                        "--record", "/tmp/.claustrum-record.json",
-                        "--writer", "claustrum-memory/bind.sh"],
-                       env={**os.environ, "WORKSPACE": WS}, capture_output=True)
+        payload = write_temp_json(cortical)
+        try:
+            run_writer(["python3", writer, "write-record", "--store", cortical_path,
+                        "--record", payload, "--writer", "claustrum-memory/bind.sh"])
+        finally:
+            os.unlink(payload)
     else:
         with open(cortical_path, "w") as f:
             json.dump(cortical, f, indent=2)
@@ -110,12 +127,12 @@ def main():
     for inc in incoherences:
         entry = {"ts": NOW, "pass_id": PASS_ID, "action": "incoherence", **inc}
         if os.path.exists(writer):
-            with open("/tmp/.claustrum-entry.json", "w") as f:
-                json.dump(entry, f)
-            subprocess.run(["python3", writer, "append-jsonl", "--store", ledger_path,
-                            "--entry", "/tmp/.claustrum-entry.json",
-                            "--writer", "claustrum-memory/bind.sh"],
-                           env={**os.environ, "WORKSPACE": WS}, capture_output=True)
+            payload = write_temp_json(entry)
+            try:
+                run_writer(["python3", writer, "append-jsonl", "--store", ledger_path,
+                            "--entry", payload, "--writer", "claustrum-memory/bind.sh"])
+            finally:
+                os.unlink(payload)
         else:
             with open(ledger_path, "a") as f:
                 f.write(json.dumps(entry) + "\n")

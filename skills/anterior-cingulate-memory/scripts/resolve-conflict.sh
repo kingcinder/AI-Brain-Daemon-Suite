@@ -51,7 +51,6 @@ if [[ -z "$CONFLICT_ID" && "$RESOLVE_ALL" == false ]]; then
 fi
 
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-EPOCH=$(date +%s)
 
 resolve_one() {
   local ID="$1"
@@ -94,8 +93,10 @@ resolve_one() {
 
   echo "$UPDATED" > "$STATE_FILE"
 
-  local DELTA=$(echo "$NEW_LOAD - $CURRENT_LOAD" | bc -l)
-  local DELTA_FMT=$(printf "%.4f" "$DELTA")
+  local DELTA
+  DELTA=$(echo "$NEW_LOAD - $CURRENT_LOAD" | bc -l)
+  local DELTA_FMT
+  DELTA_FMT=$(printf "%.4f" "$DELTA")
 
   echo "⚡ Conflict resolved!"
   echo "   ID:    $ID"

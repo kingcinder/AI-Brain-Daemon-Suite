@@ -16,7 +16,6 @@ set -e
 
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/.juno-brain/workspace}}"
 export WORKSPACE
-STATE_FILE="$WORKSPACE/memory/acc-state.json"
 
 # Parse arguments
 USER_TEXT=""

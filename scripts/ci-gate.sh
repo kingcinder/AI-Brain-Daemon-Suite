@@ -30,6 +30,11 @@
 
 set -euo pipefail
 
+# Suite files and fixtures are UTF-8. Keep Windows Python's default file and
+# console encodings aligned with that contract during every gate step.
+export PYTHONUTF8="${PYTHONUTF8:-1}"
+export PYTHONIOENCODING="${PYTHONIOENCODING:-utf-8}"
+
 SUITE_ROOT="${SUITE_ROOT:-}"
 while [[ $# -gt 0 ]]; do
   case "$1" in

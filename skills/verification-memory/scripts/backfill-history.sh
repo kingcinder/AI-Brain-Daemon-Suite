@@ -81,7 +81,7 @@ SRC_FAILURES=$(printf '%s' "$SRC" | jq -c '.failures // []')
 
 # ── 2. Existing dates (YYYY-MM-DD) already in the ledger — never double-fill a day ──
 EXISTING_DATES=$(
-    jq -r '.[].ts[0:10]' -s "$REPORT_LOG" 2>/dev/null | sort -u
+    jq -br '.[].ts[0:10]' -s "$REPORT_LOG" 2>/dev/null | sort -u
 )
 
 # ── 3. Build backfill timestamps: past N days at the scheduled 07:56 UTC minute ──
@@ -90,6 +90,7 @@ readarray -t BACKFILL_TS < <(
     python3 - "$DAYS" << 'PYEOF'
 import sys
 from datetime import datetime, timedelta, timezone
+sys.stdout.reconfigure(newline="\n")
 days = int(sys.argv[1])
 now = datetime.now(timezone.utc)
 for i in range(days, 0, -1):
@@ -118,7 +119,7 @@ fi
 # a red sweep's JSON into multiple broken lines.
 NEW_LINES=()
 for ts in "${CANDIDATES[@]}"; do
-    line=$(jq -nc \
+    line=$(jq -bnc \
         --arg ts "$ts" \
         --argjson totals "$SRC_TOTALS" \
         --argjson modules "$SRC_MODULES" \

@@ -5,7 +5,6 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
-STATE_FILE="$WORKSPACE/memory/acc-state.json"
 
 python3 << 'PYTHON'
 import json

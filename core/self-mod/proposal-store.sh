@@ -111,7 +111,8 @@ PY
            destination:$dst,
            provenance:{parents:[$pid], evidence:[$src]},
            payload_ref:$ref}' > "$_env_tmp"
-      WORKSPACE="$WORKSPACE" BRAIN_WORKSPACE="$WORKSPACE" \
+      gate_workspace="$WORKSPACE"
+      env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" \
         timeout 60 python3 "$_gate" ingress "$_env_tmp" \
             >> "$WORKSPACE/memory/self-mod/gate-ingress.log" 2>&1 || true
       rm -f "$_env_tmp"

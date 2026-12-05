@@ -13,7 +13,6 @@ SKILL_DIR="${SKILL_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 INDEX="$WORKSPACE/memory/index.json"
 BACKUP="$WORKSPACE/memory/index.backup.json"
 DECAY_RATE=0.99
-ARCHIVE_THRESHOLD=0.2
 TODAY=$(date +%Y-%m-%d)
 
 if [ ! -f "$INDEX" ]; then

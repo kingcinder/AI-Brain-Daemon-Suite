@@ -44,7 +44,38 @@ trap 'rm -f "$WS/drainer.on" 2>/dev/null; rm -rf "$WS"' EXIT
 mkdir -p "$WS/memory" "$WS/bin"
 
 SHIM="$ROOT/core/spawn/spawn-provider.sh"
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$(cygpath -u "$WS/bin"):$HOME/.local/bin:$PATH"
+
+# Keep this harness self-contained: the deployment OpenClaw shim is a host
+# dependency, so tests provide the queue verbs locally instead of assuming it
+# is installed on the machine running CI.
+cat > "$WS/bin/openclaw" <<'EOF'
+#!/bin/bash
+set -euo pipefail
+WS="${BRAIN_WORKSPACE:-${WORKSPACE:?WORKSPACE required}}"
+MEM="$WS/memory"
+mkdir -p "$MEM/juno-results"
+case "${1:-}" in
+  juno:enqueue)
+    id="fixture-$(date +%s%N)-$$"
+    req=$(cat)
+    printf '%s\n' "$req" | jq -c --arg id "$id" '. + {id:$id,type:"juno"}' >> "$MEM/spawn-queue.jsonl"
+    printf '%s\n' "$id"
+    ;;
+  juno:result)
+    if [ -f "$MEM/juno-results/$2.txt" ]; then cat "$MEM/juno-results/$2.txt"; exit 0; fi
+    exit 1
+    ;;
+  drain:next)
+    [ ! -f "$MEM/spawn-queue.jsonl" ] || jq -c 'select(.type == "juno")' "$MEM/spawn-queue.jsonl"
+    ;;
+  drain:respond)
+    cat > "$MEM/juno-results/$2.txt"
+    ;;
+  *) echo "unsupported fixture openclaw verb: ${1:-}" >&2; exit 2 ;;
+esac
+EOF
+chmod +x "$WS/bin/openclaw"
 
 # ── Fixture: fake Juno drainer (helm queue contract) ───────────────────────
 # Stands in for Juno's drain: polls the temp workspace queue via the real
@@ -90,7 +121,7 @@ if [ $RC -eq 0 ] && echo "$OUT" | grep -q "FAKE_JUNO_OK"; then
 else
   fail "default provider ($OUT)"
 fi
-if grep -q '"type": "juno"' "$WS/memory/spawn-queue.jsonl" 2>/dev/null; then
+if jq -e 'select(.type == "juno")' "$WS/memory/spawn-queue.jsonl" >/dev/null 2>&1; then
   pass "queue records carry type \"juno\""
 else
   fail "queue record type"

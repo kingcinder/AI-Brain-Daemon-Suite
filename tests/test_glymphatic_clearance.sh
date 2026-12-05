@@ -10,6 +10,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FIX="$(mktemp -d)"
 trap 'rm -rf "$FIX"' EXIT
+FIX_PY="$(cygpath -am "$FIX")"
 FAILS=0
 ok()   { echo "  PASS: $1"; }
 bad()  { echo "  FAIL: $1"; FAILS=$((FAILS+1)); }
@@ -26,9 +27,9 @@ EOF
 cat > "$FIX/memory/pending-fixture.json" <<EOF
 {"pending": [{"id": "old1", "timestamp": "$OLD_TS"}, {"id": "new1", "timestamp": "$NOW_TS"}], "created": "2026-01-01"}
 EOF
-BOOT="$(cat /proc/sys/kernel/random/boot_id)"
+BOOT="fixture-current-boot"
 cat > "$FIX/memory/gate-leases/stale.json" <<EOF
-{"name": "stale", "pid": 999999, "boot_id": "$BOOT", "proc_start": 1, "acquired_at": "$OLD_TS"}
+{"name": "stale", "pid": 999999, "boot_id": "fixture-previous-boot", "proc_start": 1, "acquired_at": "$OLD_TS"}
 EOF
 echo '{"task": "old"}' > "$FIX/queue/deadletter/old.json"
 touch -d '10 days ago' "$FIX/queue/deadletter/old.json"
@@ -36,13 +37,13 @@ echo '{"task": "new"}' > "$FIX/queue/deadletter/new.json"
 # A LIVE lease (this test process, correct string start time) must be
 # retained — regression cover for the int/string proc_start bug that
 # made the first live sweep reap the real daemon/keeper leases.
-MYSTART="$(awk '{print $22}' /proc/$$/stat)"
+MYSTART="$(awk '{print $22}' /proc/$$/stat 2>/dev/null || true)"
 cat > "$FIX/memory/gate-leases/live.json" <<EOF
 {"name": "live", "pid": $$, "boot_id": "$BOOT", "proc_start": "$MYSTART", "acquired_at": "$NOW_TS"}
 EOF
 echo '{"version": "1.0", "lastConsultedAt": null, "totals": {"sweeps": 0, "archived": 0, "reaped": 0, "escalated": 0, "orphansReported": 0}}' > "$FIX/memory/glymphatic-state.json"
 
-OUT="$(WORKSPACE="$FIX" GLYMPHATIC_QUEUE_DIR="$FIX/queue" python3 "$ROOT/skills/glymphatic-memory/scripts/clearance-sweep.py" 2>&1)"
+OUT="$(WORKSPACE="$FIX_PY" GLYMPHATIC_BOOT_ID="$BOOT" GLYMPHATIC_QUEUE_DIR="$FIX/queue" python3 "$ROOT/skills/glymphatic-memory/scripts/clearance-sweep.py" 2>&1)"
 echo "$OUT" | head -3
 echo "$OUT" | grep -q "conservation: OK" && ok "conservation identity holds" || bad "conservation identity"
 [ ! -f "$FIX/memory/gate-leases/stale.json" ] && ok "stale lease reaped" || bad "stale lease not reaped"
@@ -54,13 +55,13 @@ LEDGER="$FIX/memory/clearance-ledger.jsonl"
 for action in escalate-overstay archive-deadletter reap-lease; do
   grep -q "\"action\": \"$action\"" "$LEDGER" && ok "ledger records $action" || bad "ledger missing $action"
 done
-TOTALS="$(python3 -c "import json; t=json.load(open('$FIX/memory/glymphatic-state.json'))['totals']; print(t['sweeps'], t['archived'], t['reaped'], t['escalated'])")"
+TOTALS="$(python3 -c "import json; t=json.load(open('$FIX_PY/memory/glymphatic-state.json'))['totals']; print(t['sweeps'], t['archived'], t['reaped'], t['escalated'])")"
 [ "$TOTALS" = "1 1 1 1" ] && ok "state totals updated (1 1 1 1)" || bad "state totals: $TOTALS"
 
 # Reader stamps lastConsultedAt
-WORKSPACE="$FIX" bash "$ROOT/skills/glymphatic-memory/scripts/sync-state.sh" >/dev/null 2>&1
-WORKSPACE="$FIX" bash "$ROOT/skills/glymphatic-memory/scripts/read-state.sh" >/dev/null 2>&1
-STAMP="$(python3 -c "import json; print(json.load(open('$FIX/memory/glymphatic-state.json')).get('lastConsultedAt'))")"
+WORKSPACE="$FIX_PY" bash "$ROOT/skills/glymphatic-memory/scripts/sync-state.sh" >/dev/null 2>&1
+WORKSPACE="$FIX_PY" bash "$ROOT/skills/glymphatic-memory/scripts/read-state.sh" >/dev/null 2>&1
+STAMP="$(python3 -c "import json; print(json.load(open('$FIX_PY/memory/glymphatic-state.json')).get('lastConsultedAt'))")"
 [ "$STAMP" != "None" ] && [ -n "$STAMP" ] && ok "reader stamps lastConsultedAt" || bad "reader stamp missing"
 
 echo ""

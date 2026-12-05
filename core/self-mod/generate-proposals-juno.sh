@@ -50,6 +50,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 export WORKSPACE
+SUITE_ROOT_NATIVE="$SUITE_ROOT"
+if command -v cygpath >/dev/null 2>&1; then
+  SUITE_ROOT_NATIVE="$(cygpath -aw "$SUITE_ROOT" | tr -d '\r')"
+fi
 CHECK="$SELF_DIR/check-target.sh"
 STORE_SH="$SELF_DIR/proposal-store.sh"
 
@@ -58,7 +62,7 @@ mapfile -t MODULES < <(
     [ -f "$m" ] || continue
     imm=$(jq -r .immutable "$m")
     [ "$imm" = "false" ] || continue
-    jq -r .module "$m"
+    jq -r .module "$m" | tr -d '\r'
   done
 )
 
@@ -190,9 +194,10 @@ PYREJECT
 fi
 
 # Line-numbered excerpt (first 40 lines) for insert-based patch schema — shorter, reliable.
-NUMBERED=$(python3 - <<PY
+NUMBERED=$(python3 - "$SUITE_ROOT_NATIVE/$TARGET_REL" <<'PY'
+import sys
 from pathlib import Path
-lines=Path("$SUITE_ROOT/$TARGET_REL").read_text().splitlines()
+lines=Path(sys.argv[1]).read_text().splitlines()
 for i,l in enumerate(lines[:40],1):
     print(f"{i}|{l}")
 print(f"... total_lines={len(lines)}")
@@ -325,6 +330,9 @@ else
     --system "You output only valid JSON objects matching the user schema." \
     --user "$PROMPT" >"$RAW_FILE" 2>"$RAW_FILE.err"
   RC=$?
+  if [ "$RC" -ne 0 ]; then
+    echo "generate-proposals-juno: juno-ask exited $RC; retaining its raw response for diagnosis" >&2
+  fi
   cp "$RAW_FILE" "$API_FILE"
 fi
 set -e
@@ -336,7 +344,7 @@ echo "generate-proposals-juno: raw=$RAW_FILE api=$API_FILE" >&2
 
 PROP_FILE=$(mktemp)
 set +e
-python3 - "$RAW_FILE" "$API_FILE" "$PROP_FILE" "$TARGET_MODULE" "$TARGET_REL" "$SUITE_ROOT" <<'PY'
+python3 - "$RAW_FILE" "$API_FILE" "$PROP_FILE" "$TARGET_MODULE" "$TARGET_REL" "$SUITE_ROOT_NATIVE" <<'PY'
 import json, sys, re, hashlib, base64, os
 from pathlib import Path
 
@@ -532,6 +540,10 @@ set -e
 
 if [ "$PARSE_RC" -ne 0 ]; then
   echo "generate-proposals-juno: FAILED to parse Juno's output (rc=$PARSE_RC)" >&2
+  if [ -s "$RAW_FILE.err" ]; then
+    echo "  juno-ask stderr:" >&2
+    tail -20 "$RAW_FILE.err" >&2
+  fi
   echo "  raw: $RAW_FILE" >&2
   echo "  api: $API_FILE" >&2
   # do not invent a proposal
@@ -541,9 +553,14 @@ fi
 # NOTE: under `set -o pipefail` the pipeline's rc is $CHECK's rc — a check
 # PASS is rc 0. The historical `if ! ...` inverted that, rejecting good
 # proposals and silently storing bad ones; test the positive form.
-if bash "$CHECK" --suite-root "$SUITE_ROOT" --proposal "$PROP_FILE" | tee /tmp/juno_check.json; then
+CHECK_LOG="$(mktemp)"
+if bash "$CHECK" --suite-root "$SUITE_ROOT" --proposal "$PROP_FILE" >"$CHECK_LOG"; then
+  cat "$CHECK_LOG"
+  rm -f "$CHECK_LOG"
   : # check-target accepted the proposal — continue to store/emit
 else
+  cat "$CHECK_LOG" >&2
+  rm -f "$CHECK_LOG"
   echo "generate-proposals-juno: check-target rejected Juno's proposal" >&2
   exit 1
 fi

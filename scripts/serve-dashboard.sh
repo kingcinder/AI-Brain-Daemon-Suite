@@ -40,6 +40,10 @@
 set -euo pipefail
 
 SUITE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PY_SUITE_ROOT="$SUITE_ROOT"
+if command -v cygpath >/dev/null 2>&1; then
+    PY_SUITE_ROOT="$(cygpath -aw "$SUITE_ROOT")"
+fi
 WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
 HOST="${DASHBOARD_HOST:-127.0.0.1}"
 PORT="${DASHBOARD_PORT:-8123}"
@@ -57,7 +61,11 @@ running_pid() {
     [ -f "$PID_FILE" ] || return 1
     local pid
     pid="$(cat "$PID_FILE" 2>/dev/null || true)"
-    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+    [ -n "$pid" ] || return 1
+    kill -0 "$pid" 2>/dev/null && return 0
+    # Windows Python PIDs are not always visible to MSYS kill(1); confirm the
+    # actual HTTP listener before treating the recorded process as live.
+    curl -sf -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null
 }
 
 ensure_dashboard() {
@@ -95,7 +103,7 @@ start() {
     # Detach: setsid + full fd redirection so the launcher returns immediately
     # and the server survives the launching shell. The server writes its own
     # PID file once the socket is bound, which we wait for below.
-    WORKSPACE="$WORKSPACE" SUITE_ROOT="$SUITE_ROOT" DASHBOARD_HOST="$HOST" \
+    WORKSPACE="$WORKSPACE" SUITE_ROOT="$PY_SUITE_ROOT" DASHBOARD_HOST="$HOST" \
         DASHBOARD_PORT="$PORT" DASHBOARD_REFRESH_SECONDS="$REFRESH_SECONDS" \
         launch_detached "$(command -v python3)" "$SERVER" --pid-file "$PID_FILE"
 
@@ -116,7 +124,12 @@ start() {
 
 stop() {
     if running_pid; then
-        kill "$(cat "$PID_FILE")" 2>/dev/null || true
+        local pid
+        pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+        kill "$pid" 2>/dev/null || true
+        if command -v taskkill.exe >/dev/null 2>&1; then
+            taskkill.exe /PID "$pid" /T /F >/dev/null 2>&1 || true
+        fi
         for _ in $(seq 1 20); do
             running_pid || break
             sleep 0.25
@@ -153,7 +166,7 @@ foreground() {
     ensure_dashboard
     mkdir -p "$WORKSPACE"
     rm -f "$PID_FILE"
-    WORKSPACE="$WORKSPACE" SUITE_ROOT="$SUITE_ROOT" DASHBOARD_HOST="$HOST" \
+    WORKSPACE="$WORKSPACE" SUITE_ROOT="$PY_SUITE_ROOT" DASHBOARD_HOST="$HOST" \
         DASHBOARD_PORT="$PORT" DASHBOARD_REFRESH_SECONDS="$REFRESH_SECONDS" \
         exec "$(command -v python3)" "$SERVER" --pid-file "$PID_FILE"
 }

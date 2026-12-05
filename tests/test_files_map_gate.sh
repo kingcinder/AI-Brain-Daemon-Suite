@@ -147,6 +147,7 @@ fi
 # ── Test 6: symlink onto an immutable file is refused at write time ──────
 echo "Test 6: writing through a symlink that resolves to Immutable Core is refused"
 ln -s "$FAKE/core/locks/rwlock.sh" "$FAKE/skills/probe-memory/scripts/link.sh"
+if [ -L "$FAKE/skills/probe-memory/scripts/link.sh" ]; then
 cat > "$WS/symlink.json" << 'EOF'
 {
   "proposal_id": "p_link",
@@ -167,6 +168,9 @@ if [ "$(cat "$FAKE/core/locks/rwlock.sh" 2>/dev/null)" = "#!/bin/bash" ]; then
     pass "immutable file intact after symlink attempt"
 else
     fail "immutable file modified through symlink!"
+fi
+else
+    echo "  SKIP: host filesystem cannot create a symbolic link"
 fi
 
 # ── Test 8: absolute paths are REJECTED, not silently relocated ──────────

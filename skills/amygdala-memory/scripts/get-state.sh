@@ -67,7 +67,8 @@ else
   bar() {
     local val=$1
     local width=20
-    local filled=$(echo "$val * $width" | bc | cut -d. -f1)
+    local filled
+    filled=$(echo "$val * $width" | bc | cut -d. -f1)
     [ -z "$filled" ] && filled=0
     [ "$filled" -lt 0 ] && filled=0
     [ "$filled" -gt "$width" ] && filled=$width

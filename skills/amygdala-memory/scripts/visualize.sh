@@ -42,8 +42,10 @@ bar() {
     local width=20
     
     # Normalize to 0-1
-    local normalized=$(echo "scale=2; ($value - $min) / ($max - $min)" | bc)
-    local filled=$(echo "scale=0; $normalized * $width / 1" | bc)
+    local normalized
+    normalized=$(echo "scale=2; ($value - $min) / ($max - $min)" | bc)
+    local filled
+    filled=$(echo "scale=0; $normalized * $width / 1" | bc)
     
     # Ensure filled is within bounds
     [ "$filled" -lt 0 ] && filled=0
@@ -62,8 +64,10 @@ mood_emoji() {
     local v=$1
     local a=$2
     
-    local vi=$(echo "$v * 100" | bc | cut -d. -f1)
-    local ai=$(echo "$a * 100" | bc | cut -d. -f1)
+    local vi
+    vi=$(echo "$v * 100" | bc | cut -d. -f1)
+    local ai
+    ai=$(echo "$a * 100" | bc | cut -d. -f1)
     
     if [ "$vi" -gt 60 ] && [ "$ai" -gt 60 ]; then echo "😄"
     elif [ "$vi" -gt 60 ] && [ "$ai" -le 40 ]; then echo "😌"

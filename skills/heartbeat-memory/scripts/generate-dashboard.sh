@@ -12,7 +12,6 @@ mkdir -p "$FRAGMENTS_DIR"
 BEAT_COUNT=$(jq -r '.beatCount' "$STATE_FILE")
 LAST_ACTION=$(jq -r '.lastChosenAction // "—"' "$STATE_FILE")
 LAST_BEAT=$(jq -r '.lastBeat // "never"' "$STATE_FILE")
-ACTIVE_PROJECTS=$(jq '[.projects[] | select(.status=="active")] | length' "$STATE_FILE")
 RECENT_ACTIONS=$(jq -c '[.actionHistory[:6][] | {action, note, skipped, timestamp}]' "$STATE_FILE")
 TOP_PROJECTS=$(jq -c '[.projects[] | select(.status=="active") | {id, title, type, note}]' "$STATE_FILE")
 OPTIONS=$(jq -c '[.options | to_entries[] | {id: .key, label: .value.label, weight: .value.weight}]' "$STATE_FILE")

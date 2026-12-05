@@ -24,7 +24,6 @@ WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/signals.jsonl"
-INDEX_FILE="$WORKSPACE/memory/index.json"
 PENDING_FILE="$WORKSPACE/memory/pending-memories.json"
 NO_SPAWN="${1:-}"
 
