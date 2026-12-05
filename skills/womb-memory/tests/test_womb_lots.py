@@ -1,5 +1,8 @@
 import importlib.util
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 import sys
 
@@ -61,4 +64,21 @@ def test_both_intake_paths_reject_unlotted_item(tmp_path, monkeypatch):
     rejected = next(record for record in map(json.loads, (inbox.parent / "rejected.jsonl").read_text().splitlines())
                     if record["row_id"] == "row-1")
     assert rejected["reason"] == "feedstock_unlotted"
+
+
+def test_lot_directory_preserves_inherited_named_user_acl(tmp_path):
+    if os.name != "posix" or not shutil.which("setfacl") or not shutil.which("getfacl"):
+        pytest.skip("POSIX ACL tools unavailable")
+    root = tmp_path / "womb-lots"
+    root.mkdir(mode=0o750)
+    subprocess.run(["setfacl", "-m", "u:nobody:r-x,g::---,m::r-x,d:u:nobody:r-x,d:g::---,d:m:r-x", str(root)],
+                   check=True, capture_output=True, text=True)
+
+    manifest = write_lot(root, [row()], source="fixture", contract="child", expected=1)
+    access_acl = subprocess.run(["getfacl", "-cp", str(root / manifest["lot_hash"])],
+                                check=True, capture_output=True, text=True).stdout
+
+    assert "user:nobody:r-x" in access_acl
+    assert "mask::r-x" in access_acl
+    assert "group::---" in access_acl
 

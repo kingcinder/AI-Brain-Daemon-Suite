@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import tempfile
 
 HASH = re.compile(r"[a-f0-9]{64}")
@@ -77,6 +78,11 @@ def write_lot(root, rows, *, source, contract, expected, revision=None, intake_d
                     output.write(data)
                     output.flush()
                     os.fsync(output.fileno())
+            # mkdtemp uses 0700. With inherited POSIX ACLs, that mode sets
+            # the access mask to --- and disables named-reader entries. Keep
+            # the parent's access policy on the staged lot directory.
+            if os.name == "posix":
+                os.chmod(stage, stat.S_IMODE(root.stat().st_mode))
             try:
                 stage.rename(target)
             except OSError:
