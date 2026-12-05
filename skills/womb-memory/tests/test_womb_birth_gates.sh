@@ -323,7 +323,7 @@ echo "$out" | grep -q "base_model_integrity"; check "12: stderr names base_model
 # -> parent_hash_mismatch; deleted artifact -> parent_artifact_missing.
 # Fixtures mirror tests/test_womb_growth.py's proven tiny-model shape.
 TORCH_PY=""
-for cand in "$HOME/.cache/womb-foundation-venv/bin/python" "$(command -v python3 || true)"; do
+for cand in "${WOMB_TEST_PYTHON:-}" "$HOME/.cache/womb-foundation-venv/bin/python" "$(command -v python3 || true)"; do
   if [ -n "$cand" ] && "$cand" -c "import torch" 2>/dev/null; then TORCH_PY="$cand"; break; fi
 done
 
