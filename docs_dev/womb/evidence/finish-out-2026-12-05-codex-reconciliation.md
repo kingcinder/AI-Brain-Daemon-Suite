@@ -76,3 +76,13 @@ Both admitted D3 lots recount `MATCH`: `9ce2cba…ef378f5` (39,391 rows) and `4f
 `brain-daemon.sh --check` passes all 30 jobs when run with `WORKSPACE=/home/hatch/.juno-brain/workspace`; OpenClaw resolves. Without that override, SSH login `HOME=/home/juno` makes the check inspect the wrong workspace and report 30 missing targets. The deployed daemon itself runs from the `/home/hatch` workspace.
 
 Items that advanced: C1 readers and C2 external conservation passed; C3 has a fresh live sweep receipt; C4 has a fresh latency measurement. C4 member restore, C5 on-duty parity, and C6 lineage producer metrics still lack a born/lineage member (state has one T1 gestation and zero births). C7 has no deployed Loin skill or live counterpart. E1 remains open: `memory/womb-paper-locations.json` is absent, so there are no configured off-machine or versioned-remote ledger copies to compare. The live audit confirmed both replica paths missing. Six historical lot ACLs also need owner repair. No live-workspace writes or new live rounds were made by this read-only verification; its negative-control fixture used disposable temporary storage.
+
+## Lot-directory ACL root cause and regression fix
+
+The six unreadable historical lots are a separate failure from the repaired `/home/hatch` traversal. `womb_lots.write_lot()` created each staging directory with `tempfile.mkdtemp()` mode `0700`; the parent default ACL copied Juno's `r-x` entry, but the temporary mode set the access mask to `---`. The directory ACLs on the live six lots confirm this mechanism.
+
+Commit `7fea07f504ad97f23358e63cb4c3b5525fce3bad` fixes future lot publications by applying the parent directory's permission mode to the staged lot before its atomic rename. The ACL regression asserts that a named reader remains effective `r-x`, while the group ACL entry stays `---`. Windows focused suite: 2 passed, 1 skipped because POSIX ACL tools are unavailable. The same fixture ran on Juno with `setfacl`/`getfacl` and passed. Juno's system Python has no pytest, so the fixture assertion ran directly without installing packages. No live Womb data changed.
+
+This code fix does not alter existing lots. The six current directories still need the root-owned owner repair; only juno can read four of ten current lot directories. The repository fix must also be deployed to the live Womb workspace before future lots inherit the corrected mode.
+
+GitHub Actions returned no push run for `7fea07f`. The earlier local Windows CI results and the focused ACL proof are the available verification.
