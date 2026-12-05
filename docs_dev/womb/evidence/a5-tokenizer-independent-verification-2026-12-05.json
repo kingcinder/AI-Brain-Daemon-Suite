@@ -1,0 +1,62 @@
+{
+  "kind": "a5_w1_independent_tokenizer_replay",
+  "verified_at_utc": "2026-12-05T21:15:12Z",
+  "host": {
+    "computer": "DESKTOP-D5EBT8P",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+    "installed_ram_gib": 31.9,
+    "verification_device": "CPU"
+  },
+  "runtime": {
+    "python": "3.12",
+    "torch": "2.14.1+cpu",
+    "tokenizers": "0.23.3"
+  },
+  "source_trainer": {
+    "path": "Downloads/D3-regeneration-2026-12-04/d3-regeneration/bpe-trainer/trainer.py",
+    "sha256": "b1d16105cc1110b20ab8bb7eb11a6cbb29da49f52c63a95feb27a76d972bc04c"
+  },
+  "inputs": {
+    "contract_hash": "cac8d0500f6e295900938f8f3639297acc231e0f8c204a9e03ebc67ff78ff9bd",
+    "rows": 41584,
+    "lots": [
+      {
+        "name": "passages",
+        "rows": 39391,
+        "lot_hash": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "rows_sha256": "af1350e698167560b2c39f535fc701867dc508388556d13e03a1b3865c2687fe"
+      },
+      {
+        "name": "proposals",
+        "rows": 2193,
+        "lot_hash": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "rows_sha256": "0bcd5f7d37125bcd9032f8a1ad0e678b0c3efcbbbbb0af94d63e41362ac5bf26"
+      }
+    ],
+    "tier": "unreviewed_candidate"
+  },
+  "tokenizer": {
+    "path": "feedstock-staging/a5-production-tokenizer-2026-12-05/verified-run/founding-tokenizer.json",
+    "bytes": 934105,
+    "sha256": "848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3",
+    "vocab_size": 32768,
+    "pad_token": "[PAD]",
+    "pad_id": 0
+  },
+  "verification": {
+    "result": "passed",
+    "independent_replay_scratch_pin_sha256": "c0e6fb563cc0fa8f8b4b7bd3461e75af79f176359b8c2c3673fc7209963c625c1",
+    "runtime_coverage_audit_sha256": "cc0494eb2855f7863411692b07ac5dd7de8271276f964fe7111411d94185eaab",
+    "runtime_coverage_texts": 41584,
+    "runtime_tokens_per_whitespace_word": 1.4825692531415362,
+    "checks": [
+      "recorded trainer source hash matched exact trainer file",
+      "both input row-file hashes and lot counts matched the supplied run record",
+      "deployed loader accepted byte-level BPE and contiguous 32768-token vocabulary",
+      "modified tokenizer hash was refused",
+      "pad-token binding and padding-masked finite CPU loss passed",
+      "runtime coverage replay preserved source text and domain counts"
+    ]
+  },
+  "scope_limit": "This closes the W1 production-tokenizer verification only. It is not an F0 training checkpoint, an evaluated checkpoint, a sealed per-organ score, an A5 certificate, or an A6 freeze. The 20 per-organ held-out scoring instruments and their acceptance criteria were not supplied in the build or D3 package."
+}

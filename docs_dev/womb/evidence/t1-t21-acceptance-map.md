@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, last checked at 3a1b3f3. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, current tip before this evidence update f9f3843. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Existing code or tests | Open proof |
 | --- | --- | --- | --- |
@@ -34,3 +34,11 @@ E1 content reconciliation passed against two Juno-local mirrors, but Oracle VPS 
 ## New fixture result — 2026-12-05
 
 The current fixture Python environment ran test_womb_contact.py, test_womb_twins.py, and test_womb_experience.py with a fresh isolated pytest base directory. Result: 16 passed in 3.24 seconds. This validates the named fixture suites only. It does not close the live §1.4 contact, twin founding, or succession acceptance rows above.
+
+## Current A5 and E1 check — 2026-12-05
+
+The Dec 5 production tokenizer supersedes the Dec 4 draft's missing-tokenizer statement. An independent replay matched the exact BPE trainer hash and both admitted row-file hashes, loaded the retained byte-level BPE through womb_alphabet, verified the 32,768-entry vocabulary and pad id, refused a modified tokenizer, and recomputed runtime coverage for all 41,584 input texts. Tokenizer SHA-256: 848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3. Receipt: a5-tokenizer-independent-verification-2026-12-05.json.
+
+A5 remains open: there is still no evaluated F0 checkpoint or approved sealed per-organ held-out scoring suite with acceptance rules. The 20-organ measurement inventory and structural probes are not scores. A6 and GPU qualification remain gated.
+
+E1 remains open: the configured off-machine and versioned-remote locations are Juno-local mirrors. A read-only ssh juno check found no /home/ubuntu/womb-ledger directory on htch-runtime, so direct Oracle VPS provenance has not been established. Keep E1/E2 reconciliation and fresh audit open until the approved vps.py reader is available.
