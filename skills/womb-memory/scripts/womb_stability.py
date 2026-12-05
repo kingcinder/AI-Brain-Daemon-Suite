@@ -47,6 +47,18 @@ def _windows_inventory():
     return json.loads(result.stdout)
 
 
+EXPECTED_DIRECTML_HOST = "desktop-d5ebt8p"
+
+
+def _matches_directml_identity(census, target):
+    cards = {card["Name"]: card["DriverVersion"] for card in census["video"]}
+    return (census["host_name"].casefold() == EXPECTED_DIRECTML_HOST
+            and census["user_name"].casefold() == "cody"
+            and any("Ryzen 7 3700X" in cpu for cpu in census["cpu"])
+            and any("Quadro K600" in card for card in cards)
+            and "RX 5700 XT" in target and target in cards)
+
+
 def directml_stack():
     import torch
     import torch_directml
@@ -54,11 +66,7 @@ def directml_stack():
     census = _windows_inventory()
     cards = {card["Name"]: card["DriverVersion"] for card in census["video"]}
     target = torch_directml.device_name(1).rstrip("\0") if torch_directml.device_count() > 1 else ""
-    if (census["host_name"].casefold() != "desktop-b6nehft"
-            or census["user_name"].casefold() != "cody"
-            or not any("Ryzen 7 3700X" in cpu for cpu in census["cpu"])
-            or not any("Quadro K600" in card for card in cards)
-            or "RX 5700 XT" not in target or target not in cards):
+    if not _matches_directml_identity(census, target):
         raise RuntimeError("directml_identity_failed")
     if census["serving"]:
         raise RuntimeError(f"directml_serving_moratorium: {census['serving']}")
