@@ -49,4 +49,12 @@ A fresh read-only SSH probe at this checkpoint reached `juno` as uid 1000. Reads
 | E2/E3/E5 | Open behind E1 and upstream gates; no independent audit, signed mode act, or birth decision is due until prerequisites pass. |
 | F-series and GPU | Open behind A5 and hardware gates. No local run can substitute for the required qualified-device receipts. |
 
-The code and regression fixes in this checkpoint are locally verifiable and ready for `main`. Live-only items above remain unchanged because this session lacks the host write authority, a current read path, evaluated checkpoint, measured suites, independent signatures, or active lineage required to close them.
+The code and regression fixes in this checkpoint were pushed directly to `main` as `c6fe253`, `eb6ad26`, and `e17f735`. Live-only items above remain unchanged because this session lacks the host write authority, a current read path, evaluated checkpoint, measured suites, independent signatures, or active lineage required to close them.
+
+## Publication and independent tokenizer replay
+
+The Windows and Womb fixes in this checkpoint were pushed directly to GitHub `main` in three commits: `c6fe253`, `eb6ad26`, and `e17f735`. The resulting main tip was `e17f735ec9410bdd739a77aa92ff628eb0dd07dd`. The user's local build tree was synchronized from that tip and compared by normalized file inventory: 199 files, zero remote-only, zero local-only, zero modified (generated Python cache files excluded).
+
+A fresh production-tokenizer verification was then run in a disposable temp copy with the exact D3 trainer source and `tokenizers==0.20.3`. It accepted all 41,584 admitted texts, confirmed tokenizer SHA-256 `848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3`, vocab size 32,768, `[PAD]` id 0, and matched the existing trainer audit. Modified artifact hash was refused; padded and unpadded loss matched; the CPU fixture produced finite loss `10.397208213806152` over six valid targets. Runtime audit SHA-256: `137c2cfbf2ed62237270dc11d794f7ef63248553cc8f1c405cbe4a98622c2eb0`. Scratch outputs were not copied into the staged supply. The verifier itself labels certification pending; this replay does not close A5 without an evaluated checkpoint, twenty held-out measurements, independent review, and gate signature.
+
+No post-push GitHub Actions run was returned for the implementation tip. Local gates above are the verified CI evidence for this continuation.
