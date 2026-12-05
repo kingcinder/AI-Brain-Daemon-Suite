@@ -1,4 +1,55 @@
+## December 5 continuation — current verified status
+
+Updated 2026-12-05 07:19 Pacific. The current Windows verification pass is green: 58/58 skill tests, 49/49 declared tests, ShellCheck 0.11.0 clean, and Phase 1–3 at 27/27, 19/19, and 21/21. The seven Windows test failures were fixed and the birth-gate fixture passes 54/54. See the [superseding reconciliation checkpoint](evidence/finish-out-2026-12-05-codex-reconciliation.md) for the current A5, live-reader, ledger, OpenClaw, and remaining-drill status. This checkpoint supersedes older claims below where current evidence differs.
+
 # Biometronic Harness finish-out progress
+
+## December 5 follow-up
+
+The new finish-out prompt adopts an independent birth veto and requires every remaining item to close on measured evidence. The local birth certificate path now rejects a named independent reader's dissent and logs its reason. The M9 plan amendment is recorded in §8.6. The full shell birth suite passed 54/54 with the established Windows fixture setup. The archived corpus source is present on Juno; one spike test passed there and the other's outdated CLI invocation was corrected locally. The A5 sealed-suite inspection found one corpus likelihood scorer that requires an evaluated artifact. It supplies no per-organ measurements. The broader Windows unit replay returned 32 passed and 26 failed with shared Unix utility and path causes. [Focused results](evidence/finish-out-2026-12-05-attempt.md) · [Windows failure inventory](evidence/windows-failure-debug-2026-12-05.md)
+
+## Final-pass checkpoint against `28233a87`
+
+Updated December 5, 2026 Pacific. The published build baseline is `28233a87afb100c391b6542357f61486242e89de`. The local checkout matched its tracked content at the start. The baseline artifact is [Factory Plan v3](llm-factory-plan.md). Earlier progress and fixture evidence are retained below.
+
+The rebuilt hub route and read-only ACL let the builder verify all 84 changed files against the deployed tree. The scheduled 11:29 p.m. Pacific v2 sweep, `round_20261205T072906Z`, produced a matching registry receipt and a balanced conservation record with zero admitted members and zero lineages. Both deployed readers passed. The same sweep replaced the ledger with mode `0600`, masking the named read-only ACL. The [live reader record](evidence/final-pass-live-readers-2026-12-04.json) retains the earlier refusals, the successful sweep, and the ACL evidence. The [final-pass verification record](evidence/final-pass-local-2026-12-04.md) holds commands, local checks, and staged-lot recounts.
+
+The December 5 delivery supplied an independent counsel `admit` verdict and a separate gate admission at `08:04:03Z`. Both local lots reproduce the hashes in that receipt. After Juno restored read access, the independent replay against live lots and sealed fingerprints exactly matched the supplied report, published state, and one chained event. The production tokenizer trained on the 41,584 admitted texts and passed the pinned runtime loader and W1 audit. The [December 5 evidence](evidence/d3-a5-supply-verification-2026-12-05.json) records the direct read-back and distinguishes the locally trained tokenizer from the supplied self-test fixture.
+
+| Item | State | Evidence or named gate |
+| --- | --- | --- |
+| A1–A4 | closed-fixture | All 77 child flows were mapped and exercised through duplicate delivery, checkpoint restore, two bounded CPU training steps, and widening. [Child transport evidence](evidence/child-flow-phase-a-fixture.json) |
+| A5 | blocked-at-gate: independent lineage certificate | The production tokenizer and W1 audit passed locally with tokenizers 0.20.3. The supplied certificate is a draft with 20 named slots, zero measured scores or suite versions, and no evaluated checkpoint hash, independent verifier, or gate signer. The validated tokenizer pin is ready to bind into the evaluated founding config and certificate. [D3 and A5 evidence](evidence/d3-a5-supply-verification-2026-12-05.json) |
+| A6 | blocked-at-gate: A5 | Local founding eligibility exited 3 with `founding_full_alphabet_verification_required` under the pinned v2 registry. [Gate command and result](evidence/final-pass-local-2026-12-04.md) |
+| B1 | blocked-at-gate: A6 | The DirectML trace entry point refused before device selection or operator dispatch. The exact suspending operator and shape remain open. [Preflight command and result](evidence/final-pass-local-2026-12-04.md) |
+| B2 | blocked-at-gate: A6 and S1 requalification | The historical v1 pass and later reset are retained. A new S1 pass must use v2 and the current fingerprint. [Hardware history](evidence/stability-2026-12-04/) |
+| B3 | blocked-at-gate: B2 | S2, S3, and S4 require a fresh S1 pass and each prior rung in order. |
+| B4 | blocked-at-gate: B1–B3 | Requires real adapter runs and a dated verdict on the qualified hardware. |
+| B5 | blocked-at-gate: qualified DirectML dispatch | Real bounded dispatch, verified retention, killed-process detection, and explicit resume still require the qualified stack. |
+| C1 | closed-live | The deployed reader returned exit 0 and matched the canonical v2 registry after the 12:29 a.m. sweep. The live pulse reported 20/20 organs. [Latest live readings](evidence/d3-a5-supply-verification-2026-12-05.json) |
+| C2 | blocked-at-gate: live quarantine exit drill | After admission, the 12:29 a.m. sweep recorded one gestating member and zero in each of the other five buckets. The deployed reader returned exit 0 and the in-memory omission control refused a missing quarantine count. The D3 quarantine concerns corpus rows. A member quarantine exit still needs a live receipt. [Recorded buckets and omission control](evidence/d3-a5-supply-verification-2026-12-05.json) |
+| C3 | blocked-at-gate: live preservation and patrol inputs | The verified sweep had zero lineages. The later D3 receipt records admission into gestation. Member checkpoint, preserved-logit, anchor/replay, and freeze-break evidence remain due. [Live round inventory](evidence/final-pass-live-readers-2026-12-04.json) |
+| C4 | blocked-at-gate: signed merge-latency bar and live member | Measured Helm p90 was 18.017 seconds. The gate refused `merge_latency_bar_unavailable`. With zero members there was no clean checkpoint or episode restore drill to run. [Live Helm sample](evidence/final-pass-live-readers-2026-12-04.json) |
+| C5 | blocked-at-gate: live duty records | Zero lineages supplied head and on-duty pointers or a two-evaluation sequence. |
+| C6 | blocked-at-gate: live H1–H13 producer receipts and OpenClaw shim | The live barrier probe measured 40 baits and zero leaks. The latest round supplied no H1–H13 receipt or lineage inputs. The router and unacknowledged-death negative controls still require live paths. [Barrier and reader evidence](evidence/final-pass-live-readers-2026-12-04.json) |
+| C7 | blocked-at-gate: reciprocal dispatch and OpenClaw shim | The contact reader appeared in the deployment. Two-sided live Womb/Loin dispatch receipts remain required. [Deployment inventory](evidence/final-pass-live-readers-2026-12-04.json) |
+| C8 | local Windows gates green; live OpenClaw shim deployment needs host-admin access | The complete local gate now passes all 58 skill tests and all 49 declared tests. The live Juno shim is still absent; the SSH login is read-only `juno`, while the daemon runs as root, with no sudo or root SSH key. [Windows failure close-out](evidence/windows-failure-debug-2026-12-05-final.md) |
+| D1 | closed-live | Independent counsel passed after exclusion of the 404 original findings. The gate receipt binds 39,391 passages and 2,193 proposals. A read-only `verify_admission` replay reran live screening and matched the published admission exactly. The verified state and ledger each contain one D3 admission. [Counsel, gate, and lot evidence](evidence/d3-a5-supply-verification-2026-12-05.json) |
+| D2 | closed-live: original public-source recount | The actual pinned public lot reverified at 1,540 of 1,770. The 230-record shortfall and candidate tier are retained. [Public source recount](evidence/public-candidate-recount.json) |
+| D3 | order recorded; blocked-at-gate: resolved-tier adjudication | Dither authorized regeneration. The regenerated lots were admitted at `unreviewed_candidate` tier. The original 1,185 resolved rows remain unrecoverable, and independent adjudication is needed to produce a new resolved tier. [Reproduced lot hashes and tiers](evidence/d3-a5-supply-verification-2026-12-05.json) |
+| D4 | blocked-at-gate: live G1 lineage and token manifests | The supplied admission result places the candidate member in gestation. Starvation escalation and reset require an eligible G1 lineage and independently verified live token manifests. |
+| D5 | blocked-at-gate: live recall inputs | No live member, certificate, or descendant was available for end-to-end recall and re-screening. |
+| E1 | blocked-at-gate: replica configuration and reconciliation | The 12:29 a.m. sweep demonstrated the original ACL loss. At 12:38 a.m. both patched writers matched the local and published bytes. The restored state and ledger were readable and read-only to `juno`, and the 304-record chain verified. The VPS copy returned `Permission denied`. The private versioned tip contains only its README. The sweep reported `womb_paper_locations_unconfigured`. Divergence refusal passed in a local fixture. [December 5 chain, deployment, and replica probes](evidence/d3-a5-supply-verification-2026-12-05.json) |
+| E2 | blocked-at-gate: E1 and independent audit | Ready for a fresh-process audit by the independent reader once real paper reconciles. Placenta and counselor controls have prior fixture evidence. [Audit inputs and command](evidence/final-pass-local-2026-12-04.md) |
+| E3 | blocked-at-gate: signed mode act and fresh stability evidence | The act structure and invalidated-rung re-pass command are recorded. The gate owner supplies the act. [Mode-act requirements](evidence/final-pass-local-2026-12-04.md) |
+| E4 | reserved-to-Dither | D-1 veto reader and D-2 hardware purchase decisions are due when their gates are reached. |
+| E5 | blocked-at-gate: E2 and upstream live gates | The live audit and preceding gates must pass before Dither's actual birth decision is due. Dither can give that decision in plain words under the published prompt. |
+| F1–F5 | blocked-at-gate: A6 and preceding live gates | Founding through succession requires the upstream live gates and Dither's birth decision. The observed refusal occurred at founding eligibility. [Refusal record](evidence/final-pass-local-2026-12-04.md) |
+| G1 | closed-live | Published house plan and December 2 backup are present. [Plan](llm-factory-plan.md) · [Backup](llm-factory-plan.bak-2026-12-02.md) |
+| G2 | closed-live: prior baseline landing and ACL fixes | Read-back confirmed the build at `28233a87`. Remote `main` now points to `92e4257250bd6beeb0705386b20bc3bea9c7a454`, two ACL-fix commits past the indexed placenta screen change. The published and deployed ACL fixes match the locally tested bytes. The Windows fixes and this evidence are local for Juno's reconciliation. [Main and deployment read-back](evidence/d3-a5-supply-verification-2026-12-05.json) |
+| G3 | checkpoint written | This superseding checkpoint records local verification, supplied and directly observed live evidence, and each remaining gate. |
+
+## Prior checkpoint and local proof
 
 December 4, 2026. Baseline `61519ca6bdd09eb7e436407af68f9bd87b1d2080` and [Factory Plan v3](llm-factory-plan.md). The [earlier build checkpoint](biometronic-harness-checkpoint.md) retains the original T1–T21 implementation and hardware findings. This is an interim record.
 
@@ -16,7 +67,7 @@ December 4, 2026. Baseline `61519ca6bdd09eb7e436407af68f9bd87b1d2080` and [Facto
 | C1–C3 | Live heartbeat recomputation, external conservation, and the live patrol round remain open. The configured Juno SSH connection refused the banner exchange during the reported route 1 tunnel flap. |
 | C4–C6 | Live merge latency and clean member restore, two-evaluation on-duty parity, H1–H13 producer evidence, and the router and unacknowledged-death controls remain open. |
 | C7 | Live reciprocal Womb and Loin dispatch stays open. Fixture contact is recorded in the earlier checkpoint. |
-| C8 | Installed hash-verified jq 1.7.1 in the Windows user tool directory and put it on User PATH. Guarded the UID lookup and Linux-only `libc` load in the job-table checker. Windows CI passed steps 1 and 2 and found failures in step 3. The live `brain-daemon.sh --check` still requires the deployed OpenClaw transport shim. See local verification below. |
+| C8 | Installed the missing Windows shell tools and fixed the portability defects found in the gate. Current result: 58/58 skill tests and 49/49 declared tests pass. The live OpenClaw shim remains a host deployment task because this login cannot write as the root-owned daemon. [Close-out evidence](evidence/windows-failure-debug-2026-12-05-final.md) |
 | D1 | Staged lots require an independent counselor and separate gate admission, with hashes recorded. |
 | D2 | The [public recount](evidence/public-candidate-recount.json) records 1,540 matching verdicts out of 1,770, with a 230-record shortfall. Candidate status was retained. |
 | D3 | Pending Dither’s explicit regeneration order. |
@@ -47,5 +98,13 @@ The fixture suite measures the local build. The live acceptance conditions in th
 | Live scheduler table (`brain-daemon.sh --check`) | All targets passed. Exit 1 for missing OpenClaw. |
 | Phase 1–3 harnesses on Windows | Each reached the 120-second bound. Lock reacquisition failed in phase 1, and phase 2 reported missing `flock`. Linux rerun remains due. |
 | Three-way merge dry run | Passed at the pinned baseline. |
+
+## C8 Windows close-out, December 5
+
+The current Windows replay supersedes the earlier counts in the historical rows above. Full gate results: manifest validation passed, daemon job-table check passed, skill unit tests passed 58/58, and the manifest-driven verification sweep passed 49/49. ShellCheck was unavailable from the configured MSYS2 repository; the gate's optional lint step reported a skip. Focused phase harness results: Phase 1 27/27, Phase 2 19/19, Phase 3 21/21, Phase 4 16/16, Phase 6 15/15, Phase 7 15/15, Phase 8 15/15, Phase 9 22/22, and Phase 10 24/24.
+
+The local failures came from missing POSIX tools, Windows CRLF output from native `jq.exe`, CP1252 Python defaults, Linux-only pidfds, Windows Bash alias resolution, and a Phase 6 fixture that incorrectly relied on a deployed CLI. MSYS2 `flock`, `bc`, `coreutils`, `diffutils`, and `jq` are installed. The code fixes are in the corresponding producers and test runners; Phase 6 now owns its test queue fixture.
+
+The live shim was not installed. `ssh juno` now reaches the VM, but the authenticated account is `uid=1000(juno)`, the daemon process runs as root, `/home/hatch` is root-owned, `sudo -n` is unavailable, and root SSH is rejected. No OpenClaw shim source exists in the readable host tree. Installing the production shim requires a root or daemon-owner deployment path; the local gate correctly skips this host-only dependency.
 
 The verified ZIP contains `skills/womb-memory` and `docs_dev/womb`. It is stored beside the build directories. The repository-root kernel change and the hosted workflow change are separate from the archive.

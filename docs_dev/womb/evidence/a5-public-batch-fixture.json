@@ -1,0 +1,727 @@
+{
+  "kind": "unsigned_a5_gap_report",
+  "version": "a5-public-replay/1",
+  "mode": "public_fixture",
+  "bar_registry": {
+    "version": 2,
+    "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+  },
+  "evaluated_checkpoint_hash": null,
+  "alphabet_hash": null,
+  "tokenizer_sha256": null,
+  "child_flow_map_hash": "e6017f9676f33e7ab1f55909b207558cf688b8b654681b2b2f456b7745a42185",
+  "organ_count": 20,
+  "flow_counts": {
+    "passed": 77,
+    "failed": 0,
+    "not_run": 0
+  },
+  "flows": {
+    "brain-signals": {
+      "status": "passed"
+    },
+    "brain-events": {
+      "status": "passed"
+    },
+    "helm-queue": {
+      "status": "passed"
+    },
+    "helm-results": {
+      "status": "passed"
+    },
+    "helm-deadletter": {
+      "status": "passed"
+    },
+    "helm-health": {
+      "status": "passed"
+    },
+    "juno-results": {
+      "status": "passed"
+    },
+    "gate-receipts": {
+      "status": "passed"
+    },
+    "gate-leases": {
+      "status": "passed"
+    },
+    "hippocampus-index": {
+      "status": "passed"
+    },
+    "pending-memories": {
+      "status": "passed"
+    },
+    "hippocampus-signals": {
+      "status": "passed"
+    },
+    "salience-hints": {
+      "status": "passed"
+    },
+    "emotional-state": {
+      "status": "passed"
+    },
+    "emotional-signals": {
+      "status": "passed"
+    },
+    "emotional-log": {
+      "status": "passed"
+    },
+    "reward-state": {
+      "status": "passed"
+    },
+    "pending-rewards": {
+      "status": "passed"
+    },
+    "reward-signals": {
+      "status": "passed"
+    },
+    "reward-log": {
+      "status": "passed"
+    },
+    "habit-state": {
+      "status": "passed"
+    },
+    "habit-signals": {
+      "status": "passed"
+    },
+    "pending-habits": {
+      "status": "passed"
+    },
+    "conflict-state": {
+      "status": "passed"
+    },
+    "acc-state": {
+      "status": "passed"
+    },
+    "pending-errors": {
+      "status": "passed"
+    },
+    "interoceptive-state": {
+      "status": "passed"
+    },
+    "pending-sense": {
+      "status": "passed"
+    },
+    "social-state": {
+      "status": "passed"
+    },
+    "social-signals": {
+      "status": "passed"
+    },
+    "pfc-state": {
+      "status": "passed"
+    },
+    "pfc-uncertainty": {
+      "status": "passed"
+    },
+    "cerebellum-state": {
+      "status": "passed"
+    },
+    "calibration-state": {
+      "status": "passed"
+    },
+    "calibration-errors": {
+      "status": "passed"
+    },
+    "learned-patterns": {
+      "status": "passed"
+    },
+    "heartbeat-state": {
+      "status": "passed"
+    },
+    "heartbeat-pulse-log": {
+      "status": "passed"
+    },
+    "thalamus-state": {
+      "status": "passed"
+    },
+    "neuromod-state": {
+      "status": "passed"
+    },
+    "cortical-state": {
+      "status": "passed"
+    },
+    "verification-state": {
+      "status": "passed"
+    },
+    "verification-report": {
+      "status": "passed"
+    },
+    "executive-store": {
+      "status": "passed"
+    },
+    "executive-load": {
+      "status": "passed"
+    },
+    "workspace-state": {
+      "status": "passed"
+    },
+    "self-mod-proposals": {
+      "status": "passed"
+    },
+    "self-mod-deploys": {
+      "status": "passed"
+    },
+    "self-mod-baseline-metrics": {
+      "status": "passed"
+    },
+    "self-mod-live-metrics": {
+      "status": "passed"
+    },
+    "self-mod-autonomy": {
+      "status": "passed"
+    },
+    "self-mod-autonomy-history": {
+      "status": "passed"
+    },
+    "self-mod-graduation": {
+      "status": "passed"
+    },
+    "self-mod-chinks": {
+      "status": "passed"
+    },
+    "provenance-log": {
+      "status": "passed"
+    },
+    "snapshots": {
+      "status": "passed"
+    },
+    "agent-sessions": {
+      "status": "passed"
+    },
+    "state-faces": {
+      "status": "passed"
+    },
+    "glymphatic-state": {
+      "status": "passed"
+    },
+    "clearance-ledger": {
+      "status": "passed"
+    },
+    "clearance-archive": {
+      "status": "passed"
+    },
+    "hypothalamus-state": {
+      "status": "passed"
+    },
+    "homeostasis-ledger": {
+      "status": "passed"
+    },
+    "claustrum-state": {
+      "status": "passed"
+    },
+    "binding-ledger": {
+      "status": "passed"
+    },
+    "pending-emotions": {
+      "status": "passed"
+    },
+    "conversation-turns": {
+      "status": "passed"
+    },
+    "named-emotions": {
+      "status": "passed"
+    },
+    "encoded-emotions": {
+      "status": "passed"
+    },
+    "immune-fix-queue": {
+      "status": "passed"
+    },
+    "immune-stations": {
+      "status": "passed"
+    },
+    "pending-clean": {
+      "status": "passed"
+    },
+    "pending-held": {
+      "status": "passed"
+    },
+    "womb-state": {
+      "status": "passed"
+    },
+    "womb-ledger": {
+      "status": "passed"
+    },
+    "womb-corpus": {
+      "status": "passed"
+    },
+    "womb-births": {
+      "status": "passed"
+    }
+  },
+  "organs": {
+    "acc-error-memory": {
+      "owned_flows": [
+        "acc-state",
+        "pending-errors"
+      ],
+      "received_flows": [
+        "acc-state",
+        "pending-errors"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "amygdala-memory": {
+      "owned_flows": [
+        "emotional-state",
+        "emotional-signals",
+        "emotional-log",
+        "pending-emotions",
+        "named-emotions",
+        "encoded-emotions"
+      ],
+      "received_flows": [
+        "emotional-state",
+        "emotional-signals",
+        "pending-emotions",
+        "named-emotions",
+        "encoded-emotions"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "anterior-cingulate-memory": {
+      "owned_flows": [
+        "conflict-state"
+      ],
+      "received_flows": [
+        "conflict-state"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "basal-ganglia-memory": {
+      "owned_flows": [
+        "habit-state",
+        "habit-signals",
+        "pending-habits"
+      ],
+      "received_flows": [
+        "habit-state",
+        "habit-signals",
+        "pending-habits"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "cerebellum-memory": {
+      "owned_flows": [
+        "cerebellum-state",
+        "calibration-state",
+        "calibration-errors",
+        "learned-patterns"
+      ],
+      "received_flows": [
+        "cerebellum-state",
+        "calibration-state",
+        "calibration-errors",
+        "learned-patterns"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "claustrum-memory": {
+      "owned_flows": [
+        "cortical-state",
+        "claustrum-state",
+        "binding-ledger"
+      ],
+      "received_flows": [],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "executive-function": {
+      "owned_flows": [
+        "helm-queue",
+        "helm-results",
+        "helm-deadletter",
+        "juno-results",
+        "executive-store",
+        "executive-load",
+        "self-mod-autonomy",
+        "self-mod-autonomy-history",
+        "agent-sessions"
+      ],
+      "received_flows": [
+        "juno-results",
+        "executive-store",
+        "self-mod-proposals",
+        "self-mod-deploys",
+        "self-mod-graduation"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "glymphatic-memory": {
+      "owned_flows": [
+        "glymphatic-state",
+        "clearance-ledger",
+        "clearance-archive"
+      ],
+      "received_flows": [],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "heartbeat-memory": {
+      "owned_flows": [
+        "helm-health",
+        "gate-leases",
+        "heartbeat-state",
+        "heartbeat-pulse-log",
+        "workspace-state",
+        "state-faces"
+      ],
+      "received_flows": [
+        "helm-health",
+        "gate-leases",
+        "heartbeat-state",
+        "immune-fix-queue",
+        "immune-stations"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "hippocampus-memory": {
+      "owned_flows": [
+        "hippocampus-index",
+        "pending-memories",
+        "hippocampus-signals",
+        "salience-hints"
+      ],
+      "received_flows": [
+        "hippocampus-index",
+        "pending-memories",
+        "hippocampus-signals",
+        "salience-hints",
+        "pending-clean"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "hypothalamus-memory": {
+      "owned_flows": [
+        "hypothalamus-state",
+        "homeostasis-ledger"
+      ],
+      "received_flows": [],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "immune-system-memory": {
+      "owned_flows": [
+        "immune-fix-queue",
+        "immune-stations",
+        "pending-clean",
+        "pending-held"
+      ],
+      "received_flows": [
+        "helm-deadletter",
+        "helm-health",
+        "gate-receipts",
+        "gate-leases",
+        "heartbeat-pulse-log",
+        "state-faces",
+        "clearance-ledger",
+        "homeostasis-ledger",
+        "binding-ledger",
+        "womb-ledger"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "insula-memory": {
+      "owned_flows": [
+        "interoceptive-state",
+        "pending-sense"
+      ],
+      "received_flows": [
+        "interoceptive-state",
+        "pending-sense"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "prefrontal-cortex-memory": {
+      "owned_flows": [
+        "pfc-state",
+        "pfc-uncertainty"
+      ],
+      "received_flows": [
+        "pfc-state",
+        "pfc-uncertainty"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "self-mod-runner": {
+      "owned_flows": [
+        "self-mod-proposals",
+        "self-mod-deploys",
+        "self-mod-graduation"
+      ],
+      "received_flows": [
+        "self-mod-baseline-metrics",
+        "self-mod-live-metrics",
+        "self-mod-autonomy",
+        "provenance-log",
+        "snapshots"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "social-memory": {
+      "owned_flows": [
+        "social-state",
+        "social-signals"
+      ],
+      "received_flows": [
+        "social-state",
+        "social-signals"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "thalamus-memory": {
+      "owned_flows": [
+        "brain-signals",
+        "brain-events",
+        "thalamus-state",
+        "neuromod-state",
+        "conversation-turns"
+      ],
+      "received_flows": [
+        "brain-signals",
+        "thalamus-state",
+        "neuromod-state",
+        "cortical-state",
+        "executive-load",
+        "conversation-turns"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "verification-memory": {
+      "owned_flows": [
+        "gate-receipts",
+        "verification-state",
+        "verification-report",
+        "self-mod-baseline-metrics",
+        "self-mod-live-metrics",
+        "self-mod-chinks",
+        "provenance-log",
+        "snapshots"
+      ],
+      "received_flows": [
+        "brain-events",
+        "emotional-log",
+        "reward-log",
+        "heartbeat-pulse-log",
+        "verification-state",
+        "verification-report",
+        "executive-load",
+        "self-mod-deploys",
+        "self-mod-baseline-metrics",
+        "self-mod-autonomy-history",
+        "self-mod-chinks",
+        "provenance-log",
+        "snapshots"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "vta-memory": {
+      "owned_flows": [
+        "reward-state",
+        "pending-rewards",
+        "reward-signals",
+        "reward-log"
+      ],
+      "received_flows": [
+        "reward-state",
+        "pending-rewards",
+        "reward-signals"
+      ],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    },
+    "womb-memory": {
+      "owned_flows": [
+        "womb-state",
+        "womb-ledger",
+        "womb-corpus",
+        "womb-births"
+      ],
+      "received_flows": [],
+      "structural_probe": {
+        "blocks": 1,
+        "finite_and_shape_correct": true
+      },
+      "held_out": {
+        "status": "not_measured",
+        "score": null,
+        "suite_version": null,
+        "evidence_hash": null
+      }
+    }
+  },
+  "structural_failures": [],
+  "qualification": "not_established",
+  "qualification_blockers": [
+    "pinned_f0_checkpoint_not_evaluated",
+    "held_out_per_organ_measurements_missing",
+    "independent_review_and_signature_missing"
+  ]
+}

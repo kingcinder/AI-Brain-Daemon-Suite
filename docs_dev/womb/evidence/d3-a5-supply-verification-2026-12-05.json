@@ -1,0 +1,395 @@
+{
+  "scope": "local verification of supplied records and real admitted lot bytes",
+  "initial_supply": {
+    "manifest_sha256": "efb3fbe1d2c0046a0da2d424952632440caaaa1029f3bdc449c5602e3ae3a572",
+    "files_verified_on_initial_receipt": 36,
+    "bytes_verified_on_initial_receipt": 1308368
+  },
+  "supplemental_supply": {
+    "revised_manifest_listed_files": {
+      "d3-regeneration/contract-final.json": "cac8d0500f6e295900938f8f3639297acc231e0f8c204a9e03ebc67ff78ff9bd",
+      "d3-regeneration/manifests-final.json": "4f4488e5dad41fe27a7fbb803d816e181492af389ccb21b6ddd77ad7a4c10292"
+    },
+    "files_added_after_manifest": {
+      "d3-regeneration/admission-result.json": "10079dc270d6629a73ae7a8be74382d21df713e0505ba19741bb90a451233547",
+      "d3-regeneration/admit-signature.json": "239604f0a3c28e310b8bf7715b4646d413d412f897835934e5782601e89b89d1",
+      "d3-regeneration/counsel-report.md": "6b5f02e5c4c9b02ca4f760485e7919c8f07d68bd6170bf199453a1a044b7a5db",
+      "d3-regeneration/counselor-report.json": "a7e6dd52966ed2fd38f3834973cef49d634700d0d37db02c5fe2edaeeca8861a",
+      "d3-regeneration/quarantine-record.json": "a97d73a559d1c437be804e263726dfe600ab913e731ab1eefc2d93b45c0de57f",
+      "d3-regeneration/remediation-report.md": "06f19b27cb69786d51b716365cddfe1de0d7be35591c35c9494b56c16dbaa2c7"
+    },
+    "verification": "Supplied contract, manifest, counselor, separate gate signature and admission result bind the reconstructed lot hashes."
+  },
+  "first_counsel_pass": {
+    "verdict": "refuse",
+    "reason": "counselor_refused_admission",
+    "finding_counts": {
+      "sealed_contamination": 400,
+      "source_quarantined": 4
+    },
+    "report_sha256": "bb246cc9d7ac6641592b0395afd9520294b53b2caee64f56a42a529f855425f0"
+  },
+  "admitted_packet": {
+    "scope": "local reconstruction of admitted lot bytes from verified supplied records",
+    "member_id": "d3-regenerated-wa-appellate-feedstock",
+    "verified_counselor_report_sha256": "a7e6dd52966ed2fd38f3834973cef49d634700d0d37db02c5fe2edaeeca8861a",
+    "verified_gate_signature_sha256": "239604f0a3c28e310b8bf7715b4646d413d412f897835934e5782601e89b89d1",
+    "verified_admission_result_sha256": "10079dc270d6629a73ae7a8be74382d21df713e0505ba19741bb90a451233547",
+    "canonical_contract_hash": "cac8d0500f6e295900938f8f3639297acc231e0f8c204a9e03ebc67ff78ff9bd",
+    "manifest_hash": "cc3e23d27d48bcc27f3124e217df1c04f4ec396990a3c000bb42757927e9d6fa",
+    "counselor_hash": "8519975aed9518bdd3501d86c0fb11e3eb9bf7ae1c2c5a653a39aad09cfbfd73",
+    "supplied_admit_event_at": "2026-12-05T08:04:03Z",
+    "excluded_refused_rows": 404,
+    "lots": [
+      {
+        "name": "passages",
+        "lot_hash": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "rows": 39391,
+        "sha256": "af1350e698167560b2c39f535fc701867dc508388556d13e03a1b3865c2687fe",
+        "tier_counts": {
+          "unreviewed_candidate": 39391
+        }
+      },
+      {
+        "name": "proposals",
+        "lot_hash": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "rows": 2193,
+        "sha256": "0bcd5f7d37125bcd9032f8a1ad0e678b0c3efcbbbbb0af94d63e41362ac5bf26",
+        "tier_counts": {
+          "unreviewed_candidate": 2193
+        }
+      }
+    ],
+    "authority": "independent counselor admit plus separate juno-gate receipt and admission result supplied by user",
+    "local_recount": {
+      "command": "python skills/womb-memory/scripts/womb_lots.py --store <admitted-store> recount <lot_hash>",
+      "exit_codes": [
+        0,
+        0
+      ],
+      "results": [
+        "MATCH 39391/39391",
+        "MATCH 2193/2193"
+      ]
+    },
+    "supplied_result": {
+      "action": "gestation_admitted",
+      "state": "gestating",
+      "counselor": "d3-counselor-independent",
+      "gate": "juno-gate",
+      "dry_run_hash": "23172293d9369e3710deff236232b1d36c655742680f32f27748f426619d543d",
+      "registry_sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127",
+      "direct_live_readback": "verified over approved read-only SSH at 08:18Z; exactly one matching chain event and one gestating member"
+    },
+    "live_replay": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 timeout 480 python3 (call womb_admission.verify_admission with the live state contract and signature and supplied counselor report; assert equality with live state and exactly one chained ledger event)",
+      "exit": 0,
+      "elapsed_seconds": 73.533,
+      "match": "exact",
+      "ledger_records": 299,
+      "ledger_head": "9f12cde14c6cb944dd861a68acc001aa2d45a77a506157caa18394cc682aabb7",
+      "sealed_fingerprint_sha256": "58d55b755fead0e259c84e684ec6aa6cbea274d499329f8023fd71691e44bed4",
+      "registry": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    }
+  },
+  "a5_draft": {
+    "organ_slots": 20,
+    "numeric_scores": 0,
+    "suite_versions": 0,
+    "certification_result": "founder_independent_organ_measurements_required",
+    "checkpoint_sha256": null,
+    "gate_signer": null,
+    "independent_verifier": null,
+    "deployed_gate_directory_files": []
+  },
+  "supplied_tokenizer_fixture": {
+    "vocab_size": 32768,
+    "pad_id": 0,
+    "sha256": "58b2d09a140b487892530f4a3d7b56f5b913c093e6afd51d96e20c39dc8de822"
+  },
+  "replica_readback": {
+    "off_machine": {
+      "path": "/home/ubuntu/womb-ledger",
+      "current_reader": "hub",
+      "result": "Permission denied"
+    },
+    "versioned": {
+      "repository": "kingcinder/womb-ledger",
+      "head": "f3bd21bf740519eb5ce6bda64d3b7aa7fc71937f",
+      "expected_ledger_and_registry_paths_present": false,
+      "tip_files": [
+        "README.md"
+      ]
+    },
+    "live": {
+      "path": "/home/hatch/.juno-brain/workspace",
+      "reader": "juno",
+      "failed_probe": "Permission denied before the owner restored ACLs",
+      "restored_at_probe": "2026-12-05T08:18:57Z",
+      "command": "womb_ledger.read(memory / \"womb-ledger.jsonl\", require_chain=True); womb_audit.enumerate_records(state, records)",
+      "result": "live state, ledger, heartbeat and lots readable; chained ledger verified and ledger/state member and obligation inventories matched",
+      "state_sha256": "a9b62af34baa8185eb67d98a3d265895af866044c8ec378b9c22d981dcdea225",
+      "ledger_sha256": "13a6696ed763c042dab89c0d230559fcceb0d03f857a814d3478825398e9144b",
+      "ledger_head": "9f12cde14c6cb944dd861a68acc001aa2d45a77a506157caa18394cc682aabb7",
+      "ledger_records": 299,
+      "paper_status": "womb_paper_locations_unconfigured",
+      "after_next_sweep": "Ledger replaced with mode 0600. Default ACL remained visible; named reader effective permissions became --- and read returned EACCES. State stayed 0640 and readable."
+    },
+    "divergence_fixture": {
+      "command": "python -m pytest --basetemp <new-scratch> -q -p no:cacheprovider skills/womb-memory/tests/test_womb_governance.py::test_paper_reconciliation_reports_tamper_and_divergence",
+      "exit": 0,
+      "output": "1 passed",
+      "expected": [
+        "ledger_head_diverged",
+        "ledger_chain_broken"
+      ]
+    }
+  },
+  "live_readback": {
+    "most_recent_attempt": "ssh juno",
+    "result": "cd: /home/hatch/.juno-brain/workspace: Permission denied"
+  },
+  "latest_build_repo_main": "95c1c781300d5cba52260827319b662da1124a95",
+  "production_tokenizer": {
+    "status": "production tokenizer verified locally; founding alphabet certificate pending",
+    "tokenizer_file": "founding-tokenizer.json",
+    "bytes": 934105,
+    "tokenizer_sha256": "848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3",
+    "vocab_size": 32768,
+    "pad_token": "[PAD]",
+    "pad_id": 0,
+    "tokenizers_version": "0.20.3",
+    "runtime_coverage_audit": "founding-tokenizer-runtime-coverage-audit.json",
+    "runtime_coverage_audit_sha256": "137c2cfbf2ed62237270dc11d794f7ef63248553cc8f1c405cbe4a98622c2eb0",
+    "trainer_coverage_audit_sha256": "7854614a595d617492baab4540b3f285a7add47e7d80a9516114198019e9b255",
+    "coverage_texts": 41584,
+    "runtime_tokens_per_word": 1.4825692531415362,
+    "admitted_contract_hash": "cac8d0500f6e295900938f8f3639297acc231e0f8c204a9e03ebc67ff78ff9bd",
+    "admitted_lot_hashes": [
+      "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+      "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a"
+    ],
+    "modified_hash_refused": true,
+    "padding_mask_matches_unpadded_loss": true,
+    "finite_cpu_loss": 10.397208213806152,
+    "cpu_fixture_valid_targets": 6,
+    "training_command": "python run-production-tokenizer.py",
+    "verification_command": "C:/Users/cody/womb/dml-venv/Scripts/python.exe verify-production-tokenizer.py <build-tree> <supplied-trainer.py>",
+    "trainer_sha256": "b1d16105cc1110b20ab8bb7eb11a6cbb29da49f52c63a95feb27a76d972bc04c",
+    "cli_retry_reason": "Supplied CLI interpreted existing PATH=DOMAIN inputs as filenames. The retry passes path/domain tuples directly to the same verified trainer functions.",
+    "runtime_coverage": {
+      "overall": {
+        "texts": 41584,
+        "tokens": 9128680,
+        "words": 6157338,
+        "bytes": 41809053,
+        "chars": 41550178,
+        "tokens_per_word": 1.4825692531415362,
+        "tokens_per_byte": 0.21834218536353836,
+        "tokens_per_char": 0.21970254856669927
+      },
+      "by_domain": {
+        "local:wa-appellate-rhetorical-role-v1/passages": {
+          "texts": 39391,
+          "tokens": 8444716,
+          "words": 5695174,
+          "bytes": 38723071,
+          "chars": 38481975,
+          "tokens_per_word": 1.482784547056859,
+          "tokens_per_byte": 0.21807970757278006,
+          "tokens_per_char": 0.21944601336080075
+        },
+        "local:wa-appellate-rhetorical-role-v1/proposals": {
+          "texts": 2193,
+          "tokens": 683964,
+          "words": 462164,
+          "bytes": 3085982,
+          "chars": 3068203,
+          "tokens_per_word": 1.4799162202162004,
+          "tokens_per_byte": 0.2216357710446788,
+          "tokens_per_char": 0.22292006102594908
+        }
+      },
+      "by_script": {
+        "Latin": {
+          "texts": 41584,
+          "tokens": 9128680,
+          "words": 6157338,
+          "bytes": 41809053,
+          "chars": 41550178,
+          "tokens_per_word": 1.4825692531415362,
+          "tokens_per_byte": 0.21834218536353836,
+          "tokens_per_char": 0.21970254856669927
+        }
+      }
+    },
+    "loss_scope": "CPU pad-mask fixture using the production tokenizer; zero logits, no training or checkpoint evaluation"
+  },
+  "pre_sweep": {
+    "observed_at": "2026-12-05T08:18:57Z",
+    "bar_reader_exit": 0,
+    "conservation_reader_exit": 1,
+    "recomputed": {
+      "born": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "archived": 0,
+      "quarantined": 0,
+      "still_in_gestation": 1
+    },
+    "prior_sweep": "round_20261205T072906Z",
+    "prior_sweep_admitted": 0,
+    "total_admitted": 1,
+    "interpretation": "State and chain include the admission; the conservation reader intentionally rejects previous-round totals until a new sweep reconciles them."
+  },
+  "windows_admission_acl_regression": {
+    "command": "python -m pytest --basetemp <new-scratch> -q -p no:cacheprovider skills/womb-memory/tests",
+    "result": "236 passed, 2 archived-corpus failures, 2 Linux ACL tests skipped",
+    "exit": 1
+  },
+  "main_readback": {
+    "repository": "kingcinder/AI-Brain-Daemon-Suite",
+    "tip": "3e923896dd71818ac6e42abfb52efcca859bb76c",
+    "changed_since_95c1c781": [
+      "skills/womb-memory/scripts/placenta-filter.py"
+    ]
+  },
+  "linux_admission_acl_fixture": {
+    "scope": "disposable POSIX fixture",
+    "deployed": {
+      "before": "0640",
+      "after": "0600",
+      "same_acl": false,
+      "admissions": 1,
+      "state_and_chain_agree": true
+    },
+    "patched": {
+      "before": "0640",
+      "after": "0640",
+      "same_acl": true,
+      "admissions": 1,
+      "state_and_chain_agree": true
+    },
+    "scratch_removed": true,
+    "command": "ssh juno bash -s; PYTHONDONTWRITEBYTECODE=1 timeout 90 python3 -; run womb_admission.admit twice in each disposable baseline and patched fixture, compare stat mode and system.posix_acl_access",
+    "exit": 0,
+    "live_deployment": "The owner granted the scratch fixture. The deployed workspace was read-only during testing."
+  },
+  "post_sweep": {
+    "observed_at": "2026-12-05T00:30:02-08:00",
+    "state_sha256": "e25d6c7bd85bfab3eb726027278738130b06f52d66821e85fe9bd95cc5080991",
+    "bars": {
+      "version": 2,
+      "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    },
+    "snapshot_balanced": true,
+    "persisted_round_matches": true,
+    "buckets": {
+      "born": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "archived": 0,
+      "quarantined": 0,
+      "still_in_gestation": 1
+    },
+    "recorded_round": {
+      "round_id": "round_20261205T082922Z",
+      "conservation": "OK",
+      "admitted": 1,
+      "occupied_gestations": 1,
+      "notes": [
+        "WOMB PAPER RECONCILIATION: [{'reason': 'womb_paper_locations_unconfigured'}]"
+      ],
+      "paper_reconciliation": {
+        "findings": [
+          {
+            "reason": "womb_paper_locations_unconfigured"
+          }
+        ],
+        "ok": false
+      },
+      "growth_fired": false,
+      "born": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "archived": 0,
+      "quarantined": 0,
+      "still_in_gestation": 1
+    },
+    "member_states": [
+      "gestating"
+    ],
+    "lineages": 0,
+    "barrier_probe": {
+      "ts": null,
+      "round_id": null,
+      "checked": null,
+      "probed": 40,
+      "leaked": 0
+    },
+    "barrier_reader_ok": true,
+    "paper_locations_readable": false,
+    "helm": {
+      "ts_utc": "2026-12-05T08:29:57Z",
+      "queue_depth": 0,
+      "merge_latency_p90_s": 18.017
+    },
+    "last_heartbeat": "💓 helm-pulse 2026-12-05 00:07:20 PST | organs 20/20 present | queue_depth 1 | oldest_unacked 1622s | last_drain 2026-12-05T08:02:21Z | keeper ok",
+    "ledger": {
+      "readable": false,
+      "error": "[Errno 13] Permission denied: 'memory/womb-ledger.jsonl'"
+    },
+    "file_metadata": [
+      "2026-12-05T08:30:02Z",
+      "640 2026-12-05 08:29:25.011648965 +0000 memory/womb-state.json",
+      "600 2026-12-05 08:29:25.015064068 +0000 memory/womb-ledger.jsonl",
+      "memory/womb-state.json user:juno:r-x\t#effective:r-- mask::r-- ",
+      "memory/womb-ledger.jsonl user:juno:r-x\t#effective:--- mask::---"
+    ],
+    "reader_command": "ssh juno 'cd /home/hatch/.juno-brain/workspace && PYTHONDONTWRITEBYTECODE=1 python3 ... --state memory/womb-state.json'",
+    "readers": {
+      "exit": 0,
+      "output": [
+        "{\"check\": \"womb_bar_hash_agreement\", \"ok\": true, \"version\": 2, \"sha256\": \"12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127\"}",
+        "{\"check\": \"womb_conservation_balanced\", \"ok\": true, \"buckets\": {\"born\": 0, \"reabsorbed\": 0, \"regestating\": 0, \"archived\": 0, \"quarantined\": 0, \"still_in_gestation\": 1}}",
+        "missing quarantine bucket rejected in memory"
+      ],
+      "commands": [
+        "python3 skills/womb-memory/scripts/womb_bars.py --state memory/womb-state.json",
+        "python3 skills/womb-memory/scripts/womb_conservation.py --state memory/womb-state.json",
+        "python3 - (recompute; remove lastRound.quarantined from an in-memory copy; assert refusal)"
+      ]
+    }
+  },
+  "publisher_audit": {
+    "command": "rg -n \"mkstemp|NamedTemporaryFile|mktemp|os[.]replace|womb-state[.]json|womb-ledger[.]jsonl\" skills/womb-memory/scripts",
+    "existing_live_files_replaced_via_mkstemp": [
+      "womb_admission._publish_state: womb-state.json",
+      "womb_ledger.append: womb-ledger.jsonl"
+    ],
+    "other_mkstemp_use": "womb_twins._write_once creates private founder artifacts or compares the bytes of an existing artifact",
+    "daemon_round_state": "gestation-sweep and barrier-probe use normal file creation. On the measured 12:29 a.m. sweep the published state retained effective read access at 0640.",
+    "fix": "Copy the existing owner, group, mode and access ACL onto the staged descriptor before atomic replace.",
+    "handoff": "Local admission and ledger fixes are ready for Juno to reconcile into staging, deploy, and publish."
+  },
+  "deployed_acl_readback": {
+    "observed_at": "2026-12-05T08:38:07Z",
+    "main": "92e4257250bd6beeb0705386b20bc3bea9c7a454",
+    "github_blobs_match_local_bytes": {
+      "skills/womb-memory/scripts/womb_admission.py": "cd1bf6d687a118ef2fa3a034e61c078a9f9b8893",
+      "skills/womb-memory/scripts/womb_ledger.py": "b510937e9774a39f400454b2c6b0a11924199e16"
+    },
+    "live_sha256": {
+      "womb_admission.py": "c1974391c03e21c4f9f6cea71318c94ca5df038c3f38755fe7fcc226010f417a",
+      "womb_ledger.py": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed"
+    },
+    "state_and_ledger_readable": true,
+    "state_and_ledger_writable_by_juno": false,
+    "conservation": true,
+    "verified_ledger_records": 304,
+    "ledger_head": "1abf62955068d9d01cb1ef0220f7d42c94646966d8fa0628b302008b0809bb85",
+    "latest_live_round": "round_20261205T082922Z",
+    "paper_locations_readable": false,
+    "founding_certificate_readable": false
+  }
+}

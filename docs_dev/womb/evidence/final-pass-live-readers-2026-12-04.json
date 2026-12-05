@@ -1,0 +1,870 @@
+{
+  "method": {
+    "command": "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=8 -o ConnectionAttempts=1 juno 'python3 -B -'",
+    "stdin": "Read-only Python reusing pinned Womb readers in memory. It returned hashes, timestamps, and recomputed readings from named files on the VM.",
+    "checkout": "28233a87afb100c391b6542357f61486242e89de"
+  },
+  "pre_deployment": {
+    "scope": "read-only recomputation against live state over SSH",
+    "origin": {
+      "hostname": "htch-runtime",
+      "observed_at_utc": "2026-12-04T22:33:19.499385-08:00",
+      "workspace": "/home/hatch/.juno-brain/workspace"
+    },
+    "pinned_build_inputs": {
+      "registry": {
+        "version": 2,
+        "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+      },
+      "health_thresholds": {
+        "router_max_uniform_ratio": 3,
+        "router_consecutive_measurements": 3,
+        "router_min_relative_entropy": 0.7,
+        "maximum_corpus_recount_age_days": 90,
+        "maximum_unacknowledged_death_hours": 24,
+        "maximum_abort_fraction_exclusive": 0.05,
+        "training_history_days": 30,
+        "maximum_experience_loss_increase": 0.01,
+        "experience_loss_intervals": 3,
+        "freeze_break_escalation_count": 2,
+        "immune_jam_cells": 3,
+        "duty_parity_evaluations": 2
+      }
+    },
+    "heartbeat": {
+      "pulse": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/heartbeat-pulse.log",
+        "size": 172188,
+        "sha256": "4f165d1cb33f018840b19545c114e92978bcf0913e05a72d813e66a2392b7626",
+        "modified_utc": "2026-12-04T22:07:02.16053-08:00"
+      },
+      "last_recorded_line": "💓 helm-pulse 2026-12-04 22:07:02 PST | organs 20/20 present | queue_depth 0 | oldest_unacked none | last_drain 2026-12-05T05:59:51Z | keeper ok",
+      "schedule_state": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/heartbeat-state.json",
+        "size": 1326,
+        "sha256": "d2306ca490579466dd6fec7d00dacba7d0415a8ed23ecc9fc7a1300a64a98549",
+        "modified_utc": "2026-12-04T21:41:03.831464-08:00"
+      },
+      "schedule_field_names": [
+        "actionHistory",
+        "beatCount",
+        "circadian",
+        "lastBeat",
+        "lastChosenAction",
+        "lastChosenAt",
+        "lastConsultedAt",
+        "lastUpdated",
+        "options",
+        "projects",
+        "version"
+      ]
+    },
+    "helm": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/helm-health.json",
+        "size": 487,
+        "sha256": "d641e2042eea4a96efb772f8f02f1835cc80031e9b4c10f1758900c53b8a7c62",
+        "modified_utc": "2026-12-04T22:33:13.996294-08:00"
+      },
+      "recorded_values": {
+        "epoch": 1796452393.9965487,
+        "queue_depth": 0,
+        "oldest_unacked_age_s": null,
+        "last_result_ts": "2026-12-05T06:30:12Z",
+        "merge_latency_p90_s": 18.017,
+        "age_seconds": 5.5
+      },
+      "field_names": [
+        "deadletter_count",
+        "epoch",
+        "last_merge_latency_s",
+        "last_result_ts",
+        "merge_latency_p90_s",
+        "oldest_unacked_age_s",
+        "queue_depth",
+        "ts_pacific",
+        "ts_utc",
+        "watermark",
+        "workspace"
+      ]
+    },
+    "state": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-state.json",
+        "size": 814,
+        "sha256": "3c239aefe53960dd5afa393fa67313d4c927ac785214db7b4818d97d16ec3308",
+        "modified_utc": "2026-12-04T22:29:29.789645-08:00"
+      },
+      "last_round_at": "2026-12-05T06:29:29Z",
+      "recorded": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": null,
+        "still_in_gestation": 0,
+        "admitted": 0,
+        "conservation": "OK",
+        "occupied_gestations": null,
+        "round_id": "round_20261205T062926Z",
+        "bar_registry": null,
+        "health": null
+      },
+      "round_keys": [
+        "admitted",
+        "archived",
+        "born",
+        "conservation",
+        "consolidated_rows",
+        "growth_fired",
+        "notes",
+        "reabsorbed",
+        "regestating",
+        "round_id",
+        "still_in_gestation"
+      ],
+      "totals": {
+        "barrierLeaks": 0,
+        "barrierProbes": 54,
+        "births": 0,
+        "gestationsAdmitted": 0,
+        "reabsorbed": 0,
+        "rounds": 54,
+        "stillbirths": 0
+      },
+      "members": 0,
+      "lineages": 0
+    },
+    "bar_agreement": {
+      "deployed_registry_file": {
+        "path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/bar-registry.json",
+        "error": "[Errno 2] No such file or directory: '/home/hatch/.juno-brain/workspace/skills/womb-memory/bar-registry.json'"
+      },
+      "recomputed": {
+        "ok": false,
+        "reason": "bar_registry_reader_mismatch: sweep reported None, heartbeat/gate registry measures {'version': 2, 'sha256': '12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127'}"
+      }
+    },
+    "conservation": {
+      "computed": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": 0,
+        "still_in_gestation": 0
+      },
+      "balanced": true,
+      "heartbeat": false,
+      "omission_or_exit_controls_exercised": false
+    },
+    "gate_environment": {
+      "merge_latency_p90_s": 18.017,
+      "merge_latency_bar": null,
+      "probe_age_hours": 0.06402760694444444,
+      "findings": [
+        "merge_latency_bar_unavailable"
+      ],
+      "dispatch_allowed": false
+    },
+    "ledger": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl",
+        "size": 50105,
+        "sha256": "79119e6fda3430da38c359bd094554e2b33b3ca443fb05c5f4ae9b1bc800089e",
+        "modified_utc": "2026-12-04T22:29:29.78981-08:00"
+      },
+      "nonempty_line_count": 292,
+      "hash_chain": {
+        "ok": false,
+        "reason": "ledger_chain_missing:/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl"
+      }
+    },
+    "deployed_artifacts": {
+      "skills/womb-memory/scripts/womb_bars.py": false,
+      "skills/womb-memory/scripts/womb_conservation.py": false,
+      "skills/womb-memory/scripts/womb_environment.py": false,
+      "skills/womb-memory/scripts/womb_health.py": false,
+      "skills/womb-memory/scripts/womb_contact.py": false,
+      "skills/womb-memory/scripts/verify-preservation.py": true,
+      "memory/womb-gate/founding-alphabet-certificate.json": false,
+      "memory/womb-gate/environment-bar.json": false,
+      "memory/womb-sealed-fingerprints.jsonl": false
+    },
+    "deployed_evidence_folder_exists": false,
+    "openclaw_on_login_path": null
+  },
+  "post_deployment": {
+    "scope": "read-only recomputation against live state over SSH",
+    "origin": {
+      "hostname": "htch-runtime",
+      "observed_at_utc": "2026-12-04T22:38:30.204591-08:00",
+      "workspace": "/home/hatch/.juno-brain/workspace"
+    },
+    "pinned_build_inputs": {
+      "registry": {
+        "version": 2,
+        "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+      },
+      "health_thresholds": {
+        "router_max_uniform_ratio": 3,
+        "router_consecutive_measurements": 3,
+        "router_min_relative_entropy": 0.7,
+        "maximum_corpus_recount_age_days": 90,
+        "maximum_unacknowledged_death_hours": 24,
+        "maximum_abort_fraction_exclusive": 0.05,
+        "training_history_days": 30,
+        "maximum_experience_loss_increase": 0.01,
+        "experience_loss_intervals": 3,
+        "freeze_break_escalation_count": 2,
+        "immune_jam_cells": 3,
+        "duty_parity_evaluations": 2
+      }
+    },
+    "heartbeat": {
+      "pulse": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/heartbeat-pulse.log",
+        "size": 172335,
+        "sha256": "cd38264f7da9513fc25bd089d9b92b003480124b7074a26cec50af1210137715",
+        "modified_utc": "2026-12-04T22:37:03.119304-08:00"
+      },
+      "last_recorded_line": "💓 helm-pulse 2026-12-04 22:37:02 PST | organs 20/20 present | queue_depth 1 | oldest_unacked 208s | last_drain 2026-12-05T06:30:12Z | keeper ok",
+      "schedule_state": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/heartbeat-state.json",
+        "size": 1326,
+        "sha256": "d2306ca490579466dd6fec7d00dacba7d0415a8ed23ecc9fc7a1300a64a98549",
+        "modified_utc": "2026-12-04T21:41:03.831464-08:00"
+      },
+      "schedule_field_names": [
+        "actionHistory",
+        "beatCount",
+        "circadian",
+        "lastBeat",
+        "lastChosenAction",
+        "lastChosenAt",
+        "lastConsultedAt",
+        "lastUpdated",
+        "options",
+        "projects",
+        "version"
+      ]
+    },
+    "helm": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/helm-health.json",
+        "size": 486,
+        "sha256": "ce5062aba0137a1292a2068ce50378d8e3aab4cd35a8ef41d7d522e00d7f14df",
+        "modified_utc": "2026-12-04T22:38:17.285307-08:00"
+      },
+      "recorded_values": {
+        "epoch": 1796452697.2833838,
+        "queue_depth": 1,
+        "oldest_unacked_age_s": 289,
+        "last_result_ts": "2026-12-05T06:30:12Z",
+        "merge_latency_p90_s": 18.017,
+        "age_seconds": 12.92
+      },
+      "field_names": [
+        "deadletter_count",
+        "epoch",
+        "last_merge_latency_s",
+        "last_result_ts",
+        "merge_latency_p90_s",
+        "oldest_unacked_age_s",
+        "queue_depth",
+        "ts_pacific",
+        "ts_utc",
+        "watermark",
+        "workspace"
+      ]
+    },
+    "state": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-state.json",
+        "size": 814,
+        "sha256": "3c239aefe53960dd5afa393fa67313d4c927ac785214db7b4818d97d16ec3308",
+        "modified_utc": "2026-12-04T22:29:29.789645-08:00"
+      },
+      "last_round_at": "2026-12-05T06:29:29Z",
+      "recorded": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": null,
+        "still_in_gestation": 0,
+        "admitted": 0,
+        "conservation": "OK",
+        "occupied_gestations": null,
+        "round_id": "round_20261205T062926Z",
+        "bar_registry": null,
+        "health": null
+      },
+      "round_keys": [
+        "admitted",
+        "archived",
+        "born",
+        "conservation",
+        "consolidated_rows",
+        "growth_fired",
+        "notes",
+        "reabsorbed",
+        "regestating",
+        "round_id",
+        "still_in_gestation"
+      ],
+      "totals": {
+        "barrierLeaks": 0,
+        "barrierProbes": 54,
+        "births": 0,
+        "gestationsAdmitted": 0,
+        "reabsorbed": 0,
+        "rounds": 54,
+        "stillbirths": 0
+      },
+      "members": 0,
+      "lineages": 0
+    },
+    "bar_agreement": {
+      "deployed_registry_file": {
+        "path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/bar-registry.json",
+        "size": 2070,
+        "sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+        "modified_utc": "2026-12-04T22:36:28.216016-08:00"
+      },
+      "recomputed": {
+        "ok": false,
+        "reason": "bar_registry_reader_mismatch: sweep reported None, heartbeat/gate registry measures {'version': 2, 'sha256': '12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127'}"
+      }
+    },
+    "conservation": {
+      "computed": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": 0,
+        "still_in_gestation": 0
+      },
+      "balanced": true,
+      "heartbeat": false,
+      "omission_or_exit_controls_exercised": false
+    },
+    "gate_environment": {
+      "merge_latency_p90_s": 18.017,
+      "merge_latency_bar": null,
+      "probe_age_hours": 0.15033460861111111,
+      "findings": [
+        "merge_latency_bar_unavailable"
+      ],
+      "dispatch_allowed": false
+    },
+    "ledger": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl",
+        "size": 50105,
+        "sha256": "79119e6fda3430da38c359bd094554e2b33b3ca443fb05c5f4ae9b1bc800089e",
+        "modified_utc": "2026-12-04T22:29:29.78981-08:00"
+      },
+      "nonempty_line_count": 292,
+      "hash_chain": {
+        "ok": false,
+        "reason": "ledger_chain_missing:/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl"
+      }
+    },
+    "deployed_artifacts": {
+      "skills/womb-memory/scripts/womb_bars.py": true,
+      "skills/womb-memory/scripts/womb_conservation.py": true,
+      "skills/womb-memory/scripts/womb_environment.py": true,
+      "skills/womb-memory/scripts/womb_health.py": true,
+      "skills/womb-memory/scripts/womb_contact.py": true,
+      "skills/womb-memory/scripts/verify-preservation.py": true,
+      "memory/womb-gate/founding-alphabet-certificate.json": false,
+      "memory/womb-gate/environment-bar.json": false,
+      "memory/womb-sealed-fingerprints.jsonl": false
+    },
+    "deployed_evidence_folder_exists": true,
+    "openclaw_on_login_path": null
+  },
+  "latest_reader_snapshot": {
+    "scope": "read-only recomputation against live state over SSH",
+    "origin": {
+      "hostname": "htch-runtime",
+      "observed_at_utc": "2026-12-04T22:40:39.23529-08:00",
+      "workspace": "/home/hatch/.juno-brain/workspace"
+    },
+    "pinned_build_inputs": {
+      "registry": {
+        "version": 2,
+        "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+      },
+      "health_thresholds": {
+        "router_max_uniform_ratio": 3,
+        "router_consecutive_measurements": 3,
+        "router_min_relative_entropy": 0.7,
+        "maximum_corpus_recount_age_days": 90,
+        "maximum_unacknowledged_death_hours": 24,
+        "maximum_abort_fraction_exclusive": 0.05,
+        "training_history_days": 30,
+        "maximum_experience_loss_increase": 0.01,
+        "experience_loss_intervals": 3,
+        "freeze_break_escalation_count": 2,
+        "immune_jam_cells": 3,
+        "duty_parity_evaluations": 2
+      }
+    },
+    "heartbeat": {
+      "pulse": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/heartbeat-pulse.log",
+        "size": 172335,
+        "sha256": "cd38264f7da9513fc25bd089d9b92b003480124b7074a26cec50af1210137715",
+        "modified_utc": "2026-12-04T22:37:03.119304-08:00"
+      },
+      "last_recorded_line": "💓 helm-pulse 2026-12-04 22:37:02 PST | organs 20/20 present | queue_depth 1 | oldest_unacked 208s | last_drain 2026-12-05T06:30:12Z | keeper ok",
+      "schedule_state": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/heartbeat-state.json",
+        "size": 1326,
+        "sha256": "d2306ca490579466dd6fec7d00dacba7d0415a8ed23ecc9fc7a1300a64a98549",
+        "modified_utc": "2026-12-04T21:41:03.831464-08:00"
+      },
+      "schedule_field_names": [
+        "actionHistory",
+        "beatCount",
+        "circadian",
+        "lastBeat",
+        "lastChosenAction",
+        "lastChosenAt",
+        "lastConsultedAt",
+        "lastUpdated",
+        "options",
+        "projects",
+        "version"
+      ]
+    },
+    "helm": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/helm-health.json",
+        "size": 485,
+        "sha256": "14d897b4779b7d1d43bd8e72e43a66015c59e47bea15c825a17571b0e2e0f763",
+        "modified_utc": "2026-12-04T22:40:38.745313-08:00"
+      },
+      "recorded_values": {
+        "epoch": 1796452838.7450678,
+        "queue_depth": 1,
+        "oldest_unacked_age_s": 431,
+        "last_result_ts": "2026-12-05T06:30:12Z",
+        "merge_latency_p90_s": 18.017,
+        "age_seconds": 0.49
+      },
+      "field_names": [
+        "deadletter_count",
+        "epoch",
+        "last_merge_latency_s",
+        "last_result_ts",
+        "merge_latency_p90_s",
+        "oldest_unacked_age_s",
+        "queue_depth",
+        "ts_pacific",
+        "ts_utc",
+        "watermark",
+        "workspace"
+      ]
+    },
+    "state": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-state.json",
+        "size": 814,
+        "sha256": "3c239aefe53960dd5afa393fa67313d4c927ac785214db7b4818d97d16ec3308",
+        "modified_utc": "2026-12-04T22:29:29.789645-08:00"
+      },
+      "last_round_at": "2026-12-05T06:29:29Z",
+      "recorded": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": null,
+        "still_in_gestation": 0,
+        "admitted": 0,
+        "conservation": "OK",
+        "occupied_gestations": null,
+        "round_id": "round_20261205T062926Z",
+        "bar_registry": null,
+        "health": null
+      },
+      "round_keys": [
+        "admitted",
+        "archived",
+        "born",
+        "conservation",
+        "consolidated_rows",
+        "growth_fired",
+        "notes",
+        "reabsorbed",
+        "regestating",
+        "round_id",
+        "still_in_gestation"
+      ],
+      "totals": {
+        "barrierLeaks": 0,
+        "barrierProbes": 54,
+        "births": 0,
+        "gestationsAdmitted": 0,
+        "reabsorbed": 0,
+        "rounds": 54,
+        "stillbirths": 0
+      },
+      "members": 0,
+      "lineages": 0
+    },
+    "bar_agreement": {
+      "deployed_registry_file": {
+        "path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/bar-registry.json",
+        "size": 2070,
+        "sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+        "modified_utc": "2026-12-04T22:36:28.216016-08:00"
+      },
+      "recomputed": {
+        "ok": false,
+        "reason": "bar_registry_reader_mismatch: sweep reported None, heartbeat/gate registry measures {'version': 2, 'sha256': '12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127'}"
+      }
+    },
+    "conservation": {
+      "computed": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": 0,
+        "still_in_gestation": 0
+      },
+      "balanced": true,
+      "heartbeat": false,
+      "omission_or_exit_controls_exercised": false
+    },
+    "gate_environment": {
+      "merge_latency_p90_s": 18.017,
+      "merge_latency_bar": null,
+      "probe_age_hours": 0.18617646944444444,
+      "findings": [
+        "merge_latency_bar_unavailable"
+      ],
+      "dispatch_allowed": false
+    },
+    "ledger": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl",
+        "size": 50105,
+        "sha256": "79119e6fda3430da38c359bd094554e2b33b3ca443fb05c5f4ae9b1bc800089e",
+        "modified_utc": "2026-12-04T22:29:29.78981-08:00"
+      },
+      "nonempty_line_count": 292,
+      "hash_chain": {
+        "ok": false,
+        "reason": "ledger_chain_missing:/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl"
+      }
+    },
+    "deployed_artifacts": {
+      "skills/womb-memory/scripts/womb_bars.py": true,
+      "skills/womb-memory/scripts/womb_conservation.py": true,
+      "skills/womb-memory/scripts/womb_environment.py": true,
+      "skills/womb-memory/scripts/womb_health.py": true,
+      "skills/womb-memory/scripts/womb_contact.py": true,
+      "skills/womb-memory/scripts/verify-preservation.py": true,
+      "memory/womb-gate/founding-alphabet-certificate.json": false,
+      "memory/womb-gate/environment-bar.json": false,
+      "memory/womb-sealed-fingerprints.jsonl": false
+    },
+    "deployed_evidence_folder_exists": true,
+    "openclaw_on_login_path": null
+  },
+  "live_barrier_observation": {
+    "barrier_file": "/home/hatch/.juno-brain/workspace/memory/womb-state.json",
+    "round_id": "round_20261205T062926Z",
+    "last_barrier_probe": {
+      "at": "2026-12-05T06:29:29Z",
+      "probed": 40,
+      "leaked": 0,
+      "age_seconds": 523.18,
+      "meets_v2_numeric_bar": true
+    },
+    "ledger_event_type_counts": {
+      "barrier_probe": 54,
+      "barrier_probe_stage": 53,
+      "birth_refused": 3,
+      "consolidation_cycle": 20,
+      "round_completed": 54,
+      "round_started": 54,
+      "sealed_fingerprints_absent": 54
+    },
+    "v2_deployed": true
+  },
+  "deployment_file_hash_comparison": {
+    "reference": "git diff --name-only -z 61519ca6bdd09eb7e436407af68f9bd87b1d2080 28233a87afb100c391b6542357f61486242e89de, hashing each Git blob and comparing to SHA-256 calculated in place over SSH",
+    "hostname": "htch-runtime",
+    "observed_at_utc": "2026-12-04T22:40:43.438906-08:00",
+    "paths_checked": 84,
+    "byte_identical": 84,
+    "unmatched": []
+  },
+  "deployed_cli_checks": {
+    "commands": [
+      "python3 -B skills/womb-memory/scripts/womb_bars.py --state memory/womb-state.json",
+      "python3 -B skills/womb-memory/scripts/womb_conservation.py --state memory/womb-state.json"
+    ],
+    "initial_result": "hostname=htch-runtime\nutc=2026-12-05T06:38:46Z\n{\"check\": \"womb_bar_hash_agreement\", \"ok\": false, \"reason\": \"bar_registry_reader_mismatch: sweep reported None, heartbeat/gate registry measures {'version': 2, 'sha256': '12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127'}\"}\nwomb_bars_exit=1\n{\"check\": \"womb_conservation_balanced\", \"ok\": false, \"buckets\": {\"born\": 0, \"reabsorbed\": 0, \"regestating\": 0, \"archived\": 0, \"quarantined\": 0, \"still_in_gestation\": 0}}\nwomb_conservation_exit=1\n2026-12-05 06:29:29.789644942 +0000 memory/womb-state.json\n2026-12-05 06:29:29.789809740 +0000 memory/womb-ledger.jsonl\n2026-12-05 06:36:28.216016025 +0000 skills/womb-memory/bar-registry.json",
+    "latest_result": "utc=2026-12-05T06:40:38Z\n{\"check\": \"womb_bar_hash_agreement\", \"ok\": false, \"reason\": \"bar_registry_reader_mismatch: sweep reported None, heartbeat/gate registry measures {'version': 2, 'sha256': '12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127'}\"}\nwomb_bars_exit=1\n{\"check\": \"womb_conservation_balanced\", \"ok\": false, \"buckets\": {\"born\": 0, \"reabsorbed\": 0, \"regestating\": 0, \"archived\": 0, \"quarantined\": 0, \"still_in_gestation\": 0}}\nwomb_conservation_exit=1\nabsent=HEARTBEAT.md\nabsent=memory/heartbeat-card.json\nabsent=memory/heartbeat-checks.json\nabsent=memory/invariant-patrol.json\nabsent=memory/last-invariant-patrol.json\nabsent=memory/womb-gate/founding-alphabet-certificate.json\nmemory/daemon-pids/heartbeat_state_beat.pid\nmemory/dashboard-fragments/heartbeat.json\nmemory/heartbeat-pulse.log\nmemory/heartbeat-state.json\nmemory/heartbeat-state.json.lock\nmemory/helm-health.json\nmemory/immune-patrol.log"
+  },
+  "first_scheduled_v2_sweep": {
+    "scope": "read-only recomputation against live state over SSH",
+    "origin": {
+      "hostname": "htch-runtime",
+      "observed_at_utc": "2026-12-04T23:31:59.397371-08:00",
+      "workspace": "/home/hatch/.juno-brain/workspace"
+    },
+    "pinned_build_inputs": {
+      "registry": {
+        "version": 2,
+        "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+      },
+      "health_thresholds": {
+        "router_max_uniform_ratio": 3,
+        "router_consecutive_measurements": 3,
+        "router_min_relative_entropy": 0.7,
+        "maximum_corpus_recount_age_days": 90,
+        "maximum_unacknowledged_death_hours": 24,
+        "maximum_abort_fraction_exclusive": 0.05,
+        "training_history_days": 30,
+        "maximum_experience_loss_increase": 0.01,
+        "experience_loss_intervals": 3,
+        "freeze_break_escalation_count": 2,
+        "immune_jam_cells": 3,
+        "duty_parity_evaluations": 2
+      }
+    },
+    "heartbeat": {
+      "pulse": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/heartbeat-pulse.log",
+        "size": 172481,
+        "sha256": "bfb4f1f88e152a4201e124348e1f4722930fce8282b7c7e39f1546d044818e44",
+        "modified_utc": "2026-12-04T23:07:04.834381-08:00"
+      },
+      "last_recorded_line": "💓 helm-pulse 2026-12-04 23:07:04 PST | organs 20/20 present | queue_depth 1 | oldest_unacked 17s | last_drain 2026-12-05T07:06:33Z | keeper ok",
+      "schedule_state": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/heartbeat-state.json",
+        "size": 1326,
+        "sha256": "d2306ca490579466dd6fec7d00dacba7d0415a8ed23ecc9fc7a1300a64a98549",
+        "modified_utc": "2026-12-04T21:41:03.831464-08:00"
+      },
+      "schedule_field_names": [
+        "actionHistory",
+        "beatCount",
+        "circadian",
+        "lastBeat",
+        "lastChosenAction",
+        "lastChosenAt",
+        "lastConsultedAt",
+        "lastUpdated",
+        "options",
+        "projects",
+        "version"
+      ]
+    },
+    "helm": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/helm-health.json",
+        "size": 488,
+        "sha256": "f2fc66331e9d304aefff3419488101ae91ee13197c04e6a7c0274d99cd963bf2",
+        "modified_utc": "2026-12-04T23:31:53.165444-08:00"
+      },
+      "recorded_values": {
+        "epoch": 1796455913.1659365,
+        "queue_depth": 0,
+        "oldest_unacked_age_s": null,
+        "last_result_ts": "2026-12-05T07:29:10Z",
+        "merge_latency_p90_s": 18.017,
+        "age_seconds": 6.23
+      },
+      "field_names": [
+        "deadletter_count",
+        "epoch",
+        "last_merge_latency_s",
+        "last_result_ts",
+        "merge_latency_p90_s",
+        "oldest_unacked_age_s",
+        "queue_depth",
+        "ts_pacific",
+        "ts_utc",
+        "watermark",
+        "workspace"
+      ]
+    },
+    "state": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-state.json",
+        "size": 1283,
+        "sha256": "a801612ef74eac8a80b7f7175b07d048f22cfc1cfec873af5bb030d10a85f823",
+        "modified_utc": "2026-12-04T23:29:09.747148-08:00"
+      },
+      "last_round_at": "2026-12-05T07:29:09Z",
+      "recorded": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": 0,
+        "still_in_gestation": 0,
+        "admitted": 0,
+        "conservation": "OK",
+        "occupied_gestations": 0,
+        "round_id": "round_20261205T072906Z",
+        "bar_registry": {
+          "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127",
+          "version": 2
+        },
+        "health": null
+      },
+      "round_keys": [
+        "admitted",
+        "archived",
+        "bar_registry",
+        "born",
+        "conservation",
+        "consolidated_rows",
+        "growth_fired",
+        "notes",
+        "occupied_gestations",
+        "paper_reconciliation",
+        "quarantined",
+        "reabsorbed",
+        "regestating",
+        "round_id",
+        "still_in_gestation"
+      ],
+      "totals": {
+        "barrierLeaks": 0,
+        "barrierProbes": 55,
+        "births": 0,
+        "gestationsAdmitted": 0,
+        "quarantined": 0,
+        "reabsorbed": 0,
+        "rounds": 55,
+        "stillbirths": 0
+      },
+      "members": 0,
+      "lineages": 0
+    },
+    "bar_agreement": {
+      "deployed_registry_file": {
+        "path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/bar-registry.json",
+        "size": 2070,
+        "sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+        "modified_utc": "2026-12-04T22:36:28.216016-08:00"
+      },
+      "recomputed": {
+        "ok": true,
+        "version": 2,
+        "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+      }
+    },
+    "conservation": {
+      "computed": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": 0,
+        "still_in_gestation": 0
+      },
+      "balanced": true,
+      "heartbeat": true,
+      "omission_or_exit_controls_exercised": false
+    },
+    "gate_environment": {
+      "merge_latency_p90_s": 18.017,
+      "merge_latency_bar": null,
+      "probe_age_hours": 0.047332603055555554,
+      "findings": [
+        "merge_latency_bar_unavailable"
+      ],
+      "dispatch_allowed": false
+    },
+    "ledger": {
+      "file": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl",
+        "error": "[Errno 13] Permission denied: '/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl'"
+      },
+      "nonempty_line_count": 0,
+      "hash_chain": {
+        "ok": false,
+        "reason": "[Errno 13] Permission denied: '/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl'"
+      }
+    },
+    "deployed_artifacts": {
+      "skills/womb-memory/scripts/womb_bars.py": true,
+      "skills/womb-memory/scripts/womb_conservation.py": true,
+      "skills/womb-memory/scripts/womb_environment.py": true,
+      "skills/womb-memory/scripts/womb_health.py": true,
+      "skills/womb-memory/scripts/womb_contact.py": true,
+      "skills/womb-memory/scripts/verify-preservation.py": true,
+      "memory/womb-gate/founding-alphabet-certificate.json": false,
+      "memory/womb-gate/environment-bar.json": false,
+      "memory/womb-sealed-fingerprints.jsonl": true
+    },
+    "deployed_evidence_folder_exists": true,
+    "openclaw_on_login_path": null
+  },
+  "first_scheduled_v2_cli": "utc=2026-12-05T07:31:59Z\n{\"check\": \"womb_bar_hash_agreement\", \"ok\": true, \"version\": 2, \"sha256\": \"12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127\"}\nwomb_bars_exit=0\n{\"check\": \"womb_conservation_balanced\", \"ok\": true, \"buckets\": {\"born\": 0, \"reabsorbed\": 0, \"regestating\": 0, \"archived\": 0, \"quarantined\": 0, \"still_in_gestation\": 0}}\nwomb_conservation_exit=0\n-rw-r----- 640 2026-12-05 07:29:09.747147557 +0000 1283 memory/womb-state.json\n-rw------- 600 2026-12-05 07:29:09.750563818 +0000 52241 memory/womb-ledger.jsonl\nledger_juno_readable=false\ngestation-sweep round_20261205T022922Z: gestations=0 admitted=0 born=0 reabsorbed=0 regestating=0 archived=0 still_in_gestation=0 conservation=OK\ngestation-sweep round_20261205T042926Z: gestations=0 admitted=0 born=0 reabsorbed=0 regestating=0 archived=0 still_in_gestation=0 conservation=OK\ngestation-sweep round_20261205T052929Z: gestations=0 admitted=0 born=0 reabsorbed=0 regestating=0 archived=0 still_in_gestation=0 conservation=OK\ngestation-sweep round_20261205T062926Z: gestations=0 admitted=0 born=0 reabsorbed=0 regestating=0 archived=0 still_in_gestation=0 conservation=OK\ngestation-sweep round_20261205T072906Z: gestations=0 admitted=0 born=0 reabsorbed=0 regestating=0 archived=0 quarantined=0 still_in_gestation=0 conservation=OK",
+  "live_conservation_omission_control": {
+    "path": "/home/hatch/.juno-brain/workspace/memory/womb-state.json",
+    "round_id": "round_20261205T072906Z",
+    "registry": {
+      "version": 2,
+      "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    },
+    "live_conservation": true,
+    "recorded_quarantined": 0,
+    "in_memory_omission_accepted": false,
+    "paper_reconciliation": {
+      "findings": [
+        {
+          "reason": "womb_paper_locations_unconfigured"
+        }
+      ],
+      "ok": false
+    },
+    "live_member_count": 0
+  },
+  "live_sealed_fingerprints": "2026-12-05T07:14:44Z\n2026-12-05 07:12:37.915394878 +0000 99538066 memory/womb-sealed-fingerprints.jsonl\n58d55b755fead0e259c84e684ec6aa6cbea274d499329f8023fd71691e44bed4  memory/womb-sealed-fingerprints.jsonl",
+  "ledger_acl_fixture": {
+    "scope": "Linux anonymous memory file fixture",
+    "acl_bytes_preserved": true,
+    "mode_before": "0o640",
+    "mode_after": "0o640",
+    "unapproved_inherited_acl_removed": true
+  },
+  "ledger_acl_linux_file_fixture": {
+    "scope": "Linux /tmp integration fixture",
+    "results": {
+      "baseline": {
+        "mode_before": "0o640",
+        "mode_after": "0o600",
+        "acl_preserved": false,
+        "chain_records": 2,
+        "valid_head": true
+      },
+      "patched": {
+        "mode_before": "0o640",
+        "mode_after": "0o640",
+        "acl_preserved": true,
+        "chain_records": 2,
+        "valid_head": true
+      },
+      "no_reader_acl": {
+        "mode_after": "0o640",
+        "inherited_named_acl_removed": true
+      }
+    },
+    "scratch_removed": true
+  }
+}

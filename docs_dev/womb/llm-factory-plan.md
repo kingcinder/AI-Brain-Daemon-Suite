@@ -945,21 +945,20 @@ none — makes the safe outcome the path of least resistance.
   toward refusal — the correct gradient for a factory whose worst
   outcome is a bad birth, not a late one.
 
-### 8.6 AMENDMENT POINT D-1 — veto-only second reader on births (deferred to Dither)
+### 8.6 D-1 — independent veto on births (adopted December 5, 2026)
 
-> Paper C's deepest unresolved hole is gate drift (§14), and its
-> proposed close is a midwife-class second reader with **veto-only**
-> power on births: it can block, it can never approve — the counselor
-> pattern extended to births. The midwife *read* already exists as an
-> at-term trigger (§8.3); giving it teeth amends the M9 settlement of
-> one accountable gate, and that is Dither's to make, not this plan's.
-> **The plan is correct without it:** births proceed under §8.3–§8.5 as
-> written. If Dither adopts it, insertion is local: add the veto as a
-> blocking input to the birth act (a `veto` on record prevents
-> `certify.py` from rendering a birth certificate until the gate answers
-> it in the ledger), with the veto-holder named in the bar-registry
-> version that adopts it. No other section changes. **No task in §12
-> depends on this decision.**
+Dither adopted the independent midwife reader's veto. A recorded dissent blocks
+birth certification and records the reader's reason in the ledger. A concurrence
+only clears this veto and cannot approve a birth. Juno remains the M9 gate.
+Certification requires a named independent reader for every passing birth
+evaluation. The birth gate and sealed evaluation requirements still apply.
+
+The independent midwife record is imported verbatim under §8.3. A
+birth evaluation can render a certificate only when that record names a
+reader distinct from `juno-gate` and records `concur`. A `dissent`
+records `birth_vetoed` with the reader's reason and leaves the member
+in the birthing state. The veto is a blocking input. Juno's signature
+and the remaining birth checks retain their existing authority.
 
 
 ---
