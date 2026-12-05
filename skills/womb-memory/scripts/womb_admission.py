@@ -116,6 +116,7 @@ def _publish_state(path, state):
         with os.fdopen(fd, "w", encoding="utf-8") as output:
             json.dump(state, output, indent=1)
             output.flush()
+            womb_ledger.preserve_access(path, output.fileno())
             os.fsync(output.fileno())
         os.replace(staged, path)
     finally:
