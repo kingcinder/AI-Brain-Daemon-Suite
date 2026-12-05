@@ -168,3 +168,10 @@ The configured directories are `/home/hatch/.juno-brain/workspace/memory/womb-re
 `brain-daemon.sh --check` initially produced 30 false failures when invoked with SSH login defaults (`HOME=/home/juno`, empty PATH). Re-run with `WORKSPACE=/home/hatch/.juno-brain/workspace`, `SKILLS_DIR=/home/hatch/.juno-brain/workspace/skills`, and `PATH=/usr/bin:/bin:/home/hatch/.local/bin` passed all 30 rows and found OpenClaw. This is a caller environment requirement; no live host files were changed.
 
 The latest supplied status remains: A5/A6, evaluated checkpoint and measured organ suite, GPU qualification/freeze, D3 independent adjudication, lineage-dependent C4-C7/D4-D5, E3 signed mode act, and E5 birth decision remain blocked by their recorded input/gate requirements. This read-only pass did not fabricate evidence or change live Womb state.
+
+
+## Windows failure closeout reverified — 2026-12-05 20:45Z
+
+The current Windows run started from the repository root with the CI fixture Python 3.12 environment and MSYS2 utilities. It exposed one genuine harness defect: test_womb_birth_gates.sh selected a Bash python3 shim and passed it to subprocess.run() as a native executable, which failed with WinError 193. The test now prioritizes WOMB_TEST_PYTHON, allowing the fixture runner to use the native venv executable. Focused birth-gate regression passed 54/54.
+
+The full scripts/ci-gate.sh then passed all five steps. Manifest validation passed, daemon job table passed, unit tests passed 58/58, declared tests passed 49/49, and ShellCheck passed. Live Juno brain-daemon.sh --check had already passed 30/30 with explicit workspace and system PATH. Fix is on main at fa794ca6fa2994c8b80b1c757b4a460f4a018cf2. The earlier 26-failure replay included invalid caller context: wrong working directory, missing MSYS2 utilities, and Python encoding/interpreter setup.
