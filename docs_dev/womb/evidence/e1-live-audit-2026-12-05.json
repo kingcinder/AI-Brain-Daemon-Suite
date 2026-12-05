@@ -5,6 +5,8 @@
   "identity": "uid 1000 (juno), read-only audit path",
   "live_code_matches_main": {
     "result": true,
+    "main_tip_at_audit": "725f55645a03a358902a953541b781ca1628f44b",
+    "scope_limit": "This live audit and code comparison predate commit 89aad5d. The A5 certificate hash guard added in 89aad5d is on GitHub main but has not been deployed to Juno.",
     "files": {
       "womb_audit.py": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
       "womb_ledger.py": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed",

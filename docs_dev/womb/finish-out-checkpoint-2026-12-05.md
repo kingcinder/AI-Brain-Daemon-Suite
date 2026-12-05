@@ -1,9 +1,9 @@
 # Womb Phase One and Two finish-out checkpoint
 
-Checked: 2026-12-05 21:34 UTC
+Checked: 2026-12-05T21:36:22Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified tip before this continuation: 725f55645a03a358902a953541b781ca1628f44b
+Verified main tip: 89aad5d177bd9dfae1a918525d9b36ac74fffeac
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -13,6 +13,7 @@ Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finis
 - T18–T21 fixture suites passed 16/16 on 2026-12-05. These are fixture results, not live paired-contact, founding, or succession acceptance.
 - W1 production-tokenizer evidence was independently replayed on codypc. The exact source trainer and admitted row hashes matched the supplied training record. The retained tokenizer hash is 848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3, with 32,768 contiguous vocabulary entries and pad id 0. The runtime replay covered 41,584 texts at 1.482569 tokens per whitespace word and passed tokenizer-tamper refusal and padding-mask checks. Full receipt: evidence/a5-tokenizer-independent-verification-2026-12-05.json.
 - The A5 certificate validator now rejects malformed checkpoint/evidence SHA-256 values, blank suite versions, and missing or malformed organ measurement entries. Its focused regression and batch tests passed 6/6 using an isolated pytest temp directory. This protects certificate structure; it does not supply scoring instruments or results.
+- Commit 89aad5d is on GitHub main but is not deployed to Juno. The Juno identity remains read-only, and the current connection exposes no authorized deployment path.
 - Host was DESKTOP-D5EBT8P, Ryzen 7 3700X, 31.9 GiB installed RAM. This replay used CPU and did not consume a 20 GiB training allocation.
 - A fresh read-only Juno audit used deployed code byte-matched to current main. Live state has one gestating member, zero births, zero lineages, and balanced conservation. Both negative controls passed. The overall audit correctly returned not-ok because the live ledger is 358 records at b27d2cfb… while both Juno-local replicas remain at 349 records at 3aedac67…. Full hashes, findings, and the scratch-only divergence control are in evidence/e1-live-audit-2026-12-05.json.
 - C8 live check passed with the explicit deployed WORKSPACE, SKILLS_DIR, and system PATH. OpenClaw resolved to /home/hatch/.local/bin/openclaw. Receipt: evidence/c8-live-daemon-check-2026-12-05.json. This closes C8's environment check only.
@@ -41,5 +42,6 @@ E3 signed mode act, E4 reserved decision, and E5 birth decision remain reserved.
 2. Supply or authorize the F0 training recipe and input checkpoint/config required by A5, with the intended device and 20 GiB RAM allocation. Do not dispatch unqualified GPU work.
 3. Restore or identify the approved vps.py invocation and the direct Oracle ledger path so E1 can hash, sync, reconcile, and run its negative control back-to-back.
 4. Provide independently adjudicated resolved-tier labels for D3. Keep the original shortfall and the candidate-tier lot history.
+5. Provide an authorized deployment path for the main-only A5 validator guard, without changing the Juno audit identity's read-only scope.
 
 The detailed task-by-task owner, test, evidence, and missing-proof map is docs_dev/womb/evidence/t1-t21-acceptance-map.md. This checkpoint records the current blockers; it does not mark the entire finish-out complete.

@@ -41,6 +41,8 @@ The Dec 5 production tokenizer supersedes the Dec 4 draft's missing-tokenizer st
 
 The A5 certificate validator now requires 64-character hexadecimal checkpoint and per-organ evidence hashes, nonblank suite versions, and a measurement object for every supplied organ key. The focused A5 tests passed 6/6. This rejects malformed certificates; no held-out score was generated.
 
+The guard is on main at 89aad5d but is not deployed to Juno. The live code hashes above are bounded to the earlier audit commit recorded in the E1 receipt; retain the read-only Juno identity until an authorized deployment path is supplied.
+
 A5 remains open: there is still no evaluated F0 checkpoint or approved sealed per-organ held-out scoring suite with acceptance rules. The 20-organ measurement inventory and structural probes are not scores. A6 and GPU qualification remain gated.
 
 E1 remains open: a fresh read-only audit found the live ledger at 358 records (head b27d2cfb…) while both configured Juno-local mirrors remain at 349 (head 3aedac67…). The versioned_remote files are byte-identical to root files in private repo kingcinder/womb-ledger main at e8f5adf. Conservation and both negative controls passed; reconciliation correctly refused both stale copies. A scratch copy of the current 358-record snapshot accepted matching replicas and refused a valid one-entry divergence. Direct Oracle VPS provenance remains unverified because the approved vps.py invocation is unavailable in the current Juno runtime. See e1-live-audit-2026-12-05.json.
