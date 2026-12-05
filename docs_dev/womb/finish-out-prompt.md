@@ -11,10 +11,11 @@ your `finish-out-progress.md` and the Phase A map are in that commit).
 ## Mandate
 
 Close every remaining finish-out item that is yours to close, with live
-evidence, in dependency order. What is reserved to Dither (below) is not
-yours to decide, force, or simulate: reach it, record it as blocked at the
-named gate, and continue with independent work. A gate refusal is a result,
-not a failure — record it verbatim and move on.
+evidence, in dependency order. Two decisions are Dither's alone (below):
+do not decide, force, or simulate those — reach them, name the exact
+decision he needs to make, and continue with independent work. A gate
+refusal on a fenced act is a result to record verbatim, not a failure —
+and it is reported to Dither as ready-and-waiting on his word, once.
 
 ## Evidence rules (unchanged, non-negotiable)
 
@@ -95,7 +96,7 @@ not a failure — record it verbatim and move on.
   (lock reacquisition, missing `flock`) are in scope: diagnose each to a
   named cause, fix what is ours, and record what is platform-bound.
 
-### D — feedstock (D3 excluded, see Reserved)
+### D — feedstock (D3 is Dither's decision, below)
 - **D1:** Admit the staged lots only through the counselor-and-gate
   ceremony as specified, hashes recorded per lot. No lot crosses on a
   manifest alone.
@@ -103,7 +104,7 @@ not a failure — record it verbatim and move on.
   and reset; a live recall through certificate rendering and
   re-screening — each with evidence, each labelled live.
 
-### E — records and audit (E4/E5 excluded, see Reserved)
+### E — records and audit (E4/E5 are Dither's decision, below)
 - **E1:** Establish the off-machine and versioned remote ledger copies;
   record the three-location reconciliation and demonstrate divergence
   refusal on a deliberately diverged copy.
@@ -118,15 +119,32 @@ not a failure — record it verbatim and move on.
   resulting repo state. Juno reconciles and publishes; your job is the
   checkpoint's accuracy.
 
-## Reserved to Dither — do not proceed, do not simulate
+## Dither's decisions — his word is the order
 
-- **D3:** Corpus regeneration. Awaits his explicit order.
-- **D-1 / D-2:** The veto-reader and GPU-purchase decisions (plan §1.4).
-- **E4/E5:** Independent signed approval before any birth.
-- **F1–F5:** Founding, gestation, birth, sealed evaluation, succession.
-  These run only when every gate ahead of them is closed-live and his
-  signed approval exists. Until then, founding preflight refusals are
-  the expected, correct output — record them and continue elsewhere.
+Nothing in this prompt waits on a signature, a form, or a ceremony.
+Dither directs this project in plain words; when he gives an order, it
+IS the approval, and work proceeds under it without further asks.
+
+Two decisions are his alone, because they are irreversible and were
+never given as standing orders. Each is put to him ONCE, plainly, when
+the work actually reaches it — not fenced off in advance, and never
+re-asked per step:
+
+- **D3:** Corpus regeneration (rebuild the resolved corpus from the
+  surviving passages and proposals, tiers and caveats intact).
+- **Birth (E4/E5, F1–F5):** any actual founding, gestation-start,
+  birth, sealed evaluation, or succession act — put to him once every
+  gate ahead of it is closed-live.
+
+**D-1 / D-2** (plan §1.4) are likewise his to call when reached; D-2
+involves a purchase and is never inferred from general direction.
+
+Until he decides one of these, the dependent items are BLOCKED AT HIS
+DECISION: record them that way, name the exact decision needed, and
+continue with everything independent. A founding preflight refusal
+means "ready and waiting on his word" — report it to him as such,
+once, with the decision stated plainly. It is not a state to settle
+into.
 
 ## Reporting
 
