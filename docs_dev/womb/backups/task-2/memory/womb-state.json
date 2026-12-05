@@ -1,0 +1,27 @@
+{
+  "lastConsultedAt": "2026-12-02T06:36:18Z",
+  "lastRound": {
+    "admitted": 0,
+    "archived": 0,
+    "born": 0,
+    "conservation": "OK",
+    "notes": [],
+    "reabsorbed": 0,
+    "regestating": 0,
+    "round_id": null,
+    "still_in_gestation": 0
+  },
+  "lastRoundAt": null,
+  "lastUpdated": null,
+  "totals": {
+    "barrierLeaks": 0,
+    "barrierProbes": 0,
+    "births": 0,
+    "gestationsAdmitted": 0,
+    "reabsorbed": 0,
+    "rounds": 0,
+    "stillbirths": 0
+  },
+  "version": "1.0",
+  "gestations": []
+}

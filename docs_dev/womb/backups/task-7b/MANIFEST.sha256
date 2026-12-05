@@ -1,0 +1,5 @@
+2beda4d3bfb795f7b1d492e42bd1c2f1ed39b968c07714292d25d01ff4e2dcdf  ./foundation-architecture.md
+852432ae0f857939f303fb61e07384339b25ad71387654ccf450c1e5fd379366  ./foundation/config-schema.json
+b64f1269924800637f86ced206148043ce4befdc61d3d2cfa8820775ba88cead  ./foundation/model.py
+6250e20275c21fc27326fe089709f5d747b4801f7304ca09ef18127ecbb3aa54  ./foundation/validate_modules.py
+2513a2a0dc37b97ae1ddbcb13807e721422d4614d80e1e9617ebcf924fe8e803  ./tests/test_womb_modules.py

@@ -1,0 +1,3 @@
+4194175bb8a5c77a1435afcb23065f0f46f5cff11cc23146f346d7a8862c2a09  scripts/barrier-probe.py
+6fa7def6bbc3da1ae47b3af74ade259e15f7bc4a48d8f5ed1fc4845eb9a2b524  scripts/midwife-read.py
+8490b1e7dcbc7d33ecea093297e3fff7194313a9478ac306f6054cd3d39befc3  tests/test_womb_barrier.py

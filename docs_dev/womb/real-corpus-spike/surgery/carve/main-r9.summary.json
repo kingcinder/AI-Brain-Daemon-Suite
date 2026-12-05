@@ -1,0 +1,49 @@
+{
+ "file": "C:\\Users\\cody\\Documents\\WA LAW ALL FILES\\genie\\genie-registry.db",
+ "file_size": 28999168000,
+ "page_size": 4096,
+ "total_pages": 7079875,
+ "range_frac": [
+  0.8,
+  0.9
+ ],
+ "range_pages": [
+  5663900,
+  6371887
+ ],
+ "pages_scanned": 707987,
+ "page_type_counts": {
+  "table_leaf": 14992,
+  "index_leaf": 1603,
+  "table_interior": 46,
+  "index_interior": 8,
+  "other_firstbyte": 691338
+ },
+ "pattern_counts": {
+  "HOLDING": 0,
+  "ANALYSIS": 0,
+  "ORDER": 0,
+  "FACTS": 0,
+  "BACKGROUND": 0,
+  "PROCEDURAL_HISTORY": 0,
+  "STANDARD_OF_REVIEW": 0,
+  "OTHER": 0,
+  "ai_adjudicated_candidate_not_human_gold": 0
+ },
+ "pattern_pages": {
+  "HOLDING": 0,
+  "ANALYSIS": 0,
+  "ORDER": 0,
+  "FACTS": 0,
+  "BACKGROUND": 0,
+  "PROCEDURAL_HISTORY": 0,
+  "STANDARD_OF_REVIEW": 0,
+  "OTHER": 0,
+  "ai_adjudicated_candidate_not_human_gold": 0
+ },
+ "pattern_hits": 0,
+ "leaf_sig_hits": 16595,
+ "total_hit_records": 16595,
+ "elapsed_s": 9.9,
+ "hits_file": "C:\\Users\\cody\\womb\\scratch\\carve\\main-r9.hits.jsonl"
+}

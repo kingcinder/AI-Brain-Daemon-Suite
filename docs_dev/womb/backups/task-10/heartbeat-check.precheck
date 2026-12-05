@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""heartbeat-check — execute the checks written in ~/HEARTBEAT.md against the live harness.
+
+The card is the checklist; this script is its hands. Every `check:` line in the
+card must have an implementation here — an unknown check name FAILS, so the card
+and the code cannot drift apart silently. Results are written to
+~/workspace/memory-backups/heartbeat-check-latest.json and printed one per line.
+Exit code 0 only if every check on the card passes.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+HOME = os.path.expanduser("~")
+CARD = os.path.join(HOME, "HEARTBEAT.md")
+PULSE_LOG = os.path.join(HOME, ".juno-brain/workspace/memory/heartbeat-pulse.log")
+IMMUNE_FACE = os.path.join(HOME, ".juno-brain/workspace/IMMUNE_STATE.md")
+RESULT = os.path.join(HOME, "workspace/memory-backups/heartbeat-check-latest.json")
+PT = ZoneInfo("America/Los_Angeles")
+
+
+def last_pulse():
+    with open(PULSE_LOG, encoding="utf-8", errors="replace") as f:
+        lines = [ln.strip() for ln in f if "helm-pulse" in ln]
+    if not lines:
+        return None, None
+    line = lines[-1]
+    m = re.search(r"helm-pulse (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})", line)
+    when = None
+    if m:
+        naive = datetime.strptime(f"{m.group(1)} {m.group(2)}", "%Y-%m-%d %H:%M:%S")
+        when = naive.replace(tzinfo=PT)
+    return line, when
+
+
+def proc_count(needle):
+    out = subprocess.run(["ps", "aux"], capture_output=True, text=True).stdout
+    return sum(1 for ln in out.splitlines() if needle in ln and "grep" not in ln)
+
+
+def check_pulse_fresh(line, when):
+    if when is None:
+        return False, "no parseable pulse line"
+    age = (datetime.now(PT) - when).total_seconds() / 60.0
+    return age <= 35, f"last pulse {when.strftime('%Y-%m-%d %H:%M:%S %Z')}, {age:.0f}m old (bar <=35m)"
+
+
+def check_organs_present(line, when):
+    m = re.search(r"organs (\d+)/(\d+) present", line or "")
+    if not m:
+        return False, "no organs field in pulse line"
+    return (m.group(1) == "20" and m.group(2) == "20"), f"organs {m.group(1)}/{m.group(2)} (bar 20/20)"
+
+
+def check_queue_drained(line, when):
+    # LIVE measurement, not the pulse snapshot (2026-11-25 03:39): the
+    # pulse log is up to 30 min old, so a queue that drained minutes ago
+    # still failed the check — the 03:39 run reported depth 3 from the
+    # 03:37 pulse line while the live queue was already down to one fresh
+    # ask. The bar's intent is "no ask waits past one drain cycle"
+    # (15 min): a fresh ask awaiting its scheduled drain is not a stuck
+    # queue; the 2026-11-22 failure shape was asks aging hours unanswered.
+    env = dict(os.environ)
+    env["WORKSPACE"] = os.path.join(HOME, ".juno-brain/workspace")
+    env["BRAIN_WORKSPACE"] = env["WORKSPACE"]
+    env["PATH"] = os.path.expanduser("~/.local/bin") + ":" + env.get("PATH", "")
+    try:
+        r = subprocess.run(
+            [os.path.expanduser("~/.local/bin/openclaw"), "drain:next", "--limit", "10"],
+            capture_output=True, text=True, timeout=30, env=env)
+        entries = []
+        for ln in (r.stdout or "").splitlines():
+            try:
+                entries.append(json.loads(ln))
+            except Exception:
+                pass
+    except Exception as e:
+        return False, f"live queue unreadable: {e} (bar: empty, or oldest <15m)"
+    if not entries:
+        return True, "live queue empty (bar: empty, or oldest <15m)"
+    now = datetime.now(timezone.utc).timestamp()
+    oldest = min(e.get("epoch", now) for e in entries)
+    age = now - oldest
+    ok = age <= 900
+    return ok, f"live queue_depth {len(entries)}, oldest_unacked {age:.0f}s old (bar: empty, or oldest <15m)"
+
+
+def check_keeper_ok(line, when):
+    ok = bool(line and "keeper ok" in line)
+    return ok, "keeper ok" if ok else "keeper field not ok in pulse line"
+
+
+def top_level_count(script_path):
+    # Count only top-level processes (PPID 1) whose EXECUTED script is
+    # exactly script_path (argv[1] for a bash/python invocation). Substring
+    # matching was a false-duplicate bug (2026-11-25 02:39): a detached
+    # encode-pipeline launcher whose argv merely MENTIONED brain-daemon.sh
+    # (a grep of its exports) was counted as a second daemon. The systemd
+    # Main PID is the daemon; anything whose argv[1] is not the script
+    # itself is not it.
+    out = subprocess.run(["ps", "-eo", "ppid,args"], capture_output=True, text=True).stdout
+    n = 0
+    for ln in out.splitlines():
+        parts = ln.split(None, 2)
+        if len(parts) >= 3 and parts[0] == "1" and parts[2] == script_path:
+            n += 1
+    return n
+
+
+def check_single_daemon(line, when):
+    n = top_level_count(os.path.join(HOME, ".juno-brain/workspace/brain-daemon.sh"))
+    return n == 1, f"{n} top-level brain-daemon process(es) (bar exactly 1)"
+
+
+def check_single_keeper(line, when):
+    n = top_level_count(os.path.join(HOME, ".juno-brain/bin/helm-keeper"))
+    return n == 1, f"{n} top-level helm-keeper process(es) (bar exactly 1)"
+
+
+def check_immune_face_fresh(line, when):
+    if not os.path.exists(IMMUNE_FACE):
+        return False, "IMMUNE_STATE.md missing"
+    age = (datetime.now(timezone.utc).timestamp() - os.path.getmtime(IMMUNE_FACE)) / 60.0
+    return age <= 65, f"IMMUNE_STATE.md {age:.0f}m old (bar <=65m)"
+
+
+def check_immune_queue_clear(line, when):
+    qf = os.path.join(HOME, ".juno-brain/workspace/memory/immune-fix-queue.json")
+    if not os.path.exists(qf):
+        return False, "immune fix queue file missing (bar: queue empty)"
+    try:
+        q = json.loads(open(qf).read()).get("queue", [])
+    except Exception as e:
+        return False, f"immune fix queue unreadable: {e}"
+    if q:
+        aspects = ", ".join(x.get("aspect", "?") for x in q)
+        return False, f"{len(q)} aspect(s) at repair threshold, unrepaired: {aspects} (bar: queue empty)"
+    return True, "immune fix queue empty (bar: queue empty)"
+
+
+def check_immune_no_jam(line, when):
+    # The jam (Dither-ordered 2026-11-27): cells accumulate per ORGAN in
+    # immune-stations.json (organCells, written by immune-stations-update.py
+    # every pulse cycle). Any organ at >= 3 cells jams the whole system
+    # until the underlying aspect measures at bar again. This check reads
+    # the ledger directly — a jam is the one failure that must never be
+    # overlookable, so it is computed live, not taken from any summary.
+    sf = os.path.join(HOME, ".juno-brain/workspace/memory/immune-stations.json")
+    if not os.path.exists(sf):
+        return False, "immune stations file missing (bar: no organ at >=3 cells)"
+    try:
+        data = json.loads(open(sf).read())
+    except Exception as e:
+        return False, f"immune stations unreadable: {e} (bar: no organ at >=3 cells)"
+    counts = data.get("organCells")
+    if counts is None:
+        return False, "organCells missing from stations ledger — predates the jam wiring (bar: no organ at >=3 cells)"
+    jammed = sorted(((o, c) for o, c in counts.items() if c >= 3), key=lambda kv: -kv[1])
+    if jammed:
+        named = "; ".join(f"{o} {c} cells" for o, c in jammed)
+        return False, f"🛑 IMMUNE JAM: {named} (bar: every organ under 3 cells) — system jammed until Juno repairs it"
+    loaded = {o: c for o, c in counts.items() if c}
+    if loaded:
+        named = ", ".join(f"{o} {c}" for o, c in sorted(loaded.items(), key=lambda kv: -kv[1]))
+        return True, f"no jam — cells stationed: {named} (bar: every organ under 3)"
+    return True, "no jam — no cells stationed anywhere (bar: every organ under 3)"
+
+
+def _check_consulted_fresh(state_file, label):
+    """ACC organs are consulted by the helm-drain organ rounds; their
+    load-state readers stamp lastConsultedAt. A stale stamp means the
+    organ is dark again (the 2026-11-22 -> 2026-11-25 failure shape)."""
+    if not os.path.exists(state_file):
+        return False, f"{label} state file missing (bar <=26h)"
+    try:
+        s = json.loads(open(state_file).read())
+        ts = s.get("lastConsultedAt")
+        if not ts:
+            return False, f"{label} never consulted (bar <=26h)"
+        dt = datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        age_h = (datetime.now(timezone.utc) - dt).total_seconds() / 3600.0
+    except Exception as e:
+        return False, f"{label} lastConsultedAt unreadable: {e}"
+    if age_h > 26:
+        return False, f"{label} last consulted {age_h:.0f}h ago (bar <=26h)"
+    return True, f"{label} consulted {age_h:.1f}h ago (bar <=26h)"
+
+
+def check_acc_consulted_fresh(line, when):
+    return _check_consulted_fresh(
+        os.path.join(HOME, ".juno-brain/workspace/memory/acc-state.json"), "ACC errors")
+
+
+def check_conflict_consulted_fresh(line, when):
+    return _check_consulted_fresh(
+        os.path.join(HOME, ".juno-brain/workspace/memory/conflict-state.json"), "ACC conflicts")
+
+
+def check_dashboard_tunnel(line, when):
+    # The dashboard reverse tunnel (codypc 127.0.0.1:18123 -> VM :8123),
+    # wired 2026-11-25 at Dither's order. PASS requires the tunnel process
+    # alive AND the dashboard verified from codypc itself through route 1,
+    # behind the REAL_PC identity guard — a live process alone proves
+    # nothing (the tunnel dies with the route it rides).
+    out = subprocess.run(["pgrep", "-f", "R 127.0.0.1:18123:127.0.0.1:8123"],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        return False, "dashboard tunnel process absent (bar: tunnel up, codypc loopback serving)"
+    remote = 'powershell -NoProfile -EncodedCommand JABQAHIAbwBnAHIAZQBzAHMAUAByAGUAZgBlAHIAZQBuAGMAZQA9ACcAUwBpAGwAZQBuAHQAbAB5AEMAbwBuAHQAaQBuAHUAZQAnADsAIABpAGYAIAAoACQAZQBuAHYAOgBDAE8ATQBQAFUAVABFAFIATgBBAE0ARQAgAC0AZQBxACAAJwBEAEUAUwBLAFQATwBQAC0AQgA2AE4ARQBIAEYAVAAnACAALQBhAG4AZAAgACQAZQBuAHYAOgBVAFMARQBSAE4AQQBNAEUAIAAtAGUAcQAgACcAYwBvAGQAeQAnACAALQBhAG4AZAAgACgARwBlAHQALQBDAGkAbQBJAG4AcwB0AGEAbgBjAGUAIABXAGkAbgAzADIAXwBQAHIAbwBjAGUAcwBzAG8AcgApAC4ATgBhAG0AZQAgAC0AbQBhAHQAYwBoACAAJwBSAHkAegBlAG4AIAA3ACAAMwA3ADAAMABYACcAIAAtAGEAbgBkACAAJABlAG4AdgA6AE8AUwAgAC0AZQBxACAAJwBXAGkAbgBkAG8AdwBzAF8ATgBUACcAKQAgAHsAIAB0AHIAeQAgAHsAIABbAEMAbwBuAHMAbwBsAGUAXQA6ADoAVwByAGkAdABlACgAWwBzAHQAcgBpAG4AZwBdACgASQBuAHYAbwBrAGUALQBXAGUAYgBSAGUAcQB1AGUAcwB0ACAALQBVAHMAZQBCAGEAcwBpAGMAUABhAHIAcwBpAG4AZwAgAC0AVABpAG0AZQBvAHUAdABTAGUAYwAgADUAIAAnAGgAdAB0AHAAOgAvAC8AMQAyADcALgAwAC4AMAAuADEAOgAxADgAMQAyADMALwAnACkALgBTAHQAYQB0AHUAcwBDAG8AZABlACkAIAB9ACAAYwBhAHQAYwBoACAAewAgAGkAZgAgACgAJABfAC4ARQB4AGMAZQBwAHQAaQBvAG4ALgBSAGUAcwBwAG8AbgBzAGUAKQAgAHsAIABbAEMAbwBuAHMAbwBsAGUAXQA6ADoAVwByAGkAdABlACgAWwBzAHQAcgBpAG4AZwBdAFsAaQBuAHQAXQAkAF8ALgBFAHgAYwBlAHAAdABpAG8AbgAuAFIAZQBzAHAAbwBuAHMAZQAuAFMAdABhAHQAdQBzAEMAbwBkAGUAKQAgAH0AIABlAGwAcwBlACAAewAgAFsAQwBvAG4AcwBvAGwAZQBdADoAOgBXAHIAaQB0AGUAKAAnADAAMAAwACcAKQAgAH0AIAB9ACAAfQA='
+    try:
+        r = subprocess.run([os.path.join(HOME, "workspace/bin/ssh-codypc"), remote],
+                           capture_output=True, text=True, timeout=75)
+        code = (r.stdout or "").strip()
+    except Exception as e:
+        return False, f"dashboard tunnel verification unreachable: {e} (bar: 200 via REAL_PC)"
+    if code == "200":
+        return True, "dashboard tunnel up, codypc 127.0.0.1:18123 serving (bar: tunnel up)"
+    return False, (f"dashboard tunnel process alive but codypc loopback answered "
+                   f"'{code or 'nothing'}' (bar: 200 via REAL_PC)")
+
+
+KEEPALIVE_LOG = os.path.join(HOME, ".juno-brain/logs/helm-keepalive.log")
+
+
+HEALTH_FILE = os.path.join(HOME, ".juno-brain/workspace/memory/helm-health.json")
+LATENCY_LEDGER = os.path.join(HOME, ".juno-brain/workspace/memory/helm-merge-latency.jsonl")
+
+
+def check_merge_latency(line, when):
+    # F-B1 (fix run 2026-11-29, audit stream B): a keeper-down window
+    # leaves drops unmerged for minutes — last_merge_latency_s hit
+    # 208.995s in the 16:55 drain and 535.689s at 18:51Z — while p90
+    # barely moves, because a single far-tail sample sits above the 90th
+    # percentile and cannot move it (p90 18.218 at n=308 -> 18.285 at
+    # n=328). So the check reads `last` against BOTH bars: an absolute
+    # 60s ceiling and 3x the current p90. Either bar passing is a pass;
+    # the check fails only when the last merge was slow by both measures
+    # — i.e. the keeper was down for that merge, not one slow cycle.
+    # Staleness is NOT covered here: a dead keeper is caught by
+    # single_keeper, and this figure falls on the next normal merge
+    # after a heal, so the spike stays visible for one merge cycle.
+    if not os.path.exists(HEALTH_FILE):
+        return False, "helm-health.json missing (bar: last <= 60s or <= 3x p90)"
+    try:
+        h = json.loads(open(HEALTH_FILE).read())
+        last = h.get("last_merge_latency_s")
+        p90 = h.get("merge_latency_p90_s")
+        if last is None or p90 is None:
+            return False, ("helm-health.json lacks last_merge_latency_s / "
+                           "merge_latency_p90_s (bar: last <= 60s or <= 3x p90)")
+        last = float(last)
+        p90 = float(p90)
+    except Exception as e:
+        return False, f"helm-health.json unreadable: {e} (bar: last <= 60s or <= 3x p90)"
+    n = 0
+    try:
+        with open(LATENCY_LEDGER, encoding="utf-8", errors="replace") as f:
+            n = sum(1 for _ in f)
+    except Exception:
+        pass
+    ok = last <= 60 or last <= 3 * p90
+    detail = (f"last_merge_latency_s {last:.3f}s (n={n}), p90 {p90:.3f}s — "
+              f"bars: <=60s or <=3x p90 ({3 * p90:.1f}s)")
+    if not ok:
+        detail += " — KEEPER-DOWN ARTIFACT: last merge waited out a dead keeper"
+    return ok, detail
+
+
+def check_keepalive_fresh(line, when):
+    # helm-keepalive is the top of the VM-replacement recovery chain
+    # (A-07, 2026-11-28): it reinstalls all four units after every
+    # replacement, and nothing watched IT. If its cron stops firing,
+    # its log goes stale silently and the first symptom is a death the
+    # slower doctor has to catch. The log gets one timestamped line per
+    # run (10-minute cadence); the 25-minute bar allows one missed run
+    # plus slack.
+    if not os.path.exists(KEEPALIVE_LOG):
+        return False, "helm-keepalive.log missing (bar <=25m)"
+    try:
+        with open(KEEPALIVE_LOG, encoding="utf-8", errors="replace") as f:
+            lines = [ln.strip() for ln in f if ln.strip()]
+        if not lines:
+            return False, "helm-keepalive.log empty (bar <=25m)"
+        ts = datetime.fromisoformat(lines[-1].split(None, 1)[0])
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        age = (datetime.now(timezone.utc) - ts).total_seconds() / 60.0
+    except Exception as e:
+        return False, f"helm-keepalive.log unreadable: {e} (bar <=25m)"
+    return age <= 25, f"last helm-keepalive run {age:.0f}m ago (bar <=25m)"
+
+
+IMPL = {
+    "pulse_fresh": check_pulse_fresh,
+    "organs_present": check_organs_present,
+    "queue_drained": check_queue_drained,
+    "keeper_ok": check_keeper_ok,
+    "single_daemon": check_single_daemon,
+    "single_keeper": check_single_keeper,
+    "immune_face_fresh": check_immune_face_fresh,
+    "immune_queue_clear": check_immune_queue_clear,
+    "immune_no_jam": check_immune_no_jam,
+    "acc_consulted_fresh": check_acc_consulted_fresh,
+    "conflict_consulted_fresh": check_conflict_consulted_fresh,
+    "dashboard_tunnel": check_dashboard_tunnel,
+    "keepalive_fresh": check_keepalive_fresh,
+    "merge_latency": check_merge_latency,
+}
+
+
+def main():
+    with open(CARD, encoding="utf-8") as f:
+        names = re.findall(r"check:\s*([a-z0-9_]+)", f.read())
+    if not names:
+        print("FAIL no checks found on card")
+        return 1
+    line, when = last_pulse()
+    results = []
+    all_ok = True
+    for name in names:
+        fn = IMPL.get(name)
+        if fn is None:
+            ok, detail = False, "no implementation — card and checker have drifted"
+        else:
+            try:
+                ok, detail = fn(line, when)
+            except Exception as e:  # a broken check is a failed check, stated plainly
+                ok, detail = False, f"checker error: {e}"
+        all_ok = all_ok and ok
+        results.append({"check": name, "pass": ok, "detail": detail})
+        print(f"{'PASS' if ok else 'FAIL'} {name} — {detail}")
+    payload = {
+        "ran_at": datetime.now(PT).strftime("%Y-%m-%d %H:%M:%S %Z"),
+        "card": CARD,
+        "all_pass": all_ok,
+        "results": results,
+    }
+    os.makedirs(os.path.dirname(RESULT), exist_ok=True)
+    with open(RESULT, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2)
+    print("OVERALL " + ("PASS" if all_ok else "FAIL"))
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

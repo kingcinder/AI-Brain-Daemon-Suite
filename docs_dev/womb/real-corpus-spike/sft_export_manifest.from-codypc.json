@@ -1,0 +1,96 @@
+{
+  "build_version": "verified-sft-export-v2",
+  "built_at": "2026-10-20T22:38:23+00:00",
+  "trust_basis": "two distinct independent annotations plus a separate adjudication; exact source evidence validated; sources with unresolved version or text-integrity quarantine are excluded from SFT",
+  "input_paths": {
+    "passages": "/home/cody/Documents/WA LAW ALL FILES/genie/dataset_builds/wa-appellate-rhetorical-role-v1/data/passages.jsonl",
+    "labels_audit": "/home/cody/Documents/WA LAW ALL FILES/genie/dataset_builds/wa-appellate-rhetorical-role-v1/data/labels_audit.jsonl",
+    "source_version_observations": "/home/cody/Documents/WA LAW ALL FILES/genie/dataset_builds/wa-appellate-rhetorical-role-v1/data/source_version_observations.jsonl",
+    "system_prompt": "/home/cody/Documents/WA LAW ALL FILES/genie/dataset_builds/wa-appellate-rhetorical-role-v1/prompts/sft_system_canonical_v1.txt",
+    "user_template": "/home/cody/Documents/WA LAW ALL FILES/genie/dataset_builds/wa-appellate-rhetorical-role-v1/prompts/sft_user_template_v1.txt"
+  },
+  "input_sha256": {
+    "passages": "d46ddbc91417e2f3765a6103bb2e160aae80645c598d525121701f3651658490",
+    "labels_audit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source_version_observations": "76550018fefffc510d0fc3c4c8ddb778193a3895978c886be90f9c145aab3eca",
+    "system_prompt": "1e0a9d56dc05eeec596a3a45a69df309ea32b7c0c09f13eb8942c0bbef8c7742",
+    "user_template": "adcfa477053f7655ed9039e977527434f199eb3db32bf3afb260ded3c675d1b6"
+  },
+  "output_sha256": {
+    "gold_train.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "silver_train.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dev_gold.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "test_gold.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sft_gold_train.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sft_silver_experimental_train.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sft_dev_eval.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sft_test_eval.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "counts": {
+    "gold_train": 0,
+    "gold_dev": 0,
+    "gold_test": 0,
+    "silver": 0,
+    "version_quarantined": 0
+  },
+  "version_quarantine": {
+    "passage_count": 0,
+    "source_ids": [],
+    "source_quarantine_source_ids": [
+      "op:11253319",
+      "op:2715357",
+      "op:3150680"
+    ],
+    "passage_ids": [],
+    "quarantined_source_count": 3,
+    "quarantined_candidate_passage_count": 8,
+    "status": "excluded_from_sft_until_source_version_or_text_integrity_is_resolved"
+  },
+  "source_quarantine": {
+    "passage_count": 0,
+    "source_ids": [],
+    "source_quarantine_source_ids": [
+      "op:11253319",
+      "op:2715357",
+      "op:3150680"
+    ],
+    "passage_ids": [],
+    "quarantined_source_count": 3,
+    "quarantined_candidate_passage_count": 8,
+    "status": "excluded_from_sft_until_source_version_or_text_integrity_is_resolved"
+  },
+  "label_counts_by_split": {
+    "train": {
+      "HOLDING": 0,
+      "ANALYSIS": 0,
+      "ORDER": 0,
+      "FACTS": 0,
+      "BACKGROUND": 0,
+      "PROCEDURAL_HISTORY": 0,
+      "STANDARD_OF_REVIEW": 0,
+      "OTHER": 0
+    },
+    "dev": {
+      "HOLDING": 0,
+      "ANALYSIS": 0,
+      "ORDER": 0,
+      "FACTS": 0,
+      "BACKGROUND": 0,
+      "PROCEDURAL_HISTORY": 0,
+      "STANDARD_OF_REVIEW": 0,
+      "OTHER": 0
+    },
+    "test": {
+      "HOLDING": 0,
+      "ANALYSIS": 0,
+      "ORDER": 0,
+      "FACTS": 0,
+      "BACKGROUND": 0,
+      "PROCEDURAL_HISTORY": 0,
+      "STANDARD_OF_REVIEW": 0,
+      "OTHER": 0
+    }
+  },
+  "silver_status": "not exported; requires a separate representative audit with measured precision",
+  "classifier_input_contains_label": false
+}
