@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, checked at 769ae6dfec4f3c932509eed780b61572c20cbf99 on 2026-12-05. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, checked at b04f70e0b138741a0d7eab4b70e491028f076fc8 on 2026-12-05. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Existing code or tests | Open proof |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ The guard is on main at 89aad5d but is not deployed to Juno. The live code hashe
 
 A5 remains open: there is still no evaluated F0 checkpoint or approved sealed per-organ held-out scoring suite with acceptance rules. The 20-organ measurement inventory and structural probes are not scores. A6 and GPU qualification remain gated.
 
-E1 remains open: a fresh read-only audit found the live ledger at 358 records (head b27d2cfb…) while both configured Juno-local mirrors remain at 349 (head 3aedac67…). The versioned_remote files are byte-identical to root files in private repo kingcinder/womb-ledger main at e8f5adf. Conservation and both negative controls passed; reconciliation correctly refused both stale copies. A scratch copy of the current 358-record snapshot accepted matching replicas and refused a valid one-entry divergence. Direct Oracle VPS provenance remains unverified because the approved vps.py invocation is unavailable in the current Juno runtime. See e1-live-audit-2026-12-05.json.
+E1 remains open: the latest read-only audit found the live ledger at 375 records (head 0dfcc76a…) while both configured Juno-local mirrors remain at 349 (head 3aedac67…). The versioned_remote files still match root files in private repo kingcinder/womb-ledger main at e8f5adf. Conservation and both negative controls passed; reconciliation correctly refuses both stale copies. A scratch copy of the earlier 358-record snapshot accepted matching replicas and refused a valid one-entry divergence. Direct Oracle VPS provenance remains unverified because the approved vps.py invocation cannot read its root-only host-key path as Juno. See e1-live-audit-2026-12-05.json.
 
 ## Current C8 check — 2026-12-05
 

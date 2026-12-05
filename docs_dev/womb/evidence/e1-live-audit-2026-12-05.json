@@ -1,6 +1,6 @@
 {
   "kind": "e1_e2_live_readonly_audit",
-  "observed_at_utc": "2026-12-05T21:30:01Z",
+  "observed_at_utc": "2026-12-05T23:40:47Z",
   "host": "htch-runtime",
   "identity": "uid 1000 (juno), read-only audit path",
   "live_code_matches_main": {
@@ -18,9 +18,9 @@
     }
   },
   "state": {
-    "ledger_records": 358,
-    "ledger_head": "b27d2cfb35c7f8aba5e2d32334f88d92da97cd0972fad14dcf6424b8d1fde4e6",
-    "ledger_file_sha256": "a0a8433f321b8ee07fc7ac2cb1b135a0379a529834b5debb10d4a14a2008d8f5",
+    "ledger_records": 375,
+    "ledger_head": "0dfcc76a35aca417f19472159475024cde5a0d28b528b0af0180db55b1bc99dd",
+    "ledger_file_sha256": "82cdc1383491bf290f18f8e554e9551af78122ce8f67c793cdcbc24a990bbc6b",
     "gestations": 1,
     "lineages": 0,
     "conservation": {

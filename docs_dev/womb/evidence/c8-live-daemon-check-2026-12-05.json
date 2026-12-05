@@ -1,6 +1,6 @@
 {
   "kind": "c8_live_daemon_environment_check",
-  "checked_at_utc": "2026-12-05T21:30:01Z",
+  "checked_at_utc": "2026-12-05T23:40:47Z",
   "host": "htch-runtime",
   "identity": "uid 1000 (juno), read-only audit identity",
   "command": "WORKSPACE=/home/hatch/.juno-brain/workspace SKILLS_DIR=/home/hatch/.juno-brain/workspace/skills PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/hatch/.local/bin bash /home/hatch/.juno-brain/workspace/brain-daemon.sh --check",

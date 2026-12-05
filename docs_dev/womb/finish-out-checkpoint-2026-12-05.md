@@ -1,9 +1,9 @@
 # Womb Phase One and Two finish-out checkpoint
 
-Checked: 2026-12-05T21:37:36Z
+Checked: 2026-12-05T23:40:47Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified main tip: 769ae6dfec4f3c932509eed780b61572c20cbf99
+Verified main tip: b04f70e0b138741a0d7eab4b70e491028f076fc8
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -15,7 +15,7 @@ Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finis
 - The A5 certificate validator now rejects malformed checkpoint/evidence SHA-256 values, blank suite versions, and missing or malformed organ measurement entries. Its focused regression and batch tests passed 6/6 using an isolated pytest temp directory. This protects certificate structure; it does not supply scoring instruments or results.
 - Commit 89aad5d is on GitHub main but is not deployed to Juno. The Juno identity remains read-only, and the current connection exposes no authorized deployment path.
 - Host was DESKTOP-D5EBT8P, Ryzen 7 3700X, 31.9 GiB installed RAM. This replay used CPU and did not consume a 20 GiB training allocation.
-- A fresh read-only Juno audit used deployed code byte-matched to current main. Live state has one gestating member, zero births, zero lineages, and balanced conservation. Both negative controls passed. The overall audit correctly returned not-ok because the live ledger is 358 records at b27d2cfb… while both Juno-local replicas remain at 349 records at 3aedac67…. Full hashes, findings, and the scratch-only divergence control are in evidence/e1-live-audit-2026-12-05.json.
+- A fresh read-only Juno audit used deployed audit code matching its recorded 725f556-era source. Live state has one gestating member, zero births, zero lineages, and balanced conservation. Both negative controls passed. The latest audit returned not-ok because the live ledger is 375 records at 0dfcc76a… while both Juno-local replicas remain at 349 records at 3aedac67…. Full hashes, findings, and the scratch-only divergence control are in evidence/e1-live-audit-2026-12-05.json.
 - C8 live check passed with the explicit deployed WORKSPACE, SKILLS_DIR, and system PATH. OpenClaw resolved to /home/hatch/.local/bin/openclaw. Receipt: evidence/c8-live-daemon-check-2026-12-05.json. This closes C8's environment check only.
 
 ## Still open
