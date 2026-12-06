@@ -100,7 +100,10 @@ def grant_read_acl():
     setfacl = shutil.which("setfacl")
     if not setfacl:
         pytest.skip("setfacl is unavailable")
-    reader = 65534 if os.getuid() != 65534 else 65533
+    getuid = getattr(os, "getuid", None)
+    if not callable(getuid):
+        pytest.skip("POSIX uid support is unavailable")
+    reader = 65534 if getuid() != 65534 else 65533
 
     def grant(path):
         path.chmod(0o600)
@@ -108,6 +111,13 @@ def grant_read_acl():
         return os.getxattr(path, "system.posix_acl_access")
 
     return grant
+
+
+def test_acl_fixture_skips_when_os_has_no_getuid(monkeypatch):
+    monkeypatch.setattr(shutil, "which", lambda _: "setfacl")
+    monkeypatch.delattr(os, "getuid", raising=False)
+    with pytest.raises(pytest.skip.Exception, match="POSIX uid support is unavailable"):
+        grant_read_acl.__wrapped__()
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="requires Linux POSIX ACLs")
