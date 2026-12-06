@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T05:57:00Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "bab7d1ecad55b83e88916bad292dec84ccadab07",
+  "scope": "read-only local recount of staged D3-R2 lots; no admission or adjudication",
+  "staging_root": "C:\\Users\\cody\\Documents\\The Biometronic Harness\\feedstock-staging\\d3-r2-2026-12-05",
+  "member_id": "d3-regenerated-wa-appellate-feedstock-r2",
+  "lots": [
+    {
+      "role": "base_population",
+      "lot_hash": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+      "rows": 39391,
+      "rows_sha256": "af1350e698167560b2c39f535fc701867dc508388556d13e03a1b3865c2687fe",
+      "tier_counts": {
+        "unreviewed_candidate": 39391
+      },
+      "recount": "MATCH"
+    },
+    {
+      "role": "annotation_layer",
+      "lot_hash": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+      "rows": 2193,
+      "rows_sha256": "0bcd5f7d37125bcd9032f8a1ad0e678b0c3efcbbbbb0af94d63e41362ac5bf26",
+      "tier_counts": {
+        "unreviewed_candidate": 2193
+      },
+      "recount": "MATCH"
+    }
+  ],
+  "contract": {
+    "path": "contract-r2.DRAFT.json",
+    "tier_target": "unreviewed_candidate",
+    "gate_signature_present": false
+  },
+  "independent_review": {
+    "staging_receipt_requires_fresh_counsel_replay": true,
+    "counselor_report_present_in_staging_directory": false,
+    "gate_replay_receipt_present_in_staging_directory": false
+  },
+  "disposition": "Both staged lots recount exactly. All 41,584 rows remain unreviewed_candidate. No independent adjudication, resolved-tier replacement, gate replay, or live admission is proven.",
+  "writes": "none"
+}

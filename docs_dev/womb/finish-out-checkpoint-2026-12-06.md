@@ -2,7 +2,7 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T05:54:16Z
+Checked: 2026-12-06T05:57:00Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
 Verified code tip: 6982e339c1bc42e7af1794609385b617210915e4; hosted CI run [47615145442](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615145442) passed. Earlier code tips and receipts remain historical records below.
@@ -30,6 +30,7 @@ Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finis
 - The current hosted-CI tip `f678a84acd1194a25873b196c1d09ac6c31bad98` passed all syntax, 58 skill tests, provenance, and Phase 1–7 checks in run [47599095400](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47599095400). Receipt: evidence/hosted-ci-f678a84-2026-12-06.json.
 - The hosted CI run on current starting tip `cb3d8188d8a5230cc02498a873f026494c6b1f74` passed all syntax, skill/provenance checks, and Phase 1–7 in run [47599572306](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47599572306). The Verification Gate was last run on `3feae6b`; docs-only updates followed.
 - The live D3 admission and tier audit passed read-only on Juno: one gestation/admission event, balanced conservation, 41,584 lot rows over 39,391 unique passages, both lots recounting MATCH, all rows `unreviewed_candidate`, and neither excluded lot present. Receipt and reproducible no-write audit tool: evidence/d3-live-admission-audit-2026-12-06.json and evidence/d3-live-admission-audit.py. This verifies candidate-feedstock admission only; it does not restore the lost resolved set or adjudicate any row.
+- The staged D3-R2 replacement also recounts MATCH locally: 39,391 base passages and 2,193 proposal annotations; every row remains `unreviewed_candidate`. The contract is unsigned draft; no independent counselor report or gate replay is staged. No admission or tier promotion occurred. Receipt: `evidence/d3-r2-staged-readonly-verification-2026-12-06.json`.
 - T18–T21 fixture suites passed 16/16 on 2026-12-05. These are fixture results, not live paired-contact, founding, or succession acceptance.
 - W1 production-tokenizer evidence was independently replayed on codypc. The exact source trainer and admitted row hashes matched the supplied training record. The retained tokenizer hash is 848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3, with 32,768 contiguous vocabulary entries and pad id 0. The runtime replay covered 41,584 texts at 1.482569 tokens per whitespace word and passed tokenizer-tamper refusal and padding-mask checks. Full receipt: evidence/a5-tokenizer-independent-verification-2026-12-05.json.
 - The A5 certificate validator now rejects malformed checkpoint/evidence SHA-256 values, blank suite versions, and missing or malformed organ measurement entries. Its focused regression and batch tests passed 6/6 using an isolated pytest temp directory. This protects certificate structure; it does not supply scoring instruments or results.
