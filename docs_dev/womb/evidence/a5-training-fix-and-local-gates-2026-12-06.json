@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-06T04:19:49Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "trainer_fix_commit": "aee571f34af54a869b229aa609127bff0cff187a",
+  "windows_birth_gate_fix_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
+  "host": {
+    "computer": "DESKTOP-D5EBT8P",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+    "installed_ram_gib": 31.9,
+    "free_memory_sample_at_utc": "2026-12-06T04:15:12Z",
+    "free_memory_gib": 22.6,
+    "python": "3.12.10",
+    "torch": "2.4.1+cpu",
+    "directml_available_in_fixture_venv": false,
+    "training_device_used": "CPU fixtures only"
+  },
+  "implementation": [
+    "Production F0 CLI requires --tokenizer and loads the hash-pinned encoder with womb_alphabet.verified_encoding().",
+    "The verified encoder and pad ID are passed through train(); full-vocabulary direct calls refuse fixture encoding, and padded targets are excluded from the loss.",
+    "birth-run.sh uses WOMB_PYTHON when supplied and converts the script directory for native Windows Python under MSYS.",
+    "The Windows birth-gate tests validate GNU Bash instead of accepting the WSL launcher, find MSYS2/Git Bash, and convert the script path and PATH for the child process."
+  ],
+  "verification": {
+    "focused_a5_tests": {"passed": 5, "failed": 0, "command": "python -m pytest skills/womb-memory/tests/test_womb_training.py -q"},
+    "focused_birth_gate_growth_tests": {"passed": 7, "failed": 0, "command": "python -m pytest skills/womb-memory/tests/test_womb_growth.py -q", "isolated_temp_root": true},
+    "full_womb_suite": {
+      "passed": 250,
+      "failed": 0,
+      "skipped": 6,
+      "skip_reasons": [
+        "2 private Juno fallback corpus tests unavailable on this host",
+        "2 Linux POSIX ACL tests",
+        "1 POSIX ACL tools test",
+        "1 POSIX mode semantics test"
+      ]
+    },
+    "trainer_selftest": {"result": "passed", "steps": 20, "final_loss": 4.394824981689453, "production_training": false},
+    "local_ci_gate": {
+      "result": "passed",
+      "steps": 5,
+      "skill_unit_tests": {"passed": 58, "failed": 0},
+      "manifest_declared_tests": {"passed": 49, "failed": 0},
+      "shellcheck_core_surface": "passed",
+      "temporary_python3_alias_removed": true
+    },
+    "hosted_ci": {
+      "run_id": 47607256252,
+      "commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
+      "result": "success"
+    },
+    "hosted_verification_gate": {
+      "run_id": 47607477356,
+      "commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
+      "result": "success",
+      "deep_self_mod_gate": "skipped by weekly schedule"
+    },
+    "git_diff_check": "passed"
+  },
+  "production_training": {
+    "dispatched": false,
+    "20_gib_allocation_used": false,
+    "reason": "Current admitted rows are all unreviewed_candidate and do not establish G1 tier-eligible volume; required per-organ held-out suites and pass criteria are absent."
+  },
+  "scope_limit": "These checks validate the trainer wiring and regression behavior. They do not produce an F0 checkpoint, per-organ held-out results, A5 certification, A6 freeze, or GPU qualification."
+}

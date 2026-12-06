@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T04:19:39Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace_write_check": "read-only; no write attempted"
+  },
+  "check": {
+    "command": "brain-daemon.sh --check",
+    "workspace_env": "/home/hatch/.juno-brain/workspace",
+    "skills_dir_env": "/home/hatch/.juno-brain/workspace/skills",
+    "declared_service_path": "/home/hatch/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "service_path_exit": 0,
+    "service_path_job_rows_passed": 30,
+    "service_path_result": "All checks passed",
+    "default_system_path": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "default_system_path_exit": 1,
+    "default_system_path_result": "openclaw not found"
+  },
+  "shim": {
+    "user_local_path": "/home/hatch/.local/bin/openclaw",
+    "user_local_executable": true,
+    "system_path_symlink": "/usr/local/bin/openclaw",
+    "system_path_symlink_exists": false
+  },
+  "running_service_verification": {
+    "main_process_found_from_juno": false,
+    "systemd_bus_available": false,
+    "systemctl_result": "Failed to connect to bus: No such file or directory",
+    "actual_daemon_process_path_verified": false
+  },
+  "scope_limit": "The check passes when given the service-style PATH and fails under the login system PATH. This verifies the check behavior, not that the live daemon is running with that PATH. C8 remains open pending an authorized runtime service identity/PATH read."
+}

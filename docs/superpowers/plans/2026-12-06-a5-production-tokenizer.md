@@ -38,8 +38,10 @@
 - Consumes: `womb_alphabet.verified_encoding(path, config) -> (encode, pad_id)`.
 - Produces: CLI `--tokenizer`; `train(..., encode=None, pad_id=None)`; padded-target masking in `language_loss`.
 
-- [ ] Add focused tests for CLI refusal, encoder forwarding, pad masking, and existing selftest path.
-- [ ] Run tests and confirm the CLI and pad-mask regressions fail before implementation.
-- [ ] Add required production tokenizer loading and thread the verified encoder and pad ID through `train()`.
-- [ ] Run focused tests, then the Womb training-related suite.
-- [ ] Run `git diff --check`; commit and push to main.
+- [x] Add focused tests for CLI refusal, encoder forwarding, pad masking, and existing selftest path.
+- [ ] Run tests and confirm the CLI and pad-mask regressions fail before implementation. Baseline-red output was not captured; do not claim it.
+- [x] Add required production tokenizer loading and thread the verified encoder and pad ID through `train()`.
+- [x] Run focused tests, then the Womb training-related suite. Focused A5 tests: 5 passed; full Womb suite: 250 passed, 6 explicit platform/data skips.
+- [x] Run `git diff --check`; commit and push to main (`aee571f` trainer fix; `b78c6b6` Windows birth-gate portability regression fix).
+
+Implementation note: production calls now require `--tokenizer`, verify its configured hash through `womb_alphabet.verified_encoding()`, and pass the resulting encoder and pad ID into training. Direct full-vocabulary `train()` calls refuse fixture encoding. The Windows birth-run harness rejects the WSL launcher, selects real GNU Bash, and converts paths for MSYS/native-Python execution. No production training or certificate was issued: the admitted data remains candidate-tier and A5 per-organ suites and acceptance rules are absent.

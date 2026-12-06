@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T04:16:11.476574Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace_write_check": "read-only; no write attempted"
+  },
+  "deployed_sources": {
+    "womb_ledger_sha256": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed",
+    "womb_bars_sha256": "9375df0fe6cab6eca7abbfadbb633ed98b76f47ed72963e0fd342890c4c625a4"
+  },
+  "registry": {
+    "version": 2,
+    "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+  },
+  "configured_locations": {
+    "off_machine": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
+    "versioned_remote": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote"
+  },
+  "live_ledger": {
+    "records": 399,
+    "head": "b98c924bbbf0df61abd58132c8a1723d604087b4a34c583fe87479555b6f638a",
+    "bytes": 93918,
+    "sha256": "39f5e06a2132f65df8bc0b8656792472449b4b9eff13ea1f06d78fa73c4d9b09"
+  },
+  "configured_replicas": {
+    "off_machine": {
+      "location_type": "Juno-local mirror; not the Oracle VPS path",
+      "records": 349,
+      "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "bytes": 71112,
+      "ledger_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+    },
+    "versioned_remote": {
+      "location_type": "Juno-local mirror of private GitHub repo root",
+      "records": 349,
+      "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "bytes": 71112,
+      "ledger_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+    }
+  },
+  "private_github_versioned_remote": {
+    "repository": "kingcinder/womb-ledger",
+    "branch": "main",
+    "commit": "e8f5adf1391a9645efadcfc18a1fe867bb9fd67c",
+    "files_at_root": ["womb-ledger.jsonl", "bar-registry.json"],
+    "sizes": {"womb-ledger.jsonl": 71112, "bar-registry.json": 2070},
+    "sha256": {
+      "womb-ledger.jsonl": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "bar-registry.json": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+    }
+  },
+  "reconciliation": {
+    "result": "failed_as_expected",
+    "findings": [
+      {"location": "off_machine", "reason": "ledger_head_diverged"},
+      {"location": "versioned_remote", "reason": "ledger_head_diverged"}
+    ],
+    "registry_agreement": true,
+    "writes_performed": false
+  },
+  "oracle_vps_read_route": {
+    "observed_at_utc": "2026-12-06T04:16:13Z",
+    "ssh_alias": "hub-vps",
+    "remote_identity": "uid=1002(hub)",
+    "target": "/home/ubuntu/womb-ledger",
+    "ledger_readable": false,
+    "registry_readable": false,
+    "reason": "Permission denied"
+  },
+  "alternate_juno_route_probe": {
+    "observed_at_utc": "2026-12-06T04:25:42Z",
+    "ssh_alias": "juno-direct",
+    "remote_identity": "uid=1000(juno)",
+    "remote_host": "htch-runtime",
+    "target": "/home/ubuntu/womb-ledger",
+    "ledger_readable": false,
+    "registry_readable": false,
+    "reason": "Permission denied",
+    "interpretation": "Same read-only audit identity and host; this route does not establish Oracle VPS provenance."
+  },
+  "vps_helper_search": {
+    "observed_at_utc": "2026-12-06T04:16:14Z",
+    "command_available_to_juno": false,
+    "searched_paths": [
+      "/home/juno/.local/bin",
+      "/home/hatch/.local/bin",
+      "/home/hatch/.juno-brain/workspace/bin",
+      "/usr/local/bin"
+    ],
+    "owner_host_key_path_readable_to_juno": false
+  },
+  "divergence_control": {
+    "observed_at_utc": "2026-12-06T04:12:46.874136Z",
+    "source_snapshot_records": 399,
+    "matching_scratch_replicas_accepted": true,
+    "valid_one_entry_scratch_divergence_refused": true,
+    "finding": "ledger_head_diverged",
+    "scratch_removed": true
+  },
+  "scope_limit": "E1 remains open: direct Oracle VPS provenance is unavailable and configured mirrors diverge from the live ledger. The audit identity made no writes, no synchronization was attempted, and the scratch control does not substitute for an off-machine replica."
+}

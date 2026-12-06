@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "measured_at_utc": "2026-12-06T03:55:24.868848Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "aee571f34af54a869b229aa609127bff0cff187a",
+  "host": {
+    "computer": "DESKTOP-D5EBT8P",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+    "installed_ram_gib": 31.9,
+    "python": "3.12.10",
+    "torch": "2.4.1+cpu",
+    "verification_device": "CPU"
+  },
+  "scope": "read-only tokenizer input count and hash audit; no corpus text persisted",
+  "tokenizer": {
+    "path": "feedstock-staging/a5-production-tokenizer-2026-12-05/verified-run/founding-tokenizer.json",
+    "bytes": 934105,
+    "sha256": "848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3",
+    "vocab_size": 32768,
+    "encoding": "tokenizers 0.23.3; add_special_tokens=false"
+  },
+  "admitted_lots": [
+    {
+      "lot_id": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+      "rows": 39391,
+      "tier": "unreviewed_candidate",
+      "row_file_bytes": 57496141,
+      "rows_sha256": "af1350e698167560b2c39f535fc701867dc508388556d13e03a1b3865c2687fe",
+      "manifest_sha256": "a8f1beb97564cc67f82b34fb37da2ab8caed2c9fd20da945be00b3e12f77c423",
+      "encoded_tokens_without_specials": 8444716
+    },
+    {
+      "lot_id": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+      "rows": 2193,
+      "tier": "unreviewed_candidate",
+      "row_file_bytes": 5075570,
+      "rows_sha256": "0bcd5f7d37125bcd9032f8a1ad0e678b0c3efcbbbbb0af94d63e41362ac5bf26",
+      "manifest_sha256": "6d72fe3e4d38eab78464ca11f929fff7695456c4d501c4f4d902c6f64acb2e10",
+      "encoded_tokens_without_specials": 683964
+    }
+  ],
+  "totals": {
+    "rows": 41584,
+    "encoded_candidate_tokens_without_specials": 9128680,
+    "f0_cumulative_token_target": 100000000,
+    "raw_candidate_token_coverage_fraction": 0.0912868,
+    "tier_eligible_tokens_established": 0
+  },
+  "training": {
+    "dispatched": false,
+    "reason": "All rows in the admitted lots remain unreviewed_candidate; F0 G1 requires placenta-admitted tier-eligible volume. Per-organ held-out scoring instruments and acceptance rules are also absent, so A5 evaluation is not actionable.",
+    "repeated_epochs_counted_as_new_input_volume": false,
+    "20_gib_allocation_used": false
+  },
+  "limits": [
+    "This measures candidate input volume only; it does not establish eligibility, data quality, an F0 checkpoint, held-out scores, A5 certification, or A6 freeze.",
+    "Only the two lots in the live D3 admission are counted. Other staged lots are not silently included or promoted."
+  ]
+}
