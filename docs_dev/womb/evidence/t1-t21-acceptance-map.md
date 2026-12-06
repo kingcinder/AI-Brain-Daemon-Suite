@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, evidence tip `c5c35066e9e45f52729e6f4209a0f2c8ee7206d2`; hosted CI run 47608863665 passed on this tip. Code tip `b78c6b6672d6939c5d4ff2c40df961a167fd1b68` passed hosted CI run 47607256252 and Verification Gate 47607477356. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, tip `0507fbe783b05a018ccd9f720417a6dd24637d7b`; hosted CI run 47609996992 passed on this tip. Runtime code tip `b78c6b6672d6939c5d4ff2c40df961a167fd1b68` passed hosted CI run 47607256252 and Verification Gate 47607477356. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |

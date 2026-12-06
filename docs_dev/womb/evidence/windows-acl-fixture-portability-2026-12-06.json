@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "0507fbe783b05a018ccd9f720417a6dd24637d7b",
+  "host": "DESKTOP-D5EBT8P",
+  "platform": "Windows",
+  "change": "The POSIX ACL fixture now checks for callable os.getuid and skips when POSIX uid support is absent; a regression test removes os.getuid and asserts the skip.",
+  "test_file": "skills/womb-memory/tests/test_womb_governance.py",
+  "command": "python.exe -m pytest -q --basetemp %TEMP%\\pytest-womb-getuid-<unique> skills/womb-memory/tests/test_womb_governance.py",
+  "result": {
+    "passed": 5,
+    "skipped": 2,
+    "failed": 0,
+    "skip_reason": "Linux-only POSIX ACL tests"
+  },
+  "test_environment_note": "An initial run with pytest's default temp root passed the test cases but exited with PermissionError during cleanup of a preexisting pytest-of-cody path. The isolated-basetemp rerun completed successfully.",
+  "scope_limit": "This verifies the Windows missing-getuid guard and the focused governance tests; it is not a full Womb suite run."
+}
