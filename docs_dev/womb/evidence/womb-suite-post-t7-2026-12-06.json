@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T05:53:23Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "6982e339c1bc42e7af1794609385b617210915e4",
+  "scope": "complete local Womb fixture suite; CPU only",
+  "host": "DESKTOP-D5EBT8P",
+  "command": "python -m pytest --basetemp <isolated-temp> -q skills/womb-memory/tests",
+  "runtime": {
+    "torch": "2.15.0+cpu",
+    "device": "cpu",
+    "omp_num_threads": 1,
+    "mkl_num_threads": 1
+  },
+  "result": {
+    "passed": 267,
+    "failed": 0,
+    "skipped": 6,
+    "duration_seconds": 20.10
+  },
+  "skip_scope": "platform/data-dependent tests; no failure was skipped",
+  "production_training": false,
+  "live_gate_act": false,
+  "new_coverage": "T7 stale barrier environment-to-dispatch refusal and fresh-boundary recovery"
+}

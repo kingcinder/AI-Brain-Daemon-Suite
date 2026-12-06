@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T05:50:43Z
+Checked: 2026-12-06T05:54:16Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified main tip: c34daec52ecd060c3988228f7d94b6d4bd2dfdec; hosted CI run [47614837195](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47614837195) passed. Earlier code tips and receipts remain historical records below.
+Verified code tip: 6982e339c1bc42e7af1794609385b617210915e4; hosted CI run [47615145442](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615145442) passed. Earlier code tips and receipts remain historical records below.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -20,6 +20,7 @@ Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finis
 - After T5 hardening, the full Womb fixture suite passed 265 tests with 6 skips on the existing CPU Torch 2.15.0 venv. The skips are two private-Juno-corpus cases and four Windows-inapplicable POSIX ACL/mode cases. No training or live gate act ran. Receipt: `evidence/womb-suite-post-t5-2026-12-06.json`.
 - T17 now has a sweep-side quarantine counter fixture and a heartbeat omission negative control. Focused round tests passed 8/8; the full Womb suite passed 266 with the same 6 platform/data skips; hosted CI passed on `14ce44b`. Live heartbeat-card evidence remains open. Receipts: `evidence/t17-quarantine-conservation-fixture-2026-12-06.json`, `evidence/womb-suite-post-t17-2026-12-06.json`.
 - T7 now also has an integrated stale-barrier dispatch regression: 27-hour probe refuses and 26-hour boundary passes; existing fixtures cover jam refusal/clear and hash-verified restore with episode transfer. The affected development and bar suites passed 26/26 on CPU. This adds fixture evidence only; live environment and restore/export drills remain open. Receipt: `evidence/t7-stale-barrier-refusal-2026-12-06.json`.
+- After T7's new regression, the complete Womb fixture suite passed 267 tests with 6 skips on the CPU Torch 2.15.0 venv. No production training or live gate act ran. Hosted CI passed on code tip `6982e33`. Receipt: `evidence/womb-suite-post-t7-2026-12-06.json`.
 - Read-only T13 live recomputation at 05:04:20Z found zero lineage records, so the deployed health pass computed zero metrics; the growth policy also fails validation. The two relevant deployed source files match `b78c6b6` by SHA-256. No live state was changed. Receipt: `evidence/t13-live-recompute-2026-12-06-0504.json`.
 - Fresh tokenizer inventory bound the exact 41,584 admitted rows to the verified 32,768-token tokenizer: 9,128,680 encoded tokens, but every row remains `unreviewed_candidate`, so tier-eligible G1 volume is not established. No F0 training was dispatched. Receipt: `evidence/a5-training-input-inventory-2026-12-06.json`.
 - Hosted CI and Verification Gate both passed on `b78c6b6`: runs [47607256252](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47607256252) and [47607477356](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47607477356). The weekly deep self-mod gate was skipped by schedule.
