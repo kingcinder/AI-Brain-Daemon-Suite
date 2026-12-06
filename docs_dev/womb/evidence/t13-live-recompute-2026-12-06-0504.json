@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T05:04:20.946487Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "write_access": "read-only; no write attempted"
+  },
+  "health_tool_sources": {
+    "matched_repository_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
+    "womb_health_py_sha256": "267a9032b6e12f2c2bd09e71add80767cbe0912854b0a93409cd63358ba14cd5",
+    "growth_policy_py_sha256": "d33a04f289fc3c9ce5c87609bdd24398f7c874764c14a3272c6bf75735c3b2a4"
+  },
+  "inputs": {
+    "state_bytes": 8408,
+    "state_sha256": "69fa8a83e23f6d6d440769cac78000f39bdeebe60a69deb6c23ec920d6b5ac2d",
+    "ledger_records": 405,
+    "ledger_head": "e6c12ba466d1acb409550197647ed90838688ae99d8ed63d257b4da98cf1299f"
+  },
+  "result": {
+    "lineage_count": 0,
+    "metrics_computed": 0,
+    "per_metric_pass_count": 0,
+    "per_metric_fail_count": 0,
+    "growth_policy_valid": false,
+    "growth_policy_error_count": 1,
+    "writes_performed": false
+  },
+  "scope_limit": "The read-only calculator used health and growth-policy source files whose SHA-256 values match the stated repository commit. No lineage existed for H1–H13 evaluation. Fixture tests do not replace live evidence; T13 remains open."
+}
