@@ -4,7 +4,9 @@
 # readiness AND, overdue escalation, the T3 freeze race (Review Focus
 # #3), and frozen-gestation conservation (Review Focus #5).
 import importlib.util, json, os, subprocess, sys
+import random
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
@@ -127,6 +129,25 @@ def test_placenta_pass_admits_and_ledgers(tmp_path):
     assert len(decisions) == 3
     by_row = {e["row_id"]: e["decision"] for e in decisions}
     assert by_row == {"r1": "admit", "r2": "quarantine", "r3": "quarantine"}
+
+
+def test_sealed_index_matches_reference_and_filter_uses_index():
+    rng = random.Random(20261206)
+    universe = [f"shingle-{i}" for i in range(80)]
+    groups = [set(rng.sample(universe, rng.randrange(1, 18))) for _ in range(240)]
+    index = pf._SealedIndex(groups)
+    row_sets = [set(), *(
+        set(rng.sample(universe, rng.randrange(1, 20))) for _ in range(100)
+    )]
+    for row_hashes in row_sets:
+        assert index.similarity(row_hashes) == pf._sealed_similarity(row_hashes, groups)
+
+    row = {"row_id": "indexed", "text": "ordinary words outside sealed set",
+           "source": "transcripts/fixture", "validator": "juno",
+           "tier": "harness_transcript_unadjudicated"}
+    with patch.object(pf, "_sealed_similarity", side_effect=AssertionError("brute-force path used")):
+        decision = pf.filter_rows([row], groups, ["transcripts/"])[0]
+    assert decision["decision"] == "admit"
 
 
 def test_readiness_requires_all_seven(tmp_path):

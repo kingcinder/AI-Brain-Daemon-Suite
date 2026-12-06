@@ -100,6 +100,40 @@ def _sealed_similarity(row_hashes: set, fingerprint_groups: list) -> float:
     return best
 
 
+class _SealedIndex:
+    """Inverted index over sealed fingerprint groups.
+
+    Groups sharing no shingle with the row contribute exactly 0.0 to the
+    maximum. Scanning only groups with at least one shared shingle preserves
+    the reference Jaccard result while avoiding a full scan of every sealed
+    item. Keep _sealed_similarity as the reference implementation.
+    """
+
+    def __init__(self, fingerprint_groups: list):
+        self.sizes = [len(group) for group in fingerprint_groups]
+        self.postings = {}
+        for group_id, group in enumerate(fingerprint_groups):
+            for shingle_hash in group:
+                self.postings.setdefault(shingle_hash, []).append(group_id)
+
+    def similarity(self, row_hashes: set) -> float:
+        if not row_hashes:
+            return 0.0
+        counts = {}
+        for shingle_hash in row_hashes:
+            for group_id in self.postings.get(shingle_hash, ()):
+                counts[group_id] = counts.get(group_id, 0) + 1
+        best = 0.0
+        row_size = len(row_hashes)
+        for group_id, intersection in counts.items():
+            union = row_size + self.sizes[group_id] - intersection
+            if union:
+                similarity = intersection / union
+                if similarity > best:
+                    best = similarity
+        return best
+
+
 def filter_rows(rows: Iterable[dict], sealed_fingerprints,
                 allowed_source_prefixes=None, author: str = "juno") -> list:
     """sealed_fingerprints: either a flat set of shingle hashes (treated as
@@ -109,6 +143,7 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
     else:
         groups = [set(g) for g in sealed_fingerprints]
     prefixes = list(allowed_source_prefixes) if allowed_source_prefixes is not None else []
+    sealed_index = _SealedIndex(groups)
     decisions = []
     for row in rows:
         row_id = str(row.get("row_id", ""))
@@ -133,7 +168,7 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
                               "reason": "private_or_uncontracted_source"})
             continue
         # Rule 4: sealed contamination (exact or near-duplicate)
-        sim = _sealed_similarity(shingle_hashes(row.get("text", "")), groups)
+        sim = sealed_index.similarity(shingle_hashes(row.get("text", "")))
         if sim >= NEAR_DUP_THRESHOLD:
             decisions.append({**base, "decision": "quarantine",
                               "reason": "sealed_contamination"})
