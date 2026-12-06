@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "test_commit": "0507fbe783b05a018ccd9f720417a6dd24637d7b",
+  "host": "DESKTOP-D5EBT8P",
+  "command": "python.exe -m pytest -q --basetemp <unique-temp-dir> skills/womb-memory/tests",
+  "result": {
+    "passed": 251,
+    "skipped": 6,
+    "failed": 0,
+    "elapsed_seconds": 33.38,
+    "skip_details_captured": false
+  },
+  "scope_limit": "Womb test suite only; does not qualify GPU, produce production training, or close live gates."
+}

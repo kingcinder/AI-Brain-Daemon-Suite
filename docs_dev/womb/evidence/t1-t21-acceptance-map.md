@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, tip `0507fbe783b05a018ccd9f720417a6dd24637d7b`; hosted CI run 47609996992 passed on this tip. Runtime code tip `b78c6b6672d6939c5d4ff2c40df961a167fd1b68` passed hosted CI run 47607256252 and Verification Gate 47607477356. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, tip `c1b526af606714f61524f5fac4f9513552b721a3`; hosted CI run 47610181539 passed on this tip. Runtime code tip `b78c6b6672d6939c5d4ff2c40df961a167fd1b68` passed hosted CI run 47607256252 and Verification Gate 47607477356. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Checkout: AI-Brain-Daemon-Suite main, tip `0507fbe783b05a018ccd9f720417a6dd24637
 | A1–A4, C1, D1–D2, G1–G2 | Recorded closed; reverify if affected. | Prior receipts and reconciliation history; not interchangeable with T1–T21. |
 | A5–A6 | Open. | Production tokenizer is now bound to the trainer. Current admitted input encodes to 9,128,680 tokens, all `unreviewed_candidate`; eligible G1 volume is not established. Per-organ held-out instruments/rules, evaluated F0, scores, independent verification, gate signature, and freeze are absent. |
 | B1–B5 | Open. | CPU operator trace exists; S1–S4, exact-device envelope, and adapter verdict remain absent. |
-| C2–C8 | C8 check passes only with the service-style PATH; runtime service remains unverified; C2–C7 live drills open. | All 30 job rows pass when `/home/hatch/.local/bin` is in PATH; default system PATH fails lookup. Juno cannot see a daemon PID or systemd bus on this host. Receipt: `c8-live-daemon-check-2026-12-06-0419.json`. |
+| C2–C8 | C8 check passes only with the service-style PATH; runtime service remains unverified; C2–C7 live drills open. | Fresh 04:54 check passes all 30 rows with deployed WORKSPACE/SKILLS_DIR and service-style PATH; default system PATH fails `openclaw` lookup. No daemon PID found. Receipt: `c8-live-daemon-check-2026-12-06-0454.json`. |
 | D3–D5 | Open. | D3 admission verified read-only: 41,584 rows / 39,391 unique passages, all `unreviewed_candidate`; no resolved tier is asserted. Independent resolved-tier replacement, live starvation/reset, and recall/re-screening remain missing. |
 | E1–E2 | Open. | Fresh audit: live 399/head b98c924b…, both configured replicas and private repo 349/head 3aedac67…. Scratch negative control passes; direct Oracle VPS read is denied to the approved hub identity, and the `vps.py` reader is absent. |
 | E3–E5, F1–F5 | Reserved or gated. | Signed mode act and owner decisions are not authorized by current evidence; founding/succession depends on all prebirth gates. |
@@ -74,4 +74,4 @@ The 2026-12-06T04:37:47Z E1 read found 405 records/head `e6c12ba4…`; both conf
 
 ## Current C8 check — 2026-12-06
 
-As uid 1000, `brain-daemon.sh --check` passed all 30 job rows with explicit WORKSPACE, SKILLS_DIR, and the owner-reported service PATH shape containing `/home/hatch/.local/bin`; `openclaw --version` ran. A check with ordinary system PATH failed because `/usr/local/bin/openclaw` is absent. Juno cannot read the running root daemon's `/proc/<pid>/environ`, so its exact PATH was not independently confirmed. The check passes under the supplied service PATH only; live runtime verification and C2–C7 drills remain open. Receipt: `c8-live-daemon-check-2026-12-06-0419.json`.
+At 04:54:57Z, uid 1000 ran `/home/hatch/.juno-brain/workspace/brain-daemon.sh --check` with deployed WORKSPACE/SKILLS_DIR. The 30 job rows passed under service-style PATH, which includes `/home/hatch/.local/bin`; the same check failed under default system PATH with `openclaw not found`. A process search at 04:54:35Z found no daemon PID. Juno cannot read the root daemon's process environment, so live service status and actual PATH remain unverified. C2–C7 drills also remain open. Receipt: `c8-live-daemon-check-2026-12-06-0454.json`.
