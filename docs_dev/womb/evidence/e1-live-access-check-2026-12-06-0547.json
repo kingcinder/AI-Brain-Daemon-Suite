@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T05:47:12Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "4665734a85357ca3759553163e03785b960757ec",
+  "scope": "read-only Juno access check; no ledger or replica changes",
+  "route": "ssh juno",
+  "identity": {
+    "uid": 1000,
+    "user": "juno"
+  },
+  "attempted_path": "/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl",
+  "result": "permission_denied",
+  "evidence": {
+    "namei_command": "namei -l /home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl",
+    "last_resolved_component": "/home/hatch",
+    "home_directory_mode_and_owner": "drwxrws--- root:nogroup",
+    "failure": "juno cannot traverse /home/hatch; .juno-brain and descendants are inaccessible",
+    "getfacl": "cannot inspect descendants because the same traversal permission is denied"
+  },
+  "operations": {
+    "ledger_or_registry_read": "not_reached",
+    "hash_or_reconcile": "not_run",
+    "oracle_vps_probe": "not_run",
+    "writes": "none"
+  },
+  "disposition": "E1 remains open. The current read-only Juno route is blocked at the home-directory traversal ACL. Restore the approved traverse-only grant durably before retrying; do not substitute stale local mirrors for Oracle provenance."
+}

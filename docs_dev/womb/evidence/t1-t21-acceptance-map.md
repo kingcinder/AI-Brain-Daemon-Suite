@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, evidence tip `87e6bb12cc3b93213e3f3481fac83ccb54d4b957`; hosted CI run [47614410344](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47614410344) passed. Earlier code and evidence tips below remain historical. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, evidence tip `4665734a85357ca3759553163e03785b960757ec`; hosted CI run [47614650289](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47614650289) passed. Earlier code and evidence tips below remain historical. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Checkout: AI-Brain-Daemon-Suite main, evidence tip `87e6bb12cc3b93213e3f3481fac8
 | B1–B5 | Open. | CPU summary covers 865 operations, but retained receipt lacks per-operation events and shapes; historical v1 reset names only `low_rank_factor_op_coverage`; v2 trace refused before device selection. S1–S4, exact-device envelope, and adapter verdict remain absent. Receipt: `b1-readonly-operator-trace-inventory-2026-12-06.json`. |
 | C2–C8 | C8 check passes only with the service-style PATH; runtime service remains unverified; C2–C7 live drills open. | Fresh 04:54 check passes all 30 rows with deployed WORKSPACE/SKILLS_DIR and service-style PATH; default system PATH fails `openclaw` lookup. No daemon PID found. Receipt: `c8-live-daemon-check-2026-12-06-0454.json`. |
 | D3–D5 | Open. | D3 admission verified read-only: 41,584 rows / 39,391 unique passages, all `unreviewed_candidate`; no resolved tier is asserted. Independent resolved-tier replacement, live starvation/reset, and recall/re-screening remain missing. |
-| E1–E2 | Open. | Fresh 05:06 audit: live 405/head e6c12ba4…; both configured Juno-local mirrors fail reconciliation. Stranger inventory, conservation, and negative controls pass. Direct Oracle provenance and authorized sync remain missing. |
+| E1–E2 | Open. | Fresh 05:47 read-only route check as uid 1000 is denied at `/home/hatch` (root:nogroup, mode 2770); ledger and replicas were not reached. Prior 05:06 audit had live 405/head e6c12ba4… and stale Juno-local mirrors. Oracle provenance and authorized sync remain missing. Receipt: `e1-live-access-check-2026-12-06-0547.json`. |
 | E3–E5, F1–F5 | Reserved or gated. | Signed mode act and owner decisions are not authorized by current evidence; founding/succession depends on all prebirth gates. |
 | G3 | Closed for evidence-index acceptance; overall finish-out remains incomplete. | This map records every T1–T21 and A1–G3 disposition; the superseding checkpoint names each reserved decision and open owner dependency. |
 
