@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "4c861558252643ff19df964666bb4c9bc44bbce0",
+  "host": "DESKTOP-D5EBT8P",
+  "fixtures": {
+    "test": "skills/womb-memory/tests/test_womb_development.py::test_health_fails_each_bar_independently",
+    "negative_cases": ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "H13"],
+    "healthy_baseline": "test_health_recomputes_every_bar_and_reports_router_and_unacknowledged_death"
+  },
+  "focused_result": {
+    "command": "python.exe -m pytest -q --basetemp <unique-temp-dir> skills/womb-memory/tests/test_womb_development.py",
+    "passed": 21,
+    "skipped": 0,
+    "failed": 0
+  },
+  "full_suite_result": {
+    "command": "python.exe -m pytest -q --basetemp <unique-temp-dir> skills/womb-memory/tests",
+    "passed": 264,
+    "skipped": 6,
+    "failed": 0
+  },
+  "hosted_ci": {
+    "run_id": 47610872013,
+    "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47610872013",
+    "conclusion": "success"
+  },
+  "scope_limit": "Synthetic fixture coverage only. It does not prove a current live H1–H13 recomputation or any gate act."
+}
