@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T06:14:29Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "71efa0b2f960168a44d9ea8a721e726455c8bf2d",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace_write_access": false
+  },
+  "check": {
+    "command": "bash /home/hatch/.juno-brain/workspace/brain-daemon.sh --check",
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "skills_dir": "/home/hatch/.juno-brain/workspace/skills",
+    "system_path": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "system_path_exit": 1,
+    "system_path_failure": "openclaw: NOT FOUND",
+    "system_path_job_rows_ok": 30,
+    "service_path": "/home/hatch/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin",
+    "service_path_exit": 0,
+    "service_path_job_rows_ok": 30
+  },
+  "shim": {
+    "local_path": "/home/hatch/.local/bin/openclaw",
+    "local_path_present": true,
+    "sha256": "3d048ee183c050768045e77ee46cb9fca4b1306d8fee944da17ac997f072fb8b",
+    "matches_repository_bin_openclaw": true,
+    "system_path_link": "/usr/local/bin/openclaw",
+    "system_path_link_present": false
+  },
+  "deployed_source_hashes": {
+    "brain-daemon.sh": "f762f37e3ed697387c230090664522a902cbe20d5476ba363aa7a280794d2d78",
+    "matches_repository_root_file": true
+  },
+  "runtime": {
+    "daemon_process_found": false,
+    "process_search": "pgrep -af [d]eep-brain-kernel.py",
+    "systemd_bus": "Failed to connect to bus: No such file or directory",
+    "service_active_status": "unverified"
+  },
+  "writes_performed": false,
+  "disposition": "C8 check passes under service PATH and fails under system PATH because the root-owned /usr/local/bin symlink is absent. The actual daemon process and service state remain unverified; C2-C8 are not closed by this check."
+}

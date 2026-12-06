@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T06:14:13Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "71efa0b2f960168a44d9ea8a721e726455c8bf2d",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace_write_access": false
+  },
+  "access": {
+    "traverse_acl_restored": true,
+    "workspace_read_acl": true,
+    "default_read_acl": true,
+    "key_files_writable": false
+  },
+  "audit_tool": {
+    "path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/scripts/womb_audit.py",
+    "sha256": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
+    "matches_repository_file": true
+  },
+  "inputs": {
+    "state": {
+      "path": "memory/womb-state.json",
+      "bytes": 8406,
+      "sha256": "6e5cb82ada42ce88f299fd84dd3faaf17c2d6148b6a17d698412703282aaca9e",
+      "members": 1,
+      "lineages": 0
+    },
+    "ledger": {
+      "path": "memory/womb-ledger.jsonl",
+      "bytes": 99638,
+      "sha256": "05baf5102d3e3dae018799db06e19148b399370740e9161f2257a13906b7f717",
+      "records": 411,
+      "head": "6f6da0c8e595b1c91b2c3c0f160d87a3d22a578a07c6bafdae45272df8eafbcb"
+    },
+    "bar_registry": {
+      "path": "skills/womb-memory/bar-registry.json",
+      "bytes": 2070,
+      "sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+      "version": 2,
+      "identity_sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    },
+    "paper_locations": {
+      "path": "memory/womb-paper-locations.json",
+      "bytes": 181,
+      "sha256": "a0cefa4fd2b460350ba07e6b40b17f0e2dd8e60c7c63d2a615fe640399c0546d",
+      "off_machine": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
+      "versioned_remote": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote"
+    }
+  },
+  "audit_result": {
+    "ok": false,
+    "ledger_state_inventory_matches": true,
+    "occupied_contracts": 1,
+    "conservation_balanced": true,
+    "conservation_buckets": {
+      "born": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "archived": 0,
+      "quarantined": 0,
+      "still_in_gestation": 1
+    },
+    "barrier_negative_control": {
+      "probed": 40,
+      "leaked": 0
+    },
+    "counselor_quarantine_negative_control": {
+      "passed": true,
+      "temporary_fixture_removed": true
+    },
+    "replica_reconciliation": {
+      "result": "ledger_head_diverged",
+      "off_machine_records": 349,
+      "off_machine_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "versioned_remote_records": 349,
+      "versioned_remote_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "registry_identity_agrees": true
+    }
+  },
+  "oracle_route": {
+    "authorized_vps_py_found": false,
+    "searched_roots": [
+      "/home/hatch/.juno-brain",
+      "/home/hatch/.local/bin",
+      "/usr/local/bin"
+    ],
+    "direct_oracle_read": "not run; approved helper and invocation unavailable"
+  },
+  "writes_performed": false,
+  "disposition": "Juno read-only access is restored. Stranger inventory, conservation, and both negative controls pass. E1 remains open: configured replicas are Juno-local and stale; direct Oracle provenance and authorized synchronization are missing."
+}

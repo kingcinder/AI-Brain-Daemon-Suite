@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T06:05:51Z
+Checked: 2026-12-06T06:14:29Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified code tip: 6982e339c1bc42e7af1794609385b617210915e4; hosted CI run [47615145442](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615145442) passed. Latest evidence tip: `804053d9838f4eb474ba4c004934a44d0b757745`; hosted CI run [47616072085](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47616072085) passed.
+Verified code tip: `71efa0b2f960168a44d9ea8a721e726455c8bf2d`; hosted CI run [47616242603](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47616242603) passed. Fresh evidence receipts below are uncommitted; latest committed evidence tip is `71efa0b2f960168a44d9ea8a721e726455c8bf2d`.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -71,3 +71,9 @@ E3 signed mode act, E4 reserved decision, and E5 birth decision remain reserved.
 5. Provide an authorized deployment path for the main-only A5 validator guard, without changing the Juno audit identity's read-only scope.
 
 The detailed task-by-task owner, test, evidence, and missing-proof map is docs_dev/womb/evidence/t1-t21-acceptance-map.md. This checkpoint records the current blockers; it does not mark the entire finish-out complete.
+
+## Fresh live recheck — 2026-12-06T06:14Z
+
+The Juno read-only path is restored and verified as uid 1000; state, ledger, registry, and configured mirror paths are readable, and writes remain refused. Fresh stranger audit read 411 ledger records, head `6f6da0c8e595b1c91b2c3c0f160d87a3d22a578a07c6bafdae45272df8eafbcb`, file SHA-256 `05baf5102d3e3dae018799db06e19148b399370740e9161f2257a13906b7f717`. State inventory matches (1 member, 0 obligations); conservation balances with 1 gestating; barrier negative control passed 40 probes with 0 leaks; counselor quarantine control passed. Both configured replicas remain Juno-local snapshots with 349 records/head `3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8`, so reconcile correctly returns `ledger_head_diverged`. Registry v2 identity agrees. No approved `vps.py` was found in the searched Juno paths; no direct Oracle read or synchronization ran. Receipt: `evidence/e1-live-stranger-audit-2026-12-06-0614.json`.
+
+Fresh C8 check at `2026-12-06T06:14:29Z` passed 30/30 job rows under service-style PATH and failed under default system PATH because `/usr/local/bin/openclaw` is absent. The user shim `/home/hatch/.local/bin/openclaw` matches repository `bin/openclaw`. No daemon process was found; systemd bus is unavailable, leaving live service state unverified. No live write or repair was attempted. Receipt: `evidence/c8-live-daemon-check-2026-12-06-0614.json`. These findings supersede earlier same-day access and C8 snapshots; remaining gates and reserved owner decisions remain open.
