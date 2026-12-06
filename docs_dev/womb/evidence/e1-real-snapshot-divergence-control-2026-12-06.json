@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T02:50:12.446024Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "host_identity": {"username": "juno", "uid": 1000},
+  "scope": "E1 negative control on a disposable copy of the real live 387-record snapshot",
+  "command": "copy live ledger and registry into TemporaryDirectory; reconcile matching three-copy fixture; append one valid chained event to scratch versioned_remote; reconcile again",
+  "live_snapshot_records": 387,
+  "live_snapshot_head": "0a20538162e9042e3fbe6c4070ca31d608d9d427820f101fe75586896d73696d",
+  "baseline_reconciliation": {"ok": true, "result": "matching three-copy scratch snapshot accepted"},
+  "divergence_control": {"appended_entry_chain_valid": true, "reconciliation_ok": false, "finding": "versioned_remote:ledger_head_diverged"},
+  "scratch_removed": true,
+  "workspace_modified": false,
+  "source_sha256": {"womb_ledger.py": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed"}
+}

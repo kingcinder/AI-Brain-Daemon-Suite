@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T02:53:39.291226Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "host_identity": {"username": "juno", "uid": 1000},
+  "workspace": "/home/hatch/.juno-brain/workspace",
+  "skills_dir": "/home/hatch/.juno-brain/workspace/skills",
+  "checks": {
+    "default_system_path": {"path": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "exit": 1, "result": "openclaw_not_found", "all_30_job_paths_valid": true},
+    "service_path_with_user_local_bin": {"path": "/home/hatch/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "exit": 0, "job_rows": 30, "result": "all_checks_passed", "openclaw": "/home/hatch/.local/bin/openclaw", "output_sha256": "918f86fd3a564ba42e807a823243cf60a489f623618e5fbc637664ab7e0c5be9"},
+    "openclaw_execution": {"observed_at": "2026-12-06T02:54:37.057676Z", "command": "openclaw --version", "exit": 0, "output": "openclaw helm-shim 1.0 (Juno queue seat)"}
+  },
+  "shim_metadata": {"path": "/home/hatch/.local/bin/openclaw", "mode": "0770", "owner": "root:nogroup", "executable_by_juno": true, "system_bin_symlink_present": false},
+  "service_process_environment": "Not readable as juno: /proc/7375/environ returned PermissionError. systemctl also had no D-Bus in this SSH context. The check therefore used the service PATH shape reported by the owner; the actual process PATH was not independently read.",
+  "scope_note": "--check is read-only and starts no scheduling loop. No workspace or service file changed."
+}

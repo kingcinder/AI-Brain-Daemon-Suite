@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T02:49:18.512825Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "audit_identity": {"uid": 1000, "workspace_writable": false},
+  "workspace": "/home/hatch/.juno-brain/workspace",
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=skills/womb-memory/scripts python3 - (womb_audit.audit; redacted summary)",
+  "process_exit": 0,
+  "overall_ok": false,
+  "ledger": {
+    "records": 387,
+    "sha256": "72163aae061fe0de508a585cdd1279ac741f9b99c81062bc24303a125b9266a1",
+    "head": "0a20538162e9042e3fbe6c4070ca31d608d9d427820f101fe75586896d73696d"
+  },
+  "state": {
+    "sha256": "5f2f217e6b1cf14961f504c6121bdb26f96bfc4546768945bf90230ca0d4f9e3",
+    "gestations": 1,
+    "inventory_agrees_with_ledger": true,
+    "conservation": {"born": 0, "reabsorbed": 0, "regestating": 0, "archived": 0, "quarantined": 0, "still_in_gestation": 1}
+  },
+  "configured_replicas": {
+    "off_machine": {
+      "configured_path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
+      "records": 349,
+      "ledger_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+      "registry_identity": {"version": 2, "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"}
+    },
+    "versioned_remote": {
+      "configured_path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote",
+      "records": 349,
+      "ledger_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+      "registry_identity": {"version": 2, "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"}
+    }
+  },
+  "negative_controls": {
+    "placenta": {"probed": 40, "leaked": 0},
+    "counselor": {"ok": true, "finding": "counselor-negative:source_quarantined"}
+  },
+  "source_sha256": {
+    "womb_audit.py": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
+    "womb_ledger.py": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed",
+    "womb_bars.py": "9375df0fe6cab6eca7abbfadbb633ed98b76f47ed72963e0fd342890c4c625a4",
+    "womb_conservation.py": "4fc7b1aff821f2282e1be6b072f1246e6ee92ed91cf6a3d473b782583080f772"
+  },
+  "findings": ["off_machine:ledger_head_diverged", "versioned_remote:ledger_head_diverged"],
+  "scope_note": "Fresh read-only audit as juno. Temporary controls used disposable /tmp data. No sync or workspace write. Both configured replica paths are on Juno, not the approved VPS.",
+  "route_recovery": {"probe_at": "2026-12-06T02:44:53Z", "command": "ssh juno id -u", "exit": 0, "uid": 1000}
+}
