@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "14ce44bb0203892f68b3ca282d00416932a40f03",
+  "test": "skills/womb-memory/tests/test_womb_round.py::test_quarantined_bucket_is_required_by_sweep_and_heartbeat",
+  "focused_result": {
+    "command": "python.exe -m pytest -q --basetemp <unique-temp-dir> skills/womb-memory/tests/test_womb_round.py",
+    "passed": 8,
+    "skipped": 0,
+    "failed": 0
+  },
+  "assertions": [
+    "Sweep counts the quarantined gestation and records conservation OK.",
+    "Heartbeat recomputation fails if lastRound omits the quarantined bucket."
+  ],
+  "hosted_ci": {
+    "run_id": 47613223806,
+    "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47613223806",
+    "conclusion": "success"
+  },
+  "scope_limit": "Fixture evidence only. It does not prove the live heartbeat card or live quarantine accounting."
+}

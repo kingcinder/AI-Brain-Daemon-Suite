@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "14ce44bb0203892f68b3ca282d00416932a40f03",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "python": "C:\\Users\\cody\\AppData\\Local\\Temp\\biometronic-fixtures-312\\Scripts\\python.exe",
+    "torch": "2.15.0+cpu"
+  },
+  "command": "python.exe -m pytest -q -rs --basetemp <unique-temp-dir> skills/womb-memory/tests",
+  "result": {
+    "passed": 266,
+    "skipped": 6,
+    "failed": 0,
+    "duration_seconds": 33.27,
+    "skip_reasons": [
+      {"count": 2, "reason": "Private Juno fallback corpus is unavailable on this host."},
+      {"count": 2, "reason": "POSIX ACL tests require Linux; unavailable on Windows."},
+      {"count": 1, "reason": "POSIX ACL tools unavailable on Windows."},
+      {"count": 1, "reason": "POSIX mode semantics required; unavailable on Windows."}
+    ]
+  },
+  "hosted_ci": {
+    "run_id": 47613223806,
+    "conclusion": "success"
+  },
+  "scope_limit": "Fixture suite only. Skips are platform/data scoped; this run performs no training or live gate act."
+}
