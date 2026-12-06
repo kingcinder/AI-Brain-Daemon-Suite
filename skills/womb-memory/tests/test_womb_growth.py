@@ -184,10 +184,70 @@ def _birth_fixture(tmp_path, probes_lines):
     return ws, gid, env
 
 
+def _is_gnu_bash(candidate):
+    try:
+        result = subprocess.run([candidate, "--version"], capture_output=True,
+                                text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0 and "GNU bash" in result.stdout
+
+
+def _bash_executable():
+    candidates = [os.environ.get("WOMB_BASH"), shutil.which("bash")]
+    if os.name == "nt":
+        msys_root = os.environ.get("MSYS2_ROOT", r"C:\msys64")
+        program_files = os.environ.get("ProgramFiles", r"C:\Program Files")
+        candidates.extend((os.path.join(msys_root, "usr", "bin", "bash.exe"),
+                           os.path.join(program_files, "Git", "bin", "bash.exe"),
+                           os.path.join(program_files, "Git", "usr", "bin", "bash.exe")))
+    seen = set()
+    for candidate in candidates:
+        if candidate and candidate not in seen:
+            seen.add(candidate)
+            if _is_gnu_bash(candidate):
+                return candidate
+    raise RuntimeError("GNU Bash is required for birth-run tests; set WOMB_BASH "
+                       "or install MSYS2/Git for Windows")
+
+
+def _path_for_bash(path, bash_executable):
+    if os.name != "nt":
+        return path
+    bash_dir = os.path.dirname(bash_executable)
+    cygpath_candidates = (os.path.join(bash_dir, "cygpath.exe"),
+                          os.path.join(bash_dir, "..", "usr", "bin", "cygpath.exe"),
+                          os.path.join(bash_dir, "..", "bin", "cygpath.exe"))
+    cygpath = next((os.path.normpath(p) for p in cygpath_candidates
+                    if os.path.isfile(p)), None)
+    if cygpath is None:
+        raise RuntimeError(f"cygpath.exe is required beside {bash_executable}")
+    result = subprocess.run([cygpath, "-u", path], capture_output=True,
+                            text=True, timeout=5)
+    if result.returncode != 0 or not result.stdout.strip():
+        raise RuntimeError(f"cygpath failed to convert {path!r}")
+    return result.stdout.strip()
+
+
 def _run_birth(ws, gid, env):
+    bash = _bash_executable()
+    script = _path_for_bash(os.path.join(SCRIPTS, "birth-run.sh"), bash)
+    test_env = dict(env)
+    if os.name == "nt":
+        test_env["PATH"] = (os.path.dirname(bash) + os.pathsep
+                            + test_env.get("PATH", ""))
     return subprocess.run(
-        [shutil.which("bash") or "bash", os.path.join(SCRIPTS, "birth-run.sh"), gid],
-        capture_output=True, text=True, env=env, timeout=300)
+        [bash, script, gid],
+        capture_output=True, text=True, env=test_env, timeout=300)
+
+
+def test_bash_discovery_rejects_wsl_launcher(monkeypatch):
+    monkeypatch.setattr(subprocess, "run", lambda *_args, **_kwargs:
+                        subprocess.CompletedProcess(
+                            args=[], returncode=0,
+                            stdout="Windows Subsystem for Linux\n", stderr=""))
+
+    assert not _is_gnu_bash("wsl-bash-launcher")
 
 
 def test_preservation_failure_blocks_training(tmp_path):

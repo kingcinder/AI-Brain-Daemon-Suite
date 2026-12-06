@@ -29,8 +29,12 @@
 #      python3), WOMB_PROBES (probe prompts file, >= 256 lines).
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PY_SCRIPT_DIR="$SCRIPT_DIR"
+if command -v cygpath >/dev/null 2>&1; then
+    PY_SCRIPT_DIR="$(cygpath -w "$SCRIPT_DIR")"
+fi
 WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
-export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
+export WORKSPACE WOMB_SCRIPT_DIR="$PY_SCRIPT_DIR"
 exec "${WOMB_PYTHON:-python3}" - "$@" <<'PYEOF'
 import importlib.util, json, os, re, shutil, subprocess, sys
 from datetime import datetime, timezone
