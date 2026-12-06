@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T02:40:49Z",
+  "repository": "kingcinder/womb-ledger",
+  "branch": "main",
+  "read_method": "authenticated GitHub REST API via gh api",
+  "remote_commit": "e8f5adf1391a9645efadcfc18a1fe867bb9fd67c",
+  "remote_commit_at": "2026-12-05T18:42:22Z",
+  "remote_commit_message": "E1 sync: ledger head 76c681a9 (349 entries, 2026-12-05)",
+  "files": {
+    "womb_ledger_jsonl": {
+      "path": "womb-ledger.jsonl",
+      "bytes": 71112,
+      "raw_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "records": 349,
+      "final_entry_hash": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "final_event_at": "2026-12-05T18:29:03Z",
+      "final_round_id": "round_20261205T182900Z"
+    },
+    "bar_registry_json": {
+      "path": "bar-registry.json",
+      "bytes": 2070,
+      "raw_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+      "version": 2,
+      "registry_sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    }
+  },
+  "comparison_to_last_successful_live_audit": {
+    "observed_at": "2026-12-06T00:50:45Z",
+    "live_records": 381,
+    "live_ledger_head": "259ee5f55608c9adf255cdb5aaa16eceaf1a2ae6256531e6698b78a25a30a75d",
+    "replica_records": 349,
+    "replica_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+    "remote_final_entry_matches_replica_head": true,
+    "remote_replica_stale": true
+  },
+  "vps_provenance": "not verified; ssh juno route refused before login",
+  "private_bytes_saved_locally": false,
+  "write_performed": false
+}
