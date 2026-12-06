@@ -204,6 +204,45 @@ def test_frozen_corpus_mutation_resets_to_t2(tmp_path):
     assert any(e["action"] == "freeze_broken" for e in _ledger(ws))
 
 
+def test_second_frozen_corpus_mutation_escalates(tmp_path):
+    g = _gestation(trimester="T3")
+    ws = _workspace(tmp_path, _state([g]))
+    cdir = ws / "memory" / "womb-corpus" / "g1"
+    cdir.mkdir(parents=True)
+    corpus = cdir / "corpus.jsonl"
+
+    def write_corpus(row_id):
+        corpus.write_text(json.dumps(
+            {"row_id": row_id, "text": f"frozen words {row_id}",
+             "source": "transcripts/x", "validator": "juno",
+             "tier": "harness_transcript_unadjudicated"}) + "\n")
+
+    write_corpus("first")
+    st = _read_state(ws)
+    st["gestations"][0]["corpus"]["hash"] = sweep.corpus_hash(str(cdir))
+    (ws / "memory" / "womb-state.json").write_text(json.dumps(st))
+
+    write_corpus("first-break")
+    r = _run_sweep(ws)
+    assert r.returncode == 0, r.stderr
+    assert _read_state(ws)["gestations"][0]["freeze_breaks"] == 1
+
+    st = _read_state(ws)
+    st["gestations"][0]["trimester"] = "T3"
+    st["gestations"][0]["corpus"]["hash"] = sweep.corpus_hash(str(cdir))
+    (ws / "memory" / "womb-state.json").write_text(json.dumps(st))
+    write_corpus("second-break")
+
+    r = _run_sweep(ws)
+    assert r.returncode == 0, r.stderr
+    events = _ledger(ws)
+    escalation = [e for e in events if e["action"] == "freeze_break_escalation"]
+    assert len(escalation) == 1
+    assert escalation[0]["freeze_breaks"] == 2
+    assert escalation[0]["owner"] == "dither"
+    assert _read_state(ws)["gestations"][0]["freeze_breaks"] == 2
+
+
 def test_conservation_counts_frozen_once(tmp_path):
     g = _gestation(state="frozen", frozen_from="gestating")
     st = _state([g], admitted=1)
