@@ -117,7 +117,17 @@ NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 if command -v timeout >/dev/null 2>&1; then
     run_one() {
         if [ "$QUIET" -eq 1 ]; then
-            timeout "$TIMEOUT_SEC" bash "$1" >/dev/null 2>&1
+            local output rc
+            output=$(mktemp)
+            timeout "$TIMEOUT_SEC" bash "$1" >"$output" 2>&1
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+                echo "--- failing test output: $1 ---" >&2
+                cat "$output" >&2
+                echo "--- end failing test output: $1 ---" >&2
+            fi
+            rm -f "$output"
+            return "$rc"
         else
             timeout "$TIMEOUT_SEC" bash "$1"
         fi
@@ -125,7 +135,17 @@ if command -v timeout >/dev/null 2>&1; then
 else
     run_one() {
         if [ "$QUIET" -eq 1 ]; then
-            bash "$1" >/dev/null 2>&1
+            local output rc
+            output=$(mktemp)
+            bash "$1" >"$output" 2>&1
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+                echo "--- failing test output: $1 ---" >&2
+                cat "$output" >&2
+                echo "--- end failing test output: $1 ---" >&2
+            fi
+            rm -f "$output"
+            return "$rc"
         else
             bash "$1"
         fi
