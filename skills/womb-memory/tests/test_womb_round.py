@@ -257,3 +257,18 @@ def test_conservation_counts_frozen_once(tmp_path):
     assert last["still_in_gestation"] == 1
     assert last["born"] == 0 and last["archived"] == 0
     assert last["conservation"] == "OK"
+
+
+def test_quarantined_bucket_is_required_by_sweep_and_heartbeat(tmp_path):
+    st = _state([_gestation(state="quarantined")], admitted=1)
+    ws = _workspace(tmp_path, st)
+
+    r = _run_sweep(ws)
+
+    assert r.returncode == 0, r.stderr
+    state = _read_state(ws)
+    assert state["lastRound"]["quarantined"] == 1
+    assert state["lastRound"]["conservation"] == "OK"
+
+    del state["lastRound"]["quarantined"]
+    assert not sweep.womb_conservation.heartbeat(state)
