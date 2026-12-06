@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T06:03:11Z
+Checked: 2026-12-06T06:05:51Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified code tip: 6982e339c1bc42e7af1794609385b617210915e4; hosted CI run [47615145442](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615145442) passed. Latest evidence tip: `1ee3c4ff230ddab6a52dc6acd5896ddb087fd25f`; hosted CI run [47615728380](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615728380) passed.
+Verified code tip: 6982e339c1bc42e7af1794609385b617210915e4; hosted CI run [47615145442](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615145442) passed. Latest evidence tip: `804053d9838f4eb474ba4c004934a44d0b757745`; hosted CI run [47616072085](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47616072085) passed.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified

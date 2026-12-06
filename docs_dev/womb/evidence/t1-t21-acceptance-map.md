@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, evidence tip `1ee3c4ff230ddab6a52dc6acd5896ddb087fd25f`; hosted CI run [47615728380](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615728380) passed. Earlier code and evidence tips below remain historical. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, evidence tip `804053d9838f4eb474ba4c004934a44d0b757745`; hosted CI run [47616072085](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47616072085) passed. Earlier code and evidence tips below remain historical. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |
