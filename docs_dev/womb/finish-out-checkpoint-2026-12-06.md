@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T05:12:29Z
+Checked: 2026-12-06T05:19:43Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified code tip: 13565366cb1f898233e266c4dac3a032bc919001. Hosted CI run [47611944745](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47611944745) passed. Prior main tip 13e3c5f passed run 47611610502. The T13 fixture code tip `4c86155` passed hosted CI run 47610872013. Runtime code tip remains b78c6b6672d6939c5d4ff2c40df961a167fd1b68; CI run 47607256252 and Verification Gate run 47607477356 passed on that exact runtime tip. Test hardening `0507fbe` passed hosted CI run 47609996992; E1 evidence tip `63e9d4c` passed run 47609716023.
+Verified main evidence tip: 882edfd6c2097c21c68c54670d6505ba1cb67b48; hosted CI run [47612352288](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47612352288) passed. T5 code tip `13565366cb1f898233e266c4dac3a032bc919001` passed hosted CI run [47611944745](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47611944745). Prior main tip 13e3c5f passed run 47611610502. The T13 fixture code tip `4c86155` passed hosted CI run 47610872013. Runtime code tip remains b78c6b6672d6939c5d4ff2c40df961a167fd1b68; CI run 47607256252 and Verification Gate run 47607477356 passed on that exact runtime tip. Test hardening `0507fbe` passed hosted CI run 47609996992; E1 evidence tip `63e9d4c` passed run 47609716023.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
