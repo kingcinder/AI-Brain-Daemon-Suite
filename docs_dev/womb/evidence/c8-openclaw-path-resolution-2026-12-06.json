@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T06:29:20Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "675511530bb15826097e992fab48ac26460ea5b9",
+  "change_commit": "17bf91cb9c5c1f44e0ebafa40d8b100341d09ad0",
+  "source": {
+    "path": "brain-daemon.sh",
+    "sha256": "115d1a73ed8fbd984ec01f3687f7dc003fc9bce2bd044241e9cbd19e46930ba4",
+    "behavior": "Resolve openclaw from PATH, then HOME/.local/bin/openclaw, then HOME/.juno-brain/bin/openclaw; use the resolved executable for spawn jobs."
+  },
+  "regression": {
+    "test": "tests/test_brain_daemon_openclaw_resolution.sh",
+    "fixture": "Executable shim under HOME/.local/bin with PATH=/usr/bin:/bin and no shim directory on PATH.",
+    "assertion": "brain-daemon.sh --check reports the fixture shim path rather than openclaw NOT FOUND.",
+    "result": "passed locally under Git Bash."
+  },
+  "hosted_ci": {
+    "run_id": 47617960097,
+    "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47617960097",
+    "result": "success",
+    "shell_tests": "59 passed, 0 failed",
+    "phase_harnesses": "1-7 passed"
+  },
+  "verification_gate": {
+    "run_id": 47618059435,
+    "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47618059435",
+    "result": "success",
+    "shell_tests": "59 passed, 0 failed",
+    "declared_tests": "49 passed, 0 failed",
+    "deep_verify": "skipped by schedule"
+  },
+  "live_deployment": {
+    "performed": false,
+    "reason": "Juno identity is read-only and no authorized operator deployment path is available.",
+    "required_next_step": "Deploy the main version through an approved operator path, then rerun the live system-PATH check and verify daemon service state."
+  },
+  "disposition": "Code-level C8 lookup failure is fixed on main. C8 live deployment and service verification remain open."
+}

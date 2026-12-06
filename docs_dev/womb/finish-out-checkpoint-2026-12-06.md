@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T06:14:29Z
+Checked: 2026-12-06T06:30:46Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified code tip: `71efa0b2f960168a44d9ea8a721e726455c8bf2d`; hosted CI run [47616242603](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47616242603) passed. Fresh evidence receipts below are uncommitted; latest committed evidence tip is `71efa0b2f960168a44d9ea8a721e726455c8bf2d`.
+Verified code tip: `675511530bb15826097e992fab48ac26460ea5b9`; hosted CI run [47617960097](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47617960097) passed with 59/59 shell tests and Phase 1–7. Verification Gate [47618059435](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47618059435) passed 59 shell tests, 49/49 declared tests, and static analysis; weekly deep verify was skipped by schedule. New evidence below is pending commit.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -77,3 +77,5 @@ The detailed task-by-task owner, test, evidence, and missing-proof map is docs_d
 The Juno read-only path is restored and verified as uid 1000; state, ledger, registry, and configured mirror paths are readable, and writes remain refused. Fresh stranger audit read 411 ledger records, head `6f6da0c8e595b1c91b2c3c0f160d87a3d22a578a07c6bafdae45272df8eafbcb`, file SHA-256 `05baf5102d3e3dae018799db06e19148b399370740e9161f2257a13906b7f717`. State inventory matches (1 member, 0 obligations); conservation balances with 1 gestating; barrier negative control passed 40 probes with 0 leaks; counselor quarantine control passed. Both configured replicas remain Juno-local snapshots with 349 records/head `3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8`, so reconcile correctly returns `ledger_head_diverged`. Registry v2 identity agrees. No approved `vps.py` was found in the searched Juno paths; no direct Oracle read or synchronization ran. Receipt: `evidence/e1-live-stranger-audit-2026-12-06-0614.json`.
 
 Fresh C8 check at `2026-12-06T06:14:29Z` passed 30/30 job rows under service-style PATH and failed under default system PATH because `/usr/local/bin/openclaw` is absent. The user shim `/home/hatch/.local/bin/openclaw` matches repository `bin/openclaw`. No daemon process was found; systemd bus is unavailable, leaving live service state unverified. No live write or repair was attempted. Receipt: `evidence/c8-live-daemon-check-2026-12-06-0614.json`. These findings supersede earlier same-day access and C8 snapshots; remaining gates and reserved owner decisions remain open.
+
+The code-level C8 cause is fixed on main at `17bf91c`: `brain-daemon.sh` now resolves the shim from `PATH`, then `~/.local/bin/openclaw` or `~/.juno-brain/bin/openclaw`, and invokes that resolved path for spawn jobs. Regression test `tests/test_brain_daemon_openclaw_resolution.sh` passed locally under Git Bash; hosted CI run [47617960097](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47617960097) passed 59/59 shell tests and Phase 1–7. Receipt: `evidence/c8-openclaw-path-resolution-2026-12-06.json`. The updated script is not deployed: Juno is read-only and no authorized operator deployment path is available. C8 live deployment and service verification remain open.
