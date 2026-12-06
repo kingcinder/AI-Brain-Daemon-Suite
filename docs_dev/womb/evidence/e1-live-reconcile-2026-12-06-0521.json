@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "checked_at": "2026-12-06T05:21:19Z",
+  "host_identity": {
+    "ssh_alias": "juno",
+    "remote_host": "htch-runtime",
+    "uid": 1000,
+    "workspace_access": "read-only"
+  },
+  "command": "python3 <deployed>/skills/womb-memory/scripts/womb_ledger.py --ledger <workspace>/memory/womb-ledger.jsonl --off-machine <workspace>/memory/womb-replicas/off-machine --versioned-remote <workspace>/memory/womb-replicas/versioned-remote",
+  "writes_performed": false,
+  "result": {
+    "ok": false,
+    "local": {
+      "records": 405,
+      "ledger_head": "e6c12ba466d1acb409550197647ed90838688ae99d8ed63d257b4da98cf1299f",
+      "ledger_sha256": "18ea016f2da59427ce1af942bdb8b6c77e84c06485c534ded0698153c3d3609f"
+    },
+    "off_machine": {
+      "records": 349,
+      "ledger_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36d3c4fcdd8ffa45d9e8",
+      "registry": {"version": 2, "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"},
+      "finding": "ledger_head_diverged"
+    },
+    "versioned_remote": {
+      "records": 349,
+      "ledger_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "registry": {"version": 2, "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"},
+      "finding": "ledger_head_diverged"
+    }
+  },
+  "scope_limit": "Reconciliation uses the two configured Juno-local mirror directories. It does not independently prove current Oracle VPS bytes or authorize replication."
+}

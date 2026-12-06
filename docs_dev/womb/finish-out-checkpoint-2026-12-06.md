@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T05:19:43Z
+Checked: 2026-12-06T05:21:19Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified main evidence tip: 882edfd6c2097c21c68c54670d6505ba1cb67b48; hosted CI run [47612352288](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47612352288) passed. T5 code tip `13565366cb1f898233e266c4dac3a032bc919001` passed hosted CI run [47611944745](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47611944745). Prior main tip 13e3c5f passed run 47611610502. The T13 fixture code tip `4c86155` passed hosted CI run 47610872013. Runtime code tip remains b78c6b6672d6939c5d4ff2c40df961a167fd1b68; CI run 47607256252 and Verification Gate run 47607477356 passed on that exact runtime tip. Test hardening `0507fbe` passed hosted CI run 47609996992; E1 evidence tip `63e9d4c` passed run 47609716023.
+Verified main evidence tip: 2b4687323c04de22e189e945cbfe57edcda74d76; hosted CI run [47612592030](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47612592030) passed. T5 code tip `13565366cb1f898233e266c4dac3a032bc919001` passed run [47611944745](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47611944745). Prior evidence tip 882edfd6c2097c21c68c54670d6505ba1cb67b48 passed run [47612352288](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47612352288). Prior main tip 13e3c5f passed run 47611610502. The T13 fixture code tip `4c86155` passed hosted CI run 47610872013. Runtime code tip remains b78c6b6672d6939c5d4ff2c40df961a167fd1b68; CI run 47607256252 and Verification Gate run 47607477356 passed on that exact runtime tip. Test hardening `0507fbe` passed hosted CI run 47609996992; E1 evidence tip `63e9d4c` passed run 47609716023.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -48,7 +48,7 @@ A6 cannot be signed without a valid A5 certificate. B1–B5 remain gated by the 
 
 ### E1–E2
 
-Fresh stranger audit at 2026-12-06T05:06:37Z as uid 1000 read 405 records/head `e6c12ba4…`, ledger SHA-256 `18ea016f…`, and state SHA-256 `69fa8a83…`. Ledger/state inventory matches (1 member each, no obligations), conservation buckets balance (1 gestating), and both negative controls pass (barrier 40/0; counselor refuses quarantined input). Reconciliation still refuses both configured Juno-local mirrors as `ledger_head_diverged`; direct Oracle probes were denied at 04:16Z and 04:25Z. The audit's counselor control used a temporary fixture which was removed. No workspace, ledger, or replica write was attempted. Receipt: `evidence/e1-live-stranger-audit-2026-12-06-0506.json`.
+Fresh stranger audit at 2026-12-06T05:06:37Z as uid 1000 read 405 records/head `e6c12ba4…`, ledger SHA-256 `18ea016f…`, and state SHA-256 `69fa8a83…`. Ledger/state inventory matches (1 member each, no obligations), conservation buckets balance (1 gestating), and both negative controls pass (barrier 40/0; counselor refuses quarantined input). Fresh read-only reconcile at 05:21:19Z still refuses both configured Juno-local mirrors: live 405/head `e6c12ba4…`, mirrors 349/head `3aedac67…`, registry v2 agrees. Direct Oracle probes were denied at 04:16Z and 04:25Z. The audit's counselor control used a temporary fixture which was removed. No workspace, ledger, or replica write was attempted. Receipts: `evidence/e1-live-stranger-audit-2026-12-06-0506.json`, `evidence/e1-live-reconcile-2026-12-06-0521.json`.
 
 ### C2–C7, D3–D5, T18–T21 live, E3–E5, F1–F5
 
