@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T05:06:37.826236Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "write_access": "read-only; no write attempted"
+  },
+  "audit_tool": {
+    "path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/scripts/womb_audit.py",
+    "sha256": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
+    "matches_repository_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68"
+  },
+  "inputs": {
+    "state_sha256": "69fa8a83e23f6d6d440769cac78000f39bdeebe60a69deb6c23ec920d6b5ac2d",
+    "ledger_sha256": "18ea016f2da59427ce1af942bdb8b6c77e84c06485c534ded0698153c3d3609f",
+    "ledger_records": 405,
+    "ledger_head": "e6c12ba466d1acb409550197647ed90838688ae99d8ed63d257b4da98cf1299f"
+  },
+  "inventory": {
+    "ledger_members": 1,
+    "state_members": 1,
+    "ledger_obligations": 0,
+    "state_obligations": 0,
+    "occupied_contracts": 1,
+    "matches": true
+  },
+  "conservation": {
+    "balanced": true,
+    "buckets": {
+      "archived": 0,
+      "born": 0,
+      "quarantined": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "still_in_gestation": 1
+    }
+  },
+  "negative_controls": {
+    "barrier": {"probed": 40, "leaked": 0, "passed": true},
+    "counselor_quarantine_refusal": {"passed": true, "temporary_fixture_removed": true}
+  },
+  "paper_reconciliation": {
+    "passed": false,
+    "findings": [
+      {"location": "off_machine", "reason": "ledger_head_diverged"},
+      {"location": "versioned_remote", "reason": "ledger_head_diverged"}
+    ]
+  },
+  "oracle_vps_access": {
+    "last_probe_times_utc": ["2026-12-06T04:16:13Z", "2026-12-06T04:25:42Z"],
+    "result": "Permission denied",
+    "rechecked_in_this_audit": false
+  },
+  "scope_limit": "Fresh independent read-only stranger audit; configured mirrors are still Juno-local, not proof of Oracle provenance. No workspace or replica writes were attempted."
+}

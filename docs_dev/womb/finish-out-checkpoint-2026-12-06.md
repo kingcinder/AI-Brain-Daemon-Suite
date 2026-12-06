@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T05:04:39Z
+Checked: 2026-12-06T05:08:17Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified current main tip: 4c861558252643ff19df964666bb4c9bc44bbce0. Hosted CI run 47610872013 passed on this tip. Runtime code tip remains b78c6b6672d6939c5d4ff2c40df961a167fd1b68; CI run 47607256252 and Verification Gate run 47607477356 passed on that exact runtime tip. Test hardening `0507fbe` passed hosted CI run 47609996992; E1 evidence tip `63e9d4c` passed run 47609716023.
+Verified current main tip: 63c32a9b32a8f4127a55a23956439f851cd02390. Hosted CI run 47611373295 passed on this tip. The T13 fixture code tip `4c86155` passed hosted CI run 47610872013. Runtime code tip remains b78c6b6672d6939c5d4ff2c40df961a167fd1b68; CI run 47607256252 and Verification Gate run 47607477356 passed on that exact runtime tip. Test hardening `0507fbe` passed hosted CI run 47609996992; E1 evidence tip `63e9d4c` passed run 47609716023.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -46,7 +46,7 @@ A6 cannot be signed without a valid A5 certificate. B1–B5 remain gated by the 
 
 ### E1–E2
 
-Fresh read-only reconciliation at 2026-12-06T04:37:47Z as uid 1000 found 405 live records/head `e6c12ba4…`, 96,816 bytes, SHA-256 `18ea016f…`; both configured Juno-local replicas remain at 349/head `3aedac67…`. Registry v2 `12d2cb86…` agrees across all three locations, but reconciliation refuses both stale replicas. Direct Oracle probes were denied at 04:16Z and 04:25Z. No ACL, live ledger, or replica write was attempted. This read did not rerun full inventory, conservation, negative controls, or direct Oracle provenance. Receipt: `evidence/e1-live-audit-2026-12-06-0437.json`.
+Fresh stranger audit at 2026-12-06T05:06:37Z as uid 1000 read 405 records/head `e6c12ba4…`, ledger SHA-256 `18ea016f…`, and state SHA-256 `69fa8a83…`. Ledger/state inventory matches (1 member each, no obligations), conservation buckets balance (1 gestating), and both negative controls pass (barrier 40/0; counselor refuses quarantined input). Reconciliation still refuses both configured Juno-local mirrors as `ledger_head_diverged`; direct Oracle probes were denied at 04:16Z and 04:25Z. The audit's counselor control used a temporary fixture which was removed. No workspace, ledger, or replica write was attempted. Receipt: `evidence/e1-live-stranger-audit-2026-12-06-0506.json`.
 
 ### C2–C7, D3–D5, T18–T21 live, E3–E5, F1–F5
 
