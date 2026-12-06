@@ -6,6 +6,8 @@
 import importlib.util, json, os, subprocess, sys
 import tempfile
 
+import pytest
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
 WORK = os.path.join(tempfile.gettempdir(), "womb-spike")
@@ -28,6 +30,9 @@ def _fingerprints():
 
 
 def _corpus_rows():
+    source = "/home/hatch/.juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl"
+    if not os.path.isfile(source):
+        pytest.skip("private Juno fallback corpus is unavailable on this host")
     path = os.path.join(WORK, "fallback-corpus.jsonl")
     if not os.path.exists(path):
         os.makedirs(WORK, exist_ok=True)

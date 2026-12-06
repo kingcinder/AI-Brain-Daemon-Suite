@@ -72,7 +72,8 @@ def test_killed_block_never_resumes_until_dispatched(tmp_path):
     child_code = ("import json,sys,time; from pathlib import Path; import womb_blocks as w;"
                   "w.run_blocks(json.loads(Path(sys.argv[1]).read_bytes()),sys.argv[2],"
                   "before_commit=lambda step: time.sleep(60) if step == 4 else None)")
-    env = dict(os.environ, PYTHONPATH=str(SCRIPTS), OMP_NUM_THREADS="1")
+    env = dict(os.environ, PYTHONPATH=str(SCRIPTS),
+               OMP_NUM_THREADS=str(torch.get_num_threads()))
     with subprocess.Popen([sys.executable, "-c", child_code, str(config), str(tmp_path)],
                           env=env) as process:
         try:

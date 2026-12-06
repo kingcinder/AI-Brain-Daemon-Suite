@@ -31,7 +31,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
 export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
-exec python3 - "$@" <<'PYEOF'
+exec "${WOMB_PYTHON:-python3}" - "$@" <<'PYEOF'
 import importlib.util, json, os, re, shutil, subprocess, sys
 from datetime import datetime, timezone
 

@@ -36,6 +36,7 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import womb_bars
+import womb_alphabet
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOUNDATION = os.path.join(HERE, "..", "foundation")
@@ -134,7 +135,9 @@ def training_step(model, optimizer, batch, weights, *, observe=None, pad_id=None
 
 
 def train(config, rows, out_dir, steps=20, init_from=None,
-          checkpoint_every=10, lr=1e-3):
+          checkpoint_every=10, lr=1e-3, encode=None, pad_id=None):
+    if config.get("vocab_size") == 32768 and encode is None:
+        raise ValueError("production_tokenizer_required")
     os.makedirs(out_dir, exist_ok=True)
     model = fm.FoundationLM.from_config(config)
     if init_from:
@@ -142,7 +145,7 @@ def train(config, rows, out_dir, steps=20, init_from=None,
                           weights_only=False)
         model.load_state_dict(ckpt["state_dict"])
     opt = torch.optim.AdamW(model.parameters(), lr=lr)
-    ids, weights = _rows_to_batch(rows, config["vocab_size"])
+    ids, weights = _rows_to_batch(rows, config["vocab_size"], encode=encode)
     n = ids.shape[0]
     model.train()
     losses = []
@@ -151,7 +154,7 @@ def train(config, rows, out_dir, steps=20, init_from=None,
         if len(idx) == 0:
             idx = torch.arange(min(4, n))
         batch = ids[idx]
-        losses.append(training_step(model, opt, batch, weights[idx]))
+        losses.append(training_step(model, opt, batch, weights[idx], pad_id=pad_id))
         if (step + 1) % checkpoint_every == 0 or step == steps - 1:
             path = os.path.join(out_dir, f"ckpt-step{step + 1}.pt")
             torch.save({"config": config,
@@ -188,6 +191,8 @@ def main(argv=None):
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--mix-manifest",
                     help="build_mix manifest JSON; floors enforced")
+    ap.add_argument("--tokenizer",
+                    help="hash-pinned production byte-level BPE JSON")
     ap.add_argument("--anchor-fraction-min", type=float,
                     default=DEFAULT_ANCHOR_FLOOR)
     ap.add_argument("--selftest", action="store_true")
@@ -197,6 +202,8 @@ def main(argv=None):
     if not (a.config and a.corpus and a.out):
         ap.error("--config, --corpus and --out are required "
                  "(or use --selftest)")
+    if not a.tokenizer:
+        ap.error("--tokenizer is required for production training")
     if a.mix_manifest:
         manifest = json.load(open(a.mix_manifest))
         errors = check_mix_manifest(manifest, a.anchor_fraction_min)
@@ -205,12 +212,17 @@ def main(argv=None):
                 print(f"train-foundation: REFUSED: {e}", file=sys.stderr)
             return 3
     config = json.load(open(a.config))
+    try:
+        encode, pad_id = womb_alphabet.verified_encoding(a.tokenizer, config)
+    except (OSError, ValueError, KeyError, TypeError, ImportError) as e:
+        print(f"train-foundation: REFUSED: {e}", file=sys.stderr)
+        return 3
     rows_path = a.corpus if a.corpus.endswith(".jsonl") else \
         os.path.join(a.corpus, "rows.jsonl")
     rows = [json.loads(ln) for ln in open(rows_path) if ln.strip()]
     try:
         result = train(config, rows, a.out, steps=a.steps,
-                       init_from=a.init_from)
+                       init_from=a.init_from, encode=encode, pad_id=pad_id)
     except ValueError as e:
         print(f"train-foundation: REFUSED: {e}", file=sys.stderr)
         return 3
