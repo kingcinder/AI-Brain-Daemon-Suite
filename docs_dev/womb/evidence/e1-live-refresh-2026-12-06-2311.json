@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T23:11:54Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace_write_access": false
+  },
+  "live_ledger": {
+    "records": 498,
+    "head": "5cb285b795d59d3bfe7c6411898f3f5924246a67bb09be0648d5dd03d59fea42",
+    "sha256": "e76264039c70c0359b0b9964aa59ffb68dd00254c332422604a2bfd245d5a481",
+    "bytes": 136074
+  },
+  "configured_mirrors": [
+    {
+      "path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
+      "records": 468,
+      "sha256": "9875561ac240e9707dc5709e25de1b1db0703a7646e09322f19d58a1aeb9848b",
+      "is_exact_prefix_of_live": true
+    },
+    {
+      "path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote",
+      "records": 468,
+      "sha256": "9875561ac240e9707dc5709e25de1b1db0703a7646e09322f19d58a1aeb9848b",
+      "is_exact_prefix_of_live": true
+    }
+  ],
+  "reconcile": {
+    "current_result": "ledger_head_diverged",
+    "cause": "30 daemon-appended records after the owner-reported five-copy synchronization at 468 records",
+    "owner_reported_at_sync": {
+      "all_five_copies_byte_identical": true,
+      "records": 468,
+      "findings": 0,
+      "independently_verified_here": false
+    }
+  },
+  "required_next_audit_order": "Synchronize authorized replicas, then reconcile immediately against the live ledger.",
+  "writes_or_sync_performed": false,
+  "scope_note": "Only the live ledger and two configured Juno-local mirrors were independently read in this check; Oracle VPS and private repository copies were not freshly re-read."
+}

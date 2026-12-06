@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-06T23:13:30Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "b2a7a84348a83173fa8a94443ae9d9ce6ffb3790",
+  "cause": {
+    "regression_commit": "eb6ad26",
+    "description": "The indexed _SealedIndex path was removed and candidate comparisons reverted to repeated full scans.",
+    "known_fast_source_sha256": "5cf46619f769e2c2721ad6fa2c62bdf6204aca0900100ddde23d6f66fd64d5d4",
+    "live_fast_source_sha256_before_repair": "5cf46619f769e2c2721ad6fa2c62bdf6204aca0900100ddde23d6f66fd64d5d4"
+  },
+  "repair": {
+    "file": "skills/womb-memory/scripts/placenta-filter.py",
+    "source_sha256": "00634e6f5de4a7e713ae54396574b785b17450e4afd40718170ac4c099d61680",
+    "description": "Restore one inverted index per filter_rows call and use indexed similarity for candidate comparisons."
+  },
+  "regression_wall": {
+    "file": "skills/womb-memory/tests/test_womb_round.py",
+    "coverage": "Compare indexed output with the reference scan across 240 groups and 100 row sets; assert filter_rows invokes the indexed route.",
+    "focused_test": {
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "local_suite": {
+    "command": "python -m pytest --basetemp <isolated-temp> -q skills/womb-memory/tests",
+    "passed": 262,
+    "failed": 0,
+    "skipped": 4,
+    "runtime": "Windows Python 3.12, Torch 2.11.0+rocm7.14.1; CPU test execution"
+  },
+  "hosted_gates": {
+    "phase_ci": {
+      "run_id": "47714048117",
+      "result": "success",
+      "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714048117"
+    },
+    "verification_gate": {
+      "run_id": "47714249997",
+      "result": "success",
+      "shell_tests_passed": 59,
+      "declared_tests_passed": 49,
+      "static_analysis": "passed",
+      "weekly_deep_verify": "skipped by schedule",
+      "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714249997"
+    }
+  },
+  "training_or_live_gate_act": false
+}

@@ -2,11 +2,13 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T06:30:46Z
+Checked: 2026-12-06T23:11:54Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified code tip: `675511530bb15826097e992fab48ac26460ea5b9`; hosted CI run [47617960097](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47617960097) passed with 59/59 shell tests and Phase 1–7. Verification Gate [47618059435](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47618059435) passed 59 shell tests, 49/49 declared tests, and static analysis; weekly deep verify was skipped by schedule. Fresh live and code evidence is committed at `5d573b5`.
+Verified code tip: `b2a7a84348a83173fa8a94443ae9d9ce6ffb3790`; hosted CI run [47714048117](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714048117) passed. Verification Gate [47714249997](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714249997) passed 59 shell tests, 49 declared tests, and static analysis; weekly deep verify was skipped by schedule. Fresh receipts for this code tip are added below.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
+
+Older timestamped findings in this file remain historical. The latest state and explicit supersessions appear in “Current finish-out refresh — 2026-12-06T23:11Z” below.
 
 ## Completed or reverified
 
@@ -42,7 +44,7 @@ Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finis
 - Host was DESKTOP-D5EBT8P, Ryzen 7 3700X, 31.9 GiB installed RAM. The latest memory observation showed 22.6 GiB free. Tests used CPU only; no production training or 20 GiB training allocation ran because current rows are not tier-eligible and the held-out suites are absent.
 - The 00:50:45Z Juno audit, 02:28:22Z route refusal, and 02:49:18Z audit are preserved as historical records; the 04:16:11Z read-only reconciliation is the freshest successful Juno read. The audit identity remains uid 1000 and workspace writes were not attempted.
 
-## Still open
+## Still open before 23:11Z refresh (historical snapshot)
 
 ### A5–A6 and B1–B5
 
@@ -62,20 +64,33 @@ Live member, lineage, reciprocal-dispatch, starvation/reset, recall/re-screening
 
 E3 signed mode act, E4 reserved decision, and E5 birth decision remain reserved. F1–F5 founding, sealed evaluation, and succession remain gated by the missing prebirth qualification. Ask Dither for the actual birth decision only when all prebirth gates pass. G3 is closed for evidence-index acceptance: every T1–T21 row and each A1–G3 group now has an evidence disposition, with reserved decisions and open outcomes recorded in this checkpoint and the acceptance map. Overall finish-out remains incomplete.
 
-## Next required inputs
+## Current next actions
 
-1. Provide approved held-out instruments and acceptance rules for all 20 A5 organs, including suite version, pass bars, and data hashes; identify the independent evaluator. The existing 10,214-item sealed suite supports likelihood only.
-2. Provide sufficient placenta-admitted, tier-eligible input to meet F0's 100,000,000-token G1 target. The current 41,584 rows remain `unreviewed_candidate`; repeated epochs cannot be counted as new input volume.
-3. Restore an approved read route to the actual Oracle `/home/ubuntu/womb-ledger` and the authorized `vps.py` invocation. Current hub access is denied and Juno cannot read the owner host-key file; do not sync from stale mirrors.
-4. Provide the D3 tier-label decision and independently adjudicated resolved set. The regeneration spec explicitly leaves the regenerated-set label unresolved; preserve the original shortfall, quarantined rows, and candidate-tier history, and do not relabel candidate rows.
-5. Provide an authorized deployment path for the main-only A5 validator guard, without changing the Juno audit identity's read-only scope.
+1. Supply 100,000,000 tier-eligible tokens through valid independent adjudication of new lots; current reported eligible volume is 0.
+2. After eligible input lands, run F0 training and the 20 authored organ suites; record measured scores and the evaluated checkpoint. Do not infer scores from the structurally valid draft certificate.
+3. Run A6 freeze and the ordered GPU qualification chain only after A5 passes.
+4. Keep the E1 replicas current by syncing authorized copies and reconciling immediately; the live daemon appends after each round.
+5. Close remaining C2–C7, D4–D5, and T18–T21 live drills with their own evidence. Preserve reserved decisions and do not perform gate acts early.
 
 The detailed task-by-task owner, test, evidence, and missing-proof map is docs_dev/womb/evidence/t1-t21-acceptance-map.md. This checkpoint records the current blockers; it does not mark the entire finish-out complete.
 
-## Fresh live recheck — 2026-12-06T06:14Z
+## Fresh live recheck — 2026-12-06T06:14Z (superseded below)
 
 The Juno read-only path is restored and verified as uid 1000; state, ledger, registry, and configured mirror paths are readable, and writes remain refused. Fresh stranger audit read 411 ledger records, head `6f6da0c8e595b1c91b2c3c0f160d87a3d22a578a07c6bafdae45272df8eafbcb`, file SHA-256 `05baf5102d3e3dae018799db06e19148b399370740e9161f2257a13906b7f717`. State inventory matches (1 member, 0 obligations); conservation balances with 1 gestating; barrier negative control passed 40 probes with 0 leaks; counselor quarantine control passed. Both configured replicas remain Juno-local snapshots with 349 records/head `3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8`, so reconcile correctly returns `ledger_head_diverged`. Registry v2 identity agrees. No approved `vps.py` was found in the searched Juno paths; no direct Oracle read or synchronization ran. Receipt: `evidence/e1-live-stranger-audit-2026-12-06-0614.json`.
 
 Fresh C8 check at `2026-12-06T06:14:29Z` passed 30/30 job rows under service-style PATH and failed under default system PATH because `/usr/local/bin/openclaw` is absent. The user shim `/home/hatch/.local/bin/openclaw` matches repository `bin/openclaw`. No daemon process was found; systemd bus is unavailable, leaving live service state unverified. No live write or repair was attempted. Receipt: `evidence/c8-live-daemon-check-2026-12-06-0614.json`. These findings supersede earlier same-day access and C8 snapshots; remaining gates and reserved owner decisions remain open.
 
 The code-level C8 cause is fixed on main at `17bf91c`: `brain-daemon.sh` now resolves the shim from `PATH`, then `~/.local/bin/openclaw` or `~/.juno-brain/bin/openclaw`, and invokes that resolved path for spawn jobs. Regression test `tests/test_brain_daemon_openclaw_resolution.sh` passed locally under Git Bash; hosted CI run [47617960097](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47617960097) passed 59/59 shell tests and Phase 1–7. Receipt: `evidence/c8-openclaw-path-resolution-2026-12-06.json`. The updated script is not deployed: Juno is read-only and no authorized operator deployment path is available. C8 live deployment and service verification remain open.
+
+## Current finish-out refresh — 2026-12-06T23:11Z
+
+This section supersedes earlier “Still open,” E1, C8, A5-instrument, and D3-tier statements where they conflict. Historical receipts remain intact.
+
+- **Placenta screening regression fixed:** commit `b2a7a84348a83173fa8a94443ae9d9ce6ffb3790` restores `_SealedIndex` so `filter_rows` builds one inverted index and uses it for candidate comparisons. Regression compares indexed results to the reference scan across 240 groups and 100 row sets, and asserts the indexed route is used. Focused test passed; complete local Womb fixture suite passed 262, skipped 4, failed 0. Hosted CI [47714048117](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714048117) passed; Verification Gate [47714249997](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714249997) passed 59 shell tests, 49 declared tests, and static analysis. Receipt: `evidence/placenta-index-regression-2026-12-06.json`.
+- **C8 live check now passes in Juno’s real environment:** `/home/juno/.local/bin/openclaw` exists and is executable. With `HOME=/home/juno` and the default system PATH, deployed `brain-daemon.sh --check` resolves the per-user shim and exits 0; all 30 job rows pass. Daemon PID 4923 was present. Latest heartbeat reports 20/20 organs; helm health reports queue depth 0, deadletters 0, and 5.524-second last merge latency. These observations verify runtime health at the recorded time; they do not close C2–C7 live drills. Receipt: `evidence/c8-live-refresh-2026-12-06-2308.json`.
+- **E1 sync was verified at 468 records, then aged as expected:** owner reports all five copies byte-identical at 468 records with zero findings. Independent Juno read at 23:11:54Z found live ledger 498 records, head `5cb285b795d59d3bfe7c6411898f3f5924246a67bb09be0648d5dd03d59fea42`, SHA-256 `e76264039c70c0359b0b9964aa59ffb68dd00254c332422604a2bfd245d5a481`. Both configured mirrors still hold 468 records, SHA-256 `9875561ac240e9707dc5709e25de1b1db0703a7646e09322f19d58a1aeb9848b`, and are exact byte prefixes of the live ledger. Reconcile now correctly reports divergence because daemon rounds appended 30 records after the 468-record snapshot. Sync and reconcile must run back-to-back for a current green result; no sync or write was performed here. Receipt: `evidence/e1-live-refresh-2026-12-06-2311.json`.
+- **A5 instruments authored; scores remain gated:** owner reports all 20 organ suites and measured F0 floors are defined, evaluator `a5-verifier-independent` is named, and the draft certificate passes structural validation with null scores as the only remaining failure. No scores were supplied or inferred. User-reported 0/100M tier-eligible tokens remains the input blocker. Therefore no evaluated checkpoint, A5 scoring, A6 freeze, GPU qualification, or founding was performed. This supersedes older notes saying the instruments/floors were absent; the evaluated checkpoint and eligible data remain absent.
+- **D3 ruling recorded:** regenerated data remains `unreviewed_candidate`; shortfall and quarantine records remain separate. Only future independent adjudication of new lots can raise tier. No promotion was made.
+- **Remaining critical input:** 0 of 100,000,000 tier-eligible tokens. This is the current upstream blocker. A5 scores/checkpoint, A6 freeze, GPU qualification, and founding stay gated. C2–C7 live drills and evidence not covered by this refresh remain open unless their own receipts close them.
+
+Overall finish-out remains incomplete. No live workspace write, synchronization, training run, freeze, GPU qualification, or tier promotion occurred during this refresh.

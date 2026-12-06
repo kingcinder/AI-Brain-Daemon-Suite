@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T23:08:21Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace_write_access": false
+  },
+  "shim": {
+    "path": "/home/juno/.local/bin/openclaw",
+    "present": true,
+    "executable": true,
+    "home": "/home/juno"
+  },
+  "check": {
+    "command": "/home/hatch/.juno-brain/workspace/brain-daemon.sh --check",
+    "shell": "bash",
+    "path_scope": "default system PATH without /home/juno/.local/bin",
+    "result": "passed",
+    "exit_code": 0,
+    "job_rows_passed": 30,
+    "shim_resolution": "/home/juno/.local/bin/openclaw"
+  },
+  "runtime": {
+    "daemon_pid": 4923,
+    "heartbeat_organs": "20/20",
+    "helm_health_observed_at_utc": "2026-12-06T23:08:21Z",
+    "queue_depth": 0,
+    "deadletters": 0,
+    "last_merge_latency_seconds": 5.524,
+    "p90_merge_latency_seconds": 18.458
+  },
+  "writes_performed": false,
+  "scope_note": "Verifies shim lookup and runtime health at observation time; does not close C2-C7 live drills or prove shim restoration after a future VM replacement."
+}
