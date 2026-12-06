@@ -122,6 +122,25 @@ glymphatic_sweep|direct|0,4,8,12,16,20|19|glymphatic-memory/scripts/clearance-sw
 womb_sweep|direct|*|29|womb-memory/scripts/gestation-sweep.sh
 "
 
+# Prefer PATH, then the two supported per-user shim locations. This keeps the
+# daemon usable from systemd's restricted PATH and from plain SSH sessions.
+resolve_openclaw() {
+  local candidate
+  candidate="$(command -v openclaw 2>/dev/null || true)"
+  if [ -n "$candidate" ]; then
+    printf '%s\n' "$candidate"
+    return 0
+  fi
+  for candidate in "$HOME/.local/bin/openclaw" "$HOME/.juno-brain/bin/openclaw"; do
+    if [ -x "$candidate" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+OPENCLAW_BIN="$(resolve_openclaw || true)"
+
 log() {
   echo "[$(TZ=America/Los_Angeles date +"%Y-%m-%dT%H:%M:%S %Z")] [INFO] $*"
 }
@@ -201,8 +220,8 @@ if [ "${1:-}" = "--check" ]; then
     fi
   done <<< "$JOBS"
   echo ""
-  if command -v openclaw > /dev/null 2>&1; then
-    echo "openclaw: found ($(command -v openclaw))"
+  if [ -n "$OPENCLAW_BIN" ]; then
+    echo "openclaw: found ($OPENCLAW_BIN)"
   else
     echo "openclaw: NOT FOUND — spawn-type jobs will be skipped with a warning until this is fixed"
     PROBLEMS=$((PROBLEMS + 1))
@@ -257,8 +276,8 @@ if [ -x "$WORKSPACE/core/gate/lease.sh" ]; then
   fi
 fi
 
-if command -v openclaw > /dev/null 2>&1; then
-  log "openclaw found at $(command -v openclaw) — spawn-type jobs enabled"
+if [ -n "$OPENCLAW_BIN" ]; then
+  log "openclaw found at $OPENCLAW_BIN — spawn-type jobs enabled"
 else
   warn "openclaw not found in PATH — spawn-type jobs (encoding pipelines needing real reasoning) will be skipped every time they're due, until this is fixed. Direct-type jobs (decay, heartbeat, insula/ACC-conflict's self-contained encoders) are unaffected."
 fi
@@ -339,13 +358,13 @@ run_job() {
       if [ -f "$WORKSPACE/memory/immune-jam.json" ] && grep -q '"jammed": true' "$WORKSPACE/memory/immune-jam.json"; then
         JAM_ORGANS=$(python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print("; ".join("%s %s cells" % (o.get("organ"), o.get("cells")) for o in j.get("organs", [])))' "$WORKSPACE/memory/immune-jam.json" 2>/dev/null || echo "jammed organ unreadable")
         err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Juno repairs it"
-      elif command -v openclaw > /dev/null 2>&1; then
+      elif [ -n "$OPENCLAW_BIN" ]; then
         log "$name: spawning agent session (waiting on shared spawn lock if another spawn job is mid-run)"
         # Single shared lock across all spawn-kind jobs: two Juno turns
         # reasoning concurrently would contend for the same queue seat.
         # Direct-kind jobs never touch this lock, so decay/heartbeat/etc.
         # keep running on schedule regardless.
-        flock "$WORKSPACE/memory/.spawn.lock" openclaw sessions:spawn --task "$target" >> "$WORKSPACE/memory/daemon-job-output.log" 2>&1
+        flock "$WORKSPACE/memory/.spawn.lock" "$OPENCLAW_BIN" sessions:spawn --task "$target" >> "$WORKSPACE/memory/daemon-job-output.log" 2>&1
         STATUS=$?
         if [ "$STATUS" -eq 0 ]; then
           log "$name: spawn completed"
