@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T05:59:52Z
+Checked: 2026-12-06T06:03:11Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified code tip: 6982e339c1bc42e7af1794609385b617210915e4; hosted CI run [47615145442](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615145442) passed. Latest evidence tip: `2f8d16406c0d0a4d8bd3d9e1b00e6032bd157d05`; hosted CI run [47615552814](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615552814) passed.
+Verified code tip: 6982e339c1bc42e7af1794609385b617210915e4; hosted CI run [47615145442](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615145442) passed. Latest evidence tip: `1ee3c4ff230ddab6a52dc6acd5896ddb087fd25f`; hosted CI run [47615728380](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47615728380) passed.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -53,6 +53,8 @@ A6 cannot be signed without a valid A5 certificate. B1–B5 remain gated by the 
 ### E1–E2
 
 Fresh stranger audit at 2026-12-06T05:06:37Z as uid 1000 read 405 records/head `e6c12ba4…`, ledger SHA-256 `18ea016f…`, and state SHA-256 `69fa8a83…`. Ledger/state inventory matches (1 member each, no obligations), conservation buckets balance (1 gestating), and both negative controls pass (barrier 40/0; counselor refuses quarantined input). Fresh read-only reconcile at 05:21:19Z still refuses both configured Juno-local mirrors: live 405/head `e6c12ba4…`, mirrors 349/head `3aedac67…`, registry v2 agrees. At 05:47:12Z, a fresh `ssh juno` read attempt as uid 1000 stopped at `/home/hatch`: `namei -l` reported `drwxrws--- root:nogroup`, with `.juno-brain` inaccessible. The ledger and replicas were not reached; no Oracle probe, hash, reconcile, or write ran. This is newer than the successful ACL reports and confirms the traversal grant did not persist. Receipt: `evidence/e1-live-access-check-2026-12-06-0547.json`. The previous direct Oracle probes were denied at 04:16Z and 04:25Z; no sync from stale mirrors is authorized.
+
+At 06:03Z, the private `kingcinder/womb-ledger` root files were read at exact commit `e8f5adf1391a9645efadcfc18a1fe867bb9fd67c`. The ledger is 349 records/head `3aedac67…`, SHA-256 `76c681a9…`; registry v2 file SHA-256 `2881c11a…` carries identity `12d2cb86…`. These match the stale snapshot, not the last readable live ledger of 405/head `e6c12ba4…`. This verifies the versioned repository copy only. Oracle VPS bytes remain unverified; no sync or live reconcile ran. Receipt: `evidence/e1-private-ledger-repo-readonly-2026-12-06-0603.json`.
 
 ### C2–C7, D3–D5, T18–T21 live, E3–E5, F1–F5
 

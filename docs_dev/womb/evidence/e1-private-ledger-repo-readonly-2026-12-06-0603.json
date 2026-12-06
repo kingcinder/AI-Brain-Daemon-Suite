@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T06:03:11Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "1ee3c4ff230ddab6a52dc6acd5896ddb087fd25f",
+  "scope": "read-only verification of private ledger repository root files at pinned commit",
+  "private_repository": "kingcinder/womb-ledger",
+  "private_commit": "e8f5adf1391a9645efadcfc18a1fe867bb9fd67c",
+  "files": {
+    "womb-ledger.jsonl": {
+      "bytes": 71112,
+      "sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "git_blob_sha": "feb8d074842103cbeae5355926895972508e4300",
+      "records": 349,
+      "chain_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8"
+    },
+    "bar-registry.json": {
+      "bytes": 2070,
+      "sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+      "git_blob_sha": "57ffb8825992940e95b306ea685de5b4ee91abe4",
+      "registry_version": 2,
+      "registry_identity_sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    }
+  },
+  "comparison": {
+    "matches_last_reconciled_Juno_local_mirror": true,
+    "last_reconciled_mirror_records": 349,
+    "last_reconciled_mirror_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+    "diverges_from_last_readable_live_ledger": true,
+    "last_readable_live_records": 405,
+    "last_readable_live_head": "e6c12ba466d1acb409550197647ed90838688ae99d8ed63d257b4da98cf1299"
+  },
+  "disposition": "Private repository root files are directly verified, but they match the stale 349-record snapshot. E1 remains open: the approved Oracle VPS path was not read, the Juno route is currently denied at /home/hatch, and no sync or reconcile against current live bytes occurred.",
+  "writes": "none"
+}
