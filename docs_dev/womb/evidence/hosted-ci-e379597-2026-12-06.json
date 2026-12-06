@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "workflow": "CI",
+  "run_id": 47597910072,
+  "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47597910072",
+  "head_sha": "e379597ff9ed2c15f238cf392e8b03935f052e66",
+  "started_at": "2026-12-06T02:22:44Z",
+  "completed_at": "2026-12-06T02:24:12Z",
+  "status": "completed",
+  "conclusion": "success",
+  "runner": "ubuntu-latest",
+  "checks": {
+    "shell_syntax": "passed",
+    "daemon_python_syntax": "passed",
+    "skill_unit_tests": "passed",
+    "skill_provenance": "passed",
+    "phase1": "passed",
+    "phase2": "passed",
+    "phase3": "passed",
+    "phase4": "passed",
+    "phase5": "passed",
+    "phase6": "passed",
+    "phase7": "passed"
+  },
+  "scope_note": "Hosted Linux CI on the current documentation main tip. No Verification Gate workflow ran on this tip; its latest exact-code-commit receipt remains 9b056b6."
+}

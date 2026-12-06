@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, initially checked at 6e5f3279758d218f1f873c963a684d8d682e31b2; code and hosted-CI evidence refreshed through 9b056b658075f43b4699d74bc6ac938f739ccf5b on 2026-12-06. Last successful live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, initially checked at 6e5f3279758d218f1f873c963a684d8d682e31b2; code checks refreshed through 9b056b658075f43b4699d74bc6ac938f739ccf5b and latest hosted CI run recorded at e379597ff9ed2c15f238cf392e8b03935f052e66 on 2026-12-06. Last successful live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Checkout: AI-Brain-Daemon-Suite main, initially checked at 6e5f3279758d218f1f873
 
 ## Critical-path blockers
 
-A5 has no approved sealed per-organ scoring instruments in the build. The public batch runner checks flow behavior and activation structure only. The supplied 20-organ file contains package inventories, not scores. No evaluated F0 checkpoint was found. A6 and qualified GPU work remain gated.
+A5 has no approved sealed per-organ scoring instruments or acceptance rules in the build or supplied D3 regeneration package. The public batch runner checks flow behavior and activation structure only. The supplied 20-organ `lineage-measurements.json` records package file inventories; all 20 draft certificate score and suite-version fields are empty. The only local candidate checkpoint found is a 64-hidden-unit, 2-layer, 128-token BERT classifier, not Womb F0. No evaluated F0 checkpoint was found. Read-only source hashes and the current Juno route failure are recorded in `a5-input-availability-and-route-2026-12-06.json`. A6 and qualified GPU work remain gated.
 
 E1 has not passed: the last successful audit found both Juno-local mirrors stale against the live ledger, and direct Oracle VPS provenance remains unverified. The current Juno SSH route is refused before login. Fixture coverage for T18–T21 does not replace live acceptance receipts.
 ## New fixture result — 2026-12-05
@@ -70,7 +70,7 @@ The full local `scripts/ci-gate.sh` passed on Windows under MSYS2 against code c
 
 The new no-write receipt `d3-live-admission-audit-2026-12-06.json` verifies one D3 gestation and admission event, balanced conservation, two exact lot recounts, 41,584 rows over 39,391 unique passages, all `unreviewed_candidate`, and no excluded lots. The checker is `d3-live-admission-audit.py`; it writes nothing. The supplied D3 verification pack had pre-quarantine expected counts and hashes, so its current constants were not used as-is. The result proves admission integrity only, not independent adjudication or recovery of the lost resolved set.
 
-The last successful E1 audit is `e1-live-audit-2026-12-06-latest.json`: chain head `259ee5f5…` at 381 records, with both configured replicas at `3aedac67…` / 349 records. A fresh 2026-12-06T02:18:37Z read-only SSH attempt failed at the VPS-side 2223 forward before login, so those counts are historical and E1 has not been refreshed. No synchronization or permission change was attempted. Receipt: `juno-readonly-route-probe-2026-12-06.json`.
+The last successful E1 audit is `e1-live-audit-2026-12-06-latest.json`: chain head `259ee5f5…` at 381 records, with both configured replicas at `3aedac67…` / 349 records. A fresh 2026-12-06T02:28:22Z read-only SSH attempt failed at the VPS-side 2223 forward before login, so those counts are historical and E1 has not been refreshed. No synchronization or permission change was attempted. Receipts: `juno-readonly-route-probe-2026-12-06.json` and `a5-input-availability-and-route-2026-12-06.json`.
 
 ## Current C8 check — 2026-12-05
 

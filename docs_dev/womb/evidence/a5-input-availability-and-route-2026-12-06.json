@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T02:28:22Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "e379597ff9ed2c15f238cf392e8b03935f052e66",
+  "scope": "read-only A5 input availability and live route audit",
+  "source_supply": "C:\\Users\\cody\\Downloads\\D3-regeneration-2026-12-04",
+  "supply_files": [
+    {
+      "path": "supply-manifest.json",
+      "sha256": "efb3fbe1d2c0046a0da2d424952632440caaaa1029f3bdc449c5602e3ae3a572",
+      "bytes": 6996
+    },
+    {
+      "path": "a5-production/cert-mechanics.md",
+      "sha256": "546d81ed8bb85edd25d17a9898af524e6cb4dfb5392da42eb59734e839b96a7d",
+      "bytes": 20049
+    },
+    {
+      "path": "a5-production/founding-alphabet-certificate.DRAFT.json",
+      "sha256": "66486c37a3900a4c1ead69d0b1f7f083bc0f5105d9ea20961574c77f305ea459",
+      "bytes": 12143
+    },
+    {
+      "path": "a5-production/lineage-measurements.json",
+      "sha256": "f7c1a964de13128483da9765bb7e899f04b6e2fdb7520ecb68ccc464971e960e",
+      "bytes": 99906
+    },
+    {
+      "path": "a5-production/tokenizer-pin.json",
+      "sha256": "9f50c3c4f3361adcf4ffc73414ebec8393d0d8a89157e06fe9d22811cd76fb49",
+      "bytes": 7497
+    }
+  ],
+  "lineage_measurement_source": {
+    "artifact": "A5 per-organ lineage measurements (DRAFT — uncertified, produced by Juno from the live tree)",
+    "method": "Per organ package (the 20 directories under skills/ whose names equal the 20 distinct state_owner values in child-flow-map.json — an exact 1:1 match): every file under the package, excluding __pycache__ directories, sorted by relative path; sha256 and byte size computed from live file bytes in this run. Package aggregate = sha256 hex of the concatenation of the per-file sha256 hex strings in sorted-path order. Flows per organ = routes in child-flow-map.json grouped by state_owner (flows_state_owned) and, separately, routes listing the organ in recipients (flows_as_recipient).",
+    "organ_count": 20,
+    "distinct_organ_inventory_fields": [
+      "bar_registry_linkage",
+      "bar_registry_linkage_note",
+      "file_count",
+      "files",
+      "flows_as_recipient",
+      "flows_state_owned",
+      "flows_state_owned_count",
+      "organ",
+      "package_aggregate_sha256",
+      "package_path",
+      "total_bytes"
+    ],
+    "per_organ_score_fields_present": false,
+    "all_rows_are_package_inventories": true
+  },
+  "draft_certificate": {
+    "present": true,
+    "fields": [
+      "artifact",
+      "status",
+      "scope",
+      "signed_by",
+      "signed_at",
+      "_signing_note",
+      "builder",
+      "verified_by",
+      "evaluated_checkpoint_hash",
+      "_checkpoint_gap",
+      "bar_registry",
+      "child_flow_map_hash",
+      "flow_registry_sha256",
+      "_flow_map_note",
+      "tokenizer_sha256",
+      "_tokenizer_gap",
+      "alphabet_hash",
+      "_alphabet_gap",
+      "per_organ_measurements",
+      "organ_count",
+      "remaining_for_certification"
+    ],
+    "signed": false,
+    "measurement_count": 20,
+    "populated_scores_and_suite_versions": 0,
+    "evidence_hashes_bind": "package inventory aggregates, not held-out evaluation outputs"
+  },
+  "supply_manifest_file_count": 36,
+  "included_approved_per_organ_suite_runner": false,
+  "included_per_organ_acceptance_rules": false,
+  "local_womb_candidate_artifacts": [
+    {
+      "path": "C:\\Users\\cody\\womb\\trainer-out\\checkpoint-2\\config.json",
+      "bytes": 875
+    },
+    {
+      "path": "C:\\Users\\cody\\womb\\trainer-out\\checkpoint-2\\model.safetensors",
+      "bytes": 454720
+    },
+    {
+      "path": "C:\\Users\\cody\\womb\\trainer-out\\checkpoint-2\\optimizer.pt",
+      "bytes": 933946
+    },
+    {
+      "path": "C:\\Users\\cody\\womb\\trainer-out\\checkpoint-2\\rng_state.pth",
+      "bytes": 13990
+    },
+    {
+      "path": "C:\\Users\\cody\\womb\\trainer-out\\checkpoint-2\\scheduler.pt",
+      "bytes": 1064
+    }
+  ],
+  "local_found_full_size_f0": false,
+  "remote_route_probe": {
+    "observed_at": "2026-12-06T02:28:22Z",
+    "completed_at": "2026-12-06T02:28:22Z",
+    "command": "ssh.exe -o BatchMode=yes -o ConnectTimeout=8 juno id -u",
+    "exit": 255,
+    "output": "channel 0: open failed: connect failed: Connection refused\r\nstdio forwarding failed\r\nConnection closed by UNKNOWN port 65535",
+    "result": "refused_before_login",
+    "live_files_read": false,
+    "live_files_written": false
+  }
+}
