@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T05:41:39Z
+Checked: 2026-12-06T05:44:18Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified code tip: d9383d0d4b666e2bb8c7ce2394b2366e472a59a9; hosted CI run [47613439824](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47613439824) passed. Earlier code tips and receipts remain historical records below.
+Verified main tip: 87e6bb12cc3b93213e3f3481fac83ccb54d4b957; hosted CI run [47614410344](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47614410344) passed. Earlier code tips and receipts remain historical records below.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -45,7 +45,7 @@ Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finis
 
 A5 remains open. The production tokenizer is now bound into F0 training and validated, but the supplied 41,584 admitted rows encode to 9,128,680 tokens and all remain `unreviewed_candidate`; zero tier-eligible volume is established against F0's 100,000,000-token G1 target. Plan §11 supplies only generic H5 criteria; exact F0 organ floors and held-out suite definitions are absent, and all 20 draft score and suite-version fields are empty. The 10,214-item sealed suite measures mean-token log-likelihood only. No evaluated F0 checkpoint or independent organ scores exist. No production training was run; the current venv is CPU-only. The host had 22.6 GiB free in the latest memory observation, but that does not make the unreviewed data or missing evaluation suites eligible.
 
-A6 cannot be signed without a valid A5 certificate. B1–B5 remain gated by the freeze and fresh ordered S1–S4 device receipts. The installed GPUs are NVIDIA Quadro K600 and AMD Radeon RX 5700 XT; this checkpoint ran no GPU work and grants no device qualification.
+A6 cannot be signed without a valid A5 certificate. B1–B5 remain gated by the freeze and fresh ordered S1–S4 device receipts. The retained CPU trace summary covers 865 operations but lacks operation-level events and shapes. The historical v1 reset identifies only the broad `low_rank_factor_op_coverage` phase; it does not name the suspending operator or shape. The attempted v2 trace refused before device selection because the founding alphabet was not frozen. B1's current disposition and hashes are in `evidence/b1-readonly-operator-trace-inventory-2026-12-06.json`. The installed GPUs are NVIDIA Quadro K600 and AMD Radeon RX 5700 XT; this turn ran no GPU work and grants no device qualification.
 
 ### E1–E2
 

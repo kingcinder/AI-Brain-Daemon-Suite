@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, code tip `13565366cb1f898233e266c4dac3a032bc919001`; hosted CI run [47611944745](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47611944745) passed. Evidence tip `882edfd6c2097c21c68c54670d6505ba1cb67b48` passed hosted CI run [47612352288](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47612352288). T13 fixture code tip `4c861558252643ff19df964666bb4c9bc44bbce0` passed hosted CI run 47610872013. Runtime code tip `b78c6b6672d6939c5d4ff2c40df961a167fd1b68` passed hosted CI run 47607256252 and Verification Gate 47607477356. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, evidence tip `87e6bb12cc3b93213e3f3481fac83ccb54d4b957`; hosted CI run [47614410344](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47614410344) passed. Earlier code and evidence tips below remain historical. Fresh live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Checkout: AI-Brain-Daemon-Suite main, code tip `13565366cb1f898233e266c4dac3a032
 | --- | --- | --- |
 | A1–A4, C1, D1–D2, G1–G2 | Recorded closed; reverify if affected. | Prior receipts and reconciliation history; not interchangeable with T1–T21. |
 | A5–A6 | Open. | Production tokenizer is now bound to the trainer. Current admitted input encodes to 9,128,680 tokens, all `unreviewed_candidate`; eligible G1 volume is not established. Per-organ held-out instruments/rules, evaluated F0, scores, independent verification, gate signature, and freeze are absent. |
-| B1–B5 | Open. | CPU operator trace exists; S1–S4, exact-device envelope, and adapter verdict remain absent. |
+| B1–B5 | Open. | CPU summary covers 865 operations, but retained receipt lacks per-operation events and shapes; historical v1 reset names only `low_rank_factor_op_coverage`; v2 trace refused before device selection. S1–S4, exact-device envelope, and adapter verdict remain absent. Receipt: `b1-readonly-operator-trace-inventory-2026-12-06.json`. |
 | C2–C8 | C8 check passes only with the service-style PATH; runtime service remains unverified; C2–C7 live drills open. | Fresh 04:54 check passes all 30 rows with deployed WORKSPACE/SKILLS_DIR and service-style PATH; default system PATH fails `openclaw` lookup. No daemon PID found. Receipt: `c8-live-daemon-check-2026-12-06-0454.json`. |
 | D3–D5 | Open. | D3 admission verified read-only: 41,584 rows / 39,391 unique passages, all `unreviewed_candidate`; no resolved tier is asserted. Independent resolved-tier replacement, live starvation/reset, and recall/re-screening remain missing. |
 | E1–E2 | Open. | Fresh 05:06 audit: live 405/head e6c12ba4…; both configured Juno-local mirrors fail reconciliation. Stranger inventory, conservation, and negative controls pass. Direct Oracle provenance and authorized sync remain missing. |

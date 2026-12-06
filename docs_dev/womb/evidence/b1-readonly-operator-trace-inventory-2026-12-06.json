@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T05:44:18Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "87e6bb12cc3b93213e3f3481fac83ccb54d4b957",
+  "scope": "read-only B1 evidence inventory; no device selection or GPU dispatch",
+  "cpu_trace_summary": {
+    "path": "low-rank-operator-trace-cpu.json",
+    "sha256": "83c04bcc7871883f949031fcd48d73a37884f806c768b90cb4b0d70704026be2",
+    "scope": "CPU fixture",
+    "operator_count": 865,
+    "stages": [
+      "forward_loss",
+      "backward",
+      "optimizer_step",
+      "check_updated_and_frozen_tensors"
+    ],
+    "original_trace_sha256": "73df3a30739f8a01d32b2d2debbdaf05c213e5230c527fb69894fd721c304f8a",
+    "retained_operation_level_events_and_shapes": false
+  },
+  "historical_device_evidence": {
+    "v1_s1_reset": {
+      "path": "stability-2026-12-04/1796416279483736300-0606e3ef.stability.json",
+      "sha256": "68c335765d8223e936d417f0d41a6f438860460e6caf66c360a1d70b93751598",
+      "registry_version": 1,
+      "host": "DESKTOP-B6NEHFT",
+      "adapter": "AMD Radeon RX 5700 XT",
+      "device_index": 1,
+      "reported_operation": "low_rank_factor_op_coverage",
+      "reported_shape": null,
+      "error": "The GPU device instance has been suspended. Use GetDeviceRemovedReason to determine the appropriate action."
+    },
+    "v1_s1_pass": {
+      "path": "stability-2026-12-04/1796416235259688700-084b612a.stability.json",
+      "sha256": "c07ea2ea5d2b4a9cd3270935a93e005515fb5678c8baa614a314808eb0019480",
+      "registry_version": 1,
+      "adapter": "AMD Radeon RX 5700 XT",
+      "device_index": 1,
+      "probe_shapes": []
+    },
+    "attempted_trace_command": {
+      "path": "final-pass-local-2026-12-04.md",
+      "result": "refused_before_device_selection",
+      "refusal": "founding_full_alphabet_verification_required"
+    }
+  },
+  "disposition": {
+    "exact_suspending_operator": "unknown",
+    "exact_suspending_shape": "unknown",
+    "reason": "The retained CPU receipt has only aggregate stage counts and the raw-trace hash. The v1 reset names a high-level coverage phase but records no operator-level trace or shape. The later DirectML trace attempt refused before device selection because the founding alphabet was not frozen.",
+    "b1_status": "open",
+    "s1_s4_current_v2_qualification": "not_established",
+    "next_eligible_action": "After A5 certification and A6 freeze, run the authorized v2 bounded trace on RX 5700 XT device 1 with per-operation names and tensor shapes; begin analysis at the historical backward-stage window (CPU operations 409-497), without treating the v1 S1 pass as qualification."
+  },
+  "search_scope": [
+    "repository docs_dev/womb/evidence and Womb task notes",
+    "C:\\Users\\cody\\womb trace, probe, and evidence filenames",
+    "C:\\Users\\cody\\Documents\\The Biometronic Harness\\feedstock-staging",
+    "C:\\Users\\cody\\Downloads\\D3-regeneration-2026-12-04"
+  ]
+}
