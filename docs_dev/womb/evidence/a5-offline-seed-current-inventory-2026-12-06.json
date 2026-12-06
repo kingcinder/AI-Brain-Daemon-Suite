@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T05:41:39Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "d9383d0d4b666e2bb8c7ce2394b2366e472a59a9",
+  "scope": "read-only local inventory and strict model-load verification; no training or evaluation",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "python": "C:\\Users\\cody\\AppData\\Local\\Temp\\biometronic-fixtures-312\\Scripts\\python.exe",
+    "torch": "2.15.0+cpu",
+    "device": "cpu"
+  },
+  "artifacts": {
+    "untrained_seed": {
+      "path": "C:\\Users\\cody\\Documents\\The Biometronic Harness\\feedstock-staging\\a5-offline-seed-preflight\\f0-untrained-prequalification.pt",
+      "bytes": 54422378,
+      "sha256": "4df8d0db35c1373453a5b6b762b68fdc16a3f5a41d3618bf23bad8d1115d1fd1",
+      "scope": "untrained_offline_seed_not_a_founder",
+      "strict_load": {
+        "result": "passed",
+        "missing_keys": 0,
+        "unexpected_keys": 0,
+        "state_tensor_count": 580,
+        "state_tensor_numel": 13553402,
+        "trainable_parameter_count": 13551161,
+        "buffer_numel": 2241,
+        "all_tensors_finite": true
+      },
+      "model_config": {
+        "d_model": 256,
+        "n_layers": 6,
+        "n_heads": 8,
+        "d_ff": 896,
+        "vocab_size": 32768,
+        "context": 128,
+        "child_flow_map_sha256": "e6017f9676f33e7ab1f55909b207558cf688b8b654681b2b2f456b7745a42185",
+        "tokenizer_sha256": "848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3"
+      }
+    },
+    "production_tokenizer": {
+      "path": "C:\\Users\\cody\\Documents\\The Biometronic Harness\\feedstock-staging\\a5-production-tokenizer-2026-12-05\\verified-run\\founding-tokenizer.json",
+      "bytes": 934105,
+      "sha256": "848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3",
+      "independent_verification_receipt": "a5-tokenizer-independent-verification-2026-12-05.json"
+    }
+  },
+  "limitations": [
+    "The seed is untrained and explicitly not a founder.",
+    "Strict state-dict loading proves architecture compatibility only; it is not held-out evaluation.",
+    "No organ scoring suite ran; no organ scores, suite versions, or evaluation evidence hashes were produced.",
+    "No production training ran; no 20 GiB RAM allocation was used.",
+    "A5, A6, and downstream GPU qualification remain open."
+  ],
+  "related_receipts": [
+    "a5-offline-seed-preflight.json",
+    "a5-tokenizer-independent-verification-2026-12-05.json",
+    "a5-input-availability-and-route-2026-12-06.json"
+  ]
+}
