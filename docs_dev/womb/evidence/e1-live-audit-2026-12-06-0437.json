@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-06T04:37:47.861319Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace_write_check": "read-only; no write attempted"
+  },
+  "live_ledger": {
+    "records": 405,
+    "head": "e6c12ba466d1acb409550197647ed90838688ae99d8ed63d257b4da98cf1299f",
+    "bytes": 96816,
+    "sha256": "18ea016f2da59427ce1af942bdb8b6c77e84c06485c534ded0698153c3d3609f"
+  },
+  "configured_locations": {
+    "off_machine": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
+    "versioned_remote": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote"
+  },
+  "registry": {
+    "version": 2,
+    "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+  },
+  "configured_replicas": {
+    "off_machine": {
+      "location_type": "Juno-local mirror; not the Oracle VPS path",
+      "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "registry": {"version": 2, "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"}
+    },
+    "versioned_remote": {
+      "location_type": "Juno-local mirror of private GitHub repo root",
+      "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "registry": {"version": 2, "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"}
+    }
+  },
+  "reconciliation": {
+    "ok": false,
+    "findings": [
+      {"location": "off_machine", "reason": "ledger_head_diverged"},
+      {"location": "versioned_remote", "reason": "ledger_head_diverged"}
+    ],
+    "writes_performed": false
+  },
+  "oracle_vps_access": {
+    "last_probe_at_utc": "2026-12-06T04:25:42Z",
+    "routes": ["hub-vps", "juno-direct"],
+    "target": "/home/ubuntu/womb-ledger",
+    "result": "Permission denied",
+    "vps_helper_available_to_juno": false,
+    "note": "This follow-up did not retry either route or write to any replica."
+  },
+  "scope_limit": "Read-only ledger chain and configured replica reconciliation only; full inventory, conservation, negative controls, and direct Oracle provenance were not re-run. E1 remains open."
+}

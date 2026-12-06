@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T04:34:02Z
+Checked: 2026-12-06T04:42:45Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified current main evidence tip: 5f1c1d35f9563ecbd49db6dd036217833256365c; code tip: b78c6b6672d6939c5d4ff2c40df961a167fd1b68. Hosted CI run 47608656492 passed on the evidence tip; CI run 47607256252 and Verification Gate run 47607477356 passed on the exact code tip. CI receipt: `evidence/hosted-ci-5f1c1d3-2026-12-06.json`.
+Verified current main evidence tip: c5c35066e9e45f52729e6f4209a0f2c8ee7206d2; code tip: b78c6b6672d6939c5d4ff2c40df961a167fd1b68. Hosted CI run 47608863665 passed on the evidence tip; CI run 47607256252 and Verification Gate run 47607477356 passed on the exact code tip. CI receipt: `evidence/hosted-ci-5f1c1d3-2026-12-06.json`.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -42,7 +42,7 @@ A6 cannot be signed without a valid A5 certificate. B1–B5 remain gated by the 
 
 ### E1–E2
 
-The fresh 2026-12-06T04:16:11Z Juno audit found 399 live records at head `b98c924b…`, while both Juno-local replicas and private repo main `e8f5adf…` remain at 349 records/head `3aedac67…`; registry v2 `12d2cb86…` matches. Reconciliation fails on both stale replicas. The direct `hub-vps` identity cannot read `/home/ubuntu/womb-ledger`; the alternate `juno-direct` route at 04:25:42Z reached the same host as uid 1000 and was denied too. Juno cannot find the approved `vps.py` helper or read the host-key path. A disposable copy of the 399-record snapshot accepted matching replicas and rejected a valid one-entry divergence. No ACL, live ledger, or replica write was attempted. Receipt: `evidence/e1-live-audit-2026-12-06-0416.json`.
+Fresh read-only reconciliation at 2026-12-06T04:37:47Z as uid 1000 found 405 live records/head `e6c12ba4…`, 96,816 bytes, SHA-256 `18ea016f…`; both configured Juno-local replicas remain at 349/head `3aedac67…`. Registry v2 `12d2cb86…` agrees across all three locations, but reconciliation refuses both stale replicas. Direct Oracle probes were denied at 04:16Z and 04:25Z. No ACL, live ledger, or replica write was attempted. This read did not rerun full inventory, conservation, negative controls, or direct Oracle provenance. Receipt: `evidence/e1-live-audit-2026-12-06-0437.json`.
 
 ### C2–C7, D3–D5, T18–T21 live, E3–E5, F1–F5
 
