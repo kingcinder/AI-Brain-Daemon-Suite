@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "workflow": "Verification Gate",
+  "run_id": 47598720659,
+  "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47598720659",
+  "head_sha": "3feae6b9fd60d03a39396a9e7bfd6bfdb5b7d1e4",
+  "started_at": "2026-12-06T02:32:05Z",
+  "completed_at": "2026-12-06T02:35:04Z",
+  "status": "completed",
+  "conclusion": "success",
+  "runner": "ubuntu-latest",
+  "checks": {
+    "capability_manifests": "passed",
+    "daemon_job_table": "passed",
+    "skill_unit_tests": {"passed": 58, "failed": 0},
+    "manifest_declared_test_sweep": "passed",
+    "shellcheck_core_surface": "passed",
+    "weekly_deep_self_mod_verification": "skipped by schedule"
+  }
+}

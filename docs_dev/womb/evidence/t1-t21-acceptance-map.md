@@ -1,6 +1,6 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, initially checked at 6e5f3279758d218f1f873c963a684d8d682e31b2; code checks refreshed through 9b056b658075f43b4699d74bc6ac938f739ccf5b and latest hosted CI run recorded at e379597ff9ed2c15f238cf392e8b03935f052e66 on 2026-12-06. Last successful live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, initially checked at 6e5f3279758d218f1f873c963a684d8d682e31b2; code checks refreshed through 9b056b658075f43b4699d74bc6ac938f739ccf5b and latest hosted CI plus Verification Gate passed at 3feae6b9fd60d03a39396a9e7bfd6bfdb5b7d1e4 on 2026-12-06. Last successful live evidence is timestamped per receipt. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |
