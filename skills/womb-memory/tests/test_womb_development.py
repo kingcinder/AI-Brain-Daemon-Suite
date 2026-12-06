@@ -165,3 +165,51 @@ def test_health_recomputes_every_bar_and_reports_router_and_unacknowledged_death
     unhealthy = womb_health.compute(state, {"router_history": [router] * 3},
                                     policy_ok=True, events=[event], now=now)
     assert {key for key, row in unhealthy.items() if not row["ok"]} == {"H6", "H10"}
+
+
+@pytest.mark.parametrize("metric", [f"H{i}" for i in range(1, 14)])
+def test_health_fails_each_bar_independently(metric):
+    now = datetime.now(timezone.utc)
+    state = {"gestations": [], "totals": {"gestationsAdmitted": 0},
+             "lastBarrierProbe": {"at": now.isoformat(), "probed": 40, "leaked": 0}}
+    lineage = {
+        "head": "f0",
+        "organ_floors": {"a": 0.0},
+        "sealed_evaluations": [{"score": 1.0, "per_organ_scores": {"a": 0.0}}],
+        "router_history": [{"a": .25, "b": .25, "c": .25, "d": .25}] * 3,
+        "latest_verified_mix": {"recounted_rows": {"total": 100, "replay": 20, "anchor": 30}},
+    }
+    events = []
+    policy_ok = True
+
+    if metric == "H1":
+        state["totals"]["gestationsAdmitted"] = 1
+    elif metric == "H2":
+        state["lastBarrierProbe"]["leaked"] = 1
+    elif metric == "H3":
+        lineage["expansion_records"] = [{"preserved": False}]
+    elif metric == "H4":
+        lineage["sealed_evaluations"] = [{"per_organ_scores": {"a": 0.0}}]
+    elif metric == "H5":
+        lineage.update(head="f0", organ_floors={"a": 0.5},
+                       sealed_evaluations=[{"score": 1.0, "per_organ_scores": {"a": 0.4}}])
+    elif metric == "H6":
+        lineage["router_history"] = [{"a": .95, "b": .01, "c": .02, "d": .02}] * 3
+    elif metric == "H7":
+        lineage["latest_verified_mix"] = {"recounted_rows": {"total": 100, "replay": 20, "anchor": 20}}
+    elif metric == "H8":
+        lineage["consumed_manifest_hashes"] = ["manifest-v1"]
+    elif metric == "H9":
+        lineage["retained_checkpoints"] = {"ckpt": {"expected_sha256": "a", "measured_sha256": "b"}}
+    elif metric == "H10":
+        events = [{"action": "training_run_died", "run_id": "run-1",
+                   "ts": (now - timedelta(hours=25)).isoformat()}]
+    elif metric == "H11":
+        events = [{"required_stability_gate": "S2", "ts": now.isoformat()}]
+    elif metric == "H12":
+        policy_ok = False
+    elif metric == "H13":
+        lineage["loss_history"] = [1.0, 1.0, 1.0, 1.02]
+
+    result = womb_health.compute(state, lineage, policy_ok=policy_ok, events=events, now=now)
+    assert {key for key, row in result.items() if not row["ok"]} == {metric}
