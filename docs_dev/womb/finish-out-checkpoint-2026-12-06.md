@@ -5,7 +5,7 @@ Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint rem
 Checked: 2026-12-06T06:30:46Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified code tip: `675511530bb15826097e992fab48ac26460ea5b9`; hosted CI run [47617960097](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47617960097) passed with 59/59 shell tests and Phase 1–7. Verification Gate [47618059435](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47618059435) passed 59 shell tests, 49/49 declared tests, and static analysis; weekly deep verify was skipped by schedule. New evidence below is pending commit.
+Verified code tip: `675511530bb15826097e992fab48ac26460ea5b9`; hosted CI run [47617960097](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47617960097) passed with 59/59 shell tests and Phase 1–7. Verification Gate [47618059435](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47618059435) passed 59 shell tests, 49/49 declared tests, and static analysis; weekly deep verify was skipped by schedule. Fresh live and code evidence is committed at `5d573b5`.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
