@@ -8,12 +8,18 @@
     "python": "C:\\Users\\cody\\AppData\\Local\\Temp\\biometronic-fixtures-312\\Scripts\\python.exe",
     "torch": "2.15.0+cpu"
   },
-  "command": "python.exe -m pytest -q --basetemp <unique-temp-dir> skills/womb-memory/tests",
+  "command": "python.exe -m pytest -q -rs --basetemp <unique-temp-dir> skills/womb-memory/tests",
   "result": {
     "passed": 265,
     "skipped": 6,
     "failed": 0,
-    "duration_seconds": 19.61
+    "duration_seconds": 23.54,
+    "skip_reasons": [
+      {"count": 2, "reason": "Private Juno fallback corpus is unavailable on this host."},
+      {"count": 2, "reason": "POSIX ACL tests require Linux; unavailable on Windows."},
+      {"count": 1, "reason": "POSIX ACL tools unavailable on Windows."},
+      {"count": 1, "reason": "POSIX mode semantics required; unavailable on Windows."}
+    ]
   },
   "hosted_ci": {
     "run_id": 47612154938,
