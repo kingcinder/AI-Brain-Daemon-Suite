@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T02:18:37Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "source_host": "DESKTOP-D5EBT8P",
+  "probe": "ssh juno id -u",
+  "target_alias": "juno",
+  "route": "ProxyJump hub-vps to VPS-side 127.0.0.1:2223 forward",
+  "process_exit": 255,
+  "stderr": "channel 0: open failed: connect failed: Connection refused\nstdio forwarding failed\nConnection closed by UNKNOWN port 65535",
+  "result": "failed_before_login",
+  "live_files_read": false,
+  "live_files_written": false,
+  "synchronization_attempted": false,
+  "last_successful_live_audit": "2026-12-06T00:50:45Z",
+  "scope_note": "The previous live audit is historical; this failed route probe establishes no current live ledger or replica state."
+}

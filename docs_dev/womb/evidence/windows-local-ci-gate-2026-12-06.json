@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T02:11:48Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "published_code_commit": "9b056b658075f43b4699d74bc6ac938f739ccf5b",
+  "host": {
+    "hostname": "DESKTOP-D5EBT8P",
+    "cpu": "AMD Ryzen 7 3700X",
+    "installed_ram_gib": 31.9,
+    "os": "Windows 10.0.26200",
+    "shell": "MSYS2",
+    "python": "3.12.10",
+    "pytest": "9.2.0",
+    "torch": "2.15.0+cpu",
+    "shellcheck": "0.11.0"
+  },
+  "command": "bash scripts/ci-gate.sh",
+  "process_exit": 0,
+  "steps": {
+    "manifest_validation": "passed",
+    "daemon_job_table": "passed",
+    "skill_unit_tests": {"passed": 58, "failed": 0},
+    "manifest_declared_tests": {"passed": 49, "failed": 0},
+    "shellcheck_core_surface": "passed"
+  },
+  "regressions_fixed": [
+    "Resolve MSYS python3 shim to native Windows Python executable for subprocess tests.",
+    "Disable MSYS argument conversion for taskkill and verify dashboard HTTP server is stopped before deleting its PID file."
+  ],
+  "post_run_process_audit": "zero temporary dashboard test servers",
+  "training_run": false,
+  "20_gib_training_allocation_used": false,
+  "source_sha256": {
+    "scripts/serve-dashboard.sh": "f6969733c6bab50e1510d785ea7eccb4eb95518ba3e8dd43c5b08cc5f07c6ebe",
+    "tests/test_dashboard_serve.sh": "b044e52efe9e2f715f6f5006af33a3b7c83be88a13278ff4da7f5c504f572b82",
+    "skills/womb-memory/tests/test_womb_birth_gates.sh": "d76d010f8fcb3b9b2de73af003b503696fd45cc841b7154b872a8a72cff6f424"
+  },
+  "scope_note": "Full local Windows/MSYS2 CI gate; CPU fixture environment only. This is not GPU qualification, training, or a 20 GiB training run."
+}
