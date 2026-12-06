@@ -14,7 +14,16 @@ for t in "$ROOT"/tests/test_*.sh; do
   if bash "$t" >"$UT_OUT" 2>"$UT_ERR"; then
     echo "PASS $name"; PASS=$((PASS+1))
   else
-    echo "FAIL $name"; cat "$UT_ERR"; FAIL=$((FAIL+1))
+    echo "FAIL $name"
+    if [ -s "$UT_OUT" ]; then
+      echo "--- $name stdout ---" >&2
+      cat "$UT_OUT" >&2
+    fi
+    if [ -s "$UT_ERR" ]; then
+      echo "--- $name stderr ---" >&2
+      cat "$UT_ERR" >&2
+    fi
+    FAIL=$((FAIL+1))
   fi
 done
 echo "Skill unit tests: $PASS passed, $FAIL failed"
