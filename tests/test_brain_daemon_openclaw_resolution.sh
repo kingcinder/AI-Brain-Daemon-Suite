@@ -15,11 +15,16 @@ exit 0
 SHIM
 chmod +x "$TEST_HOME/.local/bin/openclaw"
 
-OUTPUT="$(env HOME="$TEST_HOME" WORKSPACE="$ROOT" PATH="/usr/bin:/bin" bash "$ROOT/brain-daemon.sh" --check 2>&1)"
+OUTPUT_FILE="$TEST_HOME/check-output.txt"
+set +e
+env HOME="$TEST_HOME" WORKSPACE="$ROOT" PATH="/usr/bin:/bin" bash "$ROOT/brain-daemon.sh" --check >"$OUTPUT_FILE" 2>&1
+STATUS=$?
+set -e
+OUTPUT="$(cat "$OUTPUT_FILE")"
 EXPECTED="openclaw: found ($TEST_HOME/.local/bin/openclaw)"
-if ! printf '%s\n' "$OUTPUT" | grep -Fq "$EXPECTED"; then
+if [ "$STATUS" -ne 0 ] || ! printf '%s\n' "$OUTPUT" | grep -Fq "$EXPECTED"; then
   printf '%s\n' "$OUTPUT" >&2
-  echo "FAIL: --check did not resolve the user shim outside PATH" >&2
+  echo "FAIL: --check exited $STATUS or did not resolve the user shim outside PATH" >&2
   exit 1
 fi
 if ! printf '%s\n' "$OUTPUT" | grep -Fq "All checks passed."; then
