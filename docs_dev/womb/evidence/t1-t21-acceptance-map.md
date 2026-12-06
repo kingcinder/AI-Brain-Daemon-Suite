@@ -1,30 +1,43 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, checked at b04f70e0b138741a0d7eab4b70e491028f076fc8 on 2026-12-05. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, checked at 6e5f3279758d218f1f873c963a684d8d682e31b2 on 2026-12-06 before this evidence update. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
-| Task | Acceptance | Existing code or tests | Open proof |
-| --- | --- | --- | --- |
-| T1 | Registry pin, consumer agreement, divergent-value refusal | womb_bars.py; test_womb_bars.py | Recompute current gate, sweep, heartbeat identities after freeze |
-| T2 | Lot manifests, intake refusal, exact recount | womb_lots.py; test_womb_lots.py | Recheck retroactive lots and direct/consolidation refusal |
-| T3 | S1 fixture correctness, expiry, suspension, real attempt | womb_stability.py; test_womb_stability_identity.py | Fresh fingerprint S1 record |
-| T4 | Bounded trainer, interrupted run, resume | womb_blocks.py; test_womb_blocks.py | Full block and interrupted-run acceptance receipts |
-| T5 | Patrol aspects and negative controls | round/patrol code; test_womb_round.py | Per-aspect weakened fixtures and HEARTBEAT consequences |
-| T6 | DSV recomputation and stage restrictions | womb_development.py; test_womb_development.py; test_womb_modules.py | Current-record recomputation and invalid-transition receipts |
-| T7 | Jam/stale refusal and verified restore | womb_environment.py; womb_viability.py | Refusal/clear and hash-verified restore/export drill |
-| T8 | Head/duty separation and two-evaluation probation | womb_probation.py; test_womb_growth.py | Live lineage pass and regression/reversion act |
-| T9 | Counselor screens and refusal blocks admission | womb_admission.py; test_womb_governance.py | Fresh independent report and gate refusal replay |
-| T10 | Chain, replicas, divergence refusal | womb_ledger.py; test_womb_reconcile.py | Direct VPS proof and current three-source divergence test |
-| T11 | Fresh stranger inventory and audit | womb_audit.py; test_womb_reconcile.py | Repeat after VPS provenance and sync |
-| T12 | Ordered S2–S4 ladder | womb_stability.py | Fresh S1–S4 on qualified stack |
-| T13 | H1–H13 computation and negative controls | gestation-sweep.py; test_womb_round.py | Per-metric recompute and failing-bar fixtures |
-| T14 | Defect propagation, clearing, duty refusal | womb_defects.py; test_womb_defectfix.py | Current descendant propagation/clear receipts |
-| T15 | Starvation period and reset | gestation-sweep.py; test_womb_gestation.py | Live escalation/reset against policy |
-| T16 | Signed degraded mode and invalidated-rung re-pass | mode/stability scripts | Signed live act and requalification receipt |
-| T17 | Quarantine conservation in sweep and heartbeat | womb_conservation.py; test_womb_round.py | Omission negatives in both consumers |
-| T18 | Paired contact, challenge, atomic settlement | womb_contact.py; test_womb_contact.py | Full bidirectional §1.4 group 1 replay |
-| T19 | Parent tensors and inherited circuit | foundation config/wiring tests | Child differential, restore, train/growth parity |
-| T20 | Twin start and addressed private/shared intake | test_womb_twins.py | §1.4 groups 2/5 interruption, retry, receipts, mixed outcomes |
-| T21 | Twin exposure/recall and succession | experience/twin tests | §1.4 groups 4/5 and eligible live lineage evidence |
+| Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
+| --- | --- | --- | --- | --- |
+| T1 | Registry pin, consumer agreement, divergent-value refusal | womb_bars.py; test_womb_bars.py | Live registry v2 hash 12d2cb86… agrees across readers in the 2026-12-06 audit. | A6 freeze, then fresh gate/sweep/heartbeat identity agreement. |
+| T2 | Lot manifests, intake refusal, exact recount | womb_lots.py; test_womb_lots.py | D3 candidate admission remains in the live state; code and fixtures exist. | Recount eligible lots; retroactive, direct-intake, and consolidation refusal receipts. |
+| T3 | S1 fixture correctness, expiry, suspension, real attempt | womb_stability.py; test_womb_stability_identity.py | Historical fixtures only; no fresh device fingerprint receipt in this pass. | Fresh S1 identity and fingerprint on the intended host. |
+| T4 | Bounded trainer, interrupted run, resume | womb_blocks.py; block/resume tests | No full bounded block or interruption receipt. | Complete block, kill/resume, and artifact/read-back acceptance on the pinned stack. |
+| T5 | Patrol aspects and negative controls | round/patrol code; test_womb_round.py | Current live conservation is balanced; this is not a patrol receipt. | Weakened per-aspect fixtures and live HEARTBEAT consequence evidence. |
+| T6 | DSV recomputation and stage restrictions | womb_development.py; test_womb_development.py; test_womb_modules.py | One live gestation; zero births and lineages. No fresh DSV recomputation receipt. | Recompute from current records and prove invalid transitions refuse. |
+| T7 | Jam/stale refusal and verified restore | womb_environment.py; womb_viability.py | No current jam, stale-data, or restore evidence. | Refusal/clear, then hash-verified restore/export drill. |
+| T8 | Head/duty separation and two-evaluation probation | womb_probation.py; test_womb_growth.py | Zero live lineages. | Live probation pass, regression, and reversion act. |
+| T9 | Counselor screens and refusal blocks admission | womb_admission.py; test_womb_governance.py | Existing candidate-tier admission remains; audit negative control refused quarantined-source data. | Fresh independent report and replayed refusal at the real admission boundary. |
+| T10 | Chain, replicas, divergence refusal | womb_ledger.py; test_womb_reconcile.py | Live chain valid at 375 records/head 0dfcc76a…; both 349-record replicas are rejected. Earlier scratch divergence control passed. | Direct VPS provenance, authorized synchronization, and back-to-back three-source reconciliation plus divergence control. |
+| T11 | Fresh stranger inventory and audit | womb_audit.py; test_womb_reconcile.py | 2026-12-06 fresh audit: ledger/state members and obligations agree; conservation and both negative controls pass. Overall audit is red only for stale replicas. | Repeat after VPS provenance and replica sync; retain fresh-process receipt. |
+| T12 | Ordered S2–S4 ladder | womb_stability.py; stability tests | No qualified-device receipt. | Fresh ordered S1–S4 on the qualified stack. |
+| T13 | H1–H13 computation and negative controls | gestation-sweep.py; test_womb_round.py | No current live H1–H13 computation. | Per-metric recomputation and failing-bar fixtures tied to current state. |
+| T14 | Defect propagation, clearing, duty refusal | womb_defects.py; test_womb_defectfix.py | No current descendant propagation or clear receipt. | Prove propagation, clear, and duty refusal with current descendants. |
+| T15 | Starvation period and reset | gestation-sweep.py; test_womb_gestation.py | No live starvation/reset receipt. | Exercise escalation and reset against policy using verified current manifests. |
+| T16 | Signed degraded mode and invalidated-rung re-pass | mode/stability scripts | No signed live mode act or qualifying device record. | Signed act, invalidate prior rung, and pass the full requalification ladder. |
+| T17 | Quarantine conservation in sweep and heartbeat | womb_conservation.py; test_womb_round.py | Live conservation balances with one gestation; audit negative controls pass. | Prove omission negatives independently in sweep and heartbeat. |
+| T18 | Paired contact, challenge, atomic settlement | womb_contact.py; test_womb_contact.py | Contact/twin/experience fixtures passed 16/16 on 2026-12-05. | Full bidirectional §1.4 group 1 live replay. |
+| T19 | Parent tensors and inherited circuit | foundation config/wiring tests | Fixture suite result is included in the 16/16 T18–T21 run. | Child differential, restore, and train/growth parity evidence. |
+| T20 | Twin start and addressed private/shared intake | test_womb_twins.py | Fixture suite result is included in the 16/16 T18–T21 run. | §1.4 groups 2/5 interruption, retry, receipts, and mixed outcomes. |
+| T21 | Twin exposure/recall and succession | experience/twin tests | Fixture suite result is included in the 16/16 T18–T21 run; no live lineage exists. | §1.4 groups 4/5 and eligible live lineage evidence. |
+
+## Finish-out cross-reference — separate A1–G3 gates
+
+| Gate group | Disposition | Evidence or remaining dependency |
+| --- | --- | --- |
+| A1–A4, C1, D1–D2, G1–G2 | Recorded closed; reverify if affected. | Prior receipts and reconciliation history; not interchangeable with T1–T21. |
+| A5–A6 | Open. | W1 tokenizer replay and validator guard are proven; evaluated F0, 20 held-out scores, independent verification, gate signature, and freeze are absent. |
+| B1–B5 | Open. | CPU operator trace exists; S1–S4, exact-device envelope, and adapter verdict remain absent. |
+| C2–C8 | C8 environment check closed; C2–C7 live drills open. | C8 receipt exists; member/lineage drills and reciprocal dispatch remain gated. |
+| D3–D5 | Open. | Candidate-tier input is retained; independent resolved-tier replacement, live starvation/reset, and recall/re-screening are missing. |
+| E1–E2 | Open. | Current audit proves replica divergence; direct Oracle VPS provenance and synchronized three-source audit are missing. |
+| E3–E5, F1–F5 | Reserved or gated. | Signed mode act and owner decisions are not authorized by current evidence; founding/succession depends on all prebirth gates. |
+| G3 | Closed for evidence-index acceptance; overall finish-out remains incomplete. | This map records every T1–T21 and A1–G3 disposition; the superseding checkpoint names each reserved decision and open owner dependency. |
 
 ## Critical-path blockers
 
@@ -45,7 +58,13 @@ The guard is on main at 89aad5d but is not deployed to Juno. The live code hashe
 
 A5 remains open: there is still no evaluated F0 checkpoint or approved sealed per-organ held-out scoring suite with acceptance rules. The 20-organ measurement inventory and structural probes are not scores. A6 and GPU qualification remain gated.
 
-E1 remains open: the latest read-only audit found the live ledger at 375 records (head 0dfcc76a…) while both configured Juno-local mirrors remain at 349 (head 3aedac67…). The versioned_remote files still match root files in private repo kingcinder/womb-ledger main at e8f5adf. Conservation and both negative controls passed; reconciliation correctly refuses both stale copies. A scratch copy of the earlier 358-record snapshot accepted matching replicas and refused a valid one-entry divergence. Direct Oracle VPS provenance remains unverified because the approved vps.py invocation cannot read its root-only host-key path as Juno. See e1-live-audit-2026-12-05.json.
+E1 remains open: the 2026-12-06T00:01:23Z read-only audit found the live ledger at 375 records (head 0dfcc76a…) while both configured Juno-local mirrors remain at 349 (head 3aedac67…). The versioned_remote files still match root files in private repo kingcinder/womb-ledger main at e8f5adf. Conservation and both negative controls passed; reconciliation correctly refuses both stale copies. A scratch copy of the earlier 358-record snapshot accepted matching replicas and refused a valid one-entry divergence. Direct Oracle VPS provenance remains unverified because the approved vps.py invocation cannot read its root-only host-key path as Juno. See e1-live-audit-2026-12-06.json.
+
+## Current birth-gate regression rerun — 2026-12-06
+
+The declared Womb birth-gate suite was rerun on DESKTOP-D5EBT8P using Git for Windows Bash, a temporary `python3` executable-name shim to the installed Python 3.12.10, and the existing CPU torch 2.15.0 fixture environment. Result: 54/54 assertions passed. Receipt: `evidence/womb-birth-gate-local-rerun-2026-12-06.json`. This resolves the observed birth-gate failure for this reproduction; it does not substitute for a current Ubuntu Actions run.
+
+The local full `scripts/ci-gate.sh` rerun is not an acceptance result: Git Bash lacks Linux `flock` and other host utilities, causing unrelated suite failures. The repository workflow runs on `ubuntu-latest`. GitHub reports no status checks for current main tip 6e5f327 and no Actions run on that tip was found; the overall CI disposition remains open.
 
 ## Current C8 check — 2026-12-05
 

@@ -1,0 +1,25 @@
+{
+  "kind": "womb_birth_gate_fixture_suite",
+  "started_at_utc": "2026-12-06T00:05:51Z",
+  "finished_at_utc": "2026-12-06T00:06:13Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "6e5f3279758d218f1f873c963a684d8d682e31b2",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "os": "Windows",
+    "shell": "Git for Windows Bash",
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "notes": "A temporary python3.exe shim exposed the installed Python interpreter under the POSIX name expected by the shell fixtures; WOMB_TEST_PYTHON pointed to the existing CPU test environment."
+  },
+  "command": "bash skills/womb-memory/tests/test_womb_birth_gates.sh",
+  "result": {
+    "passed": 54,
+    "failed": 0,
+    "exit_code": 0,
+    "scope": "fixture assertions only; no GPU qualification or live birth gate"
+  },
+  "test_file": "skills/womb-memory/tests/test_womb_birth_gates.sh",
+  "test_file_sha256": "938c16207eacc64d7273c32fd5b7fe9801543685a37fea097b6c68d0f9831640"
+}

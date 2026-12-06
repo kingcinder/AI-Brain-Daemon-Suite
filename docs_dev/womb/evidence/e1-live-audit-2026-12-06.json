@@ -1,0 +1,98 @@
+{
+  "kind": "e1_e2_live_readonly_audit",
+  "observed_at_utc": "2026-12-06T00:01:23Z",
+  "command": "ssh juno 'cd /home/hatch/.juno-brain/workspace && python3 skills/womb-memory/scripts/womb_audit.py --memory memory --locations memory/womb-paper-locations.json --findings-owner codex-readonly'",
+  "host": "htch-runtime",
+  "identity": "uid 1000 (juno), read-only audit path",
+  "live_code_matches_main": {
+    "result": true,
+    "main_tip_at_audit": "725f55645a03a358902a953541b781ca1628f44b",
+    "scope_limit": "This live audit and code comparison predate commit 89aad5d. The A5 certificate hash guard added in 89aad5d is on GitHub main but has not been deployed to Juno.",
+    "files": {
+      "womb_audit.py": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
+      "womb_ledger.py": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed",
+      "womb_bars.py": "9375df0fe6cab6eca7abbfadbb633ed98b76f47ed72963e0fd342890c4c625a4",
+      "womb_conservation.py": "4fc7b1aff821f2282e1be6b072f1246e6ee92ed91cf6a3d473b782583080f772",
+      "womb_admission.py": "c1974391c03e21c4f9f6cea71318c94ca5df038c3f38755fe7fcc226010f417a",
+      "womb_lots.py": "ca84aaafd92f4e26571e9cc955ae9b1cdd9311e8f722bb1f98bc6ec92d51fad4",
+      "womb_alphabet.py": "0a55c2315f331dce46be3c7b4efbe4e0743500e005191328bf97e47829896f13"
+    }
+  },
+  "state": {
+    "ledger_records": 375,
+    "ledger_head": "0dfcc76a35aca417f19472159475024cde5a0d28b528b0af0180db55b1bc99dd",
+    "ledger_file_sha256": "82cdc1383491bf290f18f8e554e9551af78122ce8f67c793cdcbc24a990bbc6b",
+    "gestations": 1,
+    "lineages": 0,
+    "conservation": {
+      "born": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "archived": 0,
+      "quarantined": 0,
+      "still_in_gestation": 1
+    },
+    "registry_identity": {
+      "version": 2,
+      "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    }
+  },
+  "configured_replicas": {
+    "off_machine": {
+      "configured_location": "memory/womb-replicas/off-machine",
+      "ledger_records": 349,
+      "ledger_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "ledger_file_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "registry_file_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+    },
+    "versioned_remote": {
+      "configured_location": "memory/womb-replicas/versioned-remote",
+      "ledger_records": 349,
+      "ledger_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+      "ledger_file_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
+      "registry_file_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+      "repo_source": {
+        "repository": "kingcinder/womb-ledger",
+        "branch": "main",
+        "commit": "e8f5adf1391a9645efadcfc18a1fe867bb9fd67c",
+        "ledger_git_blob_sha": "feb8d074842103cbeae5355926895972508e4300",
+        "registry_git_blob_sha": "57ffb8825992940e95b306ea685de5b4ee91abe4",
+        "both_root_files_match_replica_bytes": true
+      },
+      "commit_message_note": "Commit title calls 76c681a9 the ledger head; current womb_ledger.read computes chain head 3aedac67 for those bytes, while 76c681a9 is the ledger file SHA-256."
+    }
+  },
+  "fresh_audit": {
+    "scope": "independent fresh-process womb_audit.audit on deployed code",
+    "ok": false,
+    "findings": [
+      "off_machine:ledger_head_diverged",
+      "versioned_remote:ledger_head_diverged"
+    ],
+    "conservation_balanced": true,
+    "placenta_negative_control": {
+      "probed": 40,
+      "leaked": 0
+    },
+    "counselor_negative_control": {
+      "ok": true,
+      "finding": "counselor-negative:source_quarantined"
+    }
+  },
+  "scratch_divergence_control": {
+    "source_snapshot_head": "b27d2cfb35c7f8aba5e2d32334f88d92da97cd0972fad14dcf6424b8d1fde4e6",
+    "consistent_baseline_accepted": true,
+    "valid_one_entry_divergence_refused": true,
+    "scratch_only": true,
+    "live_files_modified": false
+  },
+  "direct_oracle_provenance": {
+    "status": "open",
+    "driver": "/home/hatch/workspace/vps-tools/vps.py",
+    "attempt": "vps.py run hostname 30",
+    "failure": "PermissionError reading /home/hatch/.ssh/known_hosts_vps before remote command dispatch.",
+    "blocking_permissions": "/home/hatch/.ssh is root:nogroup mode 0700; the Juno identity cannot traverse it. The VPS private key was not read or copied.",
+    "reason": "the private-repo root files are verified at commit e8f5adf, but the configured off-machine replica is Juno-local and the approved VPS driver cannot run under the read-only Juno identity. The path /home/ubuntu/womb-ledger is absent on htch-runtime, so direct Oracle VPS provenance is still unverified.",
+    "safe_resolution": "Have the authorized operator run the read-only hash/count command through vps.py or expose a constrained read-only helper. Do not grant the Juno audit identity the VPS private key."
+  }
+}
