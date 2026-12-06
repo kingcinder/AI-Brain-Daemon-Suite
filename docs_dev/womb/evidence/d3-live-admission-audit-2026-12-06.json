@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-05T16:50:36.63121-08:00",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "build_commit": "e2edaec5d134a8993f6159b3b9596c57278b615c",
+  "host_identity": {
+    "username": "juno",
+    "workspace_write_check": "read-only",
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "uid": 1000
+  },
+  "audit_tool": "docs_dev/womb/evidence/d3-live-admission-audit.py",
+  "audit_tool_sha256": "453d73295c285cc1d742314b060287122097017a7b7672bc99ee22f967c05e00",
+  "deployed_source_sha256": {
+    "womb_conservation": "4fc7b1aff821f2282e1be6b072f1246e6ee92ed91cf6a3d473b782583080f772",
+    "womb_ledger": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed",
+    "womb_lots": "ca84aaafd92f4e26571e9cc955ae9b1cdd9311e8f722bb1f98bc6ec92d51fad4"
+  },
+  "result": {
+    "admission_events": 1,
+    "checked_at": "2026-12-05T16:50:36.63121-08:00",
+    "conservation_balanced": true,
+    "excluded_lots_present": [],
+    "gestations_total": 1,
+    "ledger_head": "259ee5f55608c9adf255cdb5aaa16eceaf1a2ae6256531e6698b78a25a30a75d",
+    "lots": {
+      "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a": {
+        "manifest_recount": "MATCH",
+        "rows": 2193,
+        "tiers": {
+          "unreviewed_candidate": 2193
+        },
+        "unique_passage_ids": 2193
+      },
+      "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5": {
+        "manifest_recount": "MATCH",
+        "rows": 39391,
+        "tiers": {
+          "unreviewed_candidate": 39391
+        },
+        "unique_passage_ids": 39391
+      }
+    },
+    "member_id": "d3-regenerated-wa-appellate-feedstock",
+    "ok": true,
+    "scope": "read-only D3 admission and tier audit",
+    "scope_limit": "does not establish resolved-tier adjudication, corpus quality, A5/A6, E1 replica agreement, or birth eligibility",
+    "state": "gestating",
+    "tier": "unreviewed_candidate",
+    "total_rows": 41584,
+    "unique_passage_ids": 39391,
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "writes_performed": false
+  }
+}

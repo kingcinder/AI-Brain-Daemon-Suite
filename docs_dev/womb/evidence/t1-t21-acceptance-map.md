@@ -1,11 +1,11 @@
 # T1–T21 Acceptance Map
 
-Checkout: AI-Brain-Daemon-Suite main, checked at 6e5f3279758d218f1f873c963a684d8d682e31b2 on 2026-12-06 before this evidence update. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
+Checkout: AI-Brain-Daemon-Suite main, initially checked at 6e5f3279758d218f1f873c963a684d8d682e31b2; live and hosted-CI evidence refreshed through e2edaec5d134a8993f6159b3b9596c57278b615c on 2026-12-06. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |
 | T1 | Registry pin, consumer agreement, divergent-value refusal | womb_bars.py; test_womb_bars.py | Live registry v2 hash 12d2cb86… agrees across readers in the 2026-12-06 audit. | A6 freeze, then fresh gate/sweep/heartbeat identity agreement. |
-| T2 | Lot manifests, intake refusal, exact recount | womb_lots.py; test_womb_lots.py | D3 candidate admission remains in the live state; code and fixtures exist. | Recount eligible lots; retroactive, direct-intake, and consolidation refusal receipts. |
+| T2 | Lot manifests, intake refusal, exact recount | womb_lots.py; test_womb_lots.py | Read-only live D3 audit recounted both admitted lots MATCH: 41,584 rows, all candidate-tier, 39,391 unique passages. | Retroactive, direct-intake, and consolidation refusal receipts. |
 | T3 | S1 fixture correctness, expiry, suspension, real attempt | womb_stability.py; test_womb_stability_identity.py | Historical fixtures only; no fresh device fingerprint receipt in this pass. | Fresh S1 identity and fingerprint on the intended host. |
 | T4 | Bounded trainer, interrupted run, resume | womb_blocks.py; block/resume tests | No full bounded block or interruption receipt. | Complete block, kill/resume, and artifact/read-back acceptance on the pinned stack. |
 | T5 | Patrol aspects and negative controls | round/patrol code; test_womb_round.py | Current live conservation is balanced; this is not a patrol receipt. | Weakened per-aspect fixtures and live HEARTBEAT consequence evidence. |
@@ -13,8 +13,8 @@ Checkout: AI-Brain-Daemon-Suite main, checked at 6e5f3279758d218f1f873c963a684d8
 | T7 | Jam/stale refusal and verified restore | womb_environment.py; womb_viability.py | No current jam, stale-data, or restore evidence. | Refusal/clear, then hash-verified restore/export drill. |
 | T8 | Head/duty separation and two-evaluation probation | womb_probation.py; test_womb_growth.py | Zero live lineages. | Live probation pass, regression, and reversion act. |
 | T9 | Counselor screens and refusal blocks admission | womb_admission.py; test_womb_governance.py | Existing candidate-tier admission remains; audit negative control refused quarantined-source data. | Fresh independent report and replayed refusal at the real admission boundary. |
-| T10 | Chain, replicas, divergence refusal | womb_ledger.py; test_womb_reconcile.py | Live chain valid at 375 records/head 0dfcc76a…; both 349-record replicas are rejected. Earlier scratch divergence control passed. | Direct VPS provenance, authorized synchronization, and back-to-back three-source reconciliation plus divergence control. |
-| T11 | Fresh stranger inventory and audit | womb_audit.py; test_womb_reconcile.py | 2026-12-06 fresh audit: ledger/state members and obligations agree; conservation and both negative controls pass. Overall audit is red only for stale replicas. | Repeat after VPS provenance and replica sync; retain fresh-process receipt. |
+| T10 | Chain, replicas, divergence refusal | womb_ledger.py; test_womb_reconcile.py | Live chain valid at 381 records/head 259ee5f5…; both 349-record replicas at 3aedac67… are rejected. Scratch divergence control passed. | Direct VPS provenance, authorized synchronization, and back-to-back three-source reconciliation plus divergence control. |
+| T11 | Fresh stranger inventory and audit | womb_audit.py; test_womb_reconcile.py | 2026-12-06T00:50:45Z audit: ledger/state members and obligations agree; conservation and both negative controls pass. Overall audit is red only for the two stale replicas. | Repeat after VPS provenance and replica sync; retain fresh-process receipt. |
 | T12 | Ordered S2–S4 ladder | womb_stability.py; stability tests | No qualified-device receipt. | Fresh ordered S1–S4 on the qualified stack. |
 | T13 | H1–H13 computation and negative controls | gestation-sweep.py; test_womb_round.py | No current live H1–H13 computation. | Per-metric recomputation and failing-bar fixtures tied to current state. |
 | T14 | Defect propagation, clearing, duty refusal | womb_defects.py; test_womb_defectfix.py | No current descendant propagation or clear receipt. | Prove propagation, clear, and duty refusal with current descendants. |
@@ -34,7 +34,7 @@ Checkout: AI-Brain-Daemon-Suite main, checked at 6e5f3279758d218f1f873c963a684d8
 | A5–A6 | Open. | W1 tokenizer replay and validator guard are proven; evaluated F0, 20 held-out scores, independent verification, gate signature, and freeze are absent. |
 | B1–B5 | Open. | CPU operator trace exists; S1–S4, exact-device envelope, and adapter verdict remain absent. |
 | C2–C8 | C8 environment check closed; C2–C7 live drills open. | C8 receipt exists; member/lineage drills and reciprocal dispatch remain gated. |
-| D3–D5 | Open. | Candidate-tier input is retained; independent resolved-tier replacement, live starvation/reset, and recall/re-screening are missing. |
+| D3–D5 | Open. | D3 admission verified read-only: 41,584 rows / 39,391 unique passages, all `unreviewed_candidate`; no resolved tier is asserted. Independent resolved-tier replacement, live starvation/reset, and recall/re-screening remain missing. |
 | E1–E2 | Open. | Current audit proves replica divergence; direct Oracle VPS provenance and synchronized three-source audit are missing. |
 | E3–E5, F1–F5 | Reserved or gated. | Signed mode act and owner decisions are not authorized by current evidence; founding/succession depends on all prebirth gates. |
 | G3 | Closed for evidence-index acceptance; overall finish-out remains incomplete. | This map records every T1–T21 and A1–G3 disposition; the superseding checkpoint names each reserved decision and open owner dependency. |
@@ -48,23 +48,29 @@ E1 content reconciliation passed against two Juno-local mirrors, but Oracle VPS 
 
 The current fixture Python environment ran test_womb_contact.py, test_womb_twins.py, and test_womb_experience.py with a fresh isolated pytest base directory. Result: 16 passed in 3.24 seconds. This validates the named fixture suites only. It does not close the live §1.4 contact, twin founding, or succession acceptance rows above.
 
-## Current A5 and E1 check — 2026-12-05
+## Prior A5 and E1 check — 2026-12-05
 
 The Dec 5 production tokenizer supersedes the Dec 4 draft's missing-tokenizer statement. An independent replay matched the exact BPE trainer hash and both admitted row-file hashes, loaded the retained byte-level BPE through womb_alphabet, verified the 32,768-entry vocabulary and pad id, refused a modified tokenizer, and recomputed runtime coverage for all 41,584 input texts. Tokenizer SHA-256: 848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3. Receipt: a5-tokenizer-independent-verification-2026-12-05.json.
 
-The A5 certificate validator now requires 64-character hexadecimal checkpoint and per-organ evidence hashes, nonblank suite versions, and a measurement object for every supplied organ key. The focused A5 tests passed 6/6. This rejects malformed certificates; no held-out score was generated.
+The A5 certificate validator now requires 64-character hexadecimal checkpoint and per-organ evidence hashes, nonblank suite versions, and a measurement object for every supplied organ key. The focused A5 tests passed 6/6. This rejects malformed certificates; no held-out score was generated. The newly supplied sealed suite has 10,214 unlabeled dev/test passages and a mean-token log-likelihood scorer; it does not supply per-organ measurements.
 
 The guard is on main at 89aad5d but is not deployed to Juno. The live code hashes above are bounded to the earlier audit commit recorded in the E1 receipt; retain the read-only Juno identity until an authorized deployment path is supplied.
 
 A5 remains open: there is still no evaluated F0 checkpoint or approved sealed per-organ held-out scoring suite with acceptance rules. The 20-organ measurement inventory and structural probes are not scores. A6 and GPU qualification remain gated.
 
-E1 remains open: the 2026-12-06T00:01:23Z read-only audit found the live ledger at 375 records (head 0dfcc76a…) while both configured Juno-local mirrors remain at 349 (head 3aedac67…). The versioned_remote files still match root files in private repo kingcinder/womb-ledger main at e8f5adf. Conservation and both negative controls passed; reconciliation correctly refuses both stale copies. A scratch copy of the earlier 358-record snapshot accepted matching replicas and refused a valid one-entry divergence. Direct Oracle VPS provenance remains unverified because the approved vps.py invocation cannot read its root-only host-key path as Juno. See e1-live-audit-2026-12-06.json.
+At the 2026-12-06T00:01:23Z audit, E1 was open: the live ledger had 375 records (head 0dfcc76a…) while both configured Juno-local mirrors had 349 (head 3aedac67…). The versioned_remote files still match root files in private repo kingcinder/womb-ledger main at e8f5adf. Conservation and both negative controls passed; reconciliation correctly refuses both stale copies. A scratch copy of the earlier 358-record snapshot accepted matching replicas and refused a valid one-entry divergence. Direct Oracle VPS provenance remains unverified because the approved vps.py invocation cannot read its root-only host-key path as Juno. See e1-live-audit-2026-12-06.json.
 
 ## Current birth-gate regression rerun — 2026-12-06
 
 The declared Womb birth-gate suite was rerun on DESKTOP-D5EBT8P using Git for Windows Bash, a temporary `python3` executable-name shim to the installed Python 3.12.10, and the existing CPU torch 2.15.0 fixture environment. Result: 54/54 assertions passed. Receipt: `evidence/womb-birth-gate-local-rerun-2026-12-06.json`. This resolves the observed birth-gate failure for this reproduction; it does not substitute for a current Ubuntu Actions run.
 
-The local full `scripts/ci-gate.sh` rerun is not an acceptance result: Git Bash lacks Linux `flock` and other host utilities, causing unrelated suite failures. The repository workflow runs on `ubuntu-latest`. GitHub reports no status checks for current main tip 6e5f327 and no Actions run on that tip was found; the overall CI disposition remains open.
+The local full `scripts/ci-gate.sh` rerun is not an acceptance result: Git Bash lacks Linux `flock` and other host utilities. Both hosted workflows passed on main commit `e2edaec5d134a8993f6159b3b9596c57278b615c`. The [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47588676674) passed 58/58 skill tests, 49/49 manifest-declared tests, capability-manifest validation, daemon job-table validation, and ShellCheck; weekly deep verification was skipped by schedule. The [phase-harness CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47590327375) passed syntax checks, 58/58 skill tests, provenance, and Phase 1–7. The phase-harness workflow had been disabled for inactivity; it is now enabled. Receipts: `hosted-verification-gate-2026-12-06.json` and `hosted-phase-harness-ci-2026-12-06.json`. Both Actions workflows run on Ubuntu; the Windows-host run in the supplied progress is historical, not a rerun on this commit.
+
+## Current live D3 and E1 checks — 2026-12-06
+
+The new no-write receipt `d3-live-admission-audit-2026-12-06.json` verifies one D3 gestation and admission event, balanced conservation, two exact lot recounts, 41,584 rows over 39,391 unique passages, all `unreviewed_candidate`, and no excluded lots. The checker is `d3-live-admission-audit.py`; it writes nothing. The supplied D3 verification pack had pre-quarantine expected counts and hashes, so its current constants were not used as-is. The result proves admission integrity only, not independent adjudication or recovery of the lost resolved set.
+
+The latest E1 audit is `e1-live-audit-2026-12-06-latest.json`: live chain head `259ee5f5…` at 381 records, with both configured replicas still at `3aedac67…` / 349 records. The read-only Juno identity correctly refuses synchronization; direct Oracle VPS provenance and E1 remain open.
 
 ## Current C8 check — 2026-12-05
 

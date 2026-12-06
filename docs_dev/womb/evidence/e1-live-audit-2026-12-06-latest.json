@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T00:50:45Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "build_commit": "e2edaec5d134a8993f6159b3b9596c57278b615c",
+  "host_identity": {
+    "username": "juno",
+    "workspace_write_check": "read-only",
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "uid": 1000
+  },
+  "command": "python3 skills/womb-memory/scripts/womb_audit.py --memory memory --locations memory/womb-paper-locations.json --findings-owner codex-readonly",
+  "process_exit": 1,
+  "ledger_records": 381,
+  "source_sha256": {
+    "womb_audit": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
+    "womb_ledger": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed"
+  },
+  "result": {
+    "ok": false,
+    "ledger_head": "259ee5f55608c9adf255cdb5aaa16eceaf1a2ae6256531e6698b78a25a30a75d",
+    "inventory": {
+      "ledger": {
+        "members": {
+          "d3-regenerated-wa-appellate-feedstock": "cac8d0500f6e295900938f8f3639297acc231e0f8c204a9e03ebc67ff78ff9bd"
+        },
+        "obligations": {
+          "d3-regenerated-wa-appellate-feedstock": {}
+        }
+      },
+      "state": {
+        "members": {
+          "d3-regenerated-wa-appellate-feedstock": "cac8d0500f6e295900938f8f3639297acc231e0f8c204a9e03ebc67ff78ff9bd"
+        },
+        "obligations": {
+          "d3-regenerated-wa-appellate-feedstock": {}
+        }
+      },
+      "occupied_contracts": [
+        "d3-regenerated-wa-appellate-feedstock"
+      ],
+      "conservation": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": 0,
+        "still_in_gestation": 1
+      }
+    },
+    "paper": {
+      "ok": false,
+      "observed": {
+        "local": {
+          "ledger_head": "259ee5f55608c9adf255cdb5aaa16eceaf1a2ae6256531e6698b78a25a30a75d",
+          "bar_registry": {
+            "version": 2,
+            "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+          }
+        },
+        "off_machine": {
+          "ledger_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+          "bar_registry": {
+            "version": 2,
+            "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+          }
+        },
+        "versioned_remote": {
+          "ledger_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+          "bar_registry": {
+            "version": 2,
+            "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+          }
+        }
+      },
+      "findings": [
+        {
+          "location": "off_machine",
+          "reason": "ledger_head_diverged",
+          "local": "259ee5f55608c9adf255cdb5aaa16eceaf1a2ae6256531e6698b78a25a30a75d",
+          "observed": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8"
+        },
+        {
+          "location": "versioned_remote",
+          "reason": "ledger_head_diverged",
+          "local": "259ee5f55608c9adf255cdb5aaa16eceaf1a2ae6256531e6698b78a25a30a75d",
+          "observed": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8"
+        }
+      ]
+    },
+    "placenta_negative_control": {
+      "probed": 40,
+      "leaked": 0,
+      "by_class": {},
+      "leaked_ids": []
+    },
+    "counselor_negative_control": {
+      "ok": true,
+      "findings": [
+        "counselor-negative:source_quarantined"
+      ]
+    },
+    "findings": [
+      {
+        "location": "off_machine",
+        "reason": "ledger_head_diverged",
+        "local": "259ee5f55608c9adf255cdb5aaa16eceaf1a2ae6256531e6698b78a25a30a75d",
+        "observed": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+        "owner": "codex-readonly"
+      },
+      {
+        "location": "versioned_remote",
+        "reason": "ledger_head_diverged",
+        "local": "259ee5f55608c9adf255cdb5aaa16eceaf1a2ae6256531e6698b78a25a30a75d",
+        "observed": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
+        "owner": "codex-readonly"
+      }
+    ]
+  },
+  "exit_interpretation": "Exit 1 is the expected fail-closed audit result: paper reconciliation found both configured replicas stale; the read-only audit completed and reported both findings."
+}

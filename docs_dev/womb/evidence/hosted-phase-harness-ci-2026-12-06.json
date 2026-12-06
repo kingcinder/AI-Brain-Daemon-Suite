@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "workflow": "CI",
+  "run_id": 47590327375,
+  "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47590327375",
+  "head_sha": "e2edaec5d134a8993f6159b3b9596c57278b615c",
+  "started_at": "2026-12-06T00:55:10Z",
+  "completed_at": "2026-12-06T00:56:54Z",
+  "status": "completed",
+  "conclusion": "success",
+  "runner": "ubuntu-latest",
+  "workflow_activation": "CI had been disabled_inactivity; enabled before workflow_dispatch run",
+  "checks": {
+    "phase_harnesses": {
+      "phase5": "passed",
+      "phase3": "passed",
+      "phase6": "passed",
+      "phase1": "passed",
+      "phase7": "passed (15 assertions)",
+      "phase4": "passed",
+      "phase2": "passed"
+    },
+    "skill_provenance": "passed",
+    "skill_unit_tests": "AI Brain Suite regression harnesses\tSkill unit tests (tests/test_*.sh)\t2026-12-06T00:56:03.7277784Z Skill unit tests: 58 passed, 0 failed",
+    "shell_syntax": "passed",
+    "daemon_python_syntax": "passed"
+  },
+  "scope_note": "Hosted Linux CI. Repository does not define a Windows-host GitHub Actions runner."
+}

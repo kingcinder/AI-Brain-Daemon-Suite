@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "workflow": "Verification Gate",
+  "run_id": 47588676674,
+  "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47588676674",
+  "head_sha": "e2edaec5d134a8993f6159b3b9596c57278b615c",
+  "started_at": "2026-12-06T00:36:40Z",
+  "completed_at": "2026-12-06T00:39:42Z",
+  "status": "completed",
+  "conclusion": "success",
+  "runner": "ubuntu-latest",
+  "checks": {
+    "weekly_deep_self_mod_verification": "skipped by schedule",
+    "manifest_declared_tests": {
+      "failed": 0,
+      "passed": 49
+    },
+    "skill_unit_tests": {
+      "failed": 0,
+      "passed": 58
+    },
+    "capability_manifests": "passed",
+    "shellcheck": "core surface clean",
+    "daemon_job_table": "passed"
+  },
+  "scope_note": "Hosted Linux gate. This receipt does not claim a Windows-host run."
+}
