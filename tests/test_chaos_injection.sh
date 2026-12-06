@@ -9,6 +9,7 @@
 #   5. Concurrent flock contention resolves cleanly
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/tests/path-compat.sh"
 WS=$(mktemp -d)
 trap 'rm -rf "$WS"' EXIT
 mkdir -p "$WS/memory/self-mod/deploys" "$WS/memory/self-mod/backups" \
@@ -56,7 +57,7 @@ echo '{"partial": true' >> "$STATE"  # intentionally broken append
 # The ORIGINAL state should still be recoverable by reading up to the last valid JSON
 # In practice, the daemon uses atomic writes (tmp + mv), but let's verify
 # that a corrupted state doesn't crash the reader
-STATE_PY="$(cygpath -am "$STATE")" python3 -c "
+STATE_PY="$(path_to_python "$STATE")" python3 -c "
 import json, os
 try:
     with open(os.environ['STATE_PY']) as f:

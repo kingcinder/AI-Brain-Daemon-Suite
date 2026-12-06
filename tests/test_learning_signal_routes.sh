@@ -25,9 +25,10 @@ set -euo pipefail
 PASS=0
 FAIL=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/tests/path-compat.sh"
 WS=$(mktemp -d)
 trap 'rm -rf "$WS"' EXIT
-WS_PY="$(cygpath -am "$WS")"
+WS_PY="$(path_to_python "$WS")"
 # Export BOTH workspace vars: insula's update-state.sh prefers
 # OPENCLAW_WORKSPACE, everything else prefers WORKSPACE. Exporting both once
 # guarantees the test is fully self-contained and can never touch the live

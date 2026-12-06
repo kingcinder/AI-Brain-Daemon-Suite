@@ -43,8 +43,9 @@ export BRAIN_WORKSPACE="$WORKSPACE"
 trap 'rm -f "$WS/drainer.on" 2>/dev/null; rm -rf "$WS"' EXIT
 mkdir -p "$WS/memory" "$WS/bin"
 
+source "$ROOT/tests/path-compat.sh"
 SHIM="$ROOT/core/spawn/spawn-provider.sh"
-export PATH="$(cygpath -u "$WS/bin"):$HOME/.local/bin:$PATH"
+export PATH="$(path_to_posix "$WS/bin"):$HOME/.local/bin:$PATH"
 
 # Keep this harness self-contained: the deployment OpenClaw shim is a host
 # dependency, so tests provide the queue verbs locally instead of assuming it

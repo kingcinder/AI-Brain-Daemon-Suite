@@ -10,6 +10,7 @@
 #   5. Proposal schema validation (content vs insert_lines modes)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/tests/path-compat.sh"
 WS=$(mktemp -d)
 trap 'rm -f "$WS/drainer.on" 2>/dev/null; rm -rf "$WS"' EXIT
 mkdir -p "$WS/memory" "$WS/bin"
@@ -45,7 +46,7 @@ case "${1:-}" in
 esac
 EOF
 chmod +x "$WS/bin/openclaw"
-export PATH="$(cygpath -u "$WS/bin"):$PATH"
+export PATH="$(path_to_posix "$WS/bin"):$PATH"
 
 PASS=0; FAIL=0
 pass() { echo "  ✅ $1"; PASS=$((PASS+1)); }

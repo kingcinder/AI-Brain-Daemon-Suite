@@ -9,9 +9,10 @@
 # stamps lastConsultedAt.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/tests/path-compat.sh"
 FIX="$(mktemp -d)"
 trap 'rm -rf "$FIX"' EXIT
-FIX_PY="$(cygpath -am "$FIX")"
+FIX_PY="$(path_to_python "$FIX")"
 FAILS=0
 ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS+1)); }

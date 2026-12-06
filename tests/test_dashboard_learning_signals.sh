@@ -12,6 +12,9 @@
 #   amygdala   → .data.salienceTags               (LeDoux/McGaugh salience)
 #   hippocampus→ .data.corticalThemes             (CLS replay theme weights)
 #   basal      → .data.gatedSelections            (no-go gate events)
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/tests/path-compat.sh"
 #
 # Plus: basal-ganglia action-select.sh actually PERSISTS gated-selection
 # events into habit-state.json (the dashboard can only show what is stored).
@@ -28,9 +31,8 @@ trap 'rm -rf "$TEST_WORKSPACE"' EXIT
 
 export WORKSPACE="$TEST_WORKSPACE"
 export OPENCLAW_WORKSPACE="$TEST_WORKSPACE"
-TEST_WORKSPACE="$(cygpath -am "$TEST_WORKSPACE")"
+TEST_WORKSPACE="$(path_to_python "$TEST_WORKSPACE")"
 export WORKSPACE="$TEST_WORKSPACE" OPENCLAW_WORKSPACE="$TEST_WORKSPACE"
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$TEST_WORKSPACE/memory" "$TEST_WORKSPACE/memory/dashboard-fragments"
 
 pass() { PASS=$((PASS + 1)); echo "  ✅ $1"; }
