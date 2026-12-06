@@ -2,10 +2,10 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T05:08:17Z
+Checked: 2026-12-06T05:12:29Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
-Verified current main tip: 63c32a9b32a8f4127a55a23956439f851cd02390. Hosted CI run 47611373295 passed on this tip. The T13 fixture code tip `4c86155` passed hosted CI run 47610872013. Runtime code tip remains b78c6b6672d6939c5d4ff2c40df961a167fd1b68; CI run 47607256252 and Verification Gate run 47607477356 passed on that exact runtime tip. Test hardening `0507fbe` passed hosted CI run 47609996992; E1 evidence tip `63e9d4c` passed run 47609716023.
+Verified code tip: 13565366cb1f898233e266c4dac3a032bc919001. Hosted CI run [47611944745](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47611944745) passed. Prior main tip 13e3c5f passed run 47611610502. The T13 fixture code tip `4c86155` passed hosted CI run 47610872013. Runtime code tip remains b78c6b6672d6939c5d4ff2c40df961a167fd1b68; CI run 47607256252 and Verification Gate run 47607477356 passed on that exact runtime tip. Test hardening `0507fbe` passed hosted CI run 47609996992; E1 evidence tip `63e9d4c` passed run 47609716023.
 Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finish-out prompt.
 
 ## Completed or reverified
@@ -16,6 +16,7 @@ Specification: Womb Phase One and Two Codex prompt §12 and the December 5 finis
 - The Linux ACL test fixture now skips cleanly when `os.getuid` is unavailable, with a regression test simulating that Windows condition. On Windows, the focused governance suite passed 5 tests and skipped 2 Linux ACL cases using an isolated pytest temp directory. Receipt: `evidence/windows-acl-fixture-portability-2026-12-06.json`; test hardening is on main at `0507fbe`.
 - After that guard, the full Womb suite passed 251 tests with 6 platform/data skips using an isolated pytest temp root. No training or live gate act occurred. Receipt: `evidence/womb-suite-post-windows-guard-2026-12-06.json`.
 - T13 now has a healthy all-bars fixture plus one negative fixture per H1–H13. The focused development suite passed 21/21; the full Womb suite passed 264 with 6 skips, and hosted CI passed on `4c86155`. This is fixture evidence only; live-state recomputation remains open. Receipt: `evidence/t13-health-bar-fixtures-2026-12-06.json`.
+- T5 now has a regression proving the second T3 corpus mutation emits one `freeze_break_escalation` owned by Dither after the first mutation reset to T2. The focused round suite passed 7/7. Existing fixtures also refuse a sub-floor anchor mix and preservation evidence without its train-mode negative control. This is fixture evidence only; live HEARTBEAT consequences remain unverified. Receipt: `evidence/t5-freeze-break-escalation-2026-12-06.json`.
 - Read-only T13 live recomputation at 05:04:20Z found zero lineage records, so the deployed health pass computed zero metrics; the growth policy also fails validation. The two relevant deployed source files match `b78c6b6` by SHA-256. No live state was changed. Receipt: `evidence/t13-live-recompute-2026-12-06-0504.json`.
 - Fresh tokenizer inventory bound the exact 41,584 admitted rows to the verified 32,768-token tokenizer: 9,128,680 encoded tokens, but every row remains `unreviewed_candidate`, so tier-eligible G1 volume is not established. No F0 training was dispatched. Receipt: `evidence/a5-training-input-inventory-2026-12-06.json`.
 - Hosted CI and Verification Gate both passed on `b78c6b6`: runs [47607256252](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47607256252) and [47607477356](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47607477356). The weekly deep self-mod gate was skipped by schedule.

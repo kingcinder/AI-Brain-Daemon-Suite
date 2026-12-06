@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "13565366cb1f898233e266c4dac3a032bc919001",
+  "checked_at": "2026-12-06T05:12:29Z",
+  "test": "skills/womb-memory/tests/test_womb_round.py::test_second_frozen_corpus_mutation_escalates",
+  "command": "python -m pytest skills/womb-memory/tests/test_womb_round.py -q --basetemp <unique-temp-dir>",
+  "focused_result": {
+    "passed": 7,
+    "skipped": 0,
+    "failed": 0
+  },
+  "assertions": [
+    "First T3 corpus mutation resets the gestation to T2 and increments freeze_breaks to 1.",
+    "Second T3 corpus mutation increments freeze_breaks to 2 and records exactly one freeze_break_escalation owned by dither."
+  ],
+  "hosted_ci_run": {
+    "run_id": 47611944745,
+    "url": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47611944745",
+    "conclusion": "success"
+  },
+  "scope_limit": "Synthetic fixture evidence only. It does not prove the live HEARTBEAT patrol consequence or close T5 live acceptance."
+}
