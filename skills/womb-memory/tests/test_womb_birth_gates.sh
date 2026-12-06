@@ -324,7 +324,15 @@ echo "$out" | grep -q "base_model_integrity"; check "12: stderr names base_model
 # Fixtures mirror tests/test_womb_growth.py's proven tiny-model shape.
 TORCH_PY=""
 for cand in "${WOMB_TEST_PYTHON:-}" "$HOME/.cache/womb-foundation-venv/bin/python" "$(command -v python3 || true)"; do
-  if [ -n "$cand" ] && "$cand" -c "import torch" 2>/dev/null; then TORCH_PY="$cand"; break; fi
+  [ -n "$cand" ] || continue
+  # MSYS/Cygwin command shims can run Python from Bash, but cannot be passed
+  # as executable to native Windows subprocess.CreateProcess. Resolve the
+  # interpreter behind the shim and pass its native executable path onward.
+  if command -v cygpath >/dev/null 2>&1; then
+    native_python=$("$cand" -c 'import sys; print(sys.executable)' 2>/dev/null || true)
+    if [ -n "$native_python" ]; then cand=$(cygpath -am "$native_python"); fi
+  fi
+  if "$cand" -c "import torch" 2>/dev/null; then TORCH_PY="$cand"; break; fi
 done
 
 if [ -z "$TORCH_PY" ]; then

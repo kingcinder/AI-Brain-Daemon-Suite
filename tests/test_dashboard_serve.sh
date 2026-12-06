@@ -345,6 +345,11 @@ if "$ROOT/scripts/serve-dashboard.sh" status >/dev/null 2>&1; then
 else
     pass "status reports stopped after stop"
 fi
+if curl -sf --max-time 2 "http://127.0.0.1:$PORT/brain-dashboard.html" >/dev/null; then
+    fail "server still answers after stop"
+else
+    pass "server no longer answers after stop"
+fi
 
 # ── Test 8: self-heal — start rebuilds a missing dashboard ─────────────
 echo "Test 8: start self-heals a missing brain-dashboard.html"

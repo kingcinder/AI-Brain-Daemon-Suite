@@ -128,12 +128,18 @@ stop() {
         pid="$(cat "$PID_FILE" 2>/dev/null || true)"
         kill "$pid" 2>/dev/null || true
         if command -v taskkill.exe >/dev/null 2>&1; then
-            taskkill.exe /PID "$pid" /T /F >/dev/null 2>&1 || true
+            # MSYS rewrites Windows switches like /PID as filesystem paths
+            # unless argument conversion is disabled for the native command.
+            MSYS2_ARG_CONV_EXCL='*' taskkill.exe /PID "$pid" /T /F >/dev/null 2>&1 || true
         fi
         for _ in $(seq 1 20); do
             running_pid || break
             sleep 0.25
         done
+        if running_pid; then
+            echo "serve-dashboard: stop failed; server still answers at http://$HOST:$PORT/brain-dashboard.html (pid $pid)" >&2
+            return 1
+        fi
         rm -f "$PID_FILE"
         echo "serve-dashboard: stopped"
     else
