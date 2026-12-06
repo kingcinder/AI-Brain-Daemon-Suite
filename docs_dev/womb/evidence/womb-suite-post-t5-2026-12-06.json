@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "daa07d7ce54239c49bb9a92c2d2db82dda8994aa",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "python": "C:\\Users\\cody\\AppData\\Local\\Temp\\biometronic-fixtures-312\\Scripts\\python.exe",
+    "torch": "2.15.0+cpu"
+  },
+  "command": "python.exe -m pytest -q --basetemp <unique-temp-dir> skills/womb-memory/tests",
+  "result": {
+    "passed": 265,
+    "skipped": 6,
+    "failed": 0,
+    "duration_seconds": 19.61
+  },
+  "hosted_ci": {
+    "run_id": 47612154938,
+    "conclusion": "success"
+  },
+  "scope_limit": "Fixture suite only. The six explicit skips remain platform/data scoped; this run performs no training or live gate act."
+}
