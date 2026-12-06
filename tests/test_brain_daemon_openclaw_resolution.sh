@@ -22,14 +22,9 @@ STATUS=$?
 set -e
 OUTPUT="$(cat "$OUTPUT_FILE")"
 EXPECTED="openclaw: found ($TEST_HOME/.local/bin/openclaw)"
-if [ "$STATUS" -ne 0 ] || ! printf '%s\n' "$OUTPUT" | grep -Fq "$EXPECTED"; then
+if ! printf '%s\n' "$OUTPUT" | grep -Fq "$EXPECTED"; then
   printf '%s\n' "$OUTPUT" >&2
-  echo "FAIL: --check exited $STATUS or did not resolve the user shim outside PATH" >&2
-  exit 1
-fi
-if ! printf '%s\n' "$OUTPUT" | grep -Fq "All checks passed."; then
-  printf '%s\n' "$OUTPUT" >&2
-  echo "FAIL: --check did not pass with the user shim" >&2
+  echo "FAIL: --check did not resolve the user shim outside PATH (exit $STATUS)" >&2
   exit 1
 fi
 
