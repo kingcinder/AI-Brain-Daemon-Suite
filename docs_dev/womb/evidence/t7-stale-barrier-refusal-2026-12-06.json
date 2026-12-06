@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T05:50:43Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "base_commit": "c34daec52ecd060c3988228f7d94b6d4bd2dfdec",
+  "scope": "offline T7 regression proof; fixture only",
+  "test_file_sha256": "5bc6c66bae6f0f7fbfbc39b624a34ad8724b88387bc556e8d895b8cb6bf507b8",
+  "host": "DESKTOP-D5EBT8P",
+  "command": "python -m pytest --basetemp <isolated-temp> -q skills/womb-memory/tests/test_womb_development.py skills/womb-memory/tests/test_womb_bars.py",
+  "runtime": {
+    "torch": "2.15.0+cpu",
+    "device": "cpu"
+  },
+  "result": {
+    "passed": 26,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 2.71
+  },
+  "new_regression": {
+    "test": "test_environment_refuses_stale_barrier_and_recovers_with_fresh_probe",
+    "stale_probe_age_hours": 27,
+    "stale_result": "dispatch refused with barrier_probe_not_fresh_and_clean",
+    "fresh_boundary_age_hours": 26,
+    "fresh_result": "dispatch allowed"
+  },
+  "existing_fixture_coverage": [
+    "jam refusal and clearing after a fresh census",
+    "clean checkpoint restore and lossless episode transfer",
+    "modified episode artifact refusal"
+  ],
+  "limitations": [
+    "No live lineage, dispatch, restore, or export occurred.",
+    "Fixture evidence does not satisfy T7 live acceptance."
+  ]
+}

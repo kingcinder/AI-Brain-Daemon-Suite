@@ -39,6 +39,27 @@ def test_environment_refuses_jam_and_clears_with_new_census(tmp_path):
     assert womb_environment.sample(tmp_path, state, now)["dispatch_allowed"]
 
 
+def test_environment_refuses_stale_barrier_and_recovers_with_fresh_probe(tmp_path):
+    (tmp_path / "womb-gate").mkdir()
+    bar = {"signed_by": "juno-gate", "bar_registry": womb_bars.identity(womb_bars.load_registry()),
+           "merge_latency_p90_max_seconds": 5}
+    (tmp_path / "womb-gate" / "environment-bar.json").write_text(json.dumps(bar))
+    (tmp_path / "helm-health.json").write_text('{"merge_latency_p90_s":2}')
+    (tmp_path / "immune-stations.json").write_text('{"organCells":{}}')
+    now = datetime.now(timezone.utc)
+    state = {"lastBarrierProbe": {"at": (now - timedelta(hours=27)).isoformat(),
+                                  "probed": 40, "leaked": 0}}
+
+    stale = womb_environment.sample(tmp_path, state, now)
+    assert stale["findings"] == ["barrier_probe_not_fresh_and_clean"]
+    assert not stale["dispatch_allowed"]
+
+    state["lastBarrierProbe"]["at"] = (now - timedelta(hours=26)).isoformat()
+    fresh = womb_environment.sample(tmp_path, state, now)
+    assert fresh["findings"] == []
+    assert fresh["dispatch_allowed"]
+
+
 def test_viability_executes_restore_and_detects_modified_artifact(tmp_path):
     member = "restore-member"
     directory = tmp_path / "womb-viability" / member
