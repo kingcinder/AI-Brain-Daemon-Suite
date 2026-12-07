@@ -113,7 +113,12 @@ def test_mode_requires_gate_act_and_current_repass(tmp_path):
     exit_act = {**enter, "mode": "directml", "act_id": "exit"}
     with pytest.raises(ValueError, match="training_mode_ladder_repass_required"):
         womb_mode.decide([event], exit_act, fingerprint="current")
-    pass_ = womb_stability.record_attempt(tmp_path, "S1", "current", {},
-                                          {"seconds": 600, "losses": [2.0, 1.0]})
-    assert womb_mode.decide([event], exit_act, [pass_], "current")["mode"] == "directml"
+    stability_bars = womb_bars.load_registry()["bars"]["stability"]
+    pass_s0 = womb_stability.record_attempt(
+        tmp_path, "S0", "current", {},
+        {"seconds": stability_bars["S0"]["seconds"], "losses": [2.0, 1.0]})
+    pass_s1 = womb_stability.record_attempt(
+        tmp_path, "S1", "current", {},
+        {"seconds": stability_bars["S1"]["seconds"], "losses": [2.0, 1.0]})
+    assert womb_mode.decide([event], exit_act, [pass_s0, pass_s1], "current")["mode"] == "directml"
 
