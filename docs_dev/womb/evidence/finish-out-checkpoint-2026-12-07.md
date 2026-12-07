@@ -110,3 +110,8 @@ G1 still needs the named owner/spec and eligible lots. A5/A6 still need an evalu
 - Fresh Juno reconciliation and `womb_audit.py` fail only because the two replica heads are stale. Inventory matches; conservation is balanced; the 40-probe placenta negative control leaked zero; counselor quarantine negative control passes.
 - Juno cannot write either replica, noninteractive sudo is unavailable, the previously inspected admin SSH route is denied, and the configured VPS helper cannot access its dependency/key from Juno. No write was attempted. The former point-in-time E1/E2 closure is historical; current status is OPEN pending an authorized writable sync route and immediate reconcile.
 - Detailed receipt: [E1 live drift 2026-12-07 23:05Z](e1-live-drift-2026-12-07-2305.json). Current acceptance map: [T1–T21](t1-t21-acceptance-map.md).
+
+## Main CI confirmation — 2026-12-07 23:08Z
+
+- Commit `64bc4fead04585dea48362e045ea33ef3a6a113b` pushed to `main` with the fresh E1 drift receipt, updated acceptance map, and checkpoint correction.
+- Hosted CI run [47941169391](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47941169391) completed successfully. Working tree is clean and tracks `origin/main`.
