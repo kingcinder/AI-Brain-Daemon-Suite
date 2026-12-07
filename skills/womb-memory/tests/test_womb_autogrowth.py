@@ -115,6 +115,21 @@ def test_g3_alone_never_fires():
     assert r["allocation"]["modules"] == ["amygdala-memory"], r
 
 
+def test_founded_module_is_excluded_from_rank_growth_and_routed_to_data():
+    mm = {"amygdala-memory": {"error_vs_median": 3.0,
+                              "activation_vs_uniform": 1.0,
+                              "streak": 3}}
+    r = gp.evaluate_triggers(
+        metrics(module_metrics=mm,
+                module_stages={"amygdala-memory": "founded"}),
+        policy(), LINEAGE)
+    assert r["fire"] is True, r
+    assert r["allocation"] == {"trunk_fraction": 1.0,
+                              "module_fraction": 0.0, "modules": []}, r
+    assert any("founded or unverified modules require targeted data" in reason
+               for reason in r["reasons"]), r
+
+
 def test_event_cap_enforced():
     r = gp.evaluate_triggers(metrics(events_last_30d=2), policy(),
                              LINEAGE)
