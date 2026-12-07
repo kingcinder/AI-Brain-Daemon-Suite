@@ -91,10 +91,10 @@ def test_viability_executes_restore_and_detects_modified_artifact(tmp_path):
 def test_development_is_based_on_scores_and_verified_targeted_experience():
     organ = "hippocampus-memory"
     lineage = {"organ_slots": [organ], "organ_floors": {organ: 0.6},
-               "module_stages": {organ: "mature"}}
+               "module_stages": {organ: "mature"},
+               "suite_history": [{organ: 0.7}] * 3}
     vector = womb_development.lineage_vector(lineage, tokens=None, expansions=[], environment=None)
     assert vector["module_stages"] == {organ: "founded"}
-    lineage["suite_history"] = [{organ: 0.7}] * 3
     lineage["trained_consolidations"] = [{"verified": True, "targeted_rows": {organ: 5}}]
     vector = womb_development.lineage_vector(lineage, tokens=20, expansions=[], environment=None)
     assert vector["module_stages"] == {organ: "mature"}
