@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T13:45:47Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "inspected_commit": "0330dc2e9048f9b325827570f391228cace2b557",
+  "scope": "read-only replay of the four plan-defined, enumerated WA source families and their staged lot manifests",
+  "local_source_replays": [
+    {
+      "source": "WA LAW ALL FILES/genie/dataset_builds/wa-appellate-rhetorical-role-v1/data/passages.jsonl",
+      "source_sha256": "d46ddbc91417e2f3765a6103bb2e160aae80645c598d525121701f3651658490",
+      "rows": 50000,
+      "split_counts": {"train": 39786, "test": 5101, "dev": 5113},
+      "train_lot": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+      "train_rows_sha256": "003d3fb831ff62e996e90854614b491e8e65dd9c065826b3e74a214bc19cff49",
+      "result": "exact row-byte match; MATCH"
+    },
+    {
+      "source": "WA LAW ALL FILES/genie/dataset_builds/wa-appellate-rhetorical-role-v1/runs/proposals/normalized/gpt6-interactive-unreviewed-candidates-v50.jsonl",
+      "source_sha256": "b250b44b117649fe794f47e5f9324ade9d7af3805a083c827d00f04ad5c4c9fa",
+      "rows": 2202,
+      "unmatched_train_rows": 0,
+      "train_lot": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+      "train_rows_sha256": "111213d6020843ca25b552a70e8fdff47cdc9571c5eb1f6cef19f58597cc80f0",
+      "result": "exact row-byte match; MATCH"
+    },
+    {
+      "source": "WA LAW ALL FILES/genie/dataset_builds/wa-appellate-rhetorical-role-v1/data/train_pending_review.jsonl",
+      "source_sha256": "38564bb765836b7d73e9624f8d1e50452f14ab41b20136fd58888916d3603e94",
+      "rows": 39786,
+      "unmatched_train_rows": 0,
+      "train_lot": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+      "train_rows_sha256": "027c00b243652d0cf7e0d3ded1f7ba03cfbe3c462c07a98c4164a40473d27128",
+      "result": "exact row-byte match; MATCH"
+    }
+  ],
+  "pinned_public_source_replay": {
+    "repository": "kingcinder/LLM-Finetuning-DATA",
+    "commit": "4fae872b2b5c41729541bf1a65da34ffe3a338d5",
+    "checkout_head_matches_pin": true,
+    "extractor": "current womb_import_feedstock.extract()",
+    "source_files": 79,
+    "source_file_hash_map_sha256": "8fcfb64776f37c34fab6c4df4ca0f3d7dc7fd000d63154616b99368e92044561",
+    "parsed_verdicts": 1720,
+    "passages": 1691,
+    "missing_text_unmatched": 180,
+    "malformed_source": "chatgpt-stratified-continuation-part15-50-v1-20261025-response.json: extra data at line 743",
+    "lot_hash": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+    "rows": 1540,
+    "expected_rows": 1770,
+    "rows_sha256": "48feb7e2baf25b3fa2c196ce2132a6ce000442b5fe16a308062f950cc98d2eea",
+    "result": "exact row-byte match; SHORTFALL reproduced"
+  },
+  "disposition": {
+    "t2": "closed for these four enumerated source families, their source fingerprints, transformations, and staged lot recounts",
+    "tier_adjudication": "not performed; candidate tiers unchanged",
+    "eligible_f0_tokens": 0,
+    "f0_target_tokens": 100000000,
+    "limits": [
+      "Does not establish that unenumerated historical or external sources are absent.",
+      "Does not resolve the public-source 1540/1770 shortfall.",
+      "Does not promote any lot tier or make any token eligible for F0."
+    ]
+  }
+}
