@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-07T22:52:39Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "published_code_commit": "20c9eb2deec7b76e76408d807aba320a47c8b7d9",
+  "host": {
+    "hostname": "DESKTOP-D5EBT8P",
+    "os": "Windows 10.0.26200",
+    "shell": "MSYS2",
+    "python": "3.12.10",
+    "shellcheck": "not installed"
+  },
+  "command": "bash scripts/ci-gate.sh",
+  "process_exit": 0,
+  "steps": {
+    "manifest_validation": "passed",
+    "daemon_job_table": "passed",
+    "skill_unit_tests": {
+      "passed": 60,
+      "failed": 0,
+      "includes": "test_ci_gate_python_resolution.sh"
+    },
+    "manifest_declared_tests": {
+      "passed": 49,
+      "failed": 0
+    },
+    "shellcheck_core_surface": "skipped; shellcheck not installed"
+  },
+  "regression_fixed": "Do not execute the Microsoft Store WindowsApps Python alias during discovery or fallback selection; reject it when explicitly configured and shim the working Python executable when needed.",
+  "hosted_ci": {
+    "verification_gate_commit": "fa43a8bff1116dd3abc436821519ccfd05836d33",
+    "verification_gate_run": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47934816441",
+    "verification_gate_conclusion": "success",
+    "ci_commit": "20c9eb2deec7b76e76408d807aba320a47c8b7d9",
+    "ci_run": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47938378343",
+    "ci_conclusion": "success"
+  },
+  "training_run": false,
+  "gpu_work": false,
+  "source_sha256": {
+    "scripts/ci-gate.sh": "547675eba36f9f975178c040226e3845e1c4a1c86407f024fd4fdab4241004eb",
+    "tests/test_ci_gate_python_resolution.sh": "1e0a4864a53f843d2139f0aecbd37a03d64f734609d36da2bd5a029c3317bd8c"
+  }
+}
