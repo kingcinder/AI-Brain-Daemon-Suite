@@ -1,5 +1,7 @@
 # Womb toolchain install — codypc (Ghost Spectre Windows) — 2026-12-02
 
+> **Historical snapshot; superseded for operations.** This report records the DirectML-era environment and findings as of 2026-12-02. ROCm is now the stack of record. The DirectML details below are archived evidence only and do not authorize dispatch. See `../gpu-envelope-rocm.md` and `../evidence/rocm-fallback-decision.md`.
+
 Machine (identity-guarded on every connection): **DESKTOP-B6NEHFT**, user **cody**, AMD Ryzen 7 3700X, Windows 11 Pro build 26200. GPUs: NVIDIA Quadro K600 (display) + AMD Radeon RX 5700 XT (compute, gfx1010). Access via `~/workspace/bin/codypc-exec`; PowerShell delivered as EncodedCommand / chunked base64 (route command-length limit), long jobs launched detached via WMI `Win32_Process.Create` (Start-Process children die with the exec session — learned live, first two launches died mid-pip-upgrade and the venv was recreated clean).
 
 ## Final device verdict

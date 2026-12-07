@@ -559,9 +559,11 @@ The prior OpenCL stress receipt is historical and does not satisfy ROCm S0.
 S1–S4 use the ROCm runner, synthetic inputs, and the saved fingerprint;
 they create qualification receipts, never lineage checkpoints.
 
-For ROCm, B2 starts only after the reconfiguration plan completes its
-rule rewrite and operator classification. Its S0–S4 records carry the
-ROCm stack fingerprint and do not overwrite DirectML history.
+The owner-authorized ROCm B2 S0–S4 run is recorded in the combined receipt
+below. It occurred while the reconfiguration documents were still being
+closed; that receipt does not waive Tasks 2–9 or authorize unrelated
+workloads. Any later B2 run must follow the current ROCm envelope and carry
+the live fingerprint. S0–S4 records do not overwrite DirectML history.
 Task 6 performance benchmarks recalibrate timing and capacity only; there
 is no absolute throughput pass bar. The ≤10% repeat check validates the
 measurement, not GPU qualification or a stability rung.
@@ -1748,11 +1750,15 @@ A child may immediately retain and use an episode. Keep its accessibility under 
 
 ### 2. MICRO_SLEEP on the owned RX 5700 XT
 
-**Stack status:** the dispatch recipe below is the archived DirectML-era
-design. It is not authority to dispatch MICRO_SLEEP on ROCm. Task 7 of
-`docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md` must rewrite its
-device, method, dtype, and capacity clauses from probe evidence before ROCm
-dispatch; B2 qualification and all standing factory gates still apply.
+**Stack status:** the dispatch recipe below is historical DirectML-era design
+and is not authority to dispatch MICRO_SLEEP on ROCm. The completed ROCm rule
+set is `docs_dev/womb/gpu-envelope-rocm.md`; the archived DirectML fallback is
+`docs_dev/womb/gpu-envelope-directml-archived.md`. Current B2 standing is
+limited to the fingerprint and workload recorded in
+`docs_dev/womb/evidence/rocm-s3-s4-combined-result-2026-12-07.json`.
+Task-specific capacity remains unknown, and A5/A6 and all standing factory
+gates still govern production dispatch. DirectML requires the explicit owner
+instruction in `docs_dev/womb/evidence/rocm-fallback-decision.md`.
 
 MICRO_SLEEP requests a consolidation block through the Factory T4 backend-thin manual PyTorch loop (§§1.2, 4.2–4.4). The trainable low-rank factors belong to one candidate checkpoint for one child. Use the existing organ-local factor slot where its shape and semantics match. For a fixed base projection W, compute W x + s B(A x) with plain PyTorch linear operations at fixed rank. Record rank and scale s in the config. Preserve existing factors when resuming. For a fresh slot use nonzero initialized A and zero B so the initial added output is zero and B can receive a gradient. Freeze W and the inherited control tensors; explicitly give the optimizer only the intended factors. The scientific intent is a low-rank update, implemented without a PEFT wrapper, HF Trainer or Unsloth.
 
