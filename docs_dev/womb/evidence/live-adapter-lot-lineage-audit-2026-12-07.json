@@ -1,0 +1,1148 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T14:49:28Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "inspected_commit": "19a2372b2bdbeb6ed47940444cbcb778f2caa03f",
+  "scope": "Read-only row-level integrity and source-shape audit of all lots visible under Juno live memory/womb-lots, plus reproduction comparison against currently readable adapter source stores.",
+  "observer": {
+    "ssh_user": "juno",
+    "uid": 1000,
+    "route": "ssh juno"
+  },
+  "live_root": "/home/hatch/.juno-brain/workspace/memory/womb-lots",
+  "code_fingerprints": {
+    "womb_lots": "ca84aaafd92f4e26571e9cc955ae9b1cdd9311e8f722bb1f98bc6ec92d51fad4",
+    "experience_adapters": "0e2ef73e7d26bc1012d18774c6e0dc5c0e33e5a8ef63aad53d211d12c9f5b354",
+    "live_matches_checkout": true
+  },
+  "inventory": {
+    "lot_count": 57,
+    "verified": 57,
+    "failures": [],
+    "source_family_counts": {
+      "data/passages.jsonl": 1,
+      "registered experience adapters": 55,
+      "runs/proposals/normalized/gpt6-interactive-unreviewed-candidates-v50.jsonl": 1
+    },
+    "recount_status_counts": {
+      "MATCH": 57
+    },
+    "payload_row_count": 109789,
+    "tier_row_counts": {
+      "harness_transcript_unadjudicated": 51776,
+      "machine_judged_not_human_gold": 365,
+      "organ_self_report_unadjudicated": 16064,
+      "unreviewed_candidate": 41584
+    }
+  },
+  "adapter_payload_audit": {
+    "lot_count": 55,
+    "row_count": 68205,
+    "null_source_revision_lot_count": 55,
+    "duplicate_row_ids_across_lots": 0,
+    "source_map_organ_count": 20,
+    "organs_with_stored_rows": 17,
+    "rows_by_validator": {
+      "acc-error-memory": 141,
+      "amygdala-memory": 6,
+      "anterior-cingulate-memory": 155,
+      "basal-ganglia-memory": 392,
+      "cerebellum-memory": 7,
+      "executive-function": 7,
+      "glymphatic-memory": 335,
+      "heartbeat-memory": 51,
+      "hippocampus-memory": 51717,
+      "hypothalamus-memory": 37,
+      "immune-system-memory": 54,
+      "prefrontal-cortex-memory": 1530,
+      "social-memory": 2,
+      "thalamus-memory": 3487,
+      "verification-memory": 8,
+      "vta-memory": 9980,
+      "womb-memory": 296
+    },
+    "checks": {
+      "id_from_text_pass": 68205,
+      "payload_kind_pass": 68205,
+      "payload_organ_pass": 68205,
+      "record_object_pass": 68205,
+      "source_pattern_pass": 68205,
+      "text_from_record_pass": 68205,
+      "tier_ceiling_pass": 68205,
+      "validator_pass": 68205
+    },
+    "lot_hash_manifest_and_payload_records": [
+      {
+        "contract": "factory-experience",
+        "expected_rows": 51,
+        "extracted_rows": 51,
+        "lot_hash": "004c777235e88b808611065c5fd7723478d7f5b1dad282bda770d1b29944abba",
+        "manifest_sha256": "d90a069758c143d51d448a44ee5b2550a85a76808a1f8f1a3c0a3ba2b8d5fe86",
+        "recount": "MATCH",
+        "rows_sha256": "a8a9bfccb2fe84986b3715905afb3383a549d8b77920f71774155eb57b34ef9a",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 44
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 1176,
+        "extracted_rows": 1176,
+        "lot_hash": "047034f17b95346adc2b4b63488e97059d72c29a88d8202e263d23b846620014",
+        "manifest_sha256": "70e09307d1c3653b72c947abb799127406a980b948f3a40b895aefead81e205f",
+        "recount": "MATCH",
+        "rows_sha256": "cc2fc29139a18e59d6ef9d8d0468751e7b6ebbdc7c49e254227e7ac5c5e8b320",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 180,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 989
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 40,
+        "extracted_rows": 40,
+        "lot_hash": "0e5fb94fabf1978dd6d6742834da6659a803d0068f6d5ddab42830aa2f245436",
+        "manifest_sha256": "8e51a48b89f4557c6fdf0f5b028e010c514ed582d285be3254c6e77e97aea3c7",
+        "recount": "MATCH",
+        "rows_sha256": "910d380660f1fa70e71ae00ee15a0c214bec32bdcb2555ba19b06151e02cc6dc",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 33
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 256,
+        "extracted_rows": 256,
+        "lot_hash": "0ec1c0482eb054508e019b24f56178abd12f42ee4b87c079a785677a420dfd3a",
+        "manifest_sha256": "da79eeb8994b77872af0b41d18f6e54c593943b47496916ab757420b482166e9",
+        "recount": "MATCH",
+        "rows_sha256": "cc59ccf88d3fa9ed27fbc9c2b205a9161b6e570e454cf1a585aa0811981fd003",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 248
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 7372,
+        "extracted_rows": 7372,
+        "lot_hash": "1802ce66c9750813eb7649d28e405d3092493fdd2b96f79a676917eb904ae6a0",
+        "manifest_sha256": "04119d74503dfeadb09da8f7cc7d86af135d3939c0e346d0f15ea43bff4c8f93",
+        "recount": "MATCH",
+        "rows_sha256": "8df9bf9ecdd5fb69fe1b71edbbc8cffda015ba31771be9e37c44247f3c7542a6",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 6980,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 386
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 6687,
+        "extracted_rows": 6687,
+        "lot_hash": "1b50389d3b6ea84d8fa1a860a99162f07d0059130933515db24e94409f69b083",
+        "manifest_sha256": "c8db15f69b7078b10bc0827e33f3e40715a2339cb81ff99cfb7447c824d512e3",
+        "recount": "MATCH",
+        "rows_sha256": "55e1c3a29ddaf8204f597cc0bbcd9226aaaf45992764626efe82679ba71d17c6",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 6366,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 315
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 6955,
+        "extracted_rows": 6955,
+        "lot_hash": "222cc0ded5cb5c48611853d1b2f1f2f70539d6bbd4842f84bb2a65045fe561f8",
+        "manifest_sha256": "86420e4a17cd7deb6cfc4dd7a2687d2cc9e2565c88fa702b112f7cce7c8fef32",
+        "recount": "MATCH",
+        "rows_sha256": "46fc57ebdcb892f4dcb08243f423ebb46c9b9a9692cf46e7b29d18541d9d1cc7",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 6370,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 579
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 419,
+        "extracted_rows": 419,
+        "lot_hash": "25d1a5f06fe26e44d914e0ef8ccb27ad0319423de1198f0d744ce7b3723b4bb8",
+        "manifest_sha256": "b19b47592cb5b071fc57a855fd49a84329353d7ea17d6a5849acd2a38bc56113",
+        "recount": "MATCH",
+        "rows_sha256": "c50be5af8e6831a5f46dec895603d272e7576b65dad17311063a8f2186919c69",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 412
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 412,
+        "extracted_rows": 412,
+        "lot_hash": "2b4e107ad0c22c11dfd1fbe38ce8f1dfe781df92d4dec487509e99154a71a03a",
+        "manifest_sha256": "c37f950d945cc30b48188833df852764de48e4ea6d1325783f164bb140f60fbe",
+        "recount": "MATCH",
+        "rows_sha256": "99dd18285afdd80fa70d3c4e17e3c9b312483cd3c20fd2ee78a1b08108f87294",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 5,
+          "organ_self_report_unadjudicated": 406
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 48,
+        "extracted_rows": 48,
+        "lot_hash": "2f37eb1a777053fb2b6ea2484344f38397c1dbe2599c113a5e71444f41bbcd0f",
+        "manifest_sha256": "9368d1d95d38cdb38e67678eaa711db9c24e1069721a750b1a835f38cb890a26",
+        "recount": "MATCH",
+        "rows_sha256": "373e10f71b13307027af0952f79c3d446b78f0c290169d9c8b60e14d907aa0a1",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 41
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 6713,
+        "extracted_rows": 6713,
+        "lot_hash": "2f834f980e12bb592746122daaceac01a315db7b5e19fd7aa153a38f720bcdab",
+        "manifest_sha256": "0bfe80cc2e99f821ed6eb8cae3e5a53e44271feda7ac1debc6b53ce58eda0805",
+        "recount": "MATCH",
+        "rows_sha256": "3cfb9c88b61643fce47068cd8551317403b69b1db9c8fcb50e951c93a986378a",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 6160,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 546
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 40,
+        "extracted_rows": 40,
+        "lot_hash": "313b94adcc6ce6a8101c484c2846799ad62186260c9d40f23fe6b1275b7b96c1",
+        "manifest_sha256": "9bf6ec933ce2d94421a18aab947eab8355effa272b268381ac03e6120221345c",
+        "recount": "MATCH",
+        "rows_sha256": "4f4ec3efdfe1edfee58de37b97b3c28e167092cca885c0a296a15d2d5ba4379e",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 32
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 7590,
+        "extracted_rows": 7590,
+        "lot_hash": "330347a9548399d118420b7dfe43d7c4fb624bb9dec9a3988eec566c7df94126",
+        "manifest_sha256": "da75cedd10578ede91358b5b333672028a4a92855b468c0f7a3edaa17ada9d24",
+        "recount": "MATCH",
+        "rows_sha256": "336ebf0d30bfc6370ff511db1d6f1588e6921a55b989e5ec85060c1f0d65f6b6",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 6609,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 974
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 157,
+        "extracted_rows": 157,
+        "lot_hash": "43dfb8e6dc662c2ee54d6fb440e3cf8bc07741f6a96d9b62efcad9fdc10f9d1f",
+        "manifest_sha256": "8a69bc229f13885fa92b25af0789df1c69e710569c72e33ebf9715ddbe907c15",
+        "recount": "MATCH",
+        "rows_sha256": "e8cf2e333358818a08c4e78f518eb930efebf2da82165b203a6d6f279e38922b",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 114,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 37
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 769,
+        "extracted_rows": 769,
+        "lot_hash": "53e2dab9550c72ac461e17e141ea67069af9cfb063f52d72600d36dd3d78ef4a",
+        "manifest_sha256": "3dad3e268e60450dd47609d2a8b32af57aaeb929efa787798841f853114efe9c",
+        "recount": "MATCH",
+        "rows_sha256": "90261b6a6837ca4e7ef7a55725c76f9cd16a4b1163bf8b6df3fffce3688389a2",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 303,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 460
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 451,
+        "extracted_rows": 451,
+        "lot_hash": "60107032e04528abc1d7f831add24c556718cb0535c9e51f8efcb7a9f2d90a45",
+        "manifest_sha256": "23afcf3b07d8d8a7600a6210bea8348508df485857f1cc948343ec403cafa681",
+        "recount": "MATCH",
+        "rows_sha256": "6fbd0aca7beaf0f02c36e01250c6acb5e20459d94c1d115e48f55ecc8b6ec3d5",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 8,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 436
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 67,
+        "extracted_rows": 67,
+        "lot_hash": "60173d9d7803aebd2d5196247fb7ddab5d719bf42381b035f94aa1ea8d120124",
+        "manifest_sha256": "e31e9b7f401db813e2eea3a0c6e4f418abd91d076f38cc27b0980bda2ff5a746",
+        "recount": "MATCH",
+        "rows_sha256": "9da0bcc9a83f696c21cf33341c14a3d7aa4e75f98e58ea08680cd28d23dd0fb3",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 3,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 57
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 529,
+        "extracted_rows": 529,
+        "lot_hash": "6bb158cc623394c1d42ce7654fa1e7cddb95df85711f32f32cccbcaca775c0a1",
+        "manifest_sha256": "46578f5c7f8c999dd0ff14a7168f0109df4f0fb3888d409826741599345bae27",
+        "recount": "MATCH",
+        "rows_sha256": "ad5bcdc65691875a3822696110156b835a0769782077490c7d364be6bf041568",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 522
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 47,
+        "extracted_rows": 47,
+        "lot_hash": "71ccb78cde45214ed510c044ff65bb3413d5eb78bc4c0b8878ca2ef6f224f8b5",
+        "manifest_sha256": "284cd721bdf230e1cec4edac739f61989659fdf218aad28f742e27c52e6804f7",
+        "recount": "MATCH",
+        "rows_sha256": "658bb5437ede3d74ca97b8e38dbebbc35d57df7c2ab5ce72a918baf0526232a3",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 2,
+          "machine_judged_not_human_gold": 8,
+          "organ_self_report_unadjudicated": 37
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 74,
+        "extracted_rows": 74,
+        "lot_hash": "735613337d9adf9c9e4e034347c5b889127f7636f2d3c7a9a5e36568bc2d266c",
+        "manifest_sha256": "d1b3c4e9fdc1b78887d09ce44a52d2118bbc6ff74aa8aad573207d3aa187bba8",
+        "recount": "MATCH",
+        "rows_sha256": "87353f8ff5c2543ff68884f742346e0273a940003cac14f5729b9f5ed72484ca",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 66
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 503,
+        "extracted_rows": 503,
+        "lot_hash": "74296666a59b508286574e9733a64c9f4d9a03039dc661c95c830ce9f510aa7f",
+        "manifest_sha256": "50f413281480132c2d0a3df6a79e9231a7d91ea8c4e7f23b8abe9ce17243cd3c",
+        "recount": "MATCH",
+        "rows_sha256": "7935d207a61dde48e637854f2c3a0eae6d6137f04d66ec7967cbd9e9accfd5ce",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 495
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 1080,
+        "extracted_rows": 1080,
+        "lot_hash": "7822d86591b6a99dc3ca11f06481e67e3fb9cd8ffd042f4166e32562b5405a91",
+        "manifest_sha256": "b10e83e99df7c25f7485edcbeeeae69f814062f02a8a62556fa19223600b01ad",
+        "recount": "MATCH",
+        "rows_sha256": "65e81d5576e75451a6dd55994bcb58fc8cef066467736e6678d2b97e66e7fa9f",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 1072
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 45,
+        "extracted_rows": 45,
+        "lot_hash": "7ad8fd428bc9c49f96856440a8d8e157c9f65f7f939301e48662bb373e08d2ec",
+        "manifest_sha256": "f7f8c79ea488bf705fd51ab0520303327a04741be855ee97f8540d3fe4a60438",
+        "recount": "MATCH",
+        "rows_sha256": "e1eda314138554d977893a702cadc4d1046786edccd14aeb517da461610da81f",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 38
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 528,
+        "extracted_rows": 528,
+        "lot_hash": "7b28ad0b05d0c057bc017a12f580a6f8d6caf58164fadf757d4c99386b0e74f7",
+        "manifest_sha256": "a9114b048c549d11266f5decb78b3cca1d44635948237b2d7d351a9457f6956b",
+        "recount": "MATCH",
+        "rows_sha256": "c4283d07b1e68899db13f18db2876c0d52ff270854ade4004de5094a7b0d0a29",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 520
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 40,
+        "extracted_rows": 40,
+        "lot_hash": "832d1b348ef360b84b7cec8671873007d41ce9e7fc046cb3a1f449a007d5d248",
+        "manifest_sha256": "af3274a790393310f1bd003afcdf0e4962d4bc195f664a8ab44906242fb1c7fe",
+        "recount": "MATCH",
+        "rows_sha256": "bd5e4ac95915da62c90a265022a627e3b486ce327dc75d41ec4e2996890af1c1",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 33
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 67,
+        "extracted_rows": 67,
+        "lot_hash": "8ee128393e3128795aff86f6d3bbd93c59f836076459c7738368278037ac63cd",
+        "manifest_sha256": "7b74eb9c64bdc876cfc1ac5ec07b3f4833338c9d016b0be5bf438488131bd367",
+        "recount": "MATCH",
+        "rows_sha256": "85bfb986abc765ac38addc15ed1718317f5cf35b9e0bcfe6e07a27d219251ae3",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 9,
+          "organ_self_report_unadjudicated": 57
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 294,
+        "extracted_rows": 294,
+        "lot_hash": "910c63c115617f34e0e0f070d2959ddced2223233bccaf28aad40757764dd369",
+        "manifest_sha256": "b737dc535c60aab4dba8dc3fbd3c714b0bf7699c8c5154a29033d0b6f61b6451",
+        "recount": "MATCH",
+        "rows_sha256": "48fb6fd73f5857479113abf016237a0c778e62427d2f47cc5d085a040c6f26a7",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 287
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 47,
+        "extracted_rows": 47,
+        "lot_hash": "915488d8439893f9e6cf3f3531b1e43743d739a2175b5a727efdc662a06ef9fd",
+        "manifest_sha256": "8d71bae0e7e8333524c71564cdc5287da6a64dd90e19d7226cc7460ec617a6a6",
+        "recount": "MATCH",
+        "rows_sha256": "d3e6fe64c141d8d52808803dbc6b5f20c1681e66f7620c30fa1d8e0505fe204b",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 39
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 52,
+        "extracted_rows": 52,
+        "lot_hash": "9b598db5f6c6353dd65d08c6e97f1253d9571a3db2f806a9080d8d2a68a7ee55",
+        "manifest_sha256": "d765c6652fc73f473cc3445b871290cf839f8bd42f4c61522b2a9f3050f30349",
+        "recount": "MATCH",
+        "rows_sha256": "46efadb65c087407b257fe1516e5112b8ab24073cf536dec0d70e4702cdc67fc",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 14,
+          "machine_judged_not_human_gold": 5,
+          "organ_self_report_unadjudicated": 33
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 41,
+        "extracted_rows": 41,
+        "lot_hash": "9d30c023bb130ea4aed40e99ab971c5713c36d3adbe321b02905ca95b8e55f2e",
+        "manifest_sha256": "5881d5b5048e496ab84bea8ffe95a48771d250b72c703c31471ced4099a180e2",
+        "recount": "MATCH",
+        "rows_sha256": "7b3ff4db930efba0765ca700ca461d6a8483498de738b3806ad1d7f58489d47b",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 33
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 6828,
+        "extracted_rows": 6828,
+        "lot_hash": "a012754131dcfb776bc6286e2b6fe4a28fbeaee8ec531b412cf8c9f8799c234a",
+        "manifest_sha256": "147dacd4bd28b9d321c55f995e18a46498cfc3364b6c0eb3f613d4a5ce7d51b0",
+        "recount": "MATCH",
+        "rows_sha256": "16b9a76283545fa963ef549f75a4fe497a1ccce35242882be96ed9942094e5ba",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 6198,
+          "machine_judged_not_human_gold": 10,
+          "organ_self_report_unadjudicated": 620
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 23,
+        "extracted_rows": 23,
+        "lot_hash": "a13d57cd7fa26df698c3e0f6c4471ad625ca50496ba560a6ccd2aa8712856aa6",
+        "manifest_sha256": "ca3efe1577bf719203caf1b71777e1a505a15546107e25abcd4cda43615c2029",
+        "recount": "MATCH",
+        "rows_sha256": "60b4d1d34e570564b4509cf15a42504e3235e24a951253e90408a3e15fc42e52",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 2,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 15
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 272,
+        "extracted_rows": 272,
+        "lot_hash": "a4acf3e79c8d9d6a08f4c6c1f9ade6d65efe1415c046319c580b298d5603a07f",
+        "manifest_sha256": "cb11664f0a086229b163e8438f91686b86a432a44bbbb4320afb107dd5d7397b",
+        "recount": "MATCH",
+        "rows_sha256": "60a788df19241dfa846fb2fc2e1369d9e7f5f07867092abd25d4d44ae5436db2",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 8,
+          "organ_self_report_unadjudicated": 263
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 241,
+        "extracted_rows": 241,
+        "lot_hash": "a5ee34a0ec7ed759677ec9c3fb0099dbe02d8d0e6571ac78799d2b7af334e2c0",
+        "manifest_sha256": "427f5880edda8209d1839139b80d1c76e3fe7133659cd658431f9379b1047628",
+        "recount": "MATCH",
+        "rows_sha256": "36cf6c8f875d57e2a89cd882a07ea203e630f911d204f6a3036a4579e50afbb4",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 234
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 221,
+        "extracted_rows": 221,
+        "lot_hash": "a731a72b89baddb987bf5bbda060ce5129c36abdb0c3431f8c22b1acacdc995a",
+        "manifest_sha256": "1cd6897f67184efbb824da4cd6dc107f2a0132bf6b4304a49b694abc4c56e8d3",
+        "recount": "MATCH",
+        "rows_sha256": "cd49b3a981df0c27a171f5a4714290644740fbbd9768d20bf2625d89d6747e31",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 214
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 39,
+        "extracted_rows": 39,
+        "lot_hash": "a78bce63ce1f8ebf8d8be97c8c20adc960865895e70fffae2670aef3055db97b",
+        "manifest_sha256": "2305d313dc7aa2fdb79369e3de32afa5bd75271b4ecf354008135209975ab71b",
+        "recount": "MATCH",
+        "rows_sha256": "ea9d8fb6c492ed5a54f2371832e787aea02e82aa6dc2abb1199a876da52eb2f1",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 32
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 6713,
+        "extracted_rows": 6713,
+        "lot_hash": "abcd123ad1443266bb78aafb79d8fff3785db236632db60f602179abd047db81",
+        "manifest_sha256": "cd072726aa0be2de5755f2df4132fed109e3fa2a1e142b114ea91f37fe32c039",
+        "recount": "MATCH",
+        "rows_sha256": "8310ce6c4440f6170a3d3c0bece62cbfbb556cb4b8eb667a3cb4112817f74e2c",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 6446,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 261
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 40,
+        "extracted_rows": 40,
+        "lot_hash": "b4bd34f00625d9ccba7e06372a00eed62fad81aea33b9f0ad4d30bdfc9c20dda",
+        "manifest_sha256": "1e25a0b2ad22b1d2412dd231be450f6d27f17a4c891a1e34dbc21bc1aa17860d",
+        "recount": "MATCH",
+        "rows_sha256": "cad0e0a124a20e837bdc0cc8718b88d1edd8da145fd6d7ef3343dedc76f13397",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 32
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 411,
+        "extracted_rows": 411,
+        "lot_hash": "bd06b815c3d726514155aca6287d7b52b1e7cec6091eb9cb752253e6ef00aba5",
+        "manifest_sha256": "7ba7d4d5a68698e866b3e89b09776cc51d679f2e35bb8fa81b3dddc743a83037",
+        "recount": "MATCH",
+        "rows_sha256": "904a102e41c21c5ecc73870bad0f88db054f7d294f3053318b2ab818219bb134",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 403
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 309,
+        "extracted_rows": 309,
+        "lot_hash": "c2e866d43e69fe2d883584d2ac33d29b63abc406329a3c27e1a2e317be0cf598",
+        "manifest_sha256": "0fcd4ea278811cfb7b75ad6f47975e564f280af7e30938c3629fbad037728356",
+        "recount": "MATCH",
+        "rows_sha256": "b56b1f45bd77d4963d1c6fc6c062877a356275c0efbf0295fe69a9ca4698de50",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 301
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 40,
+        "extracted_rows": 40,
+        "lot_hash": "c3b6d0f382560b684ada520a767bcdd971ca395f88a16bd6d62be430c43748d7",
+        "manifest_sha256": "9cb2a3c277afe4fa5c7b6aca4967e141d2d513b1a9736c26c62ead5d345df05c",
+        "recount": "MATCH",
+        "rows_sha256": "4b7a6e866cbba15d9634fc77c8cdb8a63f522ed092a0e20a83d8f4b1a6a33771",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 33
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 50,
+        "extracted_rows": 50,
+        "lot_hash": "cb7fea84c49be5f97d5c7fe1700386126328cf49da12fe6006e72f546297314f",
+        "manifest_sha256": "4e17b7ad0cbd690f1f041ef9218fb0cb0df8c2d74f49f71f784880f3e5790190",
+        "recount": "MATCH",
+        "rows_sha256": "5c0a63ca21343a5f5789d887b689c82bd4ccd38aaf3b63233547740c960587c1",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "machine_judged_not_human_gold": 8,
+          "organ_self_report_unadjudicated": 42
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 691,
+        "extracted_rows": 691,
+        "lot_hash": "d231826e070e1b7c462a2acbabd246b75ee30a5a0f6475914ed474ded250c2a5",
+        "manifest_sha256": "54a6c036cc48462761ecb1463fd371deafae78a3298a0167a7d88a62149eaad9",
+        "recount": "MATCH",
+        "rows_sha256": "a5c514cb8a901ff86e7e800f05101e14e04c6af5d79e9a694aae442f84733760",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "machine_judged_not_human_gold": 8,
+          "organ_self_report_unadjudicated": 683
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 317,
+        "extracted_rows": 317,
+        "lot_hash": "d91d601e0cb726f53425d131148a6424967cddda5a61db354f5f1c7a1a9c6021",
+        "manifest_sha256": "166aa7684e06453ee48dd046c2ff1e3f0aa0b1dc9f1c4505686326258ca8296f",
+        "recount": "MATCH",
+        "rows_sha256": "33aae94be77160aa040f5a5f3524bd9243d005bec87927f0cb8a52642cec71dd",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 309
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 47,
+        "extracted_rows": 47,
+        "lot_hash": "d9d969500c85bb6d819fce4ac079821fec5bd573a167e76d4bb8b549e7d10e59",
+        "manifest_sha256": "de5e0bddfd17ed15b52e50382530883ba04c7b4795cd38f1376135677c92e3eb",
+        "recount": "MATCH",
+        "rows_sha256": "6645e2b0030dc8f0139f5ce1d0d7899dea0673027b6374a724ae4e90d994fbac",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 2,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 39
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 584,
+        "extracted_rows": 584,
+        "lot_hash": "e3b2b9f8dda71be5e79f39e6e104392331752758fd945b43a58679f7e26f5400",
+        "manifest_sha256": "daf3556cbbc089f173affba0e64fc66e9a3969e4263db63b778f8a8e21a3608a",
+        "recount": "MATCH",
+        "rows_sha256": "57d0e13f5b2c9d8e544d4d55f8198451b35009e05864af5aae5059c538552111",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 577
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 372,
+        "extracted_rows": 372,
+        "lot_hash": "ea03939cf5619409d49df6671cfa177fd9d8b09d5680311ce98c1f49f060aa4e",
+        "manifest_sha256": "c7bc7b779eaceb19280033b3a90ed719c8138274e2d52c41301abbb011c0bb86",
+        "recount": "MATCH",
+        "rows_sha256": "e1c4095ae2cd6b1dba3f95e90538c7eb340d3d87bc18561f442d4606256672ce",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 2,
+          "machine_judged_not_human_gold": 8,
+          "organ_self_report_unadjudicated": 362
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 581,
+        "extracted_rows": 581,
+        "lot_hash": "ece58b00930549ce53a57c0fe5b951b35ef905a256557f095507387ed4348902",
+        "manifest_sha256": "26d8c54f9b2df2374cf0fe76c9486605d7902b2761efcdf7e6b3ccb89922c1e2",
+        "recount": "MATCH",
+        "rows_sha256": "9417785db9b1e5c2f33259af8ccbeb7891e7ccf37b725cc023b5f77e19cce1ea",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 574
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 200,
+        "extracted_rows": 200,
+        "lot_hash": "f0fa7e94b337fe4b6bc9fd1f209c43e8bfb6f62e9e4237076b1a4b264fad5361",
+        "manifest_sha256": "3e422f0abc5720fad85f0aadbdf1b79a58b227ed3df50f668f2109ff612fcb04",
+        "recount": "MATCH",
+        "rows_sha256": "da1e1cf513527f95f38fc3ca708ee535731fc6b2658a396f914b5710b25b2d7c",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 192
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 607,
+        "extracted_rows": 607,
+        "lot_hash": "f3276cf132cdc5b3d04a2b8bc444909783e6e6958df7923cfa4450d0898ef5fc",
+        "manifest_sha256": "761c6b8e1f53674b180c1e9029a4fee2aab094bac54bde6dd66425070abed2d3",
+        "recount": "MATCH",
+        "rows_sha256": "db56f72dbd0bb3d0f81a1e63d148851498cf884f53c1322eb076ba641499b2d6",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 126,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 474
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 39,
+        "extracted_rows": 39,
+        "lot_hash": "f375d571d677882198f2b2504a68f06da59477600fdd38986bbe235c0501099e",
+        "manifest_sha256": "41367c340f30cafef4b0ac37991236416376e010367651a13c021741d679ec90",
+        "recount": "MATCH",
+        "rows_sha256": "a296537de5af058089777d17e92e9b3802cf54ae0e96ab9c0d4371fa091b5f4f",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 32
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 555,
+        "extracted_rows": 555,
+        "lot_hash": "f65f7c0f7214b55238145e0fb50a9e54bcb3cfd548acd29dcbd45d083f36e913",
+        "manifest_sha256": "cc9f3ec5867be16837aca48d0cea21e8974b182a71c0d13a7940cc51e94e01ca",
+        "recount": "MATCH",
+        "rows_sha256": "9c75feb5ff695109307fe9576da57e2d8fae81886457189edb0bedac03aa673f",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 1,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 547
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 67,
+        "extracted_rows": 67,
+        "lot_hash": "f679e87ff38d911976ce889ddc63c217f400997aff435baa448e7f83e57e3ae9",
+        "manifest_sha256": "cd19e43d098f9e600f6f95b3041aafc5dca92683932b3f6036f5768fa5f0f010",
+        "recount": "MATCH",
+        "rows_sha256": "8afde2f473fc1ecbbff3310691dc025386e90f5636be12cde87b5563993539d7",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 13,
+          "machine_judged_not_human_gold": 7,
+          "organ_self_report_unadjudicated": 47
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 5778,
+        "extracted_rows": 5778,
+        "lot_hash": "fa8e276f63ba1bbee98f4ab0d1711e5d775180c75cf0085f1759fd62ace9f86c",
+        "manifest_sha256": "9a137d5700c5c7f4c12598c3e1ad048ddb6782936ef13a4f59fa11c1dae6a728",
+        "recount": "MATCH",
+        "rows_sha256": "b5b92dc3227bde52652085b1f43c773a3e75b09946e5d8c11c4af2dcfdd83005",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 5740,
+          "machine_judged_not_human_gold": 5,
+          "organ_self_report_unadjudicated": 33
+        }
+      },
+      {
+        "contract": "factory-experience",
+        "expected_rows": 630,
+        "extracted_rows": 630,
+        "lot_hash": "fd3fcf668aa3023398ab4bcc57d8992b9ba0e11cb7e3f65adbdd6b5aec95ee77",
+        "manifest_sha256": "fba8dfc87c407c448d69efed9d2bc769dfefe7abf7ba2eece20796d6603ddb35",
+        "recount": "MATCH",
+        "rows_sha256": "905ab9c453a83db38ef216290567db2ff973348e9870775c455a1d9f7ccc74ac",
+        "source": "registered experience adapters",
+        "source_revision": null,
+        "tier_counts": {
+          "harness_transcript_unadjudicated": 106,
+          "machine_judged_not_human_gold": 6,
+          "organ_self_report_unadjudicated": 518
+        }
+      }
+    ]
+  },
+  "current_source_comparison": {
+    "current_adapter_rows": 7428,
+    "current_rows_by_organ": {
+      "acc-error-memory": 6,
+      "amygdala-memory": 23,
+      "anterior-cingulate-memory": 842,
+      "basal-ganglia-memory": 2520,
+      "cerebellum-memory": 1,
+      "claustrum-memory": 40,
+      "executive-function": 1,
+      "glymphatic-memory": 2844,
+      "heartbeat-memory": 1,
+      "hippocampus-memory": 0,
+      "hypothalamus-memory": 2,
+      "immune-system-memory": 1,
+      "insula-memory": 0,
+      "prefrontal-cortex-memory": 31,
+      "self-mod-runner": 0,
+      "social-memory": 1,
+      "thalamus-memory": 2,
+      "verification-memory": 1,
+      "vta-memory": 525,
+      "womb-memory": 587
+    },
+    "exactly_reproduced_stored_rows": 1371,
+    "same_row_id_but_payload_changed": [
+      {
+        "different_fields": [
+          "payload"
+        ],
+        "row_id": "exp:acc-error-memory:76af91c541f54587:0"
+      },
+      {
+        "different_fields": [
+          "payload"
+        ],
+        "row_id": "exp:womb-memory:41edd9b75718a474:0"
+      },
+      {
+        "different_fields": [
+          "payload"
+        ],
+        "row_id": "exp:verification-memory:f2d7c50a36373cda:0"
+      }
+    ],
+    "stored_rows_not_emitted_by_current_visible_inputs": 66831,
+    "current_rows_without_any_lot": 6054,
+    "completeness": "incomplete: Juno cannot read pending-memories.json; experience adapter silently skips unreadable files. Missing/current output counts do not prove source records were deleted or absent."
+  },
+  "current_source_inventory": {
+    "accessible_file_hashes": {
+      "acc-state.json": {
+        "sha256": "4503b774f6ef27d068a7dd0b0eca39ff30efa9dd1cd70690e534cb613b0302a7",
+        "size_bytes": 525886
+      },
+      "calibration-errors.json": {
+        "sha256": "a9e9a86f92bd84e4c343f667ef34245a982511ec6891be30775953bd8dedf792",
+        "size_bytes": 2708
+      },
+      "calibration-verdicts.json": {
+        "sha256": "ae7fef9dd40eb98f825671f27ec747d0da41756d76b2988fb3a965ec6bb5cebb",
+        "size_bytes": 155941
+      },
+      "cerebellum-state.json": {
+        "sha256": "c4b51861065a2d5153cc9d0591b12da7a10d5b31ccd141635086d28e4518b8d5",
+        "size_bytes": 1734
+      },
+      "clearance-ledger.jsonl": {
+        "sha256": "8dd8c0a38f4e17752ae0de4a81474d407581fbe4fb3e8f00fdce833b6340f0bc",
+        "size_bytes": 605383
+      },
+      "conflict-state.json": {
+        "sha256": "ba6359cb32b34ff7b0ce8914cb443b3117d7a04e1c006a1310bbca82a6fb0c69",
+        "size_bytes": 1116941
+      },
+      "cortical.json": {
+        "sha256": "45e0e5e9d8f347ba3dc60c9c27e59a868c3f1a7433df766458b54c74df0dce73",
+        "size_bytes": 10670
+      },
+      "emotional-state.json": {
+        "sha256": "0d89434653ea2322f64150be682e7f33e4a2f31f145a9cc44685a41acd401d01",
+        "size_bytes": 5641
+      },
+      "encoded-emotions.jsonl": {
+        "sha256": "f7c89388863271b1037458d0fd9b341c6eb0a3d740ef209c8165581dbe97eda4",
+        "size_bytes": 634
+      },
+      "executive/last-cycle.json": {
+        "sha256": "8f5d3d4fbc0d1b0304490f41ed0472125dec6537094bdda372c794677891ca82",
+        "size_bytes": 170
+      },
+      "habit-state.json": {
+        "sha256": "30b236495b301512977e3d0844e86c5c6f792059c6633db32eb0606aa41bee13",
+        "size_bytes": 24791
+      },
+      "heartbeat-state.json": {
+        "sha256": "97362e8e545689b4785b9ee7efe22c96b8938bca0882f2a37f7b0d8ea851de5a",
+        "size_bytes": 1326
+      },
+      "hypothalamus-state.json": {
+        "sha256": "021fc3ae08bb05999f7a1b5de50b605680a438cb517822f309982cfd93131bdf",
+        "size_bytes": 1028
+      },
+      "immune-stations.json": {
+        "sha256": "56cbb4c9c507cfba9d80a7be41c985a57f6aa6045d733cc42f572a605043e0d5",
+        "size_bytes": 716
+      },
+      "neuromod-state.json": {
+        "sha256": "994179b17c3da83fd673d33bc5841d776a8b85b30775ab2f28d9271fd3631ea2",
+        "size_bytes": 935
+      },
+      "pending-habits.json": {
+        "sha256": "1276c0cf520bb36d1f93d3b6bed3eed740eb45ce981499bc9a0bd1c01e57eb35",
+        "size_bytes": 1383082
+      },
+      "pending-rewards.json": {
+        "sha256": "164e70b3d81b960d2ba85b90cdcfdff5e486892e65863cc7d4cd1223ba7e8ff5",
+        "size_bytes": 46
+      },
+      "pending-sense.json": {
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "size_bytes": 2
+      },
+      "pfc-state.json": {
+        "sha256": "a1181c708c553d0fc6c5eaa432bec915a747f7310adbe3ca73c1a24a86fbaf1a",
+        "size_bytes": 11062
+      },
+      "reward-log.jsonl": {
+        "sha256": "7e4f516b85e1fe288177124a277c1cfa38700dd7c8e6f1cf4dbaa1bae0a499de",
+        "size_bytes": 181910
+      },
+      "reward-state.json": {
+        "sha256": "7f6af4377e260f3ffb5fe2eb8ebcd2b52fe64f453aa77b772e2d3cd90198b23e",
+        "size_bytes": 239304
+      },
+      "social-signals.jsonl": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size_bytes": 0
+      },
+      "social-state.json": {
+        "sha256": "708a309ce732923f0a863dbc896b207e7d94b5066f93213b7dfbfe0cacd62af9",
+        "size_bytes": 16621
+      },
+      "thalamus-state.json": {
+        "sha256": "507b928c2830ca7fa4d64dc3bab5f79978515b397b5a69212c929c21b33c2315",
+        "size_bytes": 527
+      },
+      "womb-ledger.jsonl": {
+        "sha256": "2216d491882c5b6d5b21236f1b5143d85694ce3f6ac882e0fc5d4d30d23dfa9d",
+        "size_bytes": 176117
+      },
+      "womb-state.json": {
+        "sha256": "9f5e63067964038bb4cd543b3787ce24f057dbc046719175bc6c7c1bd19eef9a",
+        "size_bytes": 8583
+      }
+    },
+    "unreadable_files": [
+      {
+        "error": "PermissionError: [Errno 13] Permission denied: '/home/hatch/.juno-brain/workspace/memory/pending-memories.json'",
+        "path": "pending-memories.json"
+      }
+    ],
+    "declared_patterns_without_current_file": [
+      {
+        "organ": "insula-memory",
+        "pattern": "insula-state.json"
+      },
+      {
+        "organ": "self-mod-runner",
+        "pattern": "self-mod*.json"
+      },
+      {
+        "organ": "self-mod-runner",
+        "pattern": "proposals*.json"
+      }
+    ]
+  },
+  "limits": [
+    "All 57 visible lot manifests and row payloads recount MATCH. The 55 adapter lots pass source-pattern, validator, exact declared tier ceiling, payload organ/kind/record, text derivation, and row-ID digest checks.",
+    "This proves internal lot integrity and consistency with the declared adapter contract; it does not independently prove the historical source records or original file bytes.",
+    "All 55 adapter lots have null source_revision.",
+    "Read-only current source replay saw 7,428 rows, but it lacks permission for pending-memories.json. Current-source match counts are incomplete and cannot be treated as historical source absences.",
+    "No lot or tier changed. T2 bounded four-family replay result is unaffected."
+  ],
+  "remaining_external_input": "For historical lineage beyond the embedded lot payloads, obtain source snapshots or hashes captured at collection time for adapter input files and source revisions. To complete the current-source comparison, the workspace owner must provide approved read access to /home/hatch/.juno-brain/workspace/memory/pending-memories.json if its contents are in scope.",
+  "software_validation": {
+    "tests": "skills/womb-memory/tests/test_womb_experience.py; skills/womb-memory/tests/test_womb_lots.py",
+    "command": "py -3 -m pytest skills/womb-memory/tests/test_womb_experience.py skills/womb-memory/tests/test_womb_lots.py -q --basetemp <fresh unique temp directory>",
+    "result": "9 passed, 2 skipped",
+    "run_exit_code": 0,
+    "notes": "Initial default pytest temp cleanup encountered a stale temp-directory PermissionError after passing its selected tests. Rerun with a fresh unique --basetemp completed cleanly."
+  }
+}
