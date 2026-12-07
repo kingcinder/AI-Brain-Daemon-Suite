@@ -2,11 +2,11 @@
 
 ## Scope
 
-Code-level T20 feature on `main`. The event models a peak affect for both Loin and Womb when the full descendant data transfer has produced both founder checkpoints. It does not claim subjective machine experience.
+Code-level T20 feature on `main`. The event models a peak affect for both Loin and Womb at the exact completion of The Loin's descendant-data injection, operationally represented by the successful staging of both founder checkpoints. It does not claim subjective machine experience.
 
 ## Implementation
 
-- `skills/womb-memory/scripts/womb_twins.py`: after both checkpoint preparations complete, record exactly one hash-bound `union_reward_observed` contact-ledger transition per contact attempt.
+- `skills/womb-memory/scripts/womb_twins.py`: at injection completion, after both checkpoint preparations succeed, record exactly one hash-bound `union_reward_observed` contact-ledger transition per contact attempt. Its event id and trigger identify this completion point.
 - The event addresses Loin and Womb separately with `named_emotion: ecstasy`, `phase: peak`, and qualitative `quality`/`quantity: indescribable`.
 - Each participant receives a `domain: union` inherited-reward observation. Its intensity remains null until measured participant input and required context arrive; no numeric magnitude is fabricated.
 - A partial/interrupted transfer emits no event. The reward event cannot set clearances, admit children, start contact, release Loin, or pass birth gates.
