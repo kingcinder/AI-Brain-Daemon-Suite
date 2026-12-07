@@ -63,6 +63,9 @@ The current checkout is `c0bc6b49d1fda323ac2e717f7bb7a1f52aeb9726`. No additiona
 
 - **E1/E2** still pass. The live ledger remains 576 records at head `10aa07f0…`, SHA-256 `bba06050…`; the Oracle VPS hash matches, and `kingcinder/womb-ledger` main remains `e0ac498`. Fresh Juno reconciliation and stranger audit both return `ok: true`, no findings. The daemon has not appended since the 12:36Z snapshot.
 - **C8** still passes after the two-entry ACL fix. On Juno's default system PATH, `command -v openclaw` resolves `/usr/local/bin/openclaw`, version is `openclaw helm-shim 1.0`, and the deployed job check passes 30/30. `aibrain.service` is active, and the exact service environment passes 30/30.
+
 - **T16 and T18–T21 fixtures** pass 16/16 on current main with CUDA/HIP visibility disabled. Receipt: [current-main fixture rerun](t18-t21-fixture-rerun-2026-12-07.json). Live T16/T18–T21 remain open for signed mode and lineage-dependent acceptance evidence.
 
-The current-checkout recheck adds no new live biological evidence. All remaining-gate blockers above continue to stand.
+## T2 local staging-source recheck — 2026-12-07 13:37Z
+
+The current-main `womb_lots.recount_lot` audit verified all 8 lot directories discovered under the enumerated codypc staging roots: 7 matched their manifests; one expected shortfall has 1,540 rows against 1,770. The inventory found 39,786 unique `payload.passage_id` values and 28 overlapping lot pairs with zero text-hash conflicts. All found rows remain candidate-tier; eligible F0 tokens remain zero. Receipt: [T2 staging-lot inventory](d3-staged-lot-source-inventory-2026-12-07.json). This closes local staging recount and overlap coverage only; it does not prove those roots include every historical, pinned, pending-review, or external source, does not adjudicate tiers, and does not erase the shortfall.

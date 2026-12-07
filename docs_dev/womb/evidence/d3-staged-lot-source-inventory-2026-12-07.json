@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T13:37:28Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "inspected_commit": "5deeef7b1337c52d55414767f4f195507a249208",
+  "host": "DESKTOP-D5EBT8P",
+  "scope": "read-only current codypc feedstock-staging inventory; every discovered lot directory passed current-main womb_lots.recount_lot; passage overlap computed independently by payload.passage_id and UTF-8 text hash",
+  "source_inventory": {
+    "root": "C:\\Users\\cody\\Documents\\The Biometronic Harness\\feedstock-staging",
+    "discovered_lot_directories": 8,
+    "integrity_recount_passed": 8,
+    "unique_passage_ids_across_discovered_lots": 39786,
+    "eligible_f0_tokens": 0,
+    "f0_target_tokens": 100000000,
+    "lots": [
+      {
+        "staging_group": "d3-admitted-2026-12-05/womb-lots",
+        "lot_hash": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "manifest_sha256": "6d72fe3e4d38eab78464ca11f929fff7695456c4d501c4f4d902c6f64acb2e10",
+        "rows_sha256": "0bcd5f7d37125bcd9032f8a1ad0e678b0c3efcbbbbb0af94d63e41362ac5bf26",
+        "actual_rows": 2193,
+        "expected_rows": 2193,
+        "recount": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 2193
+        },
+        "unique_passages_in_lot": 2193
+      },
+      {
+        "staging_group": "d3-admitted-2026-12-05/womb-lots",
+        "lot_hash": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "manifest_sha256": "a8f1beb97564cc67f82b34fb37da2ab8caed2c9fd20da945be00b3e12f77c423",
+        "rows_sha256": "af1350e698167560b2c39f535fc701867dc508388556d13e03a1b3865c2687fe",
+        "actual_rows": 39391,
+        "expected_rows": 39391,
+        "recount": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 39391
+        },
+        "unique_passages_in_lot": 39391
+      },
+      {
+        "staging_group": "d3-r2-2026-12-05/womb-lots",
+        "lot_hash": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "manifest_sha256": "5abe90cc81e5a374bbd8376b9e943cec9e585efbe0851a3a95a0715e49c7e520",
+        "rows_sha256": "af1350e698167560b2c39f535fc701867dc508388556d13e03a1b3865c2687fe",
+        "actual_rows": 39391,
+        "expected_rows": 39391,
+        "recount": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 39391
+        },
+        "unique_passages_in_lot": 39391
+      },
+      {
+        "staging_group": "d3-r2-2026-12-05/womb-lots",
+        "lot_hash": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "manifest_sha256": "a541507400b96b7d9a34278ce32a926eb0504ca3a8e57adbaa175bd0e72c9f3d",
+        "rows_sha256": "0bcd5f7d37125bcd9032f8a1ad0e678b0c3efcbbbbb0af94d63e41362ac5bf26",
+        "actual_rows": 2193,
+        "expected_rows": 2193,
+        "recount": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 2193
+        },
+        "unique_passages_in_lot": 2193
+      },
+      {
+        "staging_group": "womb-lots",
+        "lot_hash": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "manifest_sha256": "efdb0f6f1e025890d3c63392ea70294410866db8361ef5bedb15d613c3948ac6",
+        "rows_sha256": "003d3fb831ff62e996e90854614b491e8e65dd9c065826b3e74a214bc19cff49",
+        "actual_rows": 39786,
+        "expected_rows": 39786,
+        "recount": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 39786
+        },
+        "unique_passages_in_lot": 39786
+      },
+      {
+        "staging_group": "womb-lots",
+        "lot_hash": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "manifest_sha256": "85a195ba587dbc3b6c357d729f3489407d0537d579d6a5fcc02ef3e518fab113",
+        "rows_sha256": "111213d6020843ca25b552a70e8fdff47cdc9571c5eb1f6cef19f58597cc80f0",
+        "actual_rows": 2202,
+        "expected_rows": 2202,
+        "recount": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 2202
+        },
+        "unique_passages_in_lot": 2202
+      },
+      {
+        "staging_group": "womb-lots",
+        "lot_hash": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "manifest_sha256": "7d212ed193c4ea68fbcbde8b6e7da4455bc8f8c57fa6e6bbb51e08181b7384a2",
+        "rows_sha256": "48feb7e2baf25b3fa2c196ce2132a6ce000442b5fe16a308062f950cc98d2eea",
+        "actual_rows": 1540,
+        "expected_rows": 1770,
+        "recount": "SHORTFALL",
+        "tier_counts": {
+          "ai_adjudicated_candidate_not_human_gold": 1540
+        },
+        "unique_passages_in_lot": 1540
+      },
+      {
+        "staging_group": "womb-lots",
+        "lot_hash": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "manifest_sha256": "f5f71063903bcad3f063629390e3915f4a44db123940a5b7deb7dc3da9bfc1d6",
+        "rows_sha256": "027c00b243652d0cf7e0d3ded1f7ba03cfbe3c462c07a98c4164a40473d27128",
+        "actual_rows": 39786,
+        "expected_rows": 39786,
+        "recount": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 39786
+        },
+        "unique_passages_in_lot": 39786
+      }
+    ],
+    "overlap_pairs": [
+      {
+        "lot_a": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "lot_b": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "lot_b": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "lot_b": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "lot_b": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "lot_b": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "lot_b": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "shared_passage_ids": 511,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "lot_b": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "lot_b": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "shared_passage_ids": 39391,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "lot_b": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "lot_b": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "shared_passage_ids": 39391,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "lot_b": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "lot_b": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "shared_passage_ids": 1531,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "lot_b": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "shared_passage_ids": 39391,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "lot_b": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "lot_b": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "shared_passage_ids": 39391,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "lot_b": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "lot_b": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "shared_passage_ids": 1531,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "lot_b": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "shared_passage_ids": 39391,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "lot_b": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "lot_b": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "lot_b": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "shared_passage_ids": 511,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "lot_b": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "shared_passage_ids": 2193,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "lot_b": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "shared_passage_ids": 2202,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "lot_b": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "shared_passage_ids": 1540,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "lot_b": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "shared_passage_ids": 39786,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "lot_b": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "shared_passage_ids": 515,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "lot_b": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "shared_passage_ids": 2202,
+        "text_hash_conflicts": 0
+      },
+      {
+        "lot_a": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "lot_b": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "shared_passage_ids": 1540,
+        "text_hash_conflicts": 0
+      }
+    ]
+  },
+  "scope_limit": "This closes the recount and overlap audit for all lot directories discovered under the three enumerated local staging roots. It does not prove those roots enumerate every historical/pinned/pending-review source outside this host staging tree, does not adjudicate candidate tiers, and does not make any token eligible for F0."
+}
