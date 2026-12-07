@@ -69,6 +69,52 @@ def test_low_rank_starts_as_identity_and_preserves_frozen_weights(tmp_path):
         assert torch.equal(tensor, checkpoint["state_dict"][name]), name
 
 
+def test_gpu_resume_identity_binds_stack_fingerprint_and_rejects_drift(tmp_path, monkeypatch):
+    fingerprint_a = "a" * 64
+    fingerprint_b = "b" * 64
+    monkeypatch.setattr(
+        blocks.womb_stability, "rocm_stack",
+        lambda: (torch.device("cpu"), fingerprint_a, {}))
+    assert blocks._stack_fingerprint("rocm") == fingerprint_a
+
+    base_identity = {"backend": "rocm", "child": "fixture-child"}
+    saved_identity = blocks._bind_stack_identity(base_identity, "rocm", fingerprint_a)
+    changed_identity = blocks._bind_stack_identity(base_identity, "rocm", fingerprint_b)
+    legacy_identity = dict(base_identity)
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "run.json").write_text(json.dumps({"identity": saved_identity}))
+
+    with pytest.raises(ValueError, match="resume_identity_mismatch"):
+        blocks._restore(run, changed_identity)
+    with pytest.raises(ValueError, match="resume_identity_mismatch"):
+        blocks._restore(run, legacy_identity)
+    with pytest.raises(ValueError, match="resume_stack_fingerprint_mismatch"):
+        blocks._restore(run, saved_identity)
+    with pytest.raises(ValueError, match="training_stack_fingerprint_invalid"):
+        blocks._bind_stack_identity(base_identity, "rocm", "not-a-sha256")
+    with pytest.raises(ValueError, match="training_stack_fingerprint_changed"):
+        blocks._require_stack_match(fingerprint_a, fingerprint_b)
+
+    verified_run = tmp_path / "verified-run"
+    verified_run.mkdir()
+    (verified_run / "run.json").write_text(json.dumps({
+        "identity": saved_identity, "stack_fingerprint_sha": fingerprint_a}))
+    (verified_run / "block-000000000001.json").write_text(json.dumps({
+        "stack_fingerprint_sha": fingerprint_b}))
+    with pytest.raises(ValueError, match="resume_stack_fingerprint_mismatch"):
+        blocks._restore(verified_run, saved_identity)
+
+
+def test_dispatch_refuses_stack_change_since_detach(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        blocks.womb_stability, "rocm_stack",
+        lambda: (torch.device("cpu"), "b" * 64, {}))
+    with pytest.raises(ValueError, match="training_stack_fingerprint_changed"):
+        blocks.run_blocks(make_plan(), tmp_path, mode="rocm",
+                          expected_stack_fingerprint="a" * 64)
+
+
 def test_killed_block_never_resumes_until_dispatched(tmp_path):
     plan = make_plan()
     config = tmp_path / "plan.json"

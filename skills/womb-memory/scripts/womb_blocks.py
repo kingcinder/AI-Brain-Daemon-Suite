@@ -52,6 +52,31 @@ def _json(path, data):
     return _publish(path, lambda stream: stream.write(_encode(data) + b"\n"))
 
 
+def _stack_fingerprint(mode):
+    if mode == "rocm":
+        fingerprint = womb_stability.rocm_stack()[1]
+    elif mode == "directml":
+        fingerprint = womb_stability.directml_stack()[1]
+    else:
+        return None
+    if not isinstance(fingerprint, str) or not re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+        raise ValueError("training_stack_fingerprint_invalid")
+    return fingerprint
+
+
+def _bind_stack_identity(identity, mode, fingerprint):
+    if mode not in ("rocm", "directml"):
+        return dict(identity)
+    if not isinstance(fingerprint, str) or not re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+        raise ValueError("training_stack_fingerprint_invalid")
+    return {**identity, "stack_fingerprint_sha": fingerprint}
+
+
+def _require_stack_match(expected, observed):
+    if expected != observed:
+        raise ValueError("training_stack_fingerprint_changed")
+
+
 class LowRankProjection(torch.nn.Module):
     def __init__(self, base, rank, scale):
         super().__init__()
@@ -94,22 +119,32 @@ def _restore(restore_dir, identity):
     previous = json.loads(report.read_bytes())
     if previous["identity"] != identity:
         raise ValueError("resume_identity_mismatch")
+    if (identity.get("backend") in ("rocm", "directml")
+            and previous.get("stack_fingerprint_sha") != identity.get("stack_fingerprint_sha")):
+        raise ValueError("resume_stack_fingerprint_mismatch")
     receipts = sorted(report.parent.glob("block-*.json"))
     if not receipts:
         raise ValueError("resume_has_no_verified_block")
     receipt = json.loads(receipts[-1].read_bytes())
+    if (identity.get("backend") in ("rocm", "directml")
+            and receipt.get("stack_fingerprint_sha") != identity.get("stack_fingerprint_sha")):
+        raise ValueError("resume_stack_fingerprint_mismatch")
     checkpoint = receipts[-1].with_suffix(".pt")
     if TRAINER.sha256_file(checkpoint) != receipt["checkpoint_hash"]:
         raise ValueError("resume_checkpoint_hash_mismatch")
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
     mandatory = {"state_dict", "optimizer_state", "rng_state", "step", "cursor", "identity",
                  "config", "parent_hash", "mix_manifest_hash", "config_hash"}
+    if identity.get("backend") in ("rocm", "directml"):
+        mandatory.add("stack_fingerprint_sha")
     if (not mandatory <= saved.keys() or saved["identity"] != identity
             or saved["config_hash"] != digest({"model": saved["config"], "factors": identity["factors"]})
             or saved["config_hash"] != identity["config_hash"]
             or saved["step"] != receipt["step"] or saved["cursor"] != receipt["cursor"]
             or saved["parent_hash"] != identity["parent_hash"]
-            or saved["mix_manifest_hash"] != identity["mix_manifest_hash"]):
+            or saved["mix_manifest_hash"] != identity["mix_manifest_hash"]
+            or (identity.get("backend") in ("rocm", "directml")
+                and saved.get("stack_fingerprint_sha") != identity.get("stack_fingerprint_sha"))):
         raise ValueError("resume_checkpoint_incomplete")
     return saved
 
@@ -158,7 +193,8 @@ def _mix(plan, fixture, registry, root):
     return manifest, rows
 
 
-def _preflight(plan, registry, output, model, mode, warnings_context):
+def _preflight(plan, registry, output, model, mode, warnings_context,
+               expected_stack_fingerprint=None):
     fixture = mode in ("fixture", "degraded")
     if fixture:
         if mode == "degraded":
@@ -206,7 +242,10 @@ def _preflight(plan, registry, output, model, mode, warnings_context):
                 or head["head"] != plan["parent"]["member"]
                 or head["head_hash"] != plan["parent"]["sha256"]):
             raise ValueError("training_parent_is_not_lineage_head")
-    device, fingerprint, _ = womb_stability.rocm_stack()
+    stack = womb_stability.directml_stack if mode == "directml" else womb_stability.rocm_stack
+    device, fingerprint, _ = stack()
+    if expected_stack_fingerprint is not None:
+        _require_stack_match(expected_stack_fingerprint, fingerprint)
     held = womb_stability.standing(womb_stability.read_attempts(memory / "womb-stability"), fingerprint)
     minimum = {"F0": "S1", "F1": "S3", "F2": "S3", "F3": "S4"}[plan["rung"]]
     if plan.get("depth_insertion"):
@@ -316,10 +355,12 @@ def dead_runs(root):
         if last and TRAINER.sha256_file(receipts[-1].with_suffix(".pt")) != last["checkpoint_hash"]:
             raise ValueError("training_progress_checkpoint_corrupted")
         yield {"run_id": value["run_id"], "child": value["identity"]["child"],
+               "stack_fingerprint_sha": value.get("stack_fingerprint_sha"),
                "last_verified_block": last}
 
 
-def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
+def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None,
+               expected_stack_fingerprint=None):
     registry = womb_bars.load_registry()
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -328,6 +369,9 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
         raise ValueError("training_run_or_child_id_invalid")
     if mode not in ("fixture", "rocm", "directml", "degraded"):
         raise ValueError("training_mode_invalid")
+    stack_fingerprint = _stack_fingerprint(mode)
+    if expected_stack_fingerprint is not None:
+        _require_stack_match(expected_stack_fingerprint, stack_fingerprint)
     config = plan["config"]
     factors = plan.get("factors")
     steps, block_steps = plan["steps"], plan["block_steps"]
@@ -337,9 +381,11 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
     model = build_model(config, factors)
     manifest, rows = _mix(plan, mode not in ("rocm", "directml"), registry, root)
     config_hash = digest({"model": config, "factors": factors})
-    identity = {"child": child, "config_hash": config_hash, "mix_manifest_hash": digest(manifest),
-                "parent_hash": (plan.get("parent") or {}).get("sha256"), "factors": factors,
-                "bar_registry": womb_bars.identity(registry), "backend": mode}
+    identity = _bind_stack_identity(
+        {"child": child, "config_hash": config_hash, "mix_manifest_hash": digest(manifest),
+         "parent_hash": (plan.get("parent") or {}).get("sha256"), "factors": factors,
+         "bar_registry": womb_bars.identity(registry), "backend": mode},
+        mode, stack_fingerprint)
     if plan.get("founder"):
         identity["founder_hash"] = plan["founder"]["sha256"]
     expansion = plan.get("expansion")
@@ -389,7 +435,8 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
     with ExitStack() as scope:
         if mode in ("rocm", "directml"):
             scope.enter_context(womb_ledger.exclusive(womb_stability.gpu_lock_path()))
-        device, cap, pause = _preflight(plan, registry, root, model, mode, scope)
+        device, cap, pause = _preflight(plan, registry, root, model, mode, scope,
+                                        expected_stack_fingerprint=stack_fingerprint)
         if not math.isfinite(cap) or cap <= 0:
             raise ValueError("training_block_cap_invalid")
         model.to(device)
@@ -404,6 +451,7 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
             torch.set_rng_state(saved["rng_state"])
         output.mkdir()
         _json(output / "run.json", {"run_id": run_id, "identity": identity,
+                                   "stack_fingerprint_sha": stack_fingerprint,
                                    "host": socket.gethostname(), "pid": os.getpid(),
                                    "process_start": _process_identity(os.getpid())})
         probe_ids, probe_weights = probe_ids.to(device), probe_weights.to(device)
@@ -434,12 +482,14 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
             data = {**inherited_state, "state_dict": {key: tensor.detach().cpu() for key, tensor in model.state_dict().items()},
                     "optimizer_state": optimizer.state_dict(), "rng_state": torch.get_rng_state(),
                     "config": config, "cursor": cursor, "step": step, "identity": identity,
+                    "stack_fingerprint_sha": stack_fingerprint,
                     "config_hash": config_hash, "parent_hash": identity["parent_hash"],
                     "mix_manifest_hash": identity["mix_manifest_hash"]}
             checkpoint_hash = _publish(checkpoint, lambda stream: torch.save(data, stream))
             if time.monotonic() > deadline:
                 raise TimeoutError("block_checkpoint_exceeded_stability_cap")
             receipt = {"run_id": run_id, "child": child, "cursor": cursor, "step": step,
+                       "stack_fingerprint_sha": stack_fingerprint,
                        "loss": losses[-1], "probe_loss": probe_loss, "checkpoint_hash": checkpoint_hash,
                        "at": datetime.now(timezone.utc).isoformat()}
             _json(checkpoint.with_suffix(".json"), receipt)
@@ -492,9 +542,11 @@ def detach_gpu(plan, output, resume=None, stack="rocm"):
     run_id = payload.get("run_id")
     if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id):
         raise ValueError("training_run_id_invalid")
+    stack_fingerprint = _stack_fingerprint(stack)
     output.mkdir(parents=True, exist_ok=True)
     instruction = [sys.executable, str(Path(__file__).resolve()), "--mode", stack,
-                   "--plan", str(plan), "--out", str(output)]
+                   "--plan", str(plan), "--out", str(output),
+                   "--expected-stack-fingerprint", stack_fingerprint]
     if resume:
         instruction.extend(("--resume", str(Path(resume).resolve())))
     # Win32_Process.Create receives a single Windows command line, without
@@ -518,6 +570,7 @@ def detach_gpu(plan, output, resume=None, stack="rocm"):
         if evidence.get("ReturnValue") != 0 or type(evidence.get("ProcessId")) is not int:
             raise ValueError(f"detached_launch_refused:{evidence.get('ReturnValue')}")
         receipt = {"pid": evidence["ProcessId"], "run_id": run_id,
+                   "stack_fingerprint_sha": stack_fingerprint,
                    "plan_hash": digest(payload), "host": socket.gethostname(),
                    "at": datetime.now(timezone.utc).isoformat()}
         _json(record, receipt)
@@ -530,6 +583,7 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--mode", required=True, choices=("fixture", "rocm", "directml", "degraded"))
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--expected-stack-fingerprint")
     parser.add_argument("--op-coverage", action="store_true")
     parser.add_argument("--detach", action="store_true")
     args = parser.parse_args()
@@ -557,7 +611,9 @@ def main():
                 raise ValueError("detached_training_requires_gpu_stack")
             result = detach_gpu(args.plan, args.out, args.resume, stack=args.mode)
         else:
-            result = run_blocks(json.loads(args.plan.read_bytes()), args.out, mode=args.mode, resume=args.resume)
+            result = run_blocks(json.loads(args.plan.read_bytes()), args.out, mode=args.mode,
+                                resume=args.resume,
+                                expected_stack_fingerprint=args.expected_stack_fingerprint)
     except (ValueError, OSError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
         parser.exit(2, f"womb-blocks: {exc}\n")
     print(json.dumps(result))
