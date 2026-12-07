@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-07T12:48:12Z",
+  "host": "htch-runtime",
+  "live_workspace": "/home/hatch/.juno-brain/workspace",
+  "acl_repair": {
+    "approved_scope": "restore read/execute access to the existing root-owned OpenClaw shim reached by /usr/local/bin/openclaw",
+    "changes": [
+      {
+        "path": "/home/hatch/.juno-brain/bin",
+        "grant": "u:juno:--x",
+        "purpose": "traverse to symlink target"
+      },
+      {
+        "path": "/home/hatch/.juno-brain/bin/openclaw",
+        "grant": "u:juno:r-x",
+        "purpose": "read and execute the existing root-owned shim"
+      }
+    ],
+    "other_acl_entries_changed": false
+  },
+  "juno_default_system_path_check": {
+    "identity": "uid 1000 (juno)",
+    "path": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games",
+    "command_v_openclaw": "/usr/local/bin/openclaw",
+    "version": "openclaw helm-shim 1.0 (Juno queue seat)",
+    "daemon_check": {
+      "workspace": "/home/hatch/.juno-brain/workspace",
+      "skills_dir": "/home/hatch/.juno-brain/workspace/skills",
+      "job_rows_passed": 30,
+      "job_rows_failed": 0,
+      "exit_code": 0
+    }
+  },
+  "service_context_check": {
+    "service": "aibrain.service",
+    "service_user": "root (systemd default; no User= override)",
+    "environment": {
+      "HOME": "/home/hatch",
+      "PATH": "/home/hatch/.juno-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin",
+      "WORKSPACE": "/home/hatch/.juno-brain/workspace",
+      "BRAIN_WORKSPACE": "/home/hatch/.juno-brain/workspace",
+      "OPENCLAW_WORKSPACE": "/home/hatch/.juno-brain/workspace"
+    },
+    "daemon_check": {
+      "job_rows_passed": 30,
+      "job_rows_failed": 0,
+      "exit_code": 0
+    }
+  },
+  "scope_limit": "This closes the OpenClaw default-system-PATH check in the current VM. It does not claim a VM-replacement persistence drill."
+}
