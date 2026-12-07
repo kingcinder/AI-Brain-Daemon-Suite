@@ -2,7 +2,7 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-06T23:11:54Z
+Checked: 2026-12-07T05:13:56Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
 Verified code tip: `b2a7a84348a83173fa8a94443ae9d9ce6ffb3790`; hosted CI run [47714048117](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714048117) passed. Verification Gate [47714249997](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714249997) passed 59 shell tests, 49 declared tests, and static analysis; weekly deep verify was skipped by schedule. Fresh receipts for this code tip are added below.
@@ -94,3 +94,7 @@ This section supersedes earlier “Still open,” E1, C8, A5-instrument, and D3-
 - **Remaining critical input:** 0 of 100,000,000 tier-eligible tokens. This is the current upstream blocker. A5 scores/checkpoint, A6 freeze, GPU qualification, and founding stay gated. C2–C7 live drills and evidence not covered by this refresh remain open unless their own receipts close them.
 
 Overall finish-out remains incomplete. No live workspace write, synchronization, training run, freeze, GPU qualification, or tier promotion occurred during this refresh.
+
+## GPU runtime readiness update — 2026-12-07T05:13Z
+
+Owner reports ROCm is compiled and working on the Windows host with the AMD Radeon RX 5700 XT, to the fullest extent Windows allows. This updates hardware/runtime availability only; no independent runtime probe, ordered S1–S4 qualification, operator trace, or GPU training was performed in this update. B1–B5 and T12 remain unqualified. The evaluated A5 checkpoint and freeze remain prerequisites, and eligible input remains 0/100,000,000. Receipt: `evidence/gpu-runtime-readiness-owner-report-2026-12-07.json`.

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T05:13:56Z",
+  "source": "user report in Codex chat",
+  "platform": "Windows",
+  "device": "AMD Radeon RX 5700 XT",
+  "runtime": "ROCm",
+  "reported_status": "Compiled and working to the fullest extent Windows allows.",
+  "independent_verification": false,
+  "qualification_status": "not_qualified",
+  "not_performed": [
+    "Independent runtime/device probe",
+    "Ordered S1-S4 qualification",
+    "Operation-level GPU trace",
+    "GPU training"
+  ],
+  "remaining_prerequisites": [
+    "100,000,000 tier-eligible tokens; current reported volume is 0",
+    "Evaluated A5 checkpoint and passing organ scores",
+    "A6 freeze before GPU qualification"
+  ],
+  "scope_note": "Records platform readiness from the owner's report only. It does not claim ROCm is visible to a specific PyTorch build, prove device qualification, or authorize training."
+}
