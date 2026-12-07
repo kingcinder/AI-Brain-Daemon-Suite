@@ -36,4 +36,11 @@ The repository scan found no DirectML-derived operational timeout, schedule esti
 
 ## Evidence hashes
 
-The JSON receipts record the failed repeat as `docs_dev/womb/evidence/probes/rocm-load-calibration-repeat-2026-12-07.json`; the baseline inputs remain `docs_dev/womb/evidence/probes/rocm-load-calibration.json` and `rocm-load-calibration-64x128.json`. Stack fingerprint for these and the S3 receipt: `a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac`.
+| Artifact | SHA-256 |
+| --- | --- |
+| `probes/rocm-load-calibration.py` | `3ac2854e0bc0907047c9cc307c4fa0d22ff25d1b4c95550628f6f51461ba2551` |
+| `probes/rocm-load-calibration-64x128.json` baseline | `61bfcc70ae8091cbd96a9994fa68021a556b0e88bca326cb97088c68c6f0c61f` |
+| `probes/rocm-load-calibration-repeat-2026-12-07.json` | `0b828ef94cdbce78795c13bc3d0d269440c164c4429a1e08aeedb4b23d0131dc` |
+| `rocm-s3-s4-combined-result-2026-12-07.json` | `a8897e331e510e7c618514ea8fefca713a5d54c6512b0f9c621c6fc7f9f577d` |
+
+Stack fingerprint for the calibration and S3 receipts: `a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac`.
