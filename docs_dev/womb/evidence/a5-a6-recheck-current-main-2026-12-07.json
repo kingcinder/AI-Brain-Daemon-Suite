@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T13:07:29Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "inspected_commit": "6705d5d",
+  "scope": "read-only A5/A6 and tokenizer artifact availability recheck; no training, scoring, gate act, or live workspace access",
+  "current_checkout_artifacts": {
+    "production_tokenizer": {
+      "path": "feedstock-staging/a5-production-tokenizer-2026-12-05/verified-run/founding-tokenizer.json",
+      "present": false,
+      "expected_sha256_from_historical_receipt": "848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3"
+    },
+    "untrained_seed": {
+      "path": "feedstock-staging/a5-offline-seed-preflight/f0-untrained-prequalification.pt",
+      "present": false,
+      "historical_scope": "untrained_offline_seed_not_a_founder",
+      "historical_sha256": "4df8d0db35c1373453a5b6b762b68fdc16a3f5a41d3618bf23bad8d1115d1fd1"
+    },
+    "production_training_input_directory": {
+      "path": "feedstock-staging/a5-production",
+      "present": false
+    },
+    "scoring_assets": {
+      "per_organ_suite_bundle_found": false,
+      "measurement_grounded_f0_floor_artifact_found": false,
+      "draft_a5_certificate_file_found": false,
+      "evaluated_f0_checkpoint_found": false,
+      "search_scope": [
+        "docs_dev/womb/",
+        "skills/womb-memory/"
+      ],
+      "available_runner": "skills/womb-memory/scripts/a5_batch.py",
+      "runner_scope": "public flow transport and structural probes; held-out per-organ scores remain null; no certificate issuance"
+    }
+  },
+  "latest_counted_input_receipt": {
+    "path": "docs_dev/womb/evidence/a5-training-input-inventory-2026-12-06.json",
+    "receipt_sha256": "e797fd2f16c0c028c419503bb17a2d80e9a3378334137b846255df586e321fea",
+    "measured_at_utc": "2026-12-06T03:55:24.868848Z",
+    "rows": 41584,
+    "candidate_tokens_without_specials": 9128680,
+    "tier_eligible_tokens_established": 0,
+    "target_tokens": 100000000,
+    "all_rows_tier": "unreviewed_candidate",
+    "fresh_recount_possible_from_current_checkout": false
+  },
+  "historical_w1_receipt": {
+    "path": "docs_dev/womb/evidence/a5-tokenizer-independent-verification-2026-12-05.json",
+    "receipt_sha256": "a820d9b315061bcc52bd536569e6d3b5dddbcb16620c75c4d35071b41cf117ce",
+    "result": "passed",
+    "meaning": "W1 tokenizer replay passed for the recorded 41,584 texts; tokenizer artifact itself is absent from current checkout"
+  },
+  "latest_training_wiring_receipt": {
+    "path": "docs_dev/womb/evidence/a5-training-fix-and-local-gates-2026-12-06.json",
+    "receipt_sha256": "3116d6dc9ffeb05f8d81de01b454c714c878dba6d36d8df0ad959defb37d5152",
+    "meaning": "trainer wiring and CPU fixtures passed; production training was not dispatched and no 20 GiB allocation was used"
+  },
+  "owner_report_status": {
+    "reported": [
+      "20 organ suites and measurement-grounded F0 floors defined",
+      "independent evaluator named a5-verifier-independent",
+      "draft certificate structurally valid with null scores"
+    ],
+    "independent_artifact_verification": "not possible from this checkout; referenced suite, floor, and certificate files are absent"
+  },
+  "gate_disposition": {
+    "A5": "open: eligible input, pinned tokenizer artifact, evaluated F0 checkpoint, 20 measured held-out organ results, independent review, and gate signature are not established in this checkout",
+    "A6": "blocked on valid A5 certificate and authorized freeze act",
+    "ROCm_S3_S4": "separate standing was recorded in rocm-s3-s4-combined-result-2026-12-07.json; it does not satisfy A5/A6"
+  },
+  "remaining_owners": {
+    "feedstock": "factory/data owner: provide independently adjudicated placenta-eligible lots totaling the 100M cumulative F0 target, with exact manifests and row provenance",
+    "suite_bundle": "A5 instrument owner: publish the 20 versioned held-out suite definitions, scoring rules, floor values, suite/data hashes, and custody instructions",
+    "training": "operator: after eligibility and artifact restore, allocate the approved 20 GiB and produce a pinned evaluated F0 checkpoint",
+    "independent_measurement": "a5-verifier-independent: run the sealed suites and issue per-organ signed/hash-bound results",
+    "freeze": "authorized gate owner: validate A5 evidence, sign A5 certification, then perform and record A6 freeze"
+  },
+  "scope_limit": "This checks repository artifact availability only. It does not prove that artifacts are absent from external machines, validate the owner-reported suite package, or refresh live lot counts. No files outside the checkout were read."
+}
