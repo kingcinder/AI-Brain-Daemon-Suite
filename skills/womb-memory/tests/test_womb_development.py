@@ -116,6 +116,36 @@ def test_starvation_fires_then_resets_on_g1():
     assert not womb_development.starvation(lineage, met=False, round_number=7, period=2)
 
 
+def test_counted_token_manifest_sums_only_nonnegative_counts_for_hex_lot_hashes(tmp_path):
+    manifest_path = tmp_path / "lineages" / "lineage-a" / "counted-token-manifest.json"
+    manifest_path.parent.mkdir(parents=True)
+    manifest_path.write_text(json.dumps({"admitted_token_counts": {
+        "a" * 64: 12, "0" * 64: 30}}), encoding="utf-8")
+    assert womb_development.read_counted_tokens(tmp_path, "lineage-a") == 42
+
+
+@pytest.mark.parametrize("contents", ["{", "null", "[]", "{}", "{\"admitted_token_counts\": {}}"])
+def test_counted_token_manifest_malformed_or_empty_is_unmet(tmp_path, contents):
+    manifest_path = tmp_path / "lineages" / "lineage-a" / "counted-token-manifest.json"
+    manifest_path.parent.mkdir(parents=True)
+    manifest_path.write_text(contents, encoding="utf-8")
+    assert womb_development.read_counted_tokens(tmp_path, "lineage-a") is None
+
+
+@pytest.mark.parametrize("key,count", [
+    ("z" * 64, 100_000_000),
+    ("A" * 64, 100_000_000),
+    ("a" * 64, True),
+    ("a" * 64, -1),
+    ("a" * 64, 1.5),
+])
+def test_counted_token_manifest_rejects_invalid_hashes_or_counts(tmp_path, key, count):
+    manifest_path = tmp_path / "lineages" / "lineage-a" / "counted-token-manifest.json"
+    manifest_path.parent.mkdir(parents=True)
+    manifest_path.write_text(json.dumps({"admitted_token_counts": {key: count}}), encoding="utf-8")
+    assert womb_development.read_counted_tokens(tmp_path, "lineage-a") is None
+
+
 def test_probation_reverts_duty_without_moving_head():
     lineage = {"head": "child", "head_hash": "checkpoint"}
     womb_probation.start(lineage, "parent", "child", {"memory": 0.6}, "suite")

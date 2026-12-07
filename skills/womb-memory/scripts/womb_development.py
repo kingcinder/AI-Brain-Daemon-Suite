@@ -95,11 +95,18 @@ def read_counted_tokens(corpus_root, lineage_id):
     path = Path(corpus_root) / "lineages" / lineage_id / "counted-token-manifest.json"
     if not path.is_file():
         return None
-    with path.open(encoding="utf-8") as source:
-        manifest = json.load(source)
+    try:
+        with path.open(encoding="utf-8") as source:
+            manifest = json.load(source)
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(manifest, dict):
+        return None
     lots = manifest.get("admitted_token_counts")
     if (not isinstance(lots, dict) or not lots
-            or not all(isinstance(key, str) and len(key) == 64 and type(n) is int and n >= 0
+            or not all(isinstance(key, str) and len(key) == 64
+                       and all(character in "0123456789abcdef" for character in key)
+                       and type(n) is int and n >= 0
                        for key, n in lots.items())):
         return None
     return sum(lots.values())
