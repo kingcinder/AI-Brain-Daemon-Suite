@@ -95,8 +95,10 @@ def test_g3_marks_module_allocation():
     mm = {"amygdala-memory": {"error_vs_median": 3.0,
                               "activation_vs_uniform": 1.0,
                               "streak": 3}}
-    r = gp.evaluate_triggers(metrics(module_metrics=mm), policy(),
-                             LINEAGE)
+    r = gp.evaluate_triggers(
+        metrics(module_metrics=mm,
+                module_stages={"amygdala-memory": "functional"}),
+        policy(), LINEAGE)
     assert r["fire"] is True, r
     assert r["allocation"]["modules"] == ["amygdala-memory"], r
     assert r["allocation"]["trunk_fraction"] == 0.5, r
@@ -109,7 +111,8 @@ def test_g3_alone_never_fires():
                               "activation_vs_uniform": 5.0,
                               "streak": 9}}
     r = gp.evaluate_triggers(
-        metrics(module_metrics=mm, corpus_tokens_available=0),
+        metrics(module_metrics=mm, corpus_tokens_available=0,
+                module_stages={"amygdala-memory": "functional"}),
         policy(), LINEAGE)
     assert r["fire"] is False, r
     assert r["allocation"]["modules"] == ["amygdala-memory"], r
@@ -123,6 +126,18 @@ def test_founded_module_is_excluded_from_rank_growth_and_routed_to_data():
         metrics(module_metrics=mm,
                 module_stages={"amygdala-memory": "founded"}),
         policy(), LINEAGE)
+    assert r["fire"] is True, r
+    assert r["allocation"] == {"trunk_fraction": 1.0,
+                              "module_fraction": 0.0, "modules": []}, r
+    assert any("founded or unverified modules require targeted data" in reason
+               for reason in r["reasons"]), r
+
+
+def test_missing_module_stage_blocks_rank_growth_and_routes_to_data():
+    mm = {"amygdala-memory": {"error_vs_median": 3.0,
+                              "activation_vs_uniform": 1.0,
+                              "streak": 3}}
+    r = gp.evaluate_triggers(metrics(module_metrics=mm), policy(), LINEAGE)
     assert r["fire"] is True, r
     assert r["allocation"] == {"trunk_fraction": 1.0,
                               "module_fraction": 0.0, "modules": []}, r

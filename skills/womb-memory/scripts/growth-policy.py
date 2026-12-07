@@ -140,7 +140,8 @@ def evaluate_triggers(metrics, policy, lineage):
     metric is a trigger unmet, never an estimate):
       corpus_tokens_available, next_step, next_step_token_target,
       loss_history (per-cycle probe losses, oldest first),
-      module_metrics, events_last_30d, gpu_budget_available,
+      module_metrics, module_stages (missing stages are unverified),
+      events_last_30d, gpu_budget_available,
       in_flight_growth, current_round
     lineage: {"lineage_id": ..., "head_step": ...}"""
     reasons = []
@@ -210,12 +211,14 @@ def evaluate_triggers(metrics, policy, lineage):
 
     # G3 — module load (directing only; can never fire or block).
     marked = _g3_marked_modules(metrics.get("module_metrics"))
-    if "module_stages" in metrics:
-        stages = metrics["module_stages"]
-        data = [name for name in marked if stages.get(name) not in ("differentiating", "functional", "mature")]
-        marked = [name for name in marked if name not in data]
-        if data:
-            reasons.append(f"G3 founded or unverified modules require targeted data: {data}")
+    stages = metrics.get("module_stages")
+    if not isinstance(stages, dict):
+        stages = {}
+    data = [name for name in marked
+            if stages.get(name) not in ("differentiating", "functional", "mature")]
+    marked = [name for name in marked if name not in data]
+    if data:
+        reasons.append(f"G3 founded or unverified modules require targeted data: {data}")
     if marked:
         out["allocation"] = {"trunk_fraction": 0.5,
                              "module_fraction": 0.5,
