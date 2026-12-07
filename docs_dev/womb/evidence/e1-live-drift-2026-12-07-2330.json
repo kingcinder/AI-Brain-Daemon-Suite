@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-12-07T23:30:59Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "8a1e535504f5c209b45f4b4d2a53929b55615a67",
+  "host": "DESKTOP-D5EBT8P",
+  "juno": {
+    "host": "htch-runtime",
+    "identity": "uid=1000(juno)",
+    "workspace_access": "restored/readable at check time",
+    "source_ledger": {
+      "records": 633,
+      "sha256": "b3dcb1654434ba007cc2a09f37ce5adea5eb4d42d94393d6301d268ca2e65c76",
+      "head": "5ba442744e9d26f0ec77e451ccebd32ea00d484ebf7846a790f28b6e2363057e",
+      "last_event": "round_completed",
+      "last_event_utc": "2026-12-07T23:29:36Z"
+    },
+    "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+    "mirrors": {
+      "off_machine": {
+        "records": 576,
+        "sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4"
+      },
+      "versioned_remote": {
+        "records": 576,
+        "sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4"
+      }
+    },
+    "reconcile": {
+      "ok": false,
+      "findings": [
+        "off_machine:ledger_head_diverged",
+        "versioned_remote:ledger_head_diverged"
+      ]
+    },
+    "audit": {
+      "ok": false,
+      "findings": [
+        "off_machine:ledger_head_diverged",
+        "versioned_remote:ledger_head_diverged"
+      ],
+      "inventory_matches": true,
+      "conservation": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": 0,
+        "still_in_gestation": 1
+      },
+      "placenta_negative_control": {
+        "probed": 40,
+        "leaked": 0
+      },
+      "counselor_negative_control": {
+        "ok": true
+      }
+    },
+    "vps_py": {
+      "script": "/home/hatch/workspace/vps-tools/vps.py",
+      "paramiko": "5.1.0 available in /home/hatch/workspace/vps-tools/lib/python3.12/site-packages; system python needs explicit PYTHONPATH",
+      "run_with_custom_pythonpath": "PermissionError opening /home/hatch/.ssh/known_hosts_vps",
+      "known_hosts_readable_by_juno": false,
+      "private_key_readable_by_juno": false
+    },
+    "replica_writable_by_juno": false
+  },
+  "oracle_vps": {
+    "host": "monetarium-node",
+    "path": "/home/ubuntu/womb-ledger",
+    "records": 576,
+    "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+    "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+  },
+  "versioned_remote": {
+    "repository": "kingcinder/womb-ledger",
+    "branch": "main",
+    "commit": "e0ac49827f19fb537d7b44825ba8ac6b5ba80ef8",
+    "records": 576,
+    "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4"
+  },
+  "writes_performed": false,
+  "blocker": "Approved Juno identity is read-only; vps.py requires inaccessible pinned host key/private key; no authorized writable operator invocation available."
+}

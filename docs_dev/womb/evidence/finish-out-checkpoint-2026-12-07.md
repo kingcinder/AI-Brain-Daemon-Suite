@@ -155,3 +155,10 @@ G1 still needs the named owner/spec and eligible lots. A5/A6 still need an evalu
 
 - Full suite passed: 291 passed, 6 skipped, 0 failed in 21.34 seconds on `baafb09`; accelerator visibility was disabled. Hosted CI run `47944254691` also passed on the same commit.
 - Receipt: [full current-main Womb suite](womb-suite-current-main-2026-12-07.json). This is fixture-only evidence; no live writes, training, or benchmark occurred.
+
+## E1 access restored; approved VPS route still denied — 2026-12-07 23:30Z
+
+- Juno workspace traversal works again. Source has 633 records, SHA-256 `b3dcb165…`, head `5ba44274…`; Oracle VPS, private remote, and both local mirrors remain at 576 records, SHA-256 `bba06050…`.
+- Fresh reconcile and audit find only the two stale replica heads. Inventory matches, conservation is balanced, 40 barrier probes leak zero, and counselor negative control passes.
+- `vps.py` contains an approved read/run/put/get interface. System Python cannot import Paramiko; using the discovered local package path gets as far as host verification but fails with `PermissionError` on `/home/hatch/.ssh/known_hosts_vps`. Juno also cannot read the private key or write either replica. No data transfer was attempted.
+- Receipt: [E1 live drift 23:30Z](e1-live-drift-2026-12-07-2330.json). E1 stays open pending an authorized operator invocation.
