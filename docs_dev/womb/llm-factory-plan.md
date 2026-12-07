@@ -536,6 +536,18 @@ descending fails the attempt and stops further GPU work pending review.
 | S3 | 2 h continuous, same checks plus stable held-out probes | Max 30-min blocks; F1 only if measured capacity fits |
 | S4 | 8 h continuous, same checks plus stable held-out probes | F3 only if measured capacity fits; depth insertion |
 
+**Owner-approved current ROCm equivalence (2026-12-07).** For the
+RX 5700 XT fingerprint above, one successful S3 run at batch 64 and sequence
+length 128, with per-training-step ROCm synchronization, loss descent, stable
+held-out probes, and the normal identity and registry checks, satisfies both
+S3 and S4 for this B2 qualification. No separate eight-hour S4 run is required.
+This is an explicit owner exception to the S4 observation duration; it does not
+claim eight hours of observed stability. The ordinary eight-hour S4 bar remains
+in force for other fingerprints and workload profiles. The stability reader
+grants the equivalence only from the pinned owner authorization in
+`evidence/rocm-s3-s4-combined-owner-authorization-2026-12-07.json` and a receipt
+that matches every stated condition.
+
 The prior OpenCL stress receipt is historical and does not satisfy ROCm S0.
 S1–S4 use the ROCm runner, synthetic inputs, and the saved fingerprint;
 they create qualification receipts, never lineage checkpoints.
@@ -1420,7 +1432,9 @@ birth** is eligible under §8.3.
 as real training justifies; F2-scale work requires S3 held, F3-scale
 and depth-insertion runs require S4 held (H11 enforces the standing).
 *Acceptance:* each gate pass recorded with loss-descent and
-probe-stability evidence; a suspension resets the gate and is ledgered.
+probe-stability evidence; a suspension resets the gate and is ledgered. For
+the current RX 5700 XT fingerprint, the owner-approved §4.1 combined S3/S4
+equivalence closes both standings from the same two-hour S3 receipt.
 This task never "completes" — it is the ladder's operating state, and it
 blocks rungs, never the factory's build.
 *Must not regress:* H.

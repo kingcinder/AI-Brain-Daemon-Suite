@@ -20,6 +20,9 @@ import womb_ledger
 
 GATES = ("S0", "S1", "S2", "S3", "S4")
 HERE = Path(__file__).resolve().parent
+COMBINED_S3_S4_AUTH = (HERE.parents[2] / "docs_dev" / "womb" / "evidence"
+                       / "rocm-s3-s4-combined-owner-authorization-2026-12-07.json")
+COMBINED_S3_S4_AUTH_SHA256 = "13d0d13a4f43f6a0ceb6fb9f0d9a1b2e649a1a8bbbcf5e42766707e2e25a70cb"
 
 
 def gpu_lock_path():
@@ -164,6 +167,40 @@ def assess(gate, sample):
     return "passed", "qualified"
 
 
+def _owner_s3_s4_equivalence(event, fingerprint, registry):
+    try:
+        authorization_bytes = COMBINED_S3_S4_AUTH.read_bytes()
+        if hashlib.sha256(authorization_bytes).hexdigest() != COMBINED_S3_S4_AUTH_SHA256:
+            return False
+        authorization = json.loads(authorization_bytes)
+        authorized_at = datetime.fromisoformat(authorization["authorized_at_utc"].replace("Z", "+00:00"))
+        event_at = datetime.fromisoformat(event["at"].replace("Z", "+00:00"))
+        sample = event["sample"]
+        requirements = authorization["receipt_requirements"]
+        scope = authorization["scope"]
+        duration = sample.get("seconds")
+        shape = sample.get("qualification_shape") or {}
+        return (
+            event.get("gate") == requirements["gate"] == "S3"
+            and event.get("status") == requirements["status"] == "passed"
+            and event.get("reason") == requirements["reason"] == "qualified"
+            and event_at > authorized_at
+            and event.get("fingerprint") == fingerprint == scope["fingerprint"]
+            and event.get("context", {}).get("host") == scope["host"]
+            and event.get("context", {}).get("device_name") == scope["device_name"]
+            and event.get("context", {}).get("device_arch") == scope["device_arch"]
+            and event.get("bar_registry") == womb_bars.identity(registry)
+            and type(duration) in (int, float)
+            and requirements["minimum_seconds"] <= duration <= requirements["maximum_seconds"]
+            and shape.get("batch_size") == requirements["batch_size"]
+            and shape.get("sequence_length") == requirements["sequence_length"]
+            and sample.get("gpu_sync") == requirements["gpu_sync"]
+            and assess("S3", sample) == ("passed", "qualified")
+        )
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
 def standing(events, fingerprint):
     passed = []
     for event in events:
@@ -183,6 +220,8 @@ def standing(events, fingerprint):
             passed = passed[:index]
         elif outcome == "passed" and index == len(passed):
             passed.append(gate)
+            if gate == "S3" and _owner_s3_s4_equivalence(event, fingerprint, registry):
+                passed.append("S4")
     return passed[-1] if passed else None
 
 

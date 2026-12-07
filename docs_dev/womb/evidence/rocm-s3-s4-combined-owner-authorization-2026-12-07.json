@@ -1,0 +1,31 @@
+{
+  "schema": "womb.rocm.stability.equivalence.v1",
+  "decision_id": "rocm-s3-s4-combined-2026-12-07",
+  "authority": "project owner (Dither)",
+  "source": "explicit owner instruction in Codex chat, 2026-12-07",
+  "authorized_at_utc": "2026-12-07T12:21:56Z",
+  "decision": "One successful two-hour S3 run closes both S3 and S4 for the current ROCm qualification; no separate eight-hour run is required.",
+  "scope": {
+    "repository": "kingcinder/AI-Brain-Daemon-Suite",
+    "branch": "main",
+    "gate_program": "B2 ROCm stability qualification",
+    "host": "DESKTOP-D5EBT8P",
+    "device_name": "AMD Radeon RX 5700 XT",
+    "device_arch": "gfx1010:xnack-",
+    "fingerprint": "a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac"
+  },
+  "receipt_requirements": {
+    "gate": "S3",
+    "status": "passed",
+    "reason": "qualified",
+    "minimum_seconds": 7200,
+    "maximum_seconds": 7210,
+    "batch_size": 64,
+    "sequence_length": 128,
+    "gpu_sync": "after_each_training_step",
+    "stable_held_out_probes": true,
+    "loss_descends": true,
+    "bar_registry_identity_matches": true
+  },
+  "scope_limit": "This owner-approved equivalence applies only to the current fingerprint and this B2 ROCm qualification. It makes no claim of eight hours of observed runtime and does not revise S4 for other fingerprints or workload profiles."
+}
