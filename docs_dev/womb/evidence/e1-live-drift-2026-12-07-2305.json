@@ -36,11 +36,17 @@
     "registry_identity": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127",
     "reconcile": {
       "ok": false,
-      "findings": ["off_machine:ledger_head_diverged", "versioned_remote:ledger_head_diverged"]
+      "findings": [
+        "off_machine:ledger_head_diverged",
+        "versioned_remote:ledger_head_diverged"
+      ]
     },
     "audit": {
       "ok": false,
-      "findings": ["off_machine:ledger_head_diverged", "versioned_remote:ledger_head_diverged"],
+      "findings": [
+        "off_machine:ledger_head_diverged",
+        "versioned_remote:ledger_head_diverged"
+      ],
       "inventory_matches": true,
       "conservation": {
         "born": 0,
@@ -50,8 +56,13 @@
         "quarantined": 0,
         "still_in_gestation": 1
       },
-      "placenta_negative_control": {"probed": 40, "leaked": 0},
-      "counselor_negative_control": {"ok": true}
+      "placenta_negative_control": {
+        "probed": 40,
+        "leaked": 0
+      },
+      "counselor_negative_control": {
+        "ok": true
+      }
     }
   },
   "oracle_vps": {
@@ -72,7 +83,18 @@
     "Juno is intentionally read-only and cannot write either configured replica.",
     "Noninteractive sudo is unavailable to Juno.",
     "Previously inspected juno-admin SSH route is denied; no authorized writable operator route was found.",
-    "The configured vps.py helper cannot run on Juno because Paramiko is missing, and Juno cannot read the required private key."
+    "The configured vps.py helper cannot run on Juno because Paramiko is missing, and Juno cannot read the required private key.",
+    "At 23:20Z the approved Juno identity also lost traversal at /home/hatch; source ledger could not be reread after the 23:05Z audit."
   ],
-  "writes_performed": false
+  "writes_performed": false,
+  "last_successful_readonly_audit_utc": "2026-12-07T23:05:54Z",
+  "latest_access_check": {
+    "checked_at_utc": "2026-12-07T23:20:27Z",
+    "identity": "uid=1000(juno)",
+    "workspace_readable": false,
+    "blocked_at": "/home/hatch/.juno-brain",
+    "parent_mode_owner_group": "2770 root:nogroup on /home/hatch",
+    "observation": "namei reports Permission denied at .juno-brain; no current state or ledger reread was possible",
+    "keepalive_status": "unknown; systemctl --user cannot connect to a bus in the SSH session"
+  }
 }

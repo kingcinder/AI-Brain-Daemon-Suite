@@ -132,3 +132,9 @@ G1 still needs the named owner/spec and eligible lots. A5/A6 still need an evalu
 
 - Acceptance map and finish-out checkpoint are current through `74a2300f45ad7b303e5f0af30715b4414d590ab8`.
 - Hosted CI run [47942831028](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47942831028) passed on this revision.
+
+## Juno workspace traversal regressed — 2026-12-07 23:20Z
+
+- A fresh SSH check as `uid=1000(juno)` now fails at `/home/hatch/.juno-brain`; `namei` shows `/home/hatch` as `2770 root:nogroup` with no effective traversal for Juno. This matches the recurring parent-directory ACL loss.
+- The 23:05Z source and audit receipt remains the last readable snapshot. No state or ledger could be reread at 23:20Z. `systemctl --user` has no bus in this SSH session, so keepalive health is unknown; this does not prove the service is down.
+- Juno remains read-only and cannot repair the ACL. The authorized operator path is needed to restore traversal; no privileged or workspace write was attempted.
