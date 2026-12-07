@@ -1000,7 +1000,7 @@
     ],
     "stored_rows_not_emitted_by_current_visible_inputs": 66831,
     "current_rows_without_any_lot": 6054,
-    "completeness": "incomplete: Juno cannot read pending-memories.json; experience adapter silently skips unreadable files. Missing/current output counts do not prove source records were deleted or absent."
+    "completeness": "Incomplete: Juno cannot read pending-memories.json. The file is root-owned mode 0600 with user:juno:r-x masked to effective ---. Adapter readers silently skip unreadable files. The prior grant keeps the personal-memory file sealed, so its mask was not changed. Current comparison counts do not prove source records were deleted or absent."
   },
   "current_source_inventory": {
     "accessible_file_hashes": {
@@ -1137,12 +1137,25 @@
     "Read-only current source replay saw 7,428 rows, but it lacks permission for pending-memories.json. Current-source match counts are incomplete and cannot be treated as historical source absences.",
     "No lot or tier changed. T2 bounded four-family replay result is unaffected."
   ],
-  "remaining_external_input": "For historical lineage beyond the embedded lot payloads, obtain source snapshots or hashes captured at collection time for adapter input files and source revisions. To complete the current-source comparison, the workspace owner must provide approved read access to /home/hatch/.juno-brain/workspace/memory/pending-memories.json if its contents are in scope.",
+  "remaining_external_input": "Historical lineage needs source snapshots or hashes captured at collection time. Current-source replay also needs either explicit owner confirmation that pending-memories.json is outside the sealed personal-memory carveout plus authorization for read-only access, or an approved snapshot/hash from another path.",
   "software_validation": {
     "tests": "skills/womb-memory/tests/test_womb_experience.py; skills/womb-memory/tests/test_womb_lots.py",
     "command": "py -3 -m pytest skills/womb-memory/tests/test_womb_experience.py skills/womb-memory/tests/test_womb_lots.py -q --basetemp <fresh unique temp directory>",
     "result": "9 passed, 2 skipped",
     "run_exit_code": 0,
     "notes": "Initial default pytest temp cleanup encountered a stale temp-directory PermissionError after passing its selected tests. Rerun with a fresh unique --basetemp completed cleanly."
+  },
+  "pending_memories_acl_boundary": {
+    "path": "/home/hatch/.juno-brain/workspace/memory/pending-memories.json",
+    "observed_by": "juno, uid 1000, over ssh juno",
+    "observed_without_reading_content": true,
+    "file_stat": "root:root, mode 0600 (-rw-------)",
+    "file_access_acl": "user::rw-, user:juno:r-x (effective ---), group::---, mask::---, other::---",
+    "parent_memory_mode": "root:nogroup, mode 0750; Juno access r-x; default ACL grants Juno r-x",
+    "read_result": "PermissionError: [Errno 13] Permission denied",
+    "acl_changed": false,
+    "file_content_read": false,
+    "boundary_reason": "Previously approved workspace grants are read-only, and the recorded ACL repair explicitly kept the personal-memory file sealed. The adapter source map identifies this path as hippocampus-memory/pending-memories.json, so it may be the protected personal-memory file. Making the existing Juno ACL entry effective would change the file mask from --- and expose content. The broad workspace grant does not authorize unsealing a possibly protected file.",
+    "required_to_proceed": "Owner must explicitly identify whether this exact file is outside the sealed personal-memory carveout and authorize read-only access; otherwise provide an approved source snapshot/hash from another path. Until then, current-source replay remains incomplete."
   }
 }
