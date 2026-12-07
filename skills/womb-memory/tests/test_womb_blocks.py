@@ -105,6 +105,28 @@ def test_gpu_resume_identity_binds_stack_fingerprint_and_rejects_drift(tmp_path,
     with pytest.raises(ValueError, match="resume_stack_fingerprint_mismatch"):
         blocks._restore(verified_run, saved_identity)
 
+    checkpoint_run = tmp_path / "checkpoint-run"
+    checkpoint_run.mkdir()
+    config = {}
+    mix_hash = "mix-hash"
+    config_hash = blocks.digest({"model": config, "factors": None})
+    checkpoint_identity = blocks._bind_stack_identity(
+        {"backend": "rocm", "child": "fixture-child", "config_hash": config_hash,
+         "factors": None, "parent_hash": None, "mix_manifest_hash": mix_hash},
+        "rocm", fingerprint_a)
+    (checkpoint_run / "run.json").write_text(json.dumps({
+        "identity": checkpoint_identity, "stack_fingerprint_sha": fingerprint_a}))
+    checkpoint_path = checkpoint_run / "block-000000000001.pt"
+    torch.save({"state_dict": {}, "optimizer_state": {}, "rng_state": torch.random.get_rng_state(),
+                "step": 1, "cursor": {}, "identity": checkpoint_identity,
+                "config": config, "parent_hash": None, "mix_manifest_hash": mix_hash,
+                "config_hash": config_hash, "stack_fingerprint_sha": fingerprint_b}, checkpoint_path)
+    (checkpoint_run / "block-000000000001.json").write_text(json.dumps({
+        "step": 1, "cursor": {}, "checkpoint_hash": blocks.TRAINER.sha256_file(checkpoint_path),
+        "stack_fingerprint_sha": fingerprint_a}))
+    with pytest.raises(ValueError, match="resume_checkpoint_incomplete"):
+        blocks._restore(checkpoint_run, checkpoint_identity)
+
 
 def test_dispatch_refuses_stack_change_since_detach(tmp_path, monkeypatch):
     monkeypatch.setattr(
