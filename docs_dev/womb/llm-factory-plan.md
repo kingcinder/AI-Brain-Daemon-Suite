@@ -134,28 +134,35 @@ fact.*
 
 ### 0.2 Software stack: historical baseline and current transition
 
-- **DirectML is the only stack with recorded qualification evidence.** Its
-  historical environment is `dml-venv` = torch 2.4.1 +
-  torch-directml 0.2.5, with `torch_directml.device(1)`. Preserve its
-  envelope and S1 evidence as stack-bound history and frozen fallback;
-  none transfers to ROCm. The fallback receives no maintenance and is
-  invoked only if ROCm fails qualification or is lost, and only at Juno's
-  or Dither's direction.
+- **Stability evidence is stack-bound.** DirectML's historical environment
+  is `dml-venv` = torch 2.4.1 + torch-directml 0.2.5, with
+  `torch_directml.device(1)`. Preserve its envelope and S1 evidence as
+  stack-bound history and frozen fallback; none transfers to ROCm. ROCm
+  now has live stack, S0–S3, and owner-authorized S4 standing for the
+  fingerprint and profile recorded in `gpu-envelope-rocm.md` and
+  `evidence/rocm-s3-s4-combined-result-2026-12-07.json`. The owner-approved
+  S3/S4 equivalence records two observed hours, not eight, and applies only
+  to that fingerprint/profile. The DirectML fallback receives no maintenance
+  and is invoked only if ROCm fails qualification or is lost, and only at
+  Juno's or Dither's direction.
 - DirectML-era method findings remain historical: Unsloth used a CPU-only
   toolchain environment; PEFT/LoRA backward suspended the device; HF
   Trainer did not dispatch. Re-probe each method under ROCm before any
   verdict.
-- The user reports ROCm compiled and working on Windows for the RX 5700
-  XT, to the fullest extent Windows allows. This is owner-reported
-  readiness only; no live fingerprint, smoke receipt, operator
-  classification, or ROCm qualification is established yet.
+- Live ROCm stack verification, fingerprinted smoke replay, operator
+  classification, and current-profile S0–S4 standing are recorded in
+  `docs_dev/womb/evidence/`. The two-hour S3 receipt earns S4 standing only
+  under the pinned owner authorization; it is not an eight-hour observation.
+  A5/A6 and remaining B2–B5 closeout evidence still block official GPU
+  qualification and production dispatch.
 - The authorized transition is
-  `docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md`. Until its
-  evidence-led rule rewrite completes, ROCm may be used only for the
-  plan's bounded smoke, classification, determinism, and disposable
-  calibration probes. No production training,
-  qualification credit, checkpoint transfer, or gate advancement follows
-  from runtime availability.
+  `docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md`. Its plan tasks
+  remain incomplete as a group; the recorded stability standing does not
+  close the missing rule inventory, capacity calibration, checkpoint
+  fingerprint enforcement, or remaining B2–B5 adapter, read-back, death,
+  resume, and bounded-dispatch evidence. No production training,
+  checkpoint transfer, or gate advancement follows from the stability
+  receipts alone.
 - Existing GPU stability evidence is OpenCL LCG stress: 214,183 launches,
   0 mismatches, 103 s. It proves only that recorded ~90 s stress run; it
   does not qualify ROCm or establish hour-long stability.

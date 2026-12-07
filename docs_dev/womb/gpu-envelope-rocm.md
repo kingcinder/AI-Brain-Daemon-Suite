@@ -1,9 +1,12 @@
 # ROCm GPU envelope — operational stack
 
-**Status:** ROCm is the stack of record. Live verification, S0, and S1
-passed on 2026-12-07. S2–S4 remain unearned. Production dispatch remains
-gated on A5/A6, measured task-specific capacity, and the required ordered
-stability rung.
+**Status:** ROCm is the stack of record. Live verification and S0–S4
+stability standing passed on 2026-12-07 for the fingerprint and workload
+profile below. The owner-approved S3/S4 equivalence uses one observed
+two-hour S3 run; it does not claim eight observed hours and does not apply
+to other fingerprints or workload profiles. Production dispatch remains
+gated on A5/A6, measured task-specific capacity, and remaining B2–B5
+closeout evidence.
 
 ## Stack identity
 
@@ -46,12 +49,15 @@ remain refused until that guard is implemented and verified.
 | --- | --- | --- |
 | S0 | 90 s F0-shaped synthetic manual loop; 3,863 steps; loss descended; no reset | Passed; fixture/op probes allowed |
 | S1 | 600 s F0-shaped synthetic manual loop; 26,250 steps; loss descended; no reset | Passed; maximum training block 300 s |
-| S2 | 1,800 s same checks | Pending; after pass max block 900 s |
-| S3 | 7,200 s same checks plus stable held-out probes | Pending; after pass max block 1,800 s |
-| S4 | 28,800 s same checks plus stable held-out probes | Pending; after pass max block 1,800 s |
+| S2 | 1,800 s same checks | Passed; maximum training block 900 s |
+| S3 | 7,200 s same checks plus stable held-out probes | Passed in 7,200.234 s at batch 64 × sequence 128; 29,192 steps, 479 stable probes, per-step sync; maximum training block 1,800 s |
+| S4 | 28,800 s same checks plus stable held-out probes | Standing passed through the pinned owner equivalence from the same two-hour S3 receipt; no separate eight-hour run was performed |
 
-These receipts qualify only the recorded synthetic configuration and stack.
-The prior OpenCL S0 and DirectML S1 are historical and earn no ROCm credit.
+The S3/S4 result is bound to the recorded synthetic configuration and stack.
+The exact S3 receipt is `evidence/rocm-stability/1796648285881559900-6cc87a69.stability.json`; the combined owner authorization and result are
+`evidence/rocm-s3-s4-combined-owner-authorization-2026-12-07.json` and
+`evidence/rocm-s3-s4-combined-result-2026-12-07.json`. The prior OpenCL S0
+and DirectML S1 are historical and earn no ROCm credit.
 For F1–F3, capacity is UNKNOWN until measured at stated shapes and memory
 use. A stability pass cannot override A5/A6, tier, founder, or dispatch gates.
 
@@ -71,4 +77,5 @@ Live stack: `evidence/rocm-stack-verification.md` and
 `evidence/rocm-stack-fingerprint.json`. Operator classification:
 `evidence/rocm-operator-classification.md`. Numerics and probe hashes:
 `evidence/rocm-numerics-and-timing.md`. Ordered S0/S1 receipts:
-`evidence/rocm-stability/`.
+`evidence/rocm-stability/` (S0–S3); owner-authorized S4 standing is recorded
+in `evidence/rocm-s3-s4-combined-result-2026-12-07.json`.
