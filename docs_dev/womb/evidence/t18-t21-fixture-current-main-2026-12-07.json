@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T23:22:38Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "3def759634e5a3560aacb1dc72fbcebd0a8407fa",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "os": "Windows",
+    "python": "3.12.10",
+    "pytest": "9.2.0",
+    "accelerator_visibility": "disabled; CPU-only fixture run"
+  },
+  "command": "python -m pytest -q --basetemp <unique-temp-dir> skills/womb-memory/tests/test_womb_contact.py skills/womb-memory/tests/test_womb_twins.py skills/womb-memory/tests/test_womb_experience.py",
+  "result": {
+    "passed": 16,
+    "failed": 0,
+    "exit_code": 0,
+    "scope": "fixture-only; no live contact, founding, lineages, GPU, or succession"
+  },
+  "test_file_sha256": {
+    "skills/womb-memory/tests/test_womb_contact.py": "1831bab7d40d5cbd60e01fa61955717003e9ff28cdc8066699622d8505f4f214",
+    "skills/womb-memory/tests/test_womb_twins.py": "cc031122a2d45143d3d84dd200f28d5df518472580f10abbd85ec15a14c57b44",
+    "skills/womb-memory/tests/test_womb_experience.py": "e8e1cf4781dea61f480447bc9944ef7d1a81b469872a92b61ed6119099c44815"
+  },
+  "limitations": "No live lineage exists; fixture success does not close live T18/T20/T21 outcomes."
+}
