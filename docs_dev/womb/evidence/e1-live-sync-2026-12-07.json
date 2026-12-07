@@ -86,6 +86,19 @@
     },
     "findings": []
   },
+  "post_sync_recheck": {
+    "checked_at_utc": "2026-12-07T13:04:46Z",
+    "ai_brain_daemon_suite_main_tip": "c0bc6b49d1fda323ac2e717f7bb7a1f52aeb9726",
+    "live_source_records": 576,
+    "live_source_ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+    "oracle_vps_ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+    "private_remote_commit": "e0ac49827f19fb537d7b44825ba8ac6b5ba80ef8",
+    "private_remote_main_tip_matches_commit": true,
+    "juno_reconcile_ok": true,
+    "juno_audit_ok": true,
+    "findings": [],
+    "replicas_resynchronized": false
+  },
   "live_state": {
     "gestations": 1,
     "births": 0,

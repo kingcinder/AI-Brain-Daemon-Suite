@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
-  "observed_at_utc": "2026-12-07T12:48:12Z",
+  "observed_at_utc": "2026-12-07T13:05:51Z",
+  "repository_main_at_recheck": "c0bc6b49d1fda323ac2e717f7bb7a1f52aeb9726",
   "host": "htch-runtime",
   "live_workspace": "/home/hatch/.juno-brain/workspace",
   "acl_repair": {
@@ -48,5 +49,6 @@
       "exit_code": 0
     }
   },
+  "rechecked_at_utc": "2026-12-07T13:05Z",
   "scope_limit": "This closes the OpenClaw default-system-PATH check in the current VM. It does not claim a VM-replacement persistence drill."
 }

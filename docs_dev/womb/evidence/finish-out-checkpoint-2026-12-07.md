@@ -48,3 +48,13 @@ Founding, gestation, birth, sealed evaluation, and succession remain blocked by 
 ## Verification boundary
 
 The ledger/C8 work used read-only live inspection plus authorized replica publication and the previously approved two-entry ACL repair. The only code-tree change in those actions was the mode fixture; it did not alter the live source ledger, registry, or gate decisions. The CPU fixture run had CUDA/HIP visibility disabled. A separate synthetic ROCm qualification did use the GPU for the full two-hour S3 run described above. No Womb round was triggered, and no birth/mode gate or production training dispatch was exercised. The acceptance map is updated at [T1–T21 acceptance map](t1-t21-acceptance-map.md); older detailed code/fixture receipts remain there.
+
+## Recheck against current main — 2026-12-07 13:05Z
+
+The current checkout is `c0bc6b49d1fda323ac2e717f7bb7a1f52aeb9726`. No additional sync or live write was needed:
+
+- **E1/E2** still pass. The live ledger remains 576 records at head `10aa07f0…`, SHA-256 `bba06050…`; the Oracle VPS hash matches, and `kingcinder/womb-ledger` main remains `e0ac498`. Fresh Juno reconciliation and stranger audit both return `ok: true`, no findings. The daemon has not appended since the 12:36Z snapshot.
+- **C8** still passes after the two-entry ACL fix. On Juno's default system PATH, `command -v openclaw` resolves `/usr/local/bin/openclaw`, version is `openclaw helm-shim 1.0`, and the deployed job check passes 30/30. `aibrain.service` is active, and the exact service environment passes 30/30.
+- **T16 and T18–T21 fixtures** pass 16/16 on current main with CUDA/HIP visibility disabled. Receipt: [current-main fixture rerun](t18-t21-fixture-rerun-2026-12-07.json). Live T16/T18–T21 remain open for signed mode and lineage-dependent acceptance evidence.
+
+The current-checkout recheck adds no new live biological evidence. All remaining-gate blockers above continue to stand.
