@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "observed_at_utc": "2026-12-07T12:36:32Z",
+  "audit_identity": {
+    "host": "htch-runtime",
+    "username": "juno",
+    "uid": 1000,
+    "workspace_write_access": false
+  },
+  "source_snapshot": {
+    "path": "/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl",
+    "records": 576,
+    "ledger_head": "10aa07f0ab1c80c2a0081e3a69e24d5f324b2a3e126c6a400fe8ade936b099b2",
+    "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+    "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+    "registry_identity_sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+  },
+  "pre_sync_validation": {
+    "live_chain_valid": true,
+    "prior_vps_and_remote_snapshots_are_exact_prefixes": true,
+    "source_changed_during_sync": false,
+    "source_rechecked_after_replica_publish": true
+  },
+  "replicas": {
+    "oracle_vps": {
+      "host": "monetarium-node",
+      "path": "/home/ubuntu/womb-ledger",
+      "records": 576,
+      "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+      "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+    },
+    "versioned_remote": {
+      "repository": "kingcinder/womb-ledger",
+      "branch": "main",
+      "commit": "e0ac49827f19fb537d7b44825ba8ac6b5ba80ef8",
+      "records": 576,
+      "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+      "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+    },
+    "reconciler_mirrors": {
+      "off_machine": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
+        "records": 576,
+        "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+        "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+      },
+      "versioned_remote": {
+        "path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote",
+        "records": 576,
+        "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+        "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+      }
+    }
+  },
+  "fresh_reconcile": {
+    "checked_at_utc": "2026-12-07T12:36:32Z",
+    "identity": "uid 1000 (juno)",
+    "command": "python3 skills/womb-memory/scripts/womb_ledger.py --ledger memory/womb-ledger.jsonl --off-machine memory/womb-replicas/off-machine --versioned-remote memory/womb-replicas/versioned-remote",
+    "ok": true,
+    "findings": [],
+    "all_heads": "10aa07f0ab1c80c2a0081e3a69e24d5f324b2a3e126c6a400fe8ade936b099b2"
+  },
+  "fresh_independent_audit": {
+    "identity": "uid 1000 (juno)",
+    "command": "python3 skills/womb-memory/scripts/womb_audit.py --memory memory --locations memory/womb-paper-locations.json --findings-owner codex-readonly",
+    "ok": true,
+    "ledger_state_inventory_matches": true,
+    "conservation_balanced": true,
+    "conservation_buckets": {
+      "born": 0,
+      "reabsorbed": 0,
+      "regestating": 0,
+      "archived": 0,
+      "quarantined": 0,
+      "still_in_gestation": 1
+    },
+    "barrier_negative_control": {
+      "probed": 40,
+      "leaked": 0
+    },
+    "counselor_quarantine_negative_control": {
+      "passed": true,
+      "finding": "counselor-negative:source_quarantined"
+    },
+    "findings": []
+  },
+  "live_state": {
+    "gestations": 1,
+    "births": 0,
+    "lineages": 0,
+    "rounds": 107,
+    "barrier_probes": 107,
+    "barrier_leaks": 0,
+    "last_round_id": "round_20261207T122929Z",
+    "last_round_at_utc": "2026-12-07T12:29:34Z",
+    "last_round_note": "At-term overdue gestation escalated after 52 rounds > max_term_rounds 30; never forced to birth.",
+    "last_round_paper_findings_are_pre_sync": true
+  },
+  "write_scope": "Only the three ledger replicas were updated from the exact validated live snapshot; live state, source ledger, registry, and gate decisions were not changed.",
+  "freshness_note": "The daemon may append after this snapshot. Resynchronize and reconcile back-to-back for any later audit window."
+}

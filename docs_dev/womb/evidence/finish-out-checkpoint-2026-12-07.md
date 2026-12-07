@@ -1,0 +1,47 @@
+# Finish-out checkpoint — December 7 continuation
+
+Recorded 2026-12-07 12:38 UTC against the AI-Brain-Daemon-Suite `main` checkout at `abaefaae` when this audit began. This checkpoint updates the E1/E2 and dependent-work status from the December 6 acceptance map. It does not replace historical receipts or close any gate by inference.
+
+## Closed in this continuation
+
+- **E1 — replica synchronization and provenance.** Read the live 576-record chained ledger as Juno, verified both prior 468-record replicas were exact prefixes, then published the exact validated source bytes to the Oracle VPS, the private `kingcinder/womb-ledger` remote, and the two Juno-local reconciler mirrors. The Oracle copy is at `/home/ubuntu/womb-ledger`; the private remote is at commit `e0ac49827f19fb537d7b44825ba8ac6b5ba80ef8`. Live, VPS, remote commit blob, and both configured mirrors have ledger SHA-256 `bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4` (576 records) and registry SHA-256 `2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de`.
+- **E2 — fresh audit.** Immediately after synchronization, `womb_ledger.py` reconciliation returned `ok: true` with no findings; `womb_audit.py` returned `ok: true` with no findings. State/ledger inventories agree, conservation is balanced, 40 barrier probes leaked zero, and the counselor quarantine negative control passed. Full receipt: [E1 live sync and E2 audit](e1-live-sync-2026-12-07.json).
+- **G3 — evidence index refreshed.** This checkpoint and the dated E1/E2 receipt supersede the stale December 6 E1 divergence entry and record the remaining gates by dependency below. Overall finish-out is not complete.
+- **C8 job-table check — service-style context passes.** As uid 1000, `brain-daemon.sh --check` passed all 30 rows when given the deployed workspace, skills directory, and service-style PATH; OpenClaw resolved at `/home/juno/.local/bin/openclaw`, and daemon shell processes were present. An SSH-default invocation checks `/home/juno/.juno-brain/workspace`, so its missing-job report is a caller-context mismatch. The default login PATH does not find OpenClaw; retain this PATH-specific caveat until the required default-system-PATH check is green.
+
+## Current live state and freshness
+
+The live state has one admitted gestation, zero births, zero lineages, 107 rounds, and 107 barrier probes with zero leaks. The last scheduled round, `round_20261207T122929Z`, predates this replica sync and still contains the old divergence note. Its current status also says the gestation is overdue (52 rounds versus `max_term_rounds` 30), escalated, and never forced to birth. No live round was triggered by this audit. The next scheduled round should refresh its recorded paper-reconciliation result. The E1/E2 evidence is a valid point-in-time snapshot; sync and reconcile back-to-back after later appends.
+
+## Remaining work — blockers and owners
+
+### A5/A6 and the S3/S4 boundary
+
+- A5 still needs an evaluated checkpoint and measured, versioned held-out scores/evidence for all 20 organ suites, plus independent review and the gate signature. The last recorded eligible-token count is 0 of 100,000,000; candidate-tier rows do not satisfy that input. No scores or birth authorization were created here.
+- A6 freeze and official GPU qualification remain gated on A5. The owner-approved single S3 run may close S3/S4 for the exact pinned ROCm fingerprint if it completes within its authorized window and validates; this checkpoint did not touch or duplicate that run. Even a passing stability receipt does not itself close A5/A6.
+
+### C2–C7 live drills
+
+- C2 member quarantine exit cannot be evidenced until a real member enters quarantine; corpus-row quarantine is not a substitute.
+- C3 needs live member preservation/checkpoint, logits, anchor/replay, patrol, and freeze-break consequence receipts.
+- C4 needs the signed latency bar plus member checkpoint and episode restore/export evidence.
+- C5 needs a real lineage and its two-evaluation head/on-duty probation, regression, and reversion evidence.
+- C6 needs current lineage inputs for H1–H13 metrics, router/unacknowledged-death negative controls, and their live consequences.
+- C7 is blocked because the deployed workspace has no live Loin counterpart/endpoint for reciprocal dispatch.
+
+These are blocked by the current one-gestation, zero-lineage state and the missing signed/peer endpoint inputs. Fixture results in the acceptance map do not close the live drills.
+
+### D3–D5 and T18–T21
+
+- D3 remains `unreviewed_candidate`. Promotion requires independent adjudication of new lots and its gate receipts; the lost resolved set is not reconstructed by the current admitted lots.
+- D4 needs eligible verified token manifests and a live G1 lineage to exercise starvation escalation/reset. D5 needs a live recallable member, certificate, descendant, and re-screening path.
+- T18 needs the live paired contact/challenge/atomic settlement replay. T19 needs child differential, restore, and train/growth parity. T20 needs twin-start and addressed private/shared intake, retry/interruption receipts, and mixed outcomes. T21 needs twin exposure/recall and succession evidence.
+- All four remain open: their fixtures passed 16/16 in the historical receipt, but no live lineage, child pair, or succession target exists now.
+
+### F1–F5 and reserved acts
+
+Founding, gestation, birth, sealed evaluation, and succession remain blocked by A5/A6, upstream live gates, and the owner's reserved birth decision. E3's signed degraded-mode act and E4/E5 owner decisions remain reserved/gated. No act, promotion, freeze, birth, or GPU dispatch was performed in this continuation.
+
+## Verification boundary
+
+This continuation used read-only live inspection plus authorized replica publication. It changed only the three ledger replicas and the versioned-repository snapshot. It did not alter live state/source ledger, run tests, use the GPU, trigger a Womb round, or exercise any birth/mode gate. The acceptance map is updated at [T1–T21 acceptance map](t1-t21-acceptance-map.md); older detailed code/fixture receipts remain there.
