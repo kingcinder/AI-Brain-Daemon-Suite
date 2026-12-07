@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T13:26:42Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "inspected_commit": "7819418",
+  "host": "DESKTOP-D5EBT8P",
+  "scope": "read-only audit of user-supplied D3/A5 package and codypc private staging; independent W1 tokenizer replay; no F0 training or GPU work",
+  "user_supply_package": {
+    "root": "C:\\Users\\cody\\Downloads\\D3-regeneration-2026-12-04",
+    "manifest": "supply-manifest.json",
+    "manifest_sha256": "efb3fbe1d2c0046a0da2d424952632440caaaa1029f3bdc449c5602e3ae3a572",
+    "declared_files": 36,
+    "present_files": 36,
+    "hash_matches": 34,
+    "mismatches": [
+      {
+        "path": "d3-regeneration/contract-final.json",
+        "expected_bytes": 2489,
+        "actual_bytes": 2845,
+        "expected_sha256": "a75a098686d8af48245888a10ed3ca9b595ecaf93ef92cc4a2e595c9a3c6c8f6",
+        "actual_sha256": "cac8d0500f6e295900938f8f3639297acc231e0f8c204a9e03ebc67ff78ff9bd",
+        "note": "Actual canonical contract hash matches the live admission state and ledger."
+      },
+      {
+        "path": "d3-regeneration/manifests-final.json",
+        "expected_bytes": 137,
+        "actual_bytes": 136,
+        "expected_sha256": "687c69af5168f57a8a7c64ef5ee69f724cc3f57cd63e8820f284c1f1214d2d45",
+        "actual_sha256": "4f4488e5dad41fe27a7fbb803d816e181492af389ccb21b6ddd77ad7a4c10292",
+        "note": "Actual file lists the same two live admitted lot hashes: 9ce2cba9… and 4f2e36a9…."
+      }
+    ],
+    "a5_production_files": [
+      {
+        "path": "a5-production/cert-mechanics.md",
+        "sha256": "546d81ed8bb85edd25d17a9898af524e6cb4dfb5392da42eb59734e839b96a7d",
+        "matches_supply_manifest": true
+      },
+      {
+        "path": "a5-production/founding-alphabet-certificate.DRAFT.json",
+        "sha256": "66486c37a3900a4c1ead69d0b1f7f083bc0f5105d9ea20961574c77f305ea459",
+        "matches_supply_manifest": true
+      },
+      {
+        "path": "a5-production/lineage-measurements.json",
+        "sha256": "f7c1a964de13128483da9765bb7e899f04b6e2fdb7520ecb68ccc464971e960e",
+        "matches_supply_manifest": true
+      },
+      {
+        "path": "a5-production/tokenizer-pin.json",
+        "sha256": "9f50c3c4f3361adcf4ffc73414ebec8393d0d8a89157e06fe9d22811cd76fb49",
+        "matches_supply_manifest": true,
+        "status": "historical Dec 4 draft; superseded by verified Dec 5 production tokenizer run below"
+      }
+    ],
+    "excluded_lot_payload": "The package manifest excludes d3-regeneration/lots-incoming. Current lot bytes were found in the separate codypc feedstock-staging tree and recounted below."
+  },
+  "codypc_private_staging": {
+    "root": "C:\\Users\\cody\\Documents\\The Biometronic Harness\\feedstock-staging",
+    "production_tokenizer": {
+      "relative_path": "a5-production-tokenizer-2026-12-05/verified-run/founding-tokenizer.json",
+      "bytes": 934105,
+      "sha256": "848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3",
+      "vocabulary_size": 32768,
+      "pad_token": "[PAD]",
+      "pad_id": 0
+    },
+    "offline_seed": {
+      "relative_path": "a5-offline-seed-preflight/f0-untrained-prequalification.pt",
+      "bytes": 54422378,
+      "sha256": "4df8d0db35c1373453a5b6b762b68fdc16a3f5a41d3618b8b2f456b7745a42185",
+      "loaded_on": "CPU",
+      "scope": "F0-offline-prequalification-seed",
+      "founder_record": null,
+      "meaning": "Untrained prequalification seed; not an evaluated or founded checkpoint."
+    },
+    "admitted_training_tokenizer_input": {
+      "training_run_scope": "production CPU tokenizer on byte-verified admitted corpus",
+      "training_run_started_utc": "2026-12-05T08:10:00.879291Z",
+      "training_run_file_sha256": "8bf88a8e44665816844742dad78ac430ddc8741b1f417973ab505eb4ada61d36",
+      "source_trainer_sha256": "b1d16105cc1110b20ab8bb7eb11a6cbb29da49f52c63a95feb27a76d972bc04c",
+      "trainer_coverage_audit_sha256": "7854614a595d617492baab4540b3f285a7add47e7d80a9516114198019e9b255",
+      "rows": 41584,
+      "tokenizer_coverage_tokens": 9128680,
+      "runtime_tokens_per_word": 1.4825692531415362,
+      "source_lots": [
+        {
+          "name": "passages",
+          "lot_hash": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+          "rows": 39391,
+          "tier_counts": {
+            "unreviewed_candidate": 39391
+          },
+          "rows_sha256": "af1350e698167560b2c39f535fc701867dc508388556d13e03a1b3865c2687fe"
+        },
+        {
+          "name": "proposals",
+          "lot_hash": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+          "rows": 2193,
+          "tier_counts": {
+            "unreviewed_candidate": 2193
+          },
+          "rows_sha256": "0bcd5f7d37125bcd9032f8a1ad0e678b0c3efcbbbbb0af94d63e41362ac5bf26"
+        }
+      ],
+      "eligible_f0_tokens": 0,
+      "f0_target_tokens": 100000000
+    },
+    "fresh_independent_w1_replay": {
+      "verified_at_utc": "2026-12-07T13:19:40Z",
+      "command": "python verify-production-tokenizer.py <current-main-checkout> <supplied-bpe-trainer.py>",
+      "verification_script_sha256": "81234013199e78f647ab8ee4c69ae8197358c474c10782ac5589d2be8073edbf",
+      "python": "3.12.10",
+      "tokenizers": "0.23.3",
+      "result": "passed",
+      "runtime_coverage_audit_sha256": "cc0494eb2855f7863411692b07ac5dd7de8271276f964fe7111411d94185eaab",
+      "coverage_texts": 41584,
+      "checks": {
+        "current_main_loader_accepts_tokenizer": true,
+        "tokenizer_hash_matches_training_record": true,
+        "source_trainer_hash_matches": true,
+        "both_input_lot_hashes_match": true,
+        "vocab_and_padding_verified": true,
+        "modified_tokenizer_refused": true,
+        "padding_mask_loss_matches": true,
+        "finite_cpu_loss": 10.397208213806152
+      },
+      "write_scope": "Verification output was written to an isolated temporary copy; codypc staging and repository inputs were not modified."
+    }
+  },
+  "current_source_lot_recount": {
+    "checked_with": "current main skills/womb-memory/scripts/womb_lots.py",
+    "lot_directories_checked": 8,
+    "passed_integrity_recount": 8,
+    "results": [
+      {
+        "lot_hash": "4f2e36a99270ec8370d0be21a29c3c77e9e2de44ff0abd7288da42d3a03a563a",
+        "rows": 2193,
+        "result": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 2193
+        }
+      },
+      {
+        "lot_hash": "9ce2cba95c055b7a1eb93c5c2098273c45c4b424377e21ca62083eba5ef378f5",
+        "rows": 39391,
+        "result": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 39391
+        }
+      },
+      {
+        "lot_hash": "6019fc4d3b9e86871e9a9ece0539f653764af39b27c708d9607820c8be36d6fd",
+        "rows": 39391,
+        "result": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 39391
+        }
+      },
+      {
+        "lot_hash": "9b0537631184a9188007a4583172bfc5bca13795d8261b5352c74aa5015ecd54",
+        "rows": 2193,
+        "result": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 2193
+        }
+      },
+      {
+        "lot_hash": "23f50c541db4017193fb9455520d9f3a416cc19f44bc603a6aaf81c89d71beb0",
+        "rows": 39786,
+        "result": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 39786
+        }
+      },
+      {
+        "lot_hash": "631a7fcab28aebdafdc046054c6f44ca214e5268d7336381e1e53282713d96a7",
+        "rows": 2202,
+        "result": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 2202
+        }
+      },
+      {
+        "lot_hash": "9497192f3432e01cfd04cff9f5e1315e71ad5d88586bdd15facd66b32f19e931",
+        "rows": 1540,
+        "expected_rows": 1770,
+        "result": "SHORTFALL",
+        "tier_counts": {
+          "ai_adjudicated_candidate_not_human_gold": 1540
+        }
+      },
+      {
+        "lot_hash": "c519147e05c7d9c167f07c59ad8dd243c4486bb9eab278e314639a2bc85dd854",
+        "rows": 39786,
+        "result": "MATCH",
+        "tier_counts": {
+          "unreviewed_candidate": 39786
+        }
+      }
+    ],
+    "disposition": "Integrity is confirmed; no lot has a tier eligible for the F0 100M target. Duplicate/annotation lots are not additional unique source passages."
+  },
+  "a5_artifact_audit": {
+    "a5_package_in_downloads": "four supplied files verified against supply-manifest.json",
+    "lineage_measurements": {
+      "organ_records": 20,
+      "content": "package file inventories, hashes, byte totals, and flow ownership",
+      "score_fields": 0,
+      "f0_floor_fields": 0,
+      "suite_version_fields": 0
+    },
+    "draft_certificate": {
+      "organ_slots": 20,
+      "null_scores": 20,
+      "null_suite_versions": 20,
+      "evidence_hashes": "package inventory hashes, not held-out score receipts"
+    },
+    "instrument_status": "No per-organ held-out suite definitions, scoring criteria, or measurement-grounded F0 floor artifact are present in the supplied A5 package. cert-mechanics.md independently states the build has no producer or per-organ sealed-suite runner."
+  },
+  "live_juno_recheck": {
+    "checked_at_utc": "2026-12-07T13:25:47Z",
+    "identity_uid": 1000,
+    "ledger_records": 576,
+    "ledger_head": "10aa07f0ab1c80c2a0081e3a69e24d5f324b2a3e126c6a400fe8ade936b099b2",
+    "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+    "immediate_reconcile": "ok; zero findings",
+    "independent_audit": "ok; zero findings; conservation balanced; 40/40 barrier probes, zero leaks; counselor negative control passed",
+    "state": "one admitted gestation, zero births, zero lineages",
+    "write_scope": "Read-only Juno identity; no state or ledger writes. Audit negative control used and removed its own temporary fixture."
+  },
+  "gate_disposition": {
+    "closed_or_confirmed": [
+      "W1 production tokenizer replay on current main",
+      "eight current local lot integrity recounts",
+      "fresh Juno E1 reconcile and E2 independent audit"
+    ],
+    "A5_open": [
+      "zero tier-eligible tokens toward 100M",
+      "no per-organ held-out suite data or scoring criteria",
+      "no measured organ floors",
+      "no scored/evaluated F0 checkpoint",
+      "no independent per-organ verification or gate signature"
+    ],
+    "A6": "blocked on valid measured A5 certificate and authorized freeze act",
+    "training_budget": "20 GB host RAM remains the requested allocation for eligible training/evaluation; no F0 training was run because current eligible token count is zero.",
+    "no_gpu_run": true
+  }
+}
