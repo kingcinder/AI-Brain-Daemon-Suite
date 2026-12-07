@@ -64,8 +64,18 @@ trap 'rm -rf "$CI_GATE_TMP"' INT TERM EXIT
 # instead of trusting command -v, then add a temporary python3 shim when only
 # the portable `python` command works. Every child test continues to use the
 # same python3 command it uses in CI.
+is_windows_store_alias() {
+  local candidate_path="${1//\\//}"
+  candidate_path="${candidate_path,,}"
+  [[ "$candidate_path" == *"/microsoft/windowsapps/"* ]]
+}
+
 PYTHON3_BIN="${PYTHON3_BIN:-}"
 if [ -n "$PYTHON3_BIN" ]; then
+  if is_windows_store_alias "$PYTHON3_BIN"; then
+    echo "ci-gate: PYTHON3_BIN points to the Microsoft Store execution alias: $PYTHON3_BIN" >&2
+    exit 2
+  fi
   if ! "$PYTHON3_BIN" -c 'import sys; raise SystemExit(sys.version_info.major != 3)' >/dev/null 2>&1; then
     echo "ci-gate: PYTHON3_BIN does not launch Python 3: $PYTHON3_BIN" >&2
     exit 2
@@ -73,7 +83,10 @@ if [ -n "$PYTHON3_BIN" ]; then
 else
   for candidate in python3 python; do
     candidate_path="$(command -v "$candidate" 2>/dev/null || true)"
-    if [ -n "$candidate_path" ] && "$candidate_path" -c 'import sys; raise SystemExit(sys.version_info.major != 3)' >/dev/null 2>&1; then
+    if [ -z "$candidate_path" ] || is_windows_store_alias "$candidate_path"; then
+      continue
+    fi
+    if "$candidate_path" -c 'import sys; raise SystemExit(sys.version_info.major != 3)' >/dev/null 2>&1; then
       PYTHON3_BIN="$candidate_path"
       break
     fi
@@ -86,7 +99,9 @@ fi
 
 # Preserve native python3 when it works. Otherwise, make the working Python 3
 # available under the name expected by this repository's shell checks.
-if ! python3 -c 'import sys; raise SystemExit(sys.version_info.major != 3)' >/dev/null 2>&1; then
+NATIVE_PYTHON3="$(command -v python3 2>/dev/null || true)"
+if [ -z "$NATIVE_PYTHON3" ] || is_windows_store_alias "$NATIVE_PYTHON3" \
+  || [ "$NATIVE_PYTHON3" != "$PYTHON3_BIN" ]; then
   mkdir -p "$CI_GATE_TMP/bin"
   printf '#!/bin/sh\nexec "%s" "$@"\n' "$PYTHON3_BIN" > "$CI_GATE_TMP/bin/python3"
   chmod +x "$CI_GATE_TMP/bin/python3"
