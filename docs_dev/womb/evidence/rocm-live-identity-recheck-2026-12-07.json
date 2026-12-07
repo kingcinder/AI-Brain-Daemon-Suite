@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-12-07T23:50:00Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "b31c50b390f1080c16cee02c4c4f6cf3d30f9e35",
+  "command": "C:\\Program Files\\Python312\\python.exe C:\\Users\\cody\\womb\\womb-rocm-preflight\\gpu-rocm-stability-check.py --evidence-root C:\\Users\\cody\\womb\\womb-rocm-preflight",
+  "result": {
+    "status": "pass",
+    "standing": "S4 held for pinned 64x128 profile",
+    "fingerprint_sha256": "a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac",
+    "host": "DESKTOP-D5EBT8P",
+    "user": "cody",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+    "device": "AMD Radeon RX 5700 XT",
+    "architecture": "gfx1010:xnack-",
+    "driver": "32.0.21045.29003",
+    "torch": "2.11.0+rocm7.14.1",
+    "hip": "7.14.60850",
+    "tdr_or_reset_events": 0
+  },
+  "scope": "Read-only stack identity and Windows event-log inspection. No GPU kernel workload, benchmark, checkpoint operation, or training ran.",
+  "does_not_close": [
+    "B2 adapter verdict",
+    "pinned-stack checkpoint read-back",
+    "killed-process live detection",
+    "resume proof",
+    "bounded live dispatch",
+    "A5/A6 prerequisites for official GPU qualification and production dispatch"
+  ]
+}
