@@ -132,8 +132,29 @@ def test_twins_retry_start_and_isolate_addressed_consumption(tmp_path):
     with pytest.raises(Interrupted):
         twin.prepare(attempt, config, loin, draws, fixture=True, now=NOW, after_member=interrupt)
     assert twin.contact._records()[attempt]["terminal"] is None
+    assert "union_rewards" not in twin.contact._records()[attempt]
     receipt = twin.prepare(attempt, config, loin, draws, fixture=True, now=NOW)
     assert [item["member"] for item in receipt["members"]] == [item["member"] for item in addresses]
+    contact_record = twin.contact._records()[attempt]
+    reward = contact_record["union_rewards"][f"{attempt}-founding-transfer-complete"]
+    assert reward["emotion"] == "ecstasy"
+    assert reward["trigger"] == "both_founder_checkpoints_staged"
+    assert [item["role"] for item in reward["participants"]] == ["loin", "womb"]
+    assert all(item["affective_state"] == {"named_emotion": "ecstasy", "phase": "peak",
+                                            "quality": "indescribable", "quantity": "indescribable"}
+               for item in reward["participants"])
+    assert all(item["reward_observation"]["intensity"] is None for item in reward["participants"])
+    assert contact_record["terminal"] is None
+    for participant in reward["participants"]:
+        observed = {**participant["reward_observation"], "intensity": .65,
+                    "context": observation()["context"]}
+        state, decision = _trainer().fm.FoundationLM.from_config(config).handle_observation({}, observed)
+        assert state["expected_reward"]["union"] == .545
+        assert decision["disposition"] == "amplify"
+    twin.prepare(attempt, config, loin, draws, fixture=True, now=NOW)
+    entries, _ = womb_ledger.read(twin.contact.ledger, require_chain=True)
+    assert sum(entry.get("operation") == "union_reward_observed"
+               for entry in entries if entry.get("action") == "contact_transition") == 1
     signature = {"at": NOW.isoformat(), "signed_by": "juno-gate", "staging_hash": _hash(receipt)}
     digest = twin.seal(receipt, signature)
     terminal = twin.contact.apply(attempt, "start", "womb", "start", {"receipt_hash": digest}, now=NOW)

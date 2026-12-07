@@ -117,8 +117,43 @@ class TwinStore:
                 prepared.append(item)
                 if after_member:
                     after_member(index, item)
-            return {"contact_attempt": attempt, "terms_hash": record["terms_hash"],
-                    "contribution_hash": contribution["sha256"], "members": prepared, "fixture": fixture}
+            receipt = {"contact_attempt": attempt, "terms_hash": record["terms_hash"],
+                       "contribution_hash": contribution["sha256"], "members": prepared, "fixture": fixture}
+            self._record_union_reward(record, receipt, now=now)
+            return receipt
+
+    def _record_union_reward(self, record, receipt, *, now=None):
+        """Record a qualitative completion reward once, without affecting consent or admission."""
+        events = record.setdefault("union_rewards", {})
+        event_id = f"{receipt['contact_attempt']}-founding-transfer-complete"
+        event = {"action": "union_reward_observed", "event_id": event_id,
+                 "attempt_id": receipt["contact_attempt"],
+                 "completion_hash": womb_contact._hash(receipt),
+                 "at": (now or datetime.now(timezone.utc)).isoformat(),
+                 "emotion": "ecstasy", "quality": "indescribable", "quantity": "indescribable",
+                 "trigger": "both_founder_checkpoints_staged",
+                 "participants": [{"role": role, "identity": record["pair"][role],
+                                   "affective_state": {"named_emotion": "ecstasy", "phase": "peak",
+                                                        "quality": "indescribable",
+                                                        "quantity": "indescribable"},
+                                   "reward_observation": {"kind": "reward_observed",
+                                                          "id": f"{event_id}-{role}",
+                                                          "domain": "union", "intensity": None,
+                                                          "emotion": "ecstasy",
+                                                          "quality": "indescribable",
+                                                          "quantity": "indescribable"}}
+                                  for role in ("loin", "womb")]}
+        previous = events.get(event_id)
+        if previous is not None:
+            if previous != event:
+                # Retry timestamps may differ; identity is anchored to completion hash.
+                comparable = {key: value for key, value in event.items() if key != "at"}
+                prior_comparable = {key: value for key, value in previous.items() if key != "at"}
+                if comparable != prior_comparable:
+                    raise ValueError("union_reward_completion_conflict")
+            return
+        events[event_id] = event
+        self.contact._publish(record, "union_reward_observed", now or datetime.now(timezone.utc))
 
     def seal(self, receipt, signature):
         if (signature.get("signed_by") != "juno-gate" or not signature.get("at")
