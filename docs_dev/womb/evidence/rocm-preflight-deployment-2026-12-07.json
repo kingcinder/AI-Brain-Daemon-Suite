@@ -3,7 +3,7 @@
   "recorded_at_utc": "2026-12-07T14:38:11Z",
   "repository": "kingcinder/AI-Brain-Daemon-Suite",
   "branch": "main",
-  "source_commit": "e3bae1c13104b531b569ca8fe59b36929d03d49e",
+  "source_commit": "6b3006760e1930e2cfe68e989f251c1332211585",
   "deployment_root": "C:\\Users\\cody\\womb\\womb-rocm-preflight",
   "files": {
     "gpu-rocm-stability-check.py": "65725786617142cebef5f2371ec0411d86220d47e21872239d0369c6e4005591",

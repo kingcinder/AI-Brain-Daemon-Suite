@@ -1,7 +1,7 @@
 # DirectML-era rule inventory
 
 **Audit date:** 2026-12-07
-**Repository revision audited:** `e3bae1c13104b531b569ca8fe59b36929d03d49e` (main), with Task 7 implementation at the working continuation recorded in `rocm-preflight-deployment-2026-12-07.json`.
+**Repository revision audited:** `6b3006760e1930e2cfe68e989f251c1332211585` (main). The historical rule search was completed at `e3bae1c`; Task 7 implementation and live preflight at `6b30067` are recorded in `rocm-preflight-deployment-2026-12-07.json`.
 **Purpose:** bounded inventory for ROCm reconfiguration Tasks 2, 3, and 7. This inventory distinguishes operational rules from archived facts, historical build records, and compatibility code.
 
 ## Search scope and method
