@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "completed_at_utc": "2026-12-07T23:36:46Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "7dc58d24bd2c8b787891584acc9c641ed6839edd",
+  "test_tree_sha": "23c36e8c92e53041441c375e699b9fefb0a37d4f",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "os": "Windows",
+    "python": "3.12.10",
+    "pytest": "9.2.0",
+    "accelerator_visibility": "CUDA_VISIBLE_DEVICES, HIP_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES set empty"
+  },
+  "command": "PowerShell: set CUDA_VISIBLE_DEVICES, HIP_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES to empty; python -m pytest skills/womb-memory/tests -q --basetemp C:\\Users\\cody\\AppData\\Local\\Temp\\womb-full-t6-hardening-8464",
+  "result": {
+    "passed": 292,
+    "skipped": 6,
+    "failed": 0,
+    "duration_seconds": 21.12,
+    "exit_code": 0,
+    "scope": "CPU-only fixture suite; no live state changes, training, or benchmarks"
+  },
+  "root_cause": "growth-policy.evaluate_triggers applied the stage eligibility filter only when module_stages was present. Missing stages bypassed the filter and allowed G3 module-rank allocation.",
+  "regression_tests": [
+    "test_founded_module_is_excluded_from_rank_growth_and_routed_to_data",
+    "test_missing_module_stage_blocks_rank_growth_and_routes_to_data"
+  ],
+  "focused": {
+    "test_womb_autogrowth.py": 12,
+    "test_womb_development.py": 33,
+    "passed": 45,
+    "failed": 0
+  },
+  "hosted_ci": {
+    "run_id": 47946101971,
+    "conclusion": "success",
+    "commit": "7dc58d24bd2c8b787891584acc9c641ed6839edd"
+  }
+}

@@ -162,3 +162,10 @@ G1 still needs the named owner/spec and eligible lots. A5/A6 still need an evalu
 - Fresh reconcile and audit find only the two stale replica heads. Inventory matches, conservation is balanced, 40 barrier probes leak zero, and counselor negative control passes.
 - `vps.py` contains an approved read/run/put/get interface. System Python cannot import Paramiko; using the discovered local package path gets as far as host verification but fails with `PermissionError` on `/home/hatch/.ssh/known_hosts_vps`. Juno also cannot read the private key or write either replica. No data transfer was attempted.
 - Receipt: [E1 live drift 23:30Z](e1-live-drift-2026-12-07-2330.json). E1 stays open pending an authorized operator invocation.
+
+## T6 missing-stage bypass fixed — 2026-12-07 23:36Z
+
+- Reproduction: G3 allocated 50% of growth to a module when `module_stages` was absent. Root cause: `growth-policy.evaluate_triggers` skipped stage validation unless the field existed.
+- Fix: missing or malformed stage maps now treat every marked module as unverified, route its deficit to targeted data, and allocate no rank growth. Positive G3 cases now provide an explicit eligible stage.
+- Focused suites passed 45/45. Full CPU-only Womb suite passed 292, 6 skipped, 0 failed in 21.12 seconds; GPU visibility was disabled. No training, benchmark, or live state writes occurred.
+- Full receipt: [T6 stage hardening suite](womb-suite-t6-stage-hardening-2026-12-07.json). Source commit: `7dc58d2`. Hosted CI run [47946101971](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47946101971) passed.
