@@ -98,14 +98,14 @@ harness's *shape*, not its competence, and nothing in this plan changes
 that sentence. Every symmetry proposal in the plan passed Paper A's own
 test: *would we want this if no fetus had ever existed?*
 
-**The two open doors.** Two decisions belong to Dither and are marked as
-amendment points (D-1 in §8, D-2 in §4): a hardware purchase that would
-retire the DirectML fragility and unlock F4/F5, and a veto-only second
-reader on births. The plan is fully executable if neither is ever decided.
+**The remaining open door.** D-1 in §8 remains Dither's veto-only second
+reader decision. D-2 in §4 is closed permanently: no GPU purchase. The
+ROCm reconfiguration uses the existing RX 5700 XT and does not reopen D-2.
 
 **What this plan does not do** is stated in full in §0.4 — in brief: no
-ROCm, no watchdogs or self-restarting anything, no tier promotion on any
-path, F4/F5 refused until hardware exists, and corpus regeneration is a
+production ROCm training before the evidence-led reconfiguration and B2
+requalification, no watchdogs or self-restarting anything, no tier
+promotion on any path, F4/F5 remain refused, and corpus regeneration is a
 separate already-scoped track whose output this plan consumes as lots; the
 plan does not re-plan it.
 
@@ -119,36 +119,51 @@ fact.*
 
 ### 0.1 Hardware owned
 
-- codypc: AMD Ryzen 7 3700X, user cody, hostname DESKTOP-B6NEHFT (the
-  identity evidence set for every remote action; stale anchors fail
-  identity, negative-tested).
-- GPUs: RX 5700 XT (the training card; DirectML device 1) and Quadro K600
-  (display; DirectML device 0 — a run that lands on device 0 is a failed
-  pre-flight, not a slow run).
+- codypc: AMD Ryzen 7 3700X, user cody, previously recorded hostname
+  DESKTOP-B6NEHFT (legacy identity anchor; stale anchors fail identity,
+  negative-tested).
+- The supplied ROCm reconfiguration plan names DESKTOP-D5EBT8P. Task 1 of
+  `docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md` must resolve the
+  hostname from the live host before any device probe or remote action;
+  do not silently substitute either recorded name.
+- GPUs: RX 5700 XT (training target) and Quadro K600 (display-only). The
+  old DirectML device indexes are historical; every ROCm device action
+  must assert the RX 5700 XT by its live device name.
 - Data volume is measured by name at every pre-flight (C: on the current
   Windows install); free space is a measured value, never an assumption.
 
-### 0.2 Software stack, as verified
+### 0.2 Software stack: historical baseline and current transition
 
-- **DirectML manual PyTorch loop is the only working GPU training path:**
-  `dml-venv` = torch 2.4.1 + torch-directml 0.2.5, a strict pairing (DML
-  DLL-fails on torch 2.14). Device selection is explicit:
-  `torch_directml.device(1)`.
-- Unsloth (toolchain-venv, torch 2.14.1+cpu) is CPU-only on this box — it
-  does not recognise DirectML and hard-fails with CPU fallback off.
-  PEFT/LoRA on DirectML crashes deterministically in backward ("GPU device
-  instance has been suspended"). HF Trainer ignores DirectML.
-- **ROCm is banned** by Dither's standing order. It is not installed; a
-  partial HIP SDK download was deleted and its absence verified.
-- GPU stability is proven at ~90 s full occupancy only: OpenCL LCG stress,
-  214,183 launches, 0 mismatches, 103 s. That is a *stability proof at
-  90 s*, not evidence about hour-long training. §4 exists because of this
-  sentence.
+- **DirectML is the only stack with recorded qualification evidence.** Its
+  historical environment is `dml-venv` = torch 2.4.1 +
+  torch-directml 0.2.5, with `torch_directml.device(1)`. Preserve its
+  envelope and S1 evidence as stack-bound history and frozen fallback;
+  none transfers to ROCm. The fallback receives no maintenance and is
+  invoked only if ROCm fails qualification or is lost, and only at Juno's
+  or Dither's direction.
+- DirectML-era method findings remain historical: Unsloth used a CPU-only
+  toolchain environment; PEFT/LoRA backward suspended the device; HF
+  Trainer did not dispatch. Re-probe each method under ROCm before any
+  verdict.
+- The user reports ROCm compiled and working on Windows for the RX 5700
+  XT, to the fullest extent Windows allows. This is owner-reported
+  readiness only; no live fingerprint, smoke receipt, operator
+  classification, or ROCm qualification is established yet.
+- The authorized transition is
+  `docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md`. Until its
+  evidence-led rule rewrite completes, ROCm may be used only for its
+  bounded verification and micro-probes. No production training,
+  qualification credit, checkpoint transfer, or gate advancement follows
+  from runtime availability.
+- Existing GPU stability evidence is OpenCL LCG stress: 214,183 launches,
+  0 mismatches, 103 s. It proves only that recorded ~90 s stress run; it
+  does not qualify ROCm or establish hour-long stability.
 - Base model on codypc: Qwen2.5-7B-Instruct complete at
   `I:\AI\MODELS\Qwen2.5-7B-Instruct\` (4 shards, 16,060,556,376 bytes,
   copied not moved; originals pin-verified at `I:\Downloads`). Official
   config vocab_size is 152064. The adapter-birth path for this base is
-  **not** built — it requires the DirectML training path of §4/Task T4
+  **not** built — it requires a qualified training path under §4 and the
+  applicable backend reconfiguration
   before any Qwen birth can be dispatched.
 
 ### 0.3 Standing rules that bind the factory
@@ -172,13 +187,16 @@ fact.*
 
 ### 0.4 What this plan does NOT do
 
-- No ROCm, on any path, under any rung.
+- No production ROCm training until the reconfiguration plan's live
+  fingerprint, probe classification, evidence-led rule rewrite, and B2
+  requalification pass. Only bounded micro-probes listed in that plan are
+  permitted before then; those probes do not advance a Womb gate.
 - No watchdogs, supervisors, or self-restarting anything (§4's dead-run
   rule is the positive form of this).
 - No tier promotion, ever, including "temporary" promotion to meet a
   budget (§6: a smaller honest corpus outranks a padded one).
-- No F4/F5 growth: both rungs are refused `requires_hardware_not_owned`
-  until hardware exists (see AMENDMENT POINT D-2, §4.6).
+- No F4/F5 growth: both rungs remain refused under the current hardware
+  envelope. D-2 is closed; no GPU purchase is planned or permitted.
 - No re-planning of corpus regeneration. Regeneration of the wa-appellate
   resolved set (from surviving passages + proposals, reconciled against
   1,185) is a separate, already-scoped track; this plan **consumes its
@@ -243,14 +261,14 @@ F0 itself, for the record: 256×6, d_ff 896, **12,733,696 params**.
 
 Adopted from Paper B's objection O2 as a standing design rule: **the
 trainer stays backend-thin, because the backend is the least survivable
-component we own.** The frozen torch 2.4.1 + torch-directml 0.2.5 pairing
-is a pinned artefact that a routine platform change could break. All
-training code therefore isolates DirectML behind the smallest possible
-surface (device selection, tensor placement, the manual loop), so a
-backend swap — CPU fallback (§4.5) or a future purchased backend
-(AMENDMENT POINT D-2) — touches one module, not the factory. Acceptance:
-the §4 runner's backend surface is enumerable in one file, and the
-op-coverage pre-flight (§4.3) runs unchanged against any backend.
+component we own.** The DirectML pairing remains a pinned, stack-bound
+historical artefact and frozen fallback. Backend selection, tensor
+placement, training loop, operator policy, and evidence identity stay
+behind a small enumerable surface. ROCm migration is governed by
+`docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md`; no DirectML
+operator verdict or measurement transfers. Production dispatch on the
+new backend requires its inventory, probe classification, ROCm envelope,
+and B2 ladder to pass.
 
 ### 1.3 Invariants inherited from the build (not re-decided)
 
@@ -320,8 +338,8 @@ The agreed architecture adds three things to the factory: a contact contract wit
 #### Inherited constraints and deferred work
 
 26. **Growth and retention.** §§1–6 govern growth. G1 admitted token mass and G2 loss saturation plus a valid signed policy permit growth. G3 allocates and G4 permits consolidation. Prefer organ-rank increase, then feed-forward widening, then identity depth insertion under §5.1. Preserve residual width 256 in this lineage; derive reachable shapes by actual parameter counting. Keep the FP32 logit test below 1e-4 over at least 256 probes with its negative control, plus the action and state checks above. Preserve replay ≥20% subject to the first-cycle exemption and non-self anchor ≥30%, with ≥50% at F0→F1. Current owned hardware limits and F4/F5 refusals stand.
-27. **Factory and governance.** §§3–12 contain the stability ladder, bounded verified blocks, explicit dispatch after failure, DirectML device selection, serving moratorium, immutable parents, sealed custody, full seven-trigger birth, independent evidence, duty probation, defect and lot recall, ledger reconciliation and refusal/exit rights. Post-growth promotion and authority tiers are distinct. Both twins remain subject to the same bars. Operational dates and organ-level maturity labels alone cannot trigger a growth or birth decision.
-28. **Experimental options.** The memory submission's surprise filters, cache heuristics, adapter eviction, SVD pruning, Fisher-weighted decay, global downscaling and autonomous growth machinery remain candidate experiments. The binding two-condition hold on adapter pruning, downscaling and autonomous macro-growth is in §13.1 (Consensus C1; risk R1). The proposed CUDA/watchdog deployment conflicts with the documented factory environment and no-restart rule. A future hypernetwork might initialize one organ after exact inheritance is established. No automatic decay of fixed inherited control tensors is authorized. The second birth-reader veto and hardware purchase retain their existing amendment points.
+27. **Factory and governance.** §§3–12 contain the stability ladder, bounded verified blocks, explicit dispatch after failure, qualified-envelope device selection, serving moratorium, immutable parents, sealed custody, full seven-trigger birth, independent evidence, duty probation, defect and lot recall, ledger reconciliation and refusal/exit rights. ROCm cannot be selected for production until its reconfiguration and B2 qualification pass. Post-growth promotion and authority tiers are distinct. Both twins remain subject to the same bars. Operational dates and organ-level maturity labels alone cannot trigger a growth or birth decision.
+28. **Experimental options.** The memory submission's surprise filters, cache heuristics, adapter eviction, SVD pruning, Fisher-weighted decay, global downscaling and autonomous growth machinery remain candidate experiments. The binding two-condition hold on adapter pruning, downscaling and autonomous macro-growth is in §13.1 (Consensus C1; risk R1). The proposed CUDA/watchdog deployment conflicts with the documented factory environment and no-restart rule. A future hypernetwork might initialize one organ after exact inheritance is established. No automatic decay of fixed inherited control tensors is authorized. D-1's veto-only second birth-reader decision remains open; D-2 is closed permanently with no purchase.
 
 #### Acceptance sequence for the checkpoint
 
@@ -497,10 +515,13 @@ not.
 seconds. Run length is a gated, earned quantity; training is chunked,
 checkpoint-verified, and never self-restarting.*
 
-### 4.1 The stability ladder
+### 4.1 The DirectML stability ladder (historical; ROCm requalification pending)
 
-Gates are passed **in order**, on the real stack (dml-venv, device 1
-explicitly), each pass recorded with the same standing as the 90 s proof.
+The table below records the DirectML-era gate contract and evidence. Those
+passes remain valid only for that stack. ROCm runs use the new envelope and
+must re-earn the ladder from S0 under B2; no DirectML gate credit transfers.
+Gates are passed **in order**, on the named stack and device, each pass
+recorded with the same standing as the 90 s proof.
 A device suspension at any gate **resets that gate** and is ledgered with
 its context. Gate evidence **expires** on any driver/venv change — expiry
 must be detectable at import time (Task T3).
@@ -517,6 +538,13 @@ must be detectable at import time (Task T3).
 one-off `gpu_stress.py` proof; S1–S4 require a gate runner that executes
 the real manual-loop training shape, checks loss descent and probe
 stability, and writes gate evidence the round can read.
+
+For ROCm, B2 starts only after the reconfiguration plan completes its
+rule rewrite and operator classification. Its S0–S4 records carry the
+ROCm stack fingerprint and do not overwrite DirectML history.
+Task 6 performance benchmarks recalibrate timing and capacity only; there
+is no absolute throughput pass bar. The ≤10% repeat check validates the
+measurement, not GPU qualification or a stability rung.
 
 ### 4.2 Block discipline and checkpoint protocol
 
@@ -553,6 +581,12 @@ After S3, pauses become optional policy fields; the S1–S3 block records
 are what justify relaxing them, not optimism.
 
 ### 4.3 Pre-flight, every dispatch, no exceptions
+
+The host and `torch_directml.device(1)` details below are the frozen
+DirectML pre-flight. The ROCm pre-flight is the fingerprint and named
+device check in `gpu-envelope-rocm.md`, created by the reconfiguration
+plan; until that envelope exists, ROCm use is limited to the plan's
+micro-probes.
 
 Applied to **every** training dispatch, not just births (the birth-run's
 exit-2 discipline, generalised):
@@ -598,18 +632,14 @@ named, and exited only by re-passing the stability ladder from the gate
 the change invalidates. A degraded factory is a paused factory, not a
 failed one — and never a silently slower one: the face states the mode.
 
-### 4.6 AMENDMENT POINT D-2 — hardware purchase (deferred to Dither)
+### 4.6 D-2 — GPU purchase closed; ROCm uses existing hardware
 
-> An NVIDIA card (or a ROCm-supported AMD card — note ROCm itself remains
-> banned as a *software* order unless Dither separately lifts it) would
-> retire the frozen-DirectML risk class (§14) and make F4/F5-class growth
-> a plan step instead of a refusal. **This is a purchase decision, not a
-> plan step.** The plan is correct without it: DirectML protocol, F3
-> ceiling, F4/F5 refused. If hardware arrives, it is absorbed by
-> amendment: new backend behind §1.2's thin surface, stability ladder
-> re-passed from S0 on the new stack, F4/F5 refusal lifted by bar-registry
-> amendment (§8) with the new envelope recorded. **No task in §12 depends
-> on this decision.**
+D-2 is closed permanently: no GPU purchase will be raised, priced,
+shortlisted, or used to unlock a rung. ROCm reconfiguration targets the
+existing RX 5700 XT only; the Quadro K600 remains display-only. This
+decision does not qualify ROCm or lift the F4/F5 refusal. The DirectML
+envelope remains frozen as a fallback, and the evidence-led transition is
+defined in `docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md`.
 
 ---
 
@@ -1271,7 +1301,8 @@ named — never padded).
 *Files/components:* NEW ladder runner on codypc (`C:\Users\cody\womb\`,
 dml-venv): executes the real manual-loop training shape, checks loss
 descent, writes gate evidence; gate-evidence expiry keyed to driver/venv
-fingerprint, checked at import time.
+fingerprint, checked at import time. This is the DirectML-era contract;
+ROCm B2 uses the reconfiguration plan's stack fingerprint and new rules.
 *Acceptance:* (i) **Harness correctness — fixture-tested,
 independently of the real gate outcome:** a passing fixture run is
 recorded as a passed gate; a fixture with non-descending loss is
@@ -1285,8 +1316,11 @@ and is recorded with its context — either outcome is a legitimate
 result and is **not** an acceptance criterion for this task.
 *Must not regress:* H (codypc-side work; no harness suite may go red).
 
-**T4 — DirectML block trainer in the factory runner.** (§§4.2–4.4;
-scoring #1, second half.) **NEW WORK — the largest single build item.**
+**T4 — Chunked block trainer (DirectML-era implementation deferred).**
+(§§4.2–4.4; scoring #1, second half.) The DirectML-specific build
+description below is not an active dispatch authorization. Reconfiguration
+Task 7 must relabel it as fallback/history or replace its backend details
+from probe evidence before the trainer is selected.
 *Files/components:* NEW chunked trainer on the manual PyTorch loop
 (backend-thin per §1.2): block loop with the §4.2 end-of-block protocol,
 checkpoint citizen format (§4.2), progress records, detached single-
@@ -1298,7 +1332,9 @@ mid-block leaves state exactly at its last verified block, is ledgered
 `training_run_died`, and **does not restart** (observed, not assumed);
 resume dispatches explicitly and produces a child-in-progress, never a
 written parent.
-*Must not regress:* P, B, H.
+*Must not regress:* P, B, H. Do not dispatch this DirectML path as the
+ROCm fallback without the explicit Juno/Dither invocation required by the
+reconfiguration plan's fallback decision.
 
 **T5 — Critical-window patrol aspects.** (§3.2; scoring #2.)
 *Files/components:* round + patrol: `womb_preservation_verified`,
@@ -1546,7 +1582,7 @@ Documented counts only — this annex invents no numbers.*
   the F3 ceiling is hit honestly: a failed gate is a result.
 - **Decay pipeline hold.** Apply the same two re-proposal conditions above (Consensus C1; risk R1) to the companion document’s adapter pruning, downscaling and autonomous macro-growth. A recorded F2 promotion and a fixture-proven prune-preservation protocol with negative controls permit re-proposal only. The active micro-sleep specification uses the T4 manual loop. [Decay pipeline](https://chatgpt.com/library?file_id=libfile_db93d59a453481918996c3c92c7b3f51&account_id=personal)
 - **F4/F5** — designed-for, hardware-gated, refused
-  `requires_hardware_not_owned` (AMENDMENT POINT D-2, §4.6).
+  `requires_hardware_not_owned` (D-2 closed; §4.6).
 
 ### 13.2 The never-symmetric list (Paper A §5, reproduced in full)
 
@@ -1631,14 +1667,14 @@ this factory is not corruption but a healthy F0 that never grows. The
 plan's answer is honesty about which failure is likelier — recorded,
 not solved.
 
-**R4 — DirectML fragility.** (Paper B O2, self-objection.) "A survival
+**R4 — DirectML fragility (stack-specific history).** (Paper B O2, self-objection.) "A survival
 paper whose foundation can be deleted by a Tuesday Windows Update
 should say so in its own objections." torch 2.4.1 + torch-directml
 0.2.5 is a pinned artefact on a consumer Windows install. Mitigations
 adopted: backend-thin trainer (§1.2), gate-evidence expiry on stack
 change (§4.1), CPU degraded mode (§4.5). The risk class itself is
-retired only by AMENDMENT POINT D-2 — Dither's purchase decision, which
-this plan does not presume.
+reduced only if the evidence-led ROCm reconfiguration and B2 qualification
+pass. D-2 is closed permanently; no hardware purchase is presumed.
 
 **R5 — The constitution may strangle throughput.** (Paper C O1,
 self-objection.) "A factory that has produced zero births arguably
@@ -1702,7 +1738,7 @@ Dispatch and acceptance on the real device:
 
 3. On a passed device, use a named, placenta-admitted replay/anchor mix. Apply the active §6 floors and first-cycle exception. At each block boundary run probes and loss sanity, write/read-back-verify the checkpoint and append the progress receipt under that child's identity. Preserve factors, optimizer and RNG state, cursor and all §4.2 hashes. Remain inside the current stability cap. Explicit dispatch is required after a stopped run.
 
-4. Evaluate the candidate against the child's reference on held-out competence and discrete organ decisions. Keep the low-rank factors in the candidate checkpoint; promotion uses the factory's existing rules. MICRO_SLEEP has no automatic SVD, LFU weight eviction, adapter merge, global weight downscaling or transition to MACRO_GROWTH. D-2 remains a deferred purchase decision; no §12 task depends on it.
+4. Evaluate the candidate against the child's reference on held-out competence and discrete organ decisions. Keep the low-rank factors in the candidate checkpoint; promotion uses the factory's existing rules. MICRO_SLEEP has no automatic SVD, LFU weight eviction, adapter merge, global weight downscaling or transition to MACRO_GROWTH. D-2 is closed permanently; no GPU purchase or §12 task depends on it.
 
 ### 3. Binding hold on structural decay and autonomous macro-growth
 

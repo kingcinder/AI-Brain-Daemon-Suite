@@ -2,7 +2,7 @@
 
 Supersedes finish-out-checkpoint-2026-12-05.md; the earlier dated checkpoint remains unchanged.
 
-Checked: 2026-12-07T05:13:56Z
+Checked: 2026-12-07T07:37:19Z
 Repository: kingcinder/AI-Brain-Daemon-Suite, main
 Checkout: C:/Users/cody/AppData/Local/Temp/biometronic-main-work-92e425
 Verified code tip: `b2a7a84348a83173fa8a94443ae9d9ce6ffb3790`; hosted CI run [47714048117](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714048117) passed. Verification Gate [47714249997](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47714249997) passed 59 shell tests, 49 declared tests, and static analysis; weekly deep verify was skipped by schedule. Fresh receipts for this code tip are added below.
@@ -98,3 +98,7 @@ Overall finish-out remains incomplete. No live workspace write, synchronization,
 ## GPU runtime readiness update — 2026-12-07T05:13Z
 
 Owner reports ROCm is compiled and working on the Windows host with the AMD Radeon RX 5700 XT, to the fullest extent Windows allows. This updates hardware/runtime availability only; no independent runtime probe, ordered S1–S4 qualification, operator trace, or GPU training was performed in this update. B1–B5 and T12 remain unqualified. The evaluated A5 checkpoint and freeze remain prerequisites, and eligible input remains 0/100,000,000. Receipt: `evidence/gpu-runtime-readiness-owner-report-2026-12-07.json`.
+
+## ROCm rule reconfiguration plan adopted — 2026-12-07T07:37Z
+
+The user-supplied reconfiguration plan is incorporated as `docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md`; it preserves the source SHA-256 in its header. The house plan now closes D-2 (no GPU purchase), permits only the staged ROCm verification/micro-probe path before qualification, treats DirectML evidence as stack-bound history/fallback, and requires ROCm B2 to start from S0 with no transferred gate credit. Task 6 benchmarks recalibrate timing and capacity; no absolute throughput threshold is a gate. Tasks remain unchecked: no live probe, envelope rewrite, qualification, or training was performed by this documentation amendment. The supplied plan's host identity (`DESKTOP-D5EBT8P`) differs from the house plan's previous anchor (`DESKTOP-B6NEHFT`); Task 1 now requires resolving this from the live host before any probe or remote action.
