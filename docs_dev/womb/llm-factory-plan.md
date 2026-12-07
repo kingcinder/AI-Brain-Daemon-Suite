@@ -151,8 +151,9 @@ fact.*
   classification, or ROCm qualification is established yet.
 - The authorized transition is
   `docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md`. Until its
-  evidence-led rule rewrite completes, ROCm may be used only for its
-  bounded verification and micro-probes. No production training,
+  evidence-led rule rewrite completes, ROCm may be used only for the
+  plan's bounded smoke, classification, determinism, and disposable
+  calibration probes. No production training,
   qualification credit, checkpoint transfer, or gate advancement follows
   from runtime availability.
 - Existing GPU stability evidence is OpenCL LCG stress: 214,183 launches,
@@ -189,7 +190,7 @@ fact.*
 
 - No production ROCm training until the reconfiguration plan's live
   fingerprint, probe classification, evidence-led rule rewrite, and B2
-  requalification pass. Only bounded micro-probes listed in that plan are
+  requalification pass. Only bounded device work listed in that plan is
   permitted before then; those probes do not advance a Womb gate.
 - No watchdogs, supervisors, or self-restarting anything (§4's dead-run
   rule is the positive form of this).
@@ -1727,6 +1728,12 @@ Apply these provisions to T2/T20 intake and T4/T21 consolidation. The working pl
 A child may immediately retain and use an episode. Keep its accessibility under a cue, evidence quality, and training eligibility as distinct quantities. An extreme or unfamiliar observation can remain provisional and become retrievable later. Repeated self-recall supplies no independent corroboration. T2/T20 attach provenance, lot hash and child address. A shared lesson requires two consumption records. Training uses only eligible material, with sealed evaluations kept separately.
 
 ### 2. MICRO_SLEEP on the owned RX 5700 XT
+
+**Stack status:** the dispatch recipe below is the archived DirectML-era
+design. It is not authority to dispatch MICRO_SLEEP on ROCm. Task 7 of
+`docs_dev/womb/rocm-womb-rules-reconfiguration-plan.md` must rewrite its
+device, method, dtype, and capacity clauses from probe evidence before ROCm
+dispatch; B2 qualification and all standing factory gates still apply.
 
 MICRO_SLEEP requests a consolidation block through the Factory T4 backend-thin manual PyTorch loop (§§1.2, 4.2–4.4). The trainable low-rank factors belong to one candidate checkpoint for one child. Use the existing organ-local factor slot where its shape and semantics match. For a fixed base projection W, compute W x + s B(A x) with plain PyTorch linear operations at fixed rank. Record rank and scale s in the config. Preserve existing factors when resuming. For a fresh slot use nonzero initialized A and zero B so the initial added output is zero and B can receive a gradient. Freeze W and the inherited control tensors; explicitly give the optimizer only the intended factors. The scientific intent is a low-rank update, implemented without a PEFT wrapper, HF Trainer or Unsloth.
 

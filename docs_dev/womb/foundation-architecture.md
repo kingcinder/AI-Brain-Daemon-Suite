@@ -84,12 +84,18 @@ the live GPU, never faked. Token targets follow the ~20
 tokens/param compute-optimal reference, discounted honestly for a
 corpus the placenta must actually be able to supply.
 
-| Step | Class size | Shape sketch (d_model × layers) | Corpus tokens (cumulative target) | Envelope verdict |
+The envelope verdicts in this table are pre-ROCm design estimates, not
+measured ROCm permissions. In particular, fp16, gradient checkpointing,
+and F1–F3 fit remain unproven on the new stack. Reconfiguration Tasks 4–6
+must test the methods and record bounded capacity evidence; B2 must qualify
+production dispatch before any rung uses a ROCm capacity claim.
+
+| Step | Class size | Shape sketch (d_model × layers) | Corpus tokens (cumulative target) | Pre-ROCm envelope estimate |
 |---|---|---|---|---|
-| F0 seed | ~12M | 256 × 6 (d_ff 896) | ~100M | Trains comfortably on the RX 5700 XT (8 GB, fp16 + grad checkpointing) |
-| F1 | ~30M | 512 × 8 | ~300M | Fits; batch shrinks, checkpointing on |
-| F2 | ~65M | 768 × 12 | ~800M | Fits with care; the honest working ceiling for routine growth |
-| F3 | ~125M | 768 × 24 (depth growth) | ~2B | Edge of the envelope: slow, stability-gated, may fail the GPU-health gate — a failed gate is a result, not an obstacle to route around |
+| F0 seed | ~12M | 256 × 6 (d_ff 896) | ~100M | Design fit estimate only; ROCm dtype and method unproven |
+| F1 | ~30M | 512 × 8 | ~300M | Design fit estimate only; ROCm batch and checkpointing unproven |
+| F2 | ~65M | 768 × 12 | ~800M | Design fit estimate only; ROCm routine ceiling unproven |
+| F3 | ~125M | 768 × 24 (depth growth) | ~2B | Edge estimate only; ROCm fit and stability unproven |
 | F4 | ~350M | 1024 × 24 | ~7B | **Designed-for only — requires hardware Dither does not yet have.** Never scheduled, never faked. |
 | F5 | ~1B | 2048 × 24 | ~20B | **Designed-for only — requires hardware Dither does not yet have.** |
 
