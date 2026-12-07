@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import signal
@@ -33,6 +34,9 @@ def make_plan(run_id="first", steps=4):
 
 def test_ladder_recomputes_failed_corrupt_suspended_and_expired(tmp_path):
     passed = {"seconds": 600, "losses": [4.0, 2.0], "probes": []}
+    s0 = {"seconds": womb_bars.load_registry()["bars"]["stability"]["S0"]["seconds"],
+          "losses": [4.0, 2.0], "probes": []}
+    s0_event = stability.record_attempt(tmp_path, "S0", "stack-a", {}, s0)
     for sample, reason in (({**passed, "losses": [4.0, 4.0]}, "loss_did_not_descend"),
                            ({**passed, "losses": [4.0, "bad"]}, "invalid_training_losses"),
                            ({**passed, "seconds": 611}, "invalid_qualification_duration"),
@@ -43,7 +47,7 @@ def test_ladder_recomputes_failed_corrupt_suspended_and_expired(tmp_path):
     assert stability.standing(stability.read_attempts(tmp_path), "stack-a") == "S1"
     assert stability.standing(stability.read_attempts(tmp_path), "stack-b") is None
     reset = stability.record_attempt(tmp_path, "S1", "stack-a", {}, {"suspended": True})
-    assert stability.standing([good, reset], "stack-a") is None
+    assert stability.standing([s0_event, good, reset], "stack-a") == "S0"
     corrupt = {**good, "sample": {**passed, "losses": [5.0, 6.0]}}
     with pytest.raises(ValueError, match="stability_evidence_verdict_mismatch"):
         stability.standing([corrupt], "stack-a")
@@ -69,22 +73,25 @@ def test_killed_block_never_resumes_until_dispatched(tmp_path):
     plan = make_plan()
     config = tmp_path / "plan.json"
     config.write_text(json.dumps(plan))
+    memory = tmp_path / "memory"
+    run_store = memory / "womb-training-runs"
+    run_store.mkdir(parents=True)
     child_code = ("import json,sys,time; from pathlib import Path; import womb_blocks as w;"
                   "w.run_blocks(json.loads(Path(sys.argv[1]).read_bytes()),sys.argv[2],"
                   "before_commit=lambda step: time.sleep(60) if step == 4 else None)")
     env = dict(os.environ, PYTHONPATH=str(SCRIPTS),
                OMP_NUM_THREADS=str(torch.get_num_threads()))
-    with subprocess.Popen([sys.executable, "-c", child_code, str(config), str(tmp_path)],
+    with subprocess.Popen([sys.executable, "-c", child_code, str(config), str(run_store)],
                           env=env) as process:
         try:
             deadline = time.monotonic() + 30
-            receipt = tmp_path / "first" / "block-000000000002.json"
+            receipt = run_store / "first" / "block-000000000002.json"
             while not receipt.exists() and process.poll() is None and time.monotonic() < deadline:
                 time.sleep(0.05)
             assert receipt.exists()
             # A Windows venv may use a redirector process. Kill the process
             # that actually wrote the block, as verified by its run receipt.
-            running = json.loads((tmp_path / "first" / "run.json").read_bytes())
+            running = json.loads((run_store / "first" / "run.json").read_bytes())
             assert blocks._process_identity(running["pid"]) == running["process_start"]
             os.kill(running["pid"], signal.SIGTERM)
             process.wait(timeout=30)
@@ -92,16 +99,33 @@ def test_killed_block_never_resumes_until_dispatched(tmp_path):
             if process.poll() is None:
                 process.kill()
             process.wait()
-    assert not (tmp_path / "first" / "block-000000000004.pt").exists()
-    dead = list(blocks.dead_runs(tmp_path))
+    assert not (run_store / "first" / "block-000000000004.pt").exists()
+    dead = list(blocks.dead_runs(run_store))
     assert len(dead) == 1 and dead[0]["last_verified_block"]["step"] == 2
-    assert not (tmp_path / "first" / "complete.json").exists()
-    resumed = blocks.run_blocks({**plan, "run_id": "resume"}, tmp_path, resume=tmp_path / "first")
-    continuous = blocks.run_blocks({**plan, "run_id": "continuous"}, tmp_path)
+    assert not (run_store / "first" / "complete.json").exists()
+
+    round_path = SCRIPTS / "gestation-sweep.py"
+    spec = importlib.util.spec_from_file_location("gestation_sweep_t4_fixture", round_path)
+    round_script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(round_script)
+    round_script.MEM = str(memory)
+    round_script.LEDGER_FILE = str(memory / "womb-ledger.jsonl")
+    round_script.ledger.clear()
+    round_script.notes.clear()
+    round_script._training_progress_pass({})
+    died = [entry for entry in round_script.ledger if entry["action"] == "training_run_died"]
+    assert len(died) == 1 and died[0]["run_id"] == "first"
+    assert died[0]["last_verified_block"]["step"] == 2
+    assert "TRAINING STOPPED: first requires a new dispatch" in round_script.notes
+    assert not (run_store / "first" / "complete.json").exists()
+
+    resumed = blocks.run_blocks({**plan, "run_id": "resume"}, run_store,
+                                resume=run_store / "first")
+    continuous = blocks.run_blocks({**plan, "run_id": "continuous"}, run_store)
     assert resumed["step"] == continuous["step"] == 4
     assert resumed["probe_loss"] == continuous["probe_loss"]
     for result in ("resume", "continuous"):
-        saved = torch.load(tmp_path / result / "block-000000000004.pt", weights_only=True)
+        saved = torch.load(run_store / result / "block-000000000004.pt", weights_only=True)
         if result == "resume":
             resume_weights = saved["state_dict"]
         else:

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T13:12:15Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "base_commit": "2d98ea2",
+  "scope": "T4 bounded block, killed-process detection, explicit resume, and stability-order fixture; CPU-only",
+  "test_file": "skills/womb-memory/tests/test_womb_blocks.py",
+  "test_file_sha256": "66d2d7a88313302cfd58127d240d737342ebc281776a4300cbe46b58aa9d62e7",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "os": "Windows",
+    "python": "3.12.10",
+    "pytest": "9.2.0",
+    "device": "cpu"
+  },
+  "command": "python -m pytest skills/womb-memory/tests/test_womb_blocks.py -q --basetemp=<isolated-temp>",
+  "result": {
+    "passed": 4,
+    "failed": 0,
+    "exit_code": 0,
+    "duration_seconds": 5.07
+  },
+  "acceptance_observed": [
+    "bounded fixture blocks complete and preserve frozen parent weights",
+    "mid-block process kill leaves only last verified block and is detected as dead",
+    "gestation sweep ledgers training_run_died with the last verified block and requires new dispatch",
+    "resume occurs only after explicit invocation and matches uninterrupted fixture weights",
+    "growth without required preservation evidence and under-floor mixes are refused",
+    "stability fixture follows S0 then S1; S1 reset retains S0 standing"
+  ],
+  "regression_correction": "The prior fixture granted S1 standing without S0 and expected no standing after S1 reset. It now establishes registry-calibrated S0 first and expects S0 to remain after S1 reset. Production ordering and reset behavior are unchanged.",
+  "limitations": [
+    "No live GPU block or production dispatch occurred.",
+    "This fixture does not satisfy B2 adapter/checkpoint read-back, killed-process live detection, resume proof, or bounded live dispatch.",
+    "T4 live acceptance still requires its host-bound operational evidence; fixture evidence does not create an authorized child or training dispatch."
+  ]
+}
