@@ -198,7 +198,7 @@ def _trainer():
     return module
 
 
-def measure(gate, device, config=None):
+def measure(gate, device, config=None, batch_size=8, sequence_length=32):
     import torch
 
     trainer = _trainer()
@@ -209,11 +209,11 @@ def measure(gate, device, config=None):
     model = trainer.fm.FoundationLM.from_config(config).to(device)
     optimizer = torch.optim.SGD(model.parameters(), lr=0.01, momentum=0.9, foreach=False)
     batch, weights = trainer._rows_to_batch(
-        [{"text": f"Womb stability qualification sequence {index}"} for index in range(8)],
-        config["vocab_size"], length=32)
+        [{"text": f"Womb stability qualification sequence {index}"} for index in range(batch_size)],
+        config["vocab_size"], length=sequence_length)
     probes, probe_weights = trainer._rows_to_batch(
-        [{"text": f"Held-out continuity observation {index}"} for index in range(4)],
-        config["vocab_size"], length=32)
+        [{"text": f"Held-out continuity observation {index}"} for index in range(max(4, batch_size // 4))],
+        config["vocab_size"], length=sequence_length)
     batch, weights, probes, probe_weights = (tensor.to(device)
                                            for tensor in (batch, weights, probes, probe_weights))
     duration = womb_bars.load_registry()["bars"]["stability"][gate]["seconds"]
@@ -275,6 +275,8 @@ def main():
     parser.add_argument("--attempt", choices=GATES)
     parser.add_argument("--config", type=Path, help="Exact proposed model config")
     parser.add_argument("--stack", choices=("rocm", "directml"), default="rocm")
+    parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--sequence-length", type=int, default=128)
     args = parser.parse_args()
     fingerprint, context = None, {}
     try:
@@ -288,8 +290,12 @@ def main():
         if index and (prior is None or GATES.index(prior) < index - 1):
             raise RuntimeError("stability_preceding_gate_unqualified")
         config = json.loads(args.config.read_text(encoding="utf-8")) if args.config else None
+        if args.batch_size < 1 or args.sequence_length < 2:
+            raise ValueError("qualification_shape_invalid")
         with womb_ledger.exclusive(gpu_lock_path()):
-            sample = measure(args.attempt, device, config)
+            sample = measure(args.attempt, device, config, args.batch_size, args.sequence_length)
+            sample["qualification_shape"] = {"batch_size": args.batch_size,
+                                             "sequence_length": args.sequence_length}
     except Exception as exc:
         if not args.attempt:
             parser.exit(2, f"womb-stability: {exc}\n")
