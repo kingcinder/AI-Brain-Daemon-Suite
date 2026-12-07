@@ -149,3 +149,9 @@ G1 still needs the named owner/spec and eligible lots. A5/A6 still need an evalu
 
 - Hosted CI run [47943936346](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47943936346) passed on commit `997c55b0039888883714db48e8630355e2971b0d`.
 - The acceptance map and fresh T18–T21 fixture receipt are included in that revision. Latest Juno read remains locked out as recorded at 23:20Z.
+
+
+## Full current-main Womb suite — 2026-12-07 23:27Z
+
+- Full suite passed: 291 passed, 6 skipped, 0 failed in 21.34 seconds on `baafb09`; accelerator visibility was disabled. Hosted CI run `47944254691` also passed on the same commit.
+- Receipt: [full current-main Womb suite](womb-suite-current-main-2026-12-07.json). This is fixture-only evidence; no live writes, training, or benchmark occurred.

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "completed_at_utc": "2026-12-07T23:27:18Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "baafb093565563c5c8de612ddf95a400cfe9f16d",
+  "test_tree_sha": "dc5eac2e473defb368843d6cbc026d74e516aaf4",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "os": "Windows",
+    "python": "3.12.10",
+    "pytest": "9.2.0",
+    "accelerator_visibility": "CUDA_VISIBLE_DEVICES, HIP_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES set empty"
+  },
+  "command": "PowerShell: set $env:CUDA_VISIBLE_DEVICES, $env:HIP_VISIBLE_DEVICES, $env:ROCR_VISIBLE_DEVICES to empty; python -m pytest skills/womb-memory/tests -q --basetemp C:\\Users\\cody\\AppData\\Local\\Temp\\womb-full-current-21864",
+  "result": {
+    "passed": 291,
+    "skipped": 6,
+    "failed": 0,
+    "duration_seconds": 21.34,
+    "exit_code": 0,
+    "scope": "CPU-only fixture suite; no live state changes, training, or benchmarks"
+  },
+  "hosted_ci": {
+    "run_id": 47944254691,
+    "conclusion": "success",
+    "commit": "baafb093565563c5c8de612ddf95a400cfe9f16d"
+  }
+}
