@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T12:43:43Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "6d2566021d45d83f4c2cbbdd52198f6d54244c28",
+  "host": "DESKTOP-D5EBT8P",
+  "runtime": {
+    "os": "Windows",
+    "python": "3.12.10",
+    "pytest": "9.2.0",
+    "accelerator_visibility": "disabled; CPU-only fixture run"
+  },
+  "command": "python -m pytest -q --basetemp <unique-temp-dir> skills/womb-memory/tests/test_womb_contact.py skills/womb-memory/tests/test_womb_twins.py skills/womb-memory/tests/test_womb_experience.py",
+  "result": {
+    "passed": 16,
+    "failed": 0,
+    "exit_code": 0,
+    "scope": "fixture assertions only; no live contact, twin founding, lineage, GPU, or succession"
+  },
+  "regression_correction": "The mode re-pass fixture now supplies registry-calibrated S0 then S1 passes, matching womb_stability.standing()'s ordered-ladder requirement. It does not weaken production checks.",
+  "pytest_temp_note": "The first default-basetemp invocation encountered WinError 5 in the host-wide pytest-of-cody cleanup. The isolated unique basetemp run passed cleanly; repository fixtures were unchanged by the cleanup error."
+}
