@@ -121,3 +121,9 @@ G1 still needs the named owner/spec and eligible lots. A5/A6 still need an evalu
 - Added a fixture guard proving a `founded` module cannot receive rank-growth allocation. Its deficit routes to targeted data while trunk allocation remains 100%.
 - `test_womb_autogrowth.py`: 11 passed. `test_womb_development.py`: 33 passed. No live state changed.
 - Live DSV remains open: current Womb has no births or lineages to evaluate.
+
+## T6 acceptance guard and current main CI — 2026-12-07 23:15Z
+
+- Commit `f03988f` adds a regression proving founded module deficits receive targeted data instead of rank-growth allocation. Commit `0590cc7` strengthens the DSV test: three high suite scores without a verified targeted-consolidation receipt still leave the module founded.
+- Focused results: `test_womb_autogrowth.py` 11 passed; `test_womb_development.py` 33 passed. Hosted CI run [47942406129](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47942406129) passed on `0590cc7942d0035aba256a476dad161640a9a0a5`.
+- Live DSV remains open because current Womb has no births or lineages. No live data changed.
