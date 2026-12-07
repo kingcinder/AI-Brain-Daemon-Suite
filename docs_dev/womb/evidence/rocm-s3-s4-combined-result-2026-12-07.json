@@ -7,7 +7,7 @@
   "status": "passed",
   "reason": "qualified",
   "receipt": "rocm-stability/1796648285881559900-6cc87a69.stability.json",
-  "receipt_sha256": "595d4e7809598ac895158a3508128feb4df16028f0c609cc224c5a3eb1345342",
+  "receipt_sha256": "15e70a622af184e0dba74f659d4f063c8cc9eba44109df612e09de0a9e0bbcf1",
   "observed_seconds": 7200.234,
   "steps": 29192,
   "qualification_shape": {
