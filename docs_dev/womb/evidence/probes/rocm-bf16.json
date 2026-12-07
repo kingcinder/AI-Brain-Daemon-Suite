@@ -1,0 +1,1 @@
+{"device": "AMD Radeon RX 5700 XT", "dtype": "torch.bfloat16", "finite": true, "kind": "bf16", "loss": 0.974578857421875, "weight_update": 0.0025195330381393433}

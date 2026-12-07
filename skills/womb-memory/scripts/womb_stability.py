@@ -18,7 +18,7 @@ import warnings
 import womb_bars
 import womb_ledger
 
-GATES = ("S1", "S2", "S3", "S4")
+GATES = ("S0", "S1", "S2", "S3", "S4")
 HERE = Path(__file__).resolve().parent
 
 
@@ -33,7 +33,7 @@ def _digest(path):
 
 def _windows_inventory():
     if sys.platform != "win32":
-        raise RuntimeError("DirectML qualification requires Windows")
+        raise RuntimeError("GPU qualification requires Windows")
     command = """$ErrorActionPreference='Stop'
 [pscustomobject]@{
   host_name=$env:COMPUTERNAME
@@ -243,7 +243,8 @@ def measure(gate, device, config=None):
         sample["error"] = f"{type(exc).__name__}: {exc}"
         detail = str(exc).casefold()
         sample["suspended"] = any(value in detail for value in
-                                  ("suspended", "device removed", "dxgi_error_device_hung"))
+                                  ("suspended", "device removed", "device reset",
+                                   "dxgi_error_device_hung", "timeout detection and recovery", "tdr"))
     sample.update(seconds=time.monotonic() - started, steps=count)
     return sample
 
