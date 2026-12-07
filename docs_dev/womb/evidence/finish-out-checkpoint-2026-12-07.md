@@ -89,7 +89,7 @@ Verified against `main` at `2141a3124ef096edc1c3090e7254cfdb31c7ad53`. This adde
 
 The evidence still shows 0 eligible tokens, no evaluated F0 checkpoint, no measured scores for the 20 organ suites, no independent A5 review/signature, and no A6 freeze. Therefore no production training, founding, birth, tier promotion, or reserved owner decision occurred. The 2-hour S3 run is accepted as S3/S4 standing only under the explicit owner equivalence and exact device/profile; it does not close A5/A6, live B2 checkpoint/resume drills, or production qualification.
 
-Live lineage/member-dependent C2–C7, D4/D5, T6/T7 live drills, T16/T18–T21 live outcomes, E3–E5 reserved acts, and F1–F5 remain blocked on actual eligible members, lineages, signed inputs, or owner decisions. Fixture evidence stays fixture-only. E1/E2 and C8 are point-in-time green and require freshness checks before any later gate action. Overall G3 remains open until every A1–G3 and T1–T21 acceptance item has an evidence disposition and all reserved decisions are named.
+Live lineage/member-dependent C2–C7, D4/D5, T6/T7 live drills, T16/T18–T21 live outcomes, E3–E5 reserved acts, and F1–F5 remain blocked on actual eligible members, lineages, signed inputs, or owner decisions. Fixture evidence stays fixture-only. E1/E2 were green only for the recorded 576-record snapshot and have since re-opened; C8 remains point-in-time green and requires a freshness check before any later gate action. Overall G3 remains open until every A1–G3 and T1–T21 acceptance item has an evidence disposition and all reserved decisions are named.
 
 ## Reviewer closeout — 2026-12-07 14:56Z
 
@@ -103,3 +103,10 @@ This addendum incorporates the G1, lot-lineage, and ROCm crosswalk reviews compl
 ### Remaining inputs and gates
 
 G1 still needs the named owner/spec and eligible lots. A5/A6 still need an evaluated checkpoint, versioned held-out definitions and measured scores for all 20 organs, independent review/signature, and freeze. B2 still needs pinned-stack checkpoint read-back, killed-process, resume, and bounded dispatch evidence; the Task 6 repeat remains failed and F0–F3 capacity unknown. C2–C7, D4/D5, T6/T7, T16/T18–T21, and F1–F5 still need real eligible members/lineages, live outcomes, or reserved owner decisions. E3–E5 remain reserved. No data tier, qualification, freeze, birth, or reserved decision changed in this closeout.
+## E1/E2 re-opened after fresh live audit — 2026-12-07 23:05Z
+
+- Juno's read-only live source is 627 records, SHA-256 `0c1c316a…`, head `7c7c472e…`; last append is a `round_completed` event at 22:29:22Z.
+- The Oracle VPS, private `kingcinder/womb-ledger` main (`e0ac498`), and both configured Juno mirrors remain at 576 records, SHA-256 `bba06050…`, head `10aa07f0…`. Registry v2 remains identical at SHA-256 `2881c11a…`.
+- Fresh Juno reconciliation and `womb_audit.py` fail only because the two replica heads are stale. Inventory matches; conservation is balanced; the 40-probe placenta negative control leaked zero; counselor quarantine negative control passes.
+- Juno cannot write either replica, noninteractive sudo is unavailable, the previously inspected admin SSH route is denied, and the configured VPS helper cannot access its dependency/key from Juno. No write was attempted. The former point-in-time E1/E2 closure is historical; current status is OPEN pending an authorized writable sync route and immediate reconcile.
+- Detailed receipt: [E1 live drift 2026-12-07 23:05Z](e1-live-drift-2026-12-07-2305.json). Current acceptance map: [T1–T21](t1-t21-acceptance-map.md).

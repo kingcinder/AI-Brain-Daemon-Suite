@@ -1,0 +1,78 @@
+{
+  "checked_at_utc": "2026-12-07T23:05:54Z",
+  "checkout": {
+    "repository": "kingcinder/AI-Brain-Daemon-Suite",
+    "branch": "main",
+    "commit": "a61900f0935c1f47ab226890fb26784aacd6de25",
+    "ci_run": 47938850822,
+    "ci_conclusion": "success"
+  },
+  "juno": {
+    "host": "htch-runtime",
+    "identity": "uid=1000(juno)",
+    "read_only_access": true,
+    "last_live_append": {
+      "action": "round_completed",
+      "ts": "2026-12-07T22:29:22Z",
+      "records": 627,
+      "ledger_sha256": "0c1c316af95b0b6bd250185109bd1b3fded01a54c04983185f91a32176f9e549",
+      "head": "7c7c472e6c9baf7dff73adf1884879177a5155499114cc1b3b62f8950d430aab"
+    },
+    "configured_replicas": {
+      "off_machine": {
+        "records": 576,
+        "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+        "head": "10aa07f0ab1c80c2a0081e3a69e24d5f324b2a3e126c6a400fe8ade936b099b2",
+        "writable_by_juno": false
+      },
+      "versioned_remote": {
+        "records": 576,
+        "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+        "head": "10aa07f0ab1c80c2a0081e3a69e24d5f324b2a3e126c6a400fe8ade936b099b2",
+        "writable_by_juno": false
+      }
+    },
+    "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+    "registry_identity": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127",
+    "reconcile": {
+      "ok": false,
+      "findings": ["off_machine:ledger_head_diverged", "versioned_remote:ledger_head_diverged"]
+    },
+    "audit": {
+      "ok": false,
+      "findings": ["off_machine:ledger_head_diverged", "versioned_remote:ledger_head_diverged"],
+      "inventory_matches": true,
+      "conservation": {
+        "born": 0,
+        "reabsorbed": 0,
+        "regestating": 0,
+        "archived": 0,
+        "quarantined": 0,
+        "still_in_gestation": 1
+      },
+      "placenta_negative_control": {"probed": 40, "leaked": 0},
+      "counselor_negative_control": {"ok": true}
+    }
+  },
+  "oracle_vps": {
+    "host": "monetarium-node",
+    "path": "/home/ubuntu/womb-ledger",
+    "records": 576,
+    "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
+    "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
+  },
+  "versioned_remote": {
+    "repository": "kingcinder/womb-ledger",
+    "branch": "main",
+    "commit": "e0ac49827f19fb537d7b44825ba8ac6b5ba80ef8",
+    "records": 576,
+    "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4"
+  },
+  "sync_blockers": [
+    "Juno is intentionally read-only and cannot write either configured replica.",
+    "Noninteractive sudo is unavailable to Juno.",
+    "Previously inspected juno-admin SSH route is denied; no authorized writable operator route was found.",
+    "The configured vps.py helper cannot run on Juno because Paramiko is missing, and Juno cannot read the required private key."
+  ],
+  "writes_performed": false
+}
