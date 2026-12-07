@@ -1,6 +1,6 @@
 # Finish-out checkpoint — December 7 continuation
 
-Recorded 2026-12-07 12:38 UTC against the AI-Brain-Daemon-Suite `main` checkout at `abaefaae` when this audit began. This checkpoint updates the E1/E2 and dependent-work status from the December 6 acceptance map. It does not replace historical receipts or close any gate by inference.
+Originally recorded 2026-12-07 12:38 UTC against `main` at `abaefaae`; this append is verified against `main` at `71594bf` after the ROCm run ended at 12:58Z. It updates E1/E2, C8, fixtures, and current-fingerprint S3/S4 standing. It does not replace historical receipts or close any gate by inference.
 
 ## Closed in this continuation
 
@@ -9,6 +9,7 @@ Recorded 2026-12-07 12:38 UTC against the AI-Brain-Daemon-Suite `main` checkout 
 - **G3 — evidence index refreshed.** This checkpoint and the dated E1/E2 receipt supersede the stale December 6 E1 divergence entry and record the remaining gates by dependency below. Overall finish-out is not complete.
 - **C8 — default system PATH and service-context checks pass.** `/usr/local/bin/openclaw` already pointed to the root-owned shim, but Juno lacked traversal on `/home/hatch/.juno-brain/bin` and read/execute on its target. Restored exactly `u:juno:--x` on that directory and `u:juno:r-x` on the shim. As Juno, default `command -v openclaw` resolves `/usr/local/bin/openclaw`, version prints, and `brain-daemon.sh --check` passes 30/30 with the deployed workspace. The actual `aibrain.service` environment also passes 30/30. Receipt: [C8 default PATH and service check](c8-live-default-path-2026-12-07.json). The separate SSH-default invocation still uses `/home/juno/.juno-brain/workspace`; provide deployed WORKSPACE/SKILLS_DIR when checking the deployed tree.
 - **T16 fixture correction; T18–T21 fixture rerun.** One current fixture incorrectly supplied only an S1 result while production correctly required the ordered S0+S1 ladder after S1 invalidation. The fixture now constructs both registry-calibrated passes. The three CPU-only contact/twin/experience suites pass 16/16 on `6d25660`. Receipt: [T18–T21 fixture rerun](t18-t21-fixture-rerun-2026-12-07.json). Live T16 and T18–T21 remain open.
+- **ROCm S3/S4 standing — closed for the authorized profile.** On the RX 5700 XT, S3 passed 7,200.234 seconds at batch 64 × sequence 128: 29,192 steps, loss 210.4604→0.0329, and 479 finite held-out probes with no probe above its initial value. Per-step GPU synchronization was active; Windows recorded zero WATCHDOG events during the run. The current reader returns `held: S4` from this receipt under the pinned owner authorization. Result: [combined S3/S4 receipt and standing](rocm-s3-s4-combined-result-2026-12-07.json). This records two observed hours, not eight; the owner decision explicitly waives a separate eight-hour run for this exact fingerprint/profile.
 
 ## Current live state and freshness
 
@@ -19,7 +20,8 @@ The live state has one admitted gestation, zero births, zero lineages, 107 round
 ### A5/A6 and the S3/S4 boundary
 
 - A5 still needs an evaluated checkpoint and measured, versioned held-out scores/evidence for all 20 organ suites, plus independent review and the gate signature. The last recorded eligible-token count is 0 of 100,000,000; candidate-tier rows do not satisfy that input. No scores or birth authorization were created here.
-- A6 freeze and official GPU qualification remain gated on A5. The owner-approved single S3 run may close S3/S4 for the exact pinned ROCm fingerprint if it completes within its authorized window and validates; this checkpoint did not touch or duplicate that run. Even a passing stability receipt does not itself close A5/A6.
+- The owner-approved two-hour run **passed and closes S3/S4 standing** only for fingerprint `a17c80d0…` at batch 64 × sequence 128 with per-step sync. It does not close A5/A6 or the remaining B2 adapter, checkpoint read-back, killed-process, resume, and bounded live-dispatch evidence.
+- A5/A6 and official GPU qualification remain gated on the actual evaluated checkpoint, eligible data, scored organs, independent review, and gate signature. The independent artifact audit found no tokenizer/seed artifact, held-out suite bundle, or evaluated checkpoint in this checkout; no scores or birth authorization were invented.
 
 ### C2–C7 live drills
 
@@ -41,8 +43,8 @@ These are blocked by the current one-gestation, zero-lineage state and the missi
 
 ### F1–F5 and reserved acts
 
-Founding, gestation, birth, sealed evaluation, and succession remain blocked by A5/A6, upstream live gates, and the owner's reserved birth decision. E3's signed degraded-mode act and E4/E5 owner decisions remain reserved/gated. No act, promotion, freeze, birth, or GPU dispatch was performed in this continuation.
+Founding, gestation, birth, sealed evaluation, and succession remain blocked by A5/A6, upstream live gates, and the owner's reserved birth decision. E3's signed degraded-mode act and E4/E5 owner decisions remain reserved/gated. No act, promotion, freeze, birth, or production GPU dispatch was performed in this continuation.
 
 ## Verification boundary
 
-This continuation used read-only live inspection plus authorized replica publication and the previously approved C8 ACL repair. It changed only the three ledger replicas, the versioned-repository snapshot, and the two named ACL entries in the C8 receipt. The only code-tree change is the mode fixture; it did not alter live state/source ledger, registry, or gate decisions. The CPU fixture run had CUDA/HIP visibility disabled. No GPU was used, no Womb round was triggered, and no birth/mode gate was exercised. The acceptance map is updated at [T1–T21 acceptance map](t1-t21-acceptance-map.md); older detailed code/fixture receipts remain there.
+The ledger/C8 work used read-only live inspection plus authorized replica publication and the previously approved two-entry ACL repair. The only code-tree change in those actions was the mode fixture; it did not alter the live source ledger, registry, or gate decisions. The CPU fixture run had CUDA/HIP visibility disabled. A separate synthetic ROCm qualification did use the GPU for the full two-hour S3 run described above. No Womb round was triggered, and no birth/mode gate or production training dispatch was exercised. The acceptance map is updated at [T1–T21 acceptance map](t1-t21-acceptance-map.md); older detailed code/fixture receipts remain there.

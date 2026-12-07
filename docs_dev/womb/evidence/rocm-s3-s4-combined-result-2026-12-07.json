@@ -1,0 +1,56 @@
+{
+  "recorded_at_utc": "2026-12-07T12:59:18Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "run_code_commit": "e128806",
+  "gate": "S3",
+  "status": "passed",
+  "reason": "qualified",
+  "receipt": "rocm-stability/1796648285881559900-6cc87a69.stability.json",
+  "receipt_sha256": "595d4e7809598ac895158a3508128feb4df16028f0c609cc224c5a3eb1345342",
+  "observed_seconds": 7200.234,
+  "steps": 29192,
+  "qualification_shape": {
+    "batch_size": 64,
+    "sequence_length": 128
+  },
+  "gpu_sync": "after_each_training_step",
+  "loss": {
+    "first": 210.4603729248047,
+    "last": 0.032921865582466125,
+    "held_out_probe_count": 479,
+    "first_held_out_probe": 108.21563720703125,
+    "last_held_out_probe": 36.509246826171875,
+    "all_probes_finite_and_not_above_initial": true
+  },
+  "device": {
+    "host": "DESKTOP-D5EBT8P",
+    "name": "AMD Radeon RX 5700 XT",
+    "architecture": "gfx1010:xnack-",
+    "fingerprint": "a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac",
+    "torch": "2.11.0+rocm7.14.1",
+    "hip": "7.14.60850",
+    "driver": "32.0.21045.29003"
+  },
+  "bar_registry": {
+    "version": 2,
+    "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+  },
+  "watchdog_event_check": {
+    "log": "Microsoft-Windows-WerKernel/Operational",
+    "window_start_utc": "2026-12-07T10:58:01Z",
+    "window_end_utc": "2026-12-07T12:58:07Z",
+    "watchdog_events": 0
+  },
+  "combined_s3_s4": {
+    "standing_verification": "S4",
+    "standing_verification_commit": "71594bf",
+    "authorization_commit": "bbd4ba7",
+    "authorization_recorded_after_run_start": true,
+    "authorization": "rocm-s3-s4-combined-owner-authorization-2026-12-07.json",
+    "authorization_sha256": "13d0d13a4f43f6a0ceb6fb9f0d9a1b2e649a1a8bbbcf5e42766707e2e25a70cb",
+    "separate_eight_hour_run_required": false,
+    "duration_claim": "This records a two-hour S3 run. It does not claim eight observed hours."
+  },
+  "scope_limit": "Closes S3 and S4 standing only for this pinned ROCm fingerprint and B2 equivalence. A5/A6 and official production qualification remain gated."
+}
