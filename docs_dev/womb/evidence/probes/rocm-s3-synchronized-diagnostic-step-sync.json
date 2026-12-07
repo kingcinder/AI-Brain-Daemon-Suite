@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "seconds": 720.1710000000003,
+  "steps": 2916,
+  "shape": [
+    64,
+    128
+  ],
+  "first_loss": 207.60079956054688,
+  "last_loss": 0.054660532623529434,
+  "error": null,
+  "peak_allocated_bytes": 4335726080,
+  "peak_reserved_bytes": 5458886656,
+  "fingerprint": "a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac",
+  "context": {
+    "device_name": "AMD Radeon RX 5700 XT",
+    "device_arch": "gfx1010:xnack-",
+    "driver_version": "32.0.21045.29003",
+    "torch_version": "2.11.0+rocm7.14.1",
+    "torch_hip_version": "7.14.60850",
+    "host": "DESKTOP-D5EBT8P",
+    "hip_sdk": "7.14.1",
+    "python": "3.12.10",
+    "venv": "C:\\Program Files\\Python312",
+    "fingerprint_file": "C:\\Users\\cody\\AppData\\Local\\Temp\\biometronic-main-work-92e425\\docs_dev\\womb\\evidence\\rocm-stack-fingerprint.json"
+  },
+  "hip_serialization": "disabled",
+  "phase_sync": false,
+  "end_step_sync": true
+}

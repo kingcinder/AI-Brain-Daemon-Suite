@@ -198,7 +198,8 @@ def _trainer():
     return module
 
 
-def measure(gate, device, config=None, batch_size=8, sequence_length=32):
+def measure(gate, device, config=None, batch_size=8, sequence_length=32,
+            sync_rocm_each_step=False):
     import torch
 
     trainer = _trainer()
@@ -227,6 +228,8 @@ def measure(gate, device, config=None, batch_size=8, sequence_length=32):
             warnings.filterwarnings("error", message=r".*(?:fall back|fallback).*CPU.*")
             while time.monotonic() - started < duration:
                 loss = trainer.training_step(model, optimizer, batch, weights)
+                if sync_rocm_each_step:
+                    torch.cuda.synchronize(device)
                 count += 1
                 elapsed = time.monotonic() - started
                 if elapsed >= next_sample:
@@ -244,7 +247,8 @@ def measure(gate, device, config=None, batch_size=8, sequence_length=32):
         detail = str(exc).casefold()
         sample["suspended"] = any(value in detail for value in
                                   ("suspended", "device removed", "device reset",
-                                   "dxgi_error_device_hung", "timeout detection and recovery", "tdr"))
+                                   "dxgi_error_device_hung", "timeout detection and recovery", "tdr",
+                                   "hiperrorlaunchfailure", "launch failure"))
     sample.update(seconds=time.monotonic() - started, steps=count)
     return sample
 
@@ -293,9 +297,11 @@ def main():
         if args.batch_size < 1 or args.sequence_length < 2:
             raise ValueError("qualification_shape_invalid")
         with womb_ledger.exclusive(gpu_lock_path()):
-            sample = measure(args.attempt, device, config, args.batch_size, args.sequence_length)
+            sample = measure(args.attempt, device, config, args.batch_size, args.sequence_length,
+                             sync_rocm_each_step=args.stack == "rocm")
             sample["qualification_shape"] = {"batch_size": args.batch_size,
                                              "sequence_length": args.sequence_length}
+            sample["gpu_sync"] = "after_each_training_step" if args.stack == "rocm" else "framework_default"
     except Exception as exc:
         if not args.attempt:
             parser.exit(2, f"womb-stability: {exc}\n")
