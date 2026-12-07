@@ -22,12 +22,23 @@ one finite-loss, nonzero-update step. This single-step evidence does not
 qualify either reduced precision for production training; fp32 remains the
 factory default pending stability and task-level accuracy evidence.
 
-No resume guard currently persists a stack fingerprint in lineage
-checkpoints. Cross-stack resume enforcement is therefore **UNBUILT**;
-ROCm production dispatch remains prohibited until the checkpoint reader
-and writer bind and enforce `stack_fingerprint_sha`.
+`womb_blocks.py` now records `stack_fingerprint_sha` in GPU run identities,
+detached-launch records, block receipts, and checkpoints. Its resume path
+refuses a missing or changed fingerprint, and detached execution refuses
+stack drift between parent and child. CPU-only regression proof and the
+full Womb suite result are in
+`rocm-stack-identity-guard-2026-12-07.json`. Live ROCm checkpoint read-back
+and bounded dispatch remain unverified; production training remains gated
+by A5/A6.
 
 ## Performance and capacity
+
+The 60-second 64×128 calibration repeat measured 95 steps / 60.921 s
+(1.559 steps/s) against the earlier 245 steps / 60.375 s (4.058 steps/s),
+a −61.57% change. The ≤10% repeat criterion failed. The repeat exited 0
+with no device/driver error; concurrent CPU/GPU telemetry was not captured,
+so the cause is undetermined. Receipt:
+`probes/rocm-load-calibration-repeat-2026-12-07.json`.
 
 No F0-scale timing or memory benchmark was run. No absolute throughput
 threshold exists. F0–F3 capacity remains `UNKNOWN` for ROCm pending

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "captured_at_utc": "2026-12-07T14:28:22Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "code_commit": "e3bae1c13104b531b569ca8fe59b36929d03d49e",
+  "host": "DESKTOP-D5EBT8P",
+  "device": "AMD Radeon RX 5700 XT",
+  "fingerprint": "a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac",
+  "python": "3.12.10",
+  "torch": "2.11.0+rocm7.14.1",
+  "hip": "7.14.60850",
+  "driver": "32.0.21045.29003",
+  "script": {
+    "path": "docs_dev/womb/evidence/probes/rocm-load-calibration.py",
+    "sha256": "3ac2854e0bc0907047c9cc307c4fa0d22ff25d1b4c95550628f6f51461ba2551",
+    "command": "python docs_dev/womb/evidence/probes/rocm-load-calibration.py 64 128",
+    "duration_bound_seconds": 60,
+    "serialization": "Held the existing Womb GPU lock for the process using womb_ledger.exclusive(gpu-device.lock)."
+  },
+  "measurement": {
+    "batch_shape": [64, 128],
+    "steps": 95,
+    "seconds": 60.921,
+    "steps_per_second": 1.5593965956,
+    "seconds_per_step": 0.6412736842,
+    "first_loss": 221.0361328125,
+    "last_loss": 2.0179853439331055,
+    "peak_allocated_bytes": 4335726080,
+    "peak_reserved_bytes": 5458886656,
+    "process_exit": 0,
+    "device_or_driver_error": false
+  },
+  "comparison": {
+    "baseline_receipt": "rocm-load-calibration-64x128.json",
+    "baseline_steps": 245,
+    "baseline_seconds": 60.375,
+    "baseline_steps_per_second": 4.0579710145,
+    "relative_throughput_change_percent": -61.5720124658,
+    "repeat_acceptance_percent": 10,
+    "repeat_result": "FAIL"
+  },
+  "diagnostic_boundary": {
+    "cause": "Not established. The calibration receipt did not capture concurrent process or GPU clock telemetry during the run.",
+    "after_run_observation": "A background Python worker was present after the run (started 05:28 local, reported 859.25 CPU seconds and 506834944 bytes working set). No before/during CPU sample exists, so this observation is not causal proof.",
+    "crash": "None; the process exited 0 and recorded no device/driver error.",
+    "follow_up": "Do not classify the timing as reproducible or use it to infer capacity. The owner has rejected another long benchmark; any later repeat needs explicit short-run authorization and concurrent-load telemetry."
+  },
+  "scope": "One bounded timing repeat only. This does not change S3/S4 standing, which remains owner-authorized for the separate 7200.234-second receipt and exact fingerprint/profile."
+}

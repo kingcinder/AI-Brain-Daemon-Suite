@@ -8,14 +8,17 @@
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | `probes/rocm-load-calibration.json` | 32 × 128 | 487 | 60.140 | 8.098 | 2,252,467,712 / 2,768,240,640 bytes | 60-second synthetic load calibration; 6-layer, d_model 256 model. |
 | `probes/rocm-load-calibration-64x128.json` | 64 × 128 | 245 | 60.375 | 4.058 | 4,335,726,080 / 5,458,886,656 bytes | Same calibration family and model shape, larger batch. |
+| `probes/rocm-load-calibration-repeat-2026-12-07.json` | 64 × 128 | 95 | 60.921 | 1.559 | 4,335,726,080 / 5,458,886,656 bytes | Fresh process; same pinned fingerprint and shape. Repeat failed reproducibility by 61.57%. |
 | `rocm-s3-s4-combined-result-2026-12-07.json` | 64 × 128 | 29,192 | 7,200.234 | 4.054 | Not recorded in this result | Stability workload, same batch/sequence; receipt reports per-step sync and 479 stable held-out probes. |
 
-Arithmetic: `steps ÷ observed_seconds`. The 64×128 calibration and two-hour stability rates differ by about 0.10%: `abs(245/60.375 - 29192/7200.234) / (29192/7200.234) × 100`. This is descriptive agreement, not the plan's ≤10% repeat acceptance: neither receipt declares itself the fresh-process repeat of the other, and the 7,200-second run is the S3 stability workload, not a repeat of the bounded 60-second calibration. Therefore Task 6's repeat condition remains **UNVERIFIED**. No additional run is requested or implied.
+Arithmetic: `steps ÷ observed_seconds`. The explicit fresh-process 64×128 repeat measured 1.559 steps/s versus 4.058 steps/s in the baseline, a −61.57% change; Task 6's ≤10% reproducibility condition **FAILED**. The S3 rate is 4.054 steps/s, but the 7,200-second qualification workload is not substituted for the repeat because it did not declare the calibration procedure as its measurement. The repeat process exited 0 and reported no driver/device error. No crash occurred.
+
+The repeat receipt did not collect concurrent CPU or GPU-clock telemetry. A background Python worker was visible after the run, but no before/during sample proves it caused the slowdown. Cause remains **UNDETERMINED**. Do not cite the calibration as reproducible or infer capacity from the timing. No further benchmark is included here.
 
 ## Recalibration limits
 
 - The 32×128 and 64×128 receipts report a 6-layer, `d_model=256`, `d_ff=896`, vocab 32,768 synthetic model and per-run memory. They do not establish peak memory for an evaluated F0 checkpoint or for F1–F3.
-- The 64×128 calibration gives `60.375 ÷ 245 = 0.24643 s/step` for that exact synthetic profile. The S3 workload gives `7200.234 ÷ 29192 = 0.24664 s/step`. These figures are not generalized to different model, optimizer, batch, sequence, precision, or software fingerprint.
+- The baseline 64×128 calibration gives `60.375 ÷ 245 = 0.24643 s/step`; the failed repeat gives `60.921 ÷ 95 = 0.64127 s/step`. The separate S3 workload gives `7200.234 ÷ 29192 = 0.24664 s/step`. None is generalized to different model, optimizer, batch, sequence, precision, or software fingerprint.
 - No `MEASURED-FIT`, `ESTIMATED-FIT`, or `DOES-NOT-FIT` capacity verdict is supported for model/method pairs. Method status comes from `rocm-operator-classification.md`; capacity for each pair stays **UNKNOWN**.
 
 | Method \\ model | F0 (~12.7M) | F1 (~30M) | F2 (~65M) | F3 (~125M) |
@@ -33,4 +36,4 @@ The repository scan found no DirectML-derived operational timeout, schedule esti
 
 ## Evidence hashes
 
-The JSON receipt byte hashes are recorded by Git at the audited revision. Current paths: `docs_dev/womb/evidence/probes/rocm-load-calibration.json`, `docs_dev/womb/evidence/probes/rocm-load-calibration-64x128.json`, and `docs_dev/womb/evidence/rocm-s3-s4-combined-result-2026-12-07.json`. Stack fingerprint for all three: `a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac`.
+The JSON receipts record the failed repeat as `docs_dev/womb/evidence/probes/rocm-load-calibration-repeat-2026-12-07.json`; the baseline inputs remain `docs_dev/womb/evidence/probes/rocm-load-calibration.json` and `rocm-load-calibration-64x128.json`. Stack fingerprint for these and the S3 receipt: `a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac`.

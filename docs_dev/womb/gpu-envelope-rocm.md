@@ -38,10 +38,13 @@ qualification. PEFT/LoRA, HF Trainer, gradient checkpointing, 8-bit
 optimizers, and Unsloth remain UNPROVEN. The active path is the manual
 PyTorch loop.
 
-No numeric value or qualification transfers from DirectML. No run or
-checkpoint may cross stack identity. The current checkpoint format does
-not enforce a `stack_fingerprint_sha`; production training and resume
-remain refused until that guard is implemented and verified.
+No numeric value or qualification transfers from DirectML. GPU run
+identities, detached-launch receipts, block receipts, and checkpoints
+carry `stack_fingerprint_sha`. Resume refuses missing or changed identity;
+the detached child compares its live fingerprint to its parent's value
+before training preflight. CPU-only regression evidence: `evidence/rocm-stack-identity-guard-2026-12-07.json`.
+Pinned-stack checkpoint read-back and bounded live dispatch remain
+unverified. Production training remains gated by A5/A6.
 
 ## Stability ladder and dispatch ceilings
 

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T14:06:52Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "commit": "2141a3124ef096edc1c3090e7254cfdb31c7ad53",
+  "host": "DESKTOP-D5EBT8P",
+  "code": {
+    "path": "skills/womb-memory/scripts/womb_blocks.py",
+    "sha256": "621210357072073393836805cb5bb4e37a1664726ec028728fb112c5fc1ba771"
+  },
+  "regression_test": {
+    "path": "skills/womb-memory/tests/test_womb_blocks.py",
+    "sha256": "99a8ba6bce0a65a25c69026e2ee3321f1b24673ae2806bb5cd84b36ad6550679",
+    "command": "python -m pytest skills/womb-memory/tests/test_womb_blocks.py -q -p no:cacheprovider --basetemp <fresh-task-temp-dir>",
+    "result": "6 passed in 5.24s"
+  },
+  "full_suite": {
+    "command": "PowerShell: $env:CUDA_VISIBLE_DEVICES=''; $env:HIP_VISIBLE_DEVICES=''; $env:ROCR_VISIBLE_DEVICES=''; python -m pytest skills/womb-memory/tests -q -p no:cacheprovider --basetemp <fresh-task-temp-dir>",
+    "result": "270 passed, 6 skipped in 22.59s",
+    "gpu_visibility": "disabled; CPU-only"
+  },
+  "guard": {
+    "stack_fingerprint_sha": "Recorded on GPU run identity, detached launch receipt, run record, block receipt, and checkpoint.",
+    "resume": "Refuses legacy or mismatched stack identity before loading a checkpoint; code checks run record, block receipt, and checkpoint fingerprint.",
+    "detached_dispatch": "Parent passes its fingerprint to the child; child re-reads and compares the live fingerprint before training preflight.",
+    "rocm_directml_separation": "GPU mode identity includes backend and fingerprint; fixture/degraded records remain stack-neutral."
+  },
+  "limits": [
+    "No GPU work or production dispatch ran during these tests.",
+    "Pinned-stack checkpoint read-back and bounded live dispatch remain unverified.",
+    "Production training remains gated by A5/A6 and eligible feedstock."
+  ]
+}

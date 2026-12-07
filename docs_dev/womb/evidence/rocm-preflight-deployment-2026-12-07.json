@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-07T14:38:11Z",
+  "repository": "kingcinder/AI-Brain-Daemon-Suite",
+  "branch": "main",
+  "source_commit": "e3bae1c13104b531b569ca8fe59b36929d03d49e",
+  "deployment_root": "C:\\Users\\cody\\womb\\womb-rocm-preflight",
+  "files": {
+    "gpu-rocm-stability-check.py": "65725786617142cebef5f2371ec0411d86220d47e21872239d0369c6e4005591",
+    "rocm-stack-fingerprint.json": "74b8e5840d6be8d124e09c7c1e1d2d4baaea148f3095f90ff1dc1f22533ae6db",
+    "rocm-s3-s4-combined-result-2026-12-07.json": "a8897e331e510e7c618514ea8fefca713a5d54c6512b0f9c621c6fc7f9f577d",
+    "rocm-s3-s4-combined-owner-authorization-2026-12-07.json": "13d0d13a4f43f6a0ceb6fb9f0d9a1b2e649a1a8bbbcf5e42766707e2e25a70cb"
+  },
+  "live_check": {
+    "command": "C:\\Program Files\\Python312\\python.exe gpu-rocm-stability-check.py --evidence-root C:\\Users\\cody\\womb\\womb-rocm-preflight",
+    "exit_code": 0,
+    "result": "pass",
+    "standing": "S4 held for pinned 64x128 profile",
+    "fingerprint": "a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac",
+    "host": "DESKTOP-D5EBT8P",
+    "device": "AMD Radeon RX 5700 XT",
+    "architecture": "gfx1010:xnack-",
+    "driver": "32.0.21045.29003",
+    "torch": "2.11.0+rocm7.14.1",
+    "hip": "7.14.60850",
+    "tdr_events_since_qualification": 0
+  },
+  "regression": {
+    "test": "skills/womb-memory/tests/test_gpu_rocm_stability_check.py",
+    "result": "9 passed; CPU-only; no GPU workload",
+    "shell_syntax": "bash -n passed",
+    "command_preview": "gpu-stability-check.sh --print-cmd targets the deployed ROCm preflight; no OpenCL stress command"
+  },
+  "scope": "Read-only hardware enumeration and Windows event-log check. No training, stability benchmark, or GPU kernel workload ran."
+}
