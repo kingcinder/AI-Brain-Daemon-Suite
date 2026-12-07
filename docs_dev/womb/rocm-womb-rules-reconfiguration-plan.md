@@ -10,7 +10,7 @@
 
 **Spec and provenance:** The user-supplied plan named in the Source line is the available input; this repo file is self-contained and governs execution. The source mentions `~/workspace/rocm-womb-rules-codex-prompt-2026-12-06.md`, but that path has not been verified on this host and is not an execution prerequisite. The December 5 finish-out prompt is available to the owner as `C:\Users\cody\Downloads\finish-out-codex-prompt-2026-12-05.md`; its Phase 3 is replaced by this plan, and its other phases stand. If that prompt is unavailable to an executor, record the missing source and use the house plan and current checkpoint; do not invent its text.
 
-**Status:** Adopted as the ROCm reconfiguration plan for `docs_dev/womb/llm-factory-plan.md`. Tasks remain unchecked. Owner-reported ROCm readiness is not live verification or qualification.
+**Status:** Adopted. Task 1 live stack verification passed and is recorded in `evidence/rocm-stack-verification.md`; Tasks 2–9 remain in progress. The explicit ROCm-first operational rule is now in the house plan and runner. No stability rung is claimed passed yet.
 
 **Numbering:** “Task 1–9” below means steps in this reconfiguration plan. These labels are distinct from Womb acceptance tasks T1–T21 and finish-out groups B1–B5.
 

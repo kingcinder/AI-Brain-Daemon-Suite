@@ -72,22 +72,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trace", required=True, type=Path)
     parser.add_argument("--directml", action="store_true")
+    parser.add_argument("--rocm", action="store_true")
     parser.add_argument("--memory", type=Path)
     parser.add_argument("--synchronize", action="store_true")
     args = parser.parse_args()
     device = torch.device("cpu")
     scope = {"device": str(device), "kind": "cpu_fixture"}
-    if args.directml and not args.memory:
-        parser.error("--directml requires the factory memory store")
+    if (args.directml or args.rocm) and not args.memory:
+        parser.error("GPU tracing requires the factory memory store")
     with args.trace.open("x", encoding="utf-8") as stream:
         trace = Trace(stream, synchronize=args.synchronize)
         try:
-            if args.directml:
+            if args.directml or args.rocm:
                 root = Path(__file__).resolve().parents[3]
                 freeze = womb_wiring.require_frozen_alphabet(root, args.memory)
                 with womb_ledger.exclusive(womb_stability.gpu_lock_path()), warnings.catch_warnings():
                     warnings.filterwarnings("error", message=r".*(?:fall back|fallback).*CPU.*")
-                    device, fingerprint, context = womb_stability.directml_stack()
+                    stack = womb_stability.rocm_stack if args.rocm else womb_stability.directml_stack
+                    device, fingerprint, context = stack()
                     scope = {"device": str(device), "kind": "device_diagnostic", "context": context,
                              "fingerprint": fingerprint, "alphabet": freeze}
                     trace.emit("probe_started", **scope)

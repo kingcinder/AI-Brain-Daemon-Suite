@@ -1,4 +1,4 @@
-"""DirectML stability ladder. Qualification attempts run only by explicit dispatch."""
+"""ROCm-first stability ladder; DirectML is explicit legacy fallback only."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def gpu_lock_path():
-    return Path(os.environ["LOCALAPPDATA"]) / "Womb" / "directml-device-1.lock"
+    return Path(os.environ["LOCALAPPDATA"]) / "Womb" / "gpu-device.lock"
 
 
 def _digest(path):
@@ -91,11 +91,58 @@ def directml_stack():
     } | {"torch": str(torch.__version__), "torch_directml": dml}
 
 
+def rocm_stack():
+    """Return (device, fingerprint, context) after checking the live ROCm host."""
+    if sys.platform != "win32":
+        raise RuntimeError("rocm_qualification_requires_windows")
+    import torch
+
+    census = _windows_inventory()
+    if census["host_name"].casefold() != "desktop-d5ebt8p":
+        raise RuntimeError("rocm_host_identity_failed")
+    if census["user_name"].casefold() != "cody":
+        raise RuntimeError("rocm_user_identity_failed")
+    if not any("Ryzen 7 3700X" in cpu for cpu in census["cpu"]):
+        raise RuntimeError("rocm_cpu_identity_failed")
+    if not any("Quadro K600" in card["Name"] for card in census["video"]):
+        raise RuntimeError("rocm_display_gpu_identity_failed")
+    cards = {card["Name"]: card["DriverVersion"] for card in census["video"]}
+    device_name = "AMD Radeon RX 5700 XT"
+    if device_name not in cards or not torch.cuda.is_available():
+        raise RuntimeError("rocm_target_device_unavailable")
+    if torch.cuda.device_count() != 1 or torch.cuda.get_device_name(0) != device_name:
+        raise RuntimeError("rocm_compute_device_identity_failed")
+    hip = torch.version.hip
+    props = torch.cuda.get_device_properties(0)
+    arch = getattr(props, "gcnArchName", "")
+    if not hip or not arch.startswith("gfx1010"):
+        raise RuntimeError(f"rocm_stack_unqualified: hip={hip}, arch={arch}")
+    if census["serving"]:
+        raise RuntimeError(f"rocm_serving_moratorium: {census['serving']}")
+    fingerprint_path = HERE.parents[2] / "docs_dev" / "womb" / "evidence" / "rocm-stack-fingerprint.json"
+    expected = json.loads(fingerprint_path.read_text(encoding="utf-8"))
+    live = {
+        "device_name": device_name,
+        "device_arch": arch,
+        "driver_version": cards[device_name],
+        "torch_version": str(torch.__version__),
+        "torch_hip_version": str(hip),
+    }
+    for key, value in live.items():
+        if expected.get(key) != value:
+            raise RuntimeError(f"rocm_fingerprint_mismatch:{key}")
+    fingerprint = hashlib.sha256(json.dumps(expected, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    context = {**live, "host": census["host_name"], "hip_sdk": expected["hip_version"],
+               "python": platform.python_version(), "venv": sys.prefix,
+               "fingerprint_file": str(fingerprint_path)}
+    return torch.device("cuda:0"), fingerprint, context
+
+
 def assess(gate, sample):
     registry = womb_bars.load_registry()
     minimum = registry["bars"]["stability"][gate]["seconds"]
-    if sample.get("suspended") is True:
-        return "reset", "device_suspended"
+    if sample.get("suspended") is True or sample.get("device_reset") is True:
+        return "reset", "device_reset_or_removed"
     if sample.get("error"):
         return "failed", sample["error"]
     duration = sample.get("seconds")
@@ -226,10 +273,12 @@ def main():
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--attempt", choices=GATES)
     parser.add_argument("--config", type=Path, help="Exact proposed model config")
+    parser.add_argument("--stack", choices=("rocm", "directml"), default="rocm")
     args = parser.parse_args()
     fingerprint, context = None, {}
     try:
-        device, fingerprint, context = directml_stack()
+        stack = rocm_stack if args.stack == "rocm" else directml_stack
+        device, fingerprint, context = stack()
         prior = standing(read_attempts(args.evidence), fingerprint)
         if not args.attempt:
             print(json.dumps({"held": prior, "fingerprint": fingerprint, "context": context}))

@@ -1,4 +1,4 @@
-"""Apply explicit gate acts for DirectML degraded mode."""
+"""Apply explicit gate acts for GPU and CPU-degraded modes."""
 import argparse
 import json
 from pathlib import Path
@@ -12,7 +12,7 @@ def current(events):
     latest = next((entry for entry in reversed(events)
                    if entry.get("action") == "training_mode_changed"), None)
     if latest is None:
-        return {"mode": "directml", "cause": None}
+        return {"mode": "rocm", "cause": None}
     return {"mode": latest["mode"], "cause": latest["cause"],
             "required_gate": latest.get("required_gate"),
             "act_id": latest["act_id"], "at": latest["ts"]}
@@ -30,7 +30,7 @@ def decide(events, act, evidence=(), fingerprint=None):
                 raise ValueError("training_mode_act_id_conflict")
             return None
     mode = act.get("mode")
-    if mode == before["mode"] or mode not in ("directml", "cpu_degraded"):
+    if mode == before["mode"] or mode not in ("rocm", "directml", "cpu_degraded"):
         raise ValueError("training_mode_transition_invalid")
     if mode == "cpu_degraded":
         required = act.get("invalidated_gate")
@@ -61,8 +61,9 @@ def main():
             if args.act:
                 act = json.loads(args.act.read_bytes())
                 fingerprint, evidence = None, []
-                if act.get("mode") == "directml":
-                    _, fingerprint, _ = womb_stability.directml_stack()
+                if act.get("mode") in ("rocm", "directml"):
+                    stack = womb_stability.rocm_stack if act["mode"] == "rocm" else womb_stability.directml_stack
+                    _, fingerprint, _ = stack()
                     evidence = womb_stability.read_attempts(args.memory / "womb-stability")
                 record = decide(entries, act, evidence, fingerprint)
                 if record:

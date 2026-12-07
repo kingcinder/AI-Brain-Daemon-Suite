@@ -516,29 +516,29 @@ not.
 seconds. Run length is a gated, earned quantity; training is chunked,
 checkpoint-verified, and never self-restarting.*
 
-### 4.1 The DirectML stability ladder (historical; ROCm requalification pending)
+### 4.1 ROCm stability ladder (operational priority)
 
-The table below records the DirectML-era gate contract and evidence. Those
-passes remain valid only for that stack. ROCm runs use the new envelope and
-must re-earn the ladder from S0 under B2; no DirectML gate credit transfers.
-Gates are passed **in order**, on the named stack and device, each pass
-recorded with the same standing as the 90 s proof.
-A device suspension at any gate **resets that gate** and is ledgered with
-its context. Gate evidence **expires** on any driver/venv change — expiry
-must be detectable at import time (Task T3).
+ROCm is the operational stack: Python 3.12, PyTorch
+`2.11.0+rocm7.14.1`, HIP `7.14.60850`, RX 5700 XT `gfx1010:xnack-`,
+fingerprint `a17c80d0bd5d3bdc0fe6c08437d87485edc33eac4c9081b367dac810f2e8f8ac`.
+The DirectML ladder and S1 receipt are preserved in
+`gpu-envelope-directml-archived.md`; no credit transfers. Before each GPU
+run, `womb_stability.rocm_stack()` checks the saved fingerprint, driver,
+architecture, host, and named device. Any mismatch refuses dispatch.
+TDR, device removal, reset, hang, timeout, nonfinite loss, or loss not
+descending fails the attempt and stops further GPU work pending review.
 
 | Gate | Proof required | What it unlocks |
 |---|---|---|
-| S0 (held) | 90 s full-occupancy OpenCL stress, 0 mismatches (on record: 214,183 launches) | Fixture training, op-coverage pre-flights |
-| S1 | 10 min continuous manual-loop training on the real model class, checked loss descent, no suspension | F0 block training with 5-min blocks |
-| S2 | 30 min continuous, same checks | 15-min blocks |
-| S3 | 2 h continuous, same checks + block-boundary probe scores stable | 30-min blocks; F1-scale runs |
-| S4 | 8 h continuous (one overnight), same checks | F3-scale runs; depth-insertion runs |
+| S0 | 90 s ROCm-targeted synthetic stress, 0 mismatches, stable device identity | Fixture training, op-coverage |
+| S1 | 10 min continuous manual-loop training on synthetic F0-shaped data; checked loss descent, no reset/TDR | F0 block training, max 5-min blocks |
+| S2 | 30 min continuous, same checks | Max 15-min blocks |
+| S3 | 2 h continuous, same checks plus stable held-out probes | Max 30-min blocks; F1 only if measured capacity fits |
+| S4 | 8 h continuous, same checks plus stable held-out probes | F3 only if measured capacity fits; depth insertion |
 
-**NEW WORK:** the ladder harness itself (Task T3) — S0 exists as the
-one-off `gpu_stress.py` proof; S1–S4 require a gate runner that executes
-the real manual-loop training shape, checks loss descent and probe
-stability, and writes gate evidence the round can read.
+The prior OpenCL stress receipt is historical and does not satisfy ROCm S0.
+S1–S4 use the ROCm runner, synthetic inputs, and the saved fingerprint;
+they create qualification receipts, never lineage checkpoints.
 
 For ROCm, B2 starts only after the reconfiguration plan completes its
 rule rewrite and operator classification. Its S0–S4 records carry the
@@ -583,17 +583,15 @@ are what justify relaxing them, not optimism.
 
 ### 4.3 Pre-flight, every dispatch, no exceptions
 
-The host and `torch_directml.device(1)` details below are the frozen
-DirectML pre-flight. The ROCm pre-flight is the fingerprint and named
-device check in `gpu-envelope-rocm.md`, created by the reconfiguration
-plan; until that envelope exists, ROCm use is limited to the plan's
-micro-probes.
+The ROCm pre-flight is `womb_stability.rocm_stack()` plus a successful
+bounded smoke probe from `docs_dev/womb/evidence/probes/rocm_smoke.py`.
+The explicit DirectML pre-flight applies only to the archived fallback.
 
 Applied to **every** training dispatch, not just births (the birth-run's
 exit-2 discipline, generalised):
 
-- identity guard (DESKTOP-B6NEHFT / Ryzen 7 3700X / cody / GPU pair);
-- venv pairing verified by import **+ checked matmul on device 1**;
+- identity guard (DESKTOP-D5EBT8P / Ryzen 7 3700X / cody / RX 5700 XT);
+- ROCm fingerprint and named GPU verified by import **+ checked matmul on `cuda:0`**;
 - op-coverage mini-run on the tiny fixture — forward + backward +
   optimizer step, the exact shape that suspended under PEFT, so it is
   the shape we prove;
@@ -617,15 +615,15 @@ report, not a resurrection. Resumption is a **new explicit dispatch**
 checkpoint, and a resume produces a child-in-progress — it never writes
 to a certified parent (§7.1).
 
-**NEW WORK:** the DirectML training path inside the factory runner
-(Task T4) — the chunked block trainer implementing §§4.2–4.4 on the
+The ROCm training path in `womb_blocks.py` implements §§4.2–4.4 on the
 manual PyTorch loop. The same path is what the Qwen adapter-birth route
-(§0.2) waits on; Unsloth and PEFT are not on any path in this plan.
+(§0.2) waits on. Other methods remain unavailable until ROCm probes prove
+them safe; the DirectML implementation is only a manually selected fallback.
 
 ### 4.5 CPU degraded mode (named, not a surprise)
 
-If the DirectML stack breaks (driver/venv change invalidating gate
-evidence, DLL failure), the factory's degraded mode is the
+If the ROCm stack breaks (driver/fingerprint change, TDR, or runtime
+failure), the factory's degraded mode is the
 toolchain-venv CPU path at **reduced scale**: fixture training,
 op-coverage, preservation measurement, and eval proceed; rung-scale GPU
 training waits. The mode is entered by ledgered gate act with the cause

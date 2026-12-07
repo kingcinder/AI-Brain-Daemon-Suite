@@ -206,7 +206,7 @@ def _preflight(plan, registry, output, model, mode, warnings_context):
                 or head["head"] != plan["parent"]["member"]
                 or head["head_hash"] != plan["parent"]["sha256"]):
             raise ValueError("training_parent_is_not_lineage_head")
-    device, fingerprint, _ = womb_stability.directml_stack()
+    device, fingerprint, _ = womb_stability.rocm_stack()
     held = womb_stability.standing(womb_stability.read_attempts(memory / "womb-stability"), fingerprint)
     minimum = {"F0": "S1", "F1": "S3", "F2": "S3", "F3": "S4"}[plan["rung"]]
     if plan.get("depth_insertion"):
@@ -217,7 +217,7 @@ def _preflight(plan, registry, output, model, mode, warnings_context):
     warnings.filterwarnings("error", message=r".*(?:fall back|fallback).*CPU.*")
     x = torch.tensor([[1.0, 2.0], [3.0, 4.0]]).to(device)
     if (x @ x).cpu().tolist() != [[7.0, 10.0], [15.0, 22.0]]:
-        raise ValueError("directml_matmul_mismatch")
+        raise ValueError("rocm_matmul_mismatch")
     cap = registry["bars"]["stability"][held]["block_cap_seconds"]
     pause = 60 if held in ("S1", "S2") else 0
     return device, min(cap, plan.get("block_seconds", cap)), pause
@@ -326,7 +326,7 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
     run_id, child = plan["run_id"], plan["child"]
     if not all(isinstance(value, str) and RUN_ID.fullmatch(value) for value in (run_id, child)):
         raise ValueError("training_run_or_child_id_invalid")
-    if mode not in ("fixture", "directml", "degraded"):
+    if mode not in ("fixture", "rocm", "directml", "degraded"):
         raise ValueError("training_mode_invalid")
     config = plan["config"]
     factors = plan.get("factors")
@@ -335,7 +335,7 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
         raise ValueError("training_step_limits_invalid")
     torch.manual_seed(plan["seed"])
     model = build_model(config, factors)
-    manifest, rows = _mix(plan, mode != "directml", registry, root)
+    manifest, rows = _mix(plan, mode not in ("rocm", "directml"), registry, root)
     config_hash = digest({"model": config, "factors": factors})
     identity = {"child": child, "config_hash": config_hash, "mix_manifest_hash": digest(manifest),
                 "parent_hash": (plan.get("parent") or {}).get("sha256"), "factors": factors,
@@ -373,7 +373,7 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
     if step >= steps:
         raise ValueError("resume_requires_additional_steps")
     encoding, pad_id = None, None
-    if mode == "directml":
+    if mode in ("rocm", "directml"):
         from womb_alphabet import verified_encoding
 
         encoding, pad_id = verified_encoding(plan["tokenizer"], config)
@@ -387,14 +387,14 @@ def run_blocks(plan, root, *, mode="fixture", resume=None, before_commit=None):
                                                      config["vocab_size"], encode=encoding)
     output = root / run_id
     with ExitStack() as scope:
-        if mode == "directml":
+        if mode in ("rocm", "directml"):
             scope.enter_context(womb_ledger.exclusive(womb_stability.gpu_lock_path()))
         device, cap, pause = _preflight(plan, registry, root, model, mode, scope)
         if not math.isfinite(cap) or cap <= 0:
             raise ValueError("training_block_cap_invalid")
         model.to(device)
         optimizer = _optimizer(model)
-        if mode == "directml":
+        if mode in ("rocm", "directml"):
             before = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
             TRAINER.training_step(model, optimizer, ids[:4].to(device), weights[:4].to(device), pad_id=pad_id)
             model.load_state_dict(before)
@@ -484,16 +484,16 @@ def factor_op_coverage(device, *, observe=None):
             "frozen_tensors_equal": len(frozen), "restored_output_equal": True}
 
 
-def detach_directml(plan, output, resume=None):
+def detach_gpu(plan, output, resume=None, stack="rocm"):
     if sys.platform != "win32":
-        raise ValueError("detached_directml_requires_windows")
+        raise ValueError("detached_gpu_requires_windows")
     plan, output = Path(plan).resolve(), Path(output).resolve()
     payload = json.loads(plan.read_bytes())
     run_id = payload.get("run_id")
     if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id):
         raise ValueError("training_run_id_invalid")
     output.mkdir(parents=True, exist_ok=True)
-    instruction = [sys.executable, str(Path(__file__).resolve()), "--mode", "directml",
+    instruction = [sys.executable, str(Path(__file__).resolve()), "--mode", stack,
                    "--plan", str(plan), "--out", str(output)]
     if resume:
         instruction.extend(("--resume", str(Path(resume).resolve())))
@@ -528,7 +528,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--mode", required=True, choices=("fixture", "directml", "degraded"))
+    parser.add_argument("--mode", required=True, choices=("fixture", "rocm", "directml", "degraded"))
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--op-coverage", action="store_true")
     parser.add_argument("--detach", action="store_true")
@@ -537,9 +537,10 @@ def main():
         if args.mode == "degraded":
             parser.error("use --mode fixture for standalone CPU op-coverage")
         try:
-            if args.mode == "directml":
+            if args.mode in ("rocm", "directml"):
                 with womb_ledger.exclusive(womb_stability.gpu_lock_path()), warnings.catch_warnings():
-                    device, fingerprint, context = womb_stability.directml_stack()
+                    stack = womb_stability.rocm_stack if args.mode == "rocm" else womb_stability.directml_stack
+                    device, fingerprint, context = stack()
                     warnings.filterwarnings("error", message=r".*(?:fall back|fallback).*CPU.*")
                     result = factor_op_coverage(device) | {"fingerprint": fingerprint, "context": context}
             else:
@@ -552,9 +553,9 @@ def main():
         parser.error("--plan and --out are required for a training run")
     try:
         if args.detach:
-            if args.mode != "directml":
-                raise ValueError("detached_training_requires_directml")
-            result = detach_directml(args.plan, args.out, args.resume)
+            if args.mode not in ("rocm", "directml"):
+                raise ValueError("detached_training_requires_gpu_stack")
+            result = detach_gpu(args.plan, args.out, args.resume, stack=args.mode)
         else:
             result = run_blocks(json.loads(args.plan.read_bytes()), args.out, mode=args.mode, resume=args.resume)
     except (ValueError, OSError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
