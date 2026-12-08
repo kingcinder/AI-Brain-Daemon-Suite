@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 9992)
-Total output lines: 688
-
 """Read-only census and first backfill adapters for local source files."""
 from __future__ import annotations
 
@@ -326,7 +323,111 @@ def census() -> str:
         for line in stream:
             row = json.loads(line)
             legacy_total += 1
-            if not str(row.get("id", "")).…1992 tokens truncated…id,
+            if not str(row.get("id", "")).startswith(SESSION_ID + "-"):
+                continue
+            legacy_main += 1
+            role = row.get("message", {}).get("role")
+            legacy_roles[str(role)] += 1
+            stamp = row.get("timestamp")
+            legacy_first = min(legacy_first, stamp) if legacy_first else stamp
+            legacy_last = max(legacy_last, stamp) if legacy_last else stamp
+
+    daily = sorted((HOME / "memory").glob("*.md"))
+    return "\n".join([
+        "# Memory Well source inventory",
+        f"Generated at: {now_utc()}",
+        "",
+        "## Measured file sources",
+        f"- OpenClaw session store: path `{SESSION}`; total rows {legacy_total}; main-lineage id-prefix rows {legacy_main}; roles {dict(legacy_roles)}; span `{legacy_first}` to `{legacy_last}`. Raw rows outside the named lineage excluded from main-conversation count.",
+        f"- ACC corpus: path `{CORPUS}`; rows {corpus_count}; roles {dict(corpus_roles)}; span `{corpus_first}` to `{corpus_last}`.",
+        f"- Wire turns: directory `{SWEEP_DIR}`; files {len(sweep_paths)}; shapes {dict(sweep_shapes)}; turns {sweep_turns}; `skipped` array entries {sweep_skips}; `skipped` entries with text {sweep_skip_text}; `skipped` field types {dict(skipped_shapes)}; files with non-array `skipped` fields {partial_skipped_files}; roles {dict(sweep_roles)}; span `{sweep_min}` to `{sweep_max}`.",
+        f"- Cached side-chat read pages: files {len(sidechat_paths)}; chat IDs {len(sidechat_stats)}; wrapper turns {sum(s['wrappers'] for s in sidechat_stats.values())}; items {sum(s['items'] for s in sidechat_stats.values())}; item shapes {dict(sidechat_shapes)}; per-chat metadata {dict(sidechat_stats)}. These are partial tool-output caches, not a full chat roster or complete exports.",
+        "- Turn-file key-shape variants: " + str(len(sweep_key_shapes)) + "; most common counts: " + "; ".join(f"{n} files: `{keys[:180]}`" for keys, n in sweep_key_shapes.most_common(5)),
+        "- Skipped-family arrays (key: files containing / entries / item shapes): " + "; ".join(f"`{key}`: {v['files']} / {v['items']} / {dict(v['item_shapes'])}" for key, v in sorted(skipped_key_stats.items())),
+        "- Non-array skipped-field files: " + ("; ".join(partial_skipped_paths) if partial_skipped_paths else "none"),
+        f"- Paraphrase daily files: `/home/hatch/memory/*.md`; files {len(daily)}; total bytes {sum(p.stat().st_size for p in daily)}; date-named files {sum(bool(re.match(r'\d{4}-\d{2}-\d{2}\.md$', p.name)) for p in daily)}.",
+        "",
+        "## Required surfaces not measured in this run",
+        "- Runtime DB: source schema contract reviewed; live runtime DB inventory/query not measured. No DB file path found in the bounded `/home/hatch` filename search; the runtime service uses its configured database interface, which requires its approved query tool.",
+        "- Side chats: partial caches found as above. All 35 cached pages report `has_more=true`; no authoritative full chat roster or complete page sequence is available in this session.",
+        "- Voice calls: sweep files include interleaved voice records, but per-call ingress/runtime mapping and transcriptless call census are unmeasured.",
+        "- External mail/connectors: not enumerated. No mailbox/thread source was queried; excluded from counts pending a connector-owned listing.",
+        "- Other legacy stores: the named main session store and ACC corpus are measured. Variant-name search across all home and harness roots remains unmeasured.",
+        "- codypc: tunnel route exists, but no independent codypc data census was run.",
+        "",
+        "## Search log",
+        f"- Hit: `{SESSION}`, `{CORPUS}`, `{SWEEP_DIR}`, `/home/hatch/memory`.",
+        "- Miss/unmeasured: runtime DB query interface; authoritative side-chat roster and complete page sequence; mail connector listing; codypc transcript store; other variant-name stores.",
+        "- Derivation: session store and ACC corpus are distinct primary/derived stores; sweep and ACC corpus are transcript derivatives of the runtime transcript path and are not independent corroborators. The stage-6 session backup is a subset and is not additive.",
+        "- Counts in the build prompt are treated as stale; figures above are fresh source counts.",
+        "",
+    ])
+
+
+def _source_batch_candidates(batch_id: str) -> tuple[list[dict[str, Any]], dict[str, int], list[dict], list[str], Counter]:
+    candidates: list[dict[str, Any]] = []
+    locators = [str(SESSION), str(CORPUS)]
+    input_counts = Counter()
+    gaps = []
+    notes = []
+
+    # Main lineage; parsed in place. Text is held only in local memory on this VM.
+    with SESSION.open(encoding="utf-8") as stream:
+        for line_no, line in enumerate(stream, 1):
+            row = json.loads(line)
+            if not str(row.get("id", "")).startswith(SESSION_ID + "-"):
+                continue
+            message = row.get("message") or {}
+            role = message.get("role")
+            if role not in ("user", "assistant"):
+                continue
+            text, record_type = _turn_text(message)
+            candidates.append(_record(source="legacy_store", source_id=row.get("id"),
+                source_seq=None, locator=f"{SESSION}#/line/{line_no}", raw_ts=row.get("timestamp"),
+                role=role, text=text, fidelity="verbatim", batch_id=batch_id,
+                record_type=record_type))
+            input_counts["items_seen"] += 1
+            input_counts["turns_extracted"] += 1
+
+    # Transcript corpus and every sweep file, including text-bearing skipped entries.
+    with CORPUS.open(encoding="utf-8") as stream:
+        for line_no, line in enumerate(stream, 1):
+            row = json.loads(line)
+            message = row.get("message") or {}
+            candidates.append(_record(source="corpus", source_id=None, source_seq=line_no,
+                locator=f"{CORPUS}:{line_no}", raw_ts=row.get("timestamp"),
+                role=message.get("role"), text=message.get("content", ""),
+                fidelity="transcript", batch_id=batch_id))
+            input_counts["items_seen"] += 1
+            input_counts["turns_extracted"] += 1
+    for path in sorted(SWEEP_DIR.glob("conversation-wire-sweep-*-turns.json")):
+        locators.append(str(path))
+        with path.open(encoding="utf-8") as stream:
+            doc = json.load(stream)
+        if isinstance(doc, list):
+            turns, skipped = doc, []
+            notes.append(f"partial read: {path} is bare-list format; no skipped array was present")
+        else:
+            turns = doc.get("turns", [])
+            raw_skipped = doc.get("skipped", [])
+            skipped = raw_skipped if isinstance(raw_skipped, list) else []
+            if not isinstance(raw_skipped, list):
+                notes.append(f"partial read: {path} skipped field has type {type(raw_skipped).__name__}; array not ingested")
+        for index, item in enumerate(turns):
+            pointer_key = "" if isinstance(doc, list) else "turns/"
+            pointer = f"{path}#/{pointer_key}{index}"
+            candidates.append(_record(source="wiresweep", source_id=item.get("msg_id", item.get("message_id")),
+                source_seq=item.get("eseq"), locator=pointer, raw_ts=item.get("ts"),
+                role=item.get("role"), text=item.get("text", ""), fidelity="transcript",
+                batch_id=batch_id, urgency=item.get("urgency")))
+            input_counts["items_seen"] += 1
+            input_counts["turns_extracted"] += 1
+        for index, item in enumerate(skipped):
+            input_counts["items_seen"] += 1
+            if isinstance(item.get("text"), str):
+                candidates.append(_record(source="wiresweep", source_id=item.get("message_id", item.get("msg_id")),
+                    source_seq=item.get("eseq"), locator=f"{path}#/skipped/{index}", raw_ts=item.get("ts"),
+                    role=item.get("role"), text=item["text"], fidelity="transcript", batch_id=batch_id,
                     disposition="sweep_skipped:" + str(item.get("reason", "unknown"))))
                 input_counts["turns_extracted"] += 1
                 input_counts["skipped_per_item"] += 1
