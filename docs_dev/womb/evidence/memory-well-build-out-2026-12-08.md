@@ -57,4 +57,3 @@ Stream 22 labels were updated in its existing VM source: P-01–P-27 VERBATIM, P
 One keepalive invocation exited 0. Its log showed tail/status pass, skill presence, verifier PASS, and replica disposition `unwired`; index rebuild did not run because the index was already current. Catch-up ingest failed with `ValueError: gap record must carry at least one non-empty bound`; no subsequent keepalive run was made.
 
 Added six recovery items plus `mw-runtime-db-muse-db`. The six pass; final guard output is `DRIFT: none` and `RECOVERY-GUARD: FAIL (0 failures, 2 unguarded, 0 drift)`. The two unguarded entries are the pre-existing missing `herdr-core-juno-home` and the intentional Muse DB accepted gap; the installed guard has no accepted-gap exception. Full evidence: `memory-well-fidelity-fix-2026-12-08.md`.
-
