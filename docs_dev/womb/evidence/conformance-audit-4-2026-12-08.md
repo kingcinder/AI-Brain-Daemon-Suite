@@ -89,4 +89,3 @@ Receipt: `docs_dev/womb/evidence/conformance-audit-4-2026-12-08.md`.
 Initial local content commit: `be45e082f1643c25e4b5cdcbcbd67ef2217a7ee8`.
 Final local commit: `5df70061d23ed6b895402f548ae8b80db9d87c88`.
 Publication used GitHub MCP branch lookup, expected-head guard, and `force=false`; fetch-back verified published files. Final remote branch head is recorded in the completion output.
-
