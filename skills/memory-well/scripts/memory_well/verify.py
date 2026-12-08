@@ -380,8 +380,12 @@ def _anchor_digest(row: dict[str, Any]) -> str:
 
 
 def main() -> int:
-    root = pathlib.Path(os.environ.get("WELL_HOME", pathlib.Path.home() / "workspace/memory-well"))
-    state = pathlib.Path(os.environ.get("WELL_STATE", pathlib.Path.home() / ".local/state/memory-well"))
+    if "--help" in sys.argv[1:]:
+        print("usage: well-verify [--help]")
+        print("Run the independent memory-well chain and fidelity verification.")
+        return 0
+    root = pathlib.Path(os.environ.get("WELL_HOME", "/home/hatch/workspace/memory-well"))
+    state = pathlib.Path(os.environ.get("WELL_STATE", root / "state"))
     result = verify(root, state / "anchors.jsonl")
     report_dir = state / "verification" / "runs"
     report_dir.mkdir(parents=True, exist_ok=True)
