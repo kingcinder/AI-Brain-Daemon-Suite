@@ -111,4 +111,3 @@ RECOVERY-GUARD: FAIL (0 failures, 2 unguarded, 0 drift)
 - No replica was written. Replica disposition remains `unwired` because no authorized verbatim-text destination exists.
 - Full 44-probe behavior acceptance, five-question fresh-session test, accepted-gap guard decision, and full survival acceptance remain open. All unrun or blocked work stays explicitly unmeasured.
 - Round 10 implementation and evidence were committed locally before GitHub MCP publication. Remote branch readback and LF-normalized blob comparisons are recorded in the publication addendum below.
-
