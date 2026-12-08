@@ -32,8 +32,11 @@ def _windows_forward_path(path):
     return str(Path(path).resolve()).replace("\\", "/")
 
 
-def _bash():
-    candidates = [r"C:\Program Files\Git\bin\bash.exe", shutil.which("bash")]
+def _bash(check_id=None):
+    if check_id == "EXE-CYCLE":
+        candidates = [r"C:\msys64\usr\bin\bash.exe"]
+    else:
+        candidates = [r"C:\Program Files\Git\bin\bash.exe", shutil.which("bash")]
     for candidate in candidates:
         if candidate and Path(candidate).is_file():
             return str(Path(candidate).resolve())
@@ -63,7 +66,7 @@ def run(check_id, project_root):
             or not scratch_parent.resolve().is_relative_to(resolved_scratch_root)):
         return _result(check_id, "", "", None, None, False, "scratch path resolves outside project root")
     scratch_parent.mkdir(parents=True, exist_ok=True)
-    bash = _bash()
+    bash = _bash(check_id)
     if bash is None:
         return _result(check_id, "", "", None, None, False, "Git Bash or bash is unavailable")
     fixture_dir = Path(__file__).resolve().parent / "fixtures"
@@ -114,7 +117,8 @@ def run(check_id, project_root):
             command = [sys.executable, str(script)]
         else:
             instrument_command = [_bash_path(script), *args]
-            command = [bash, "-lc", shlex.join(instrument_command)]
+            shell_flag = "-c" if check_id == "EXE-CYCLE" and os.name == "nt" else "-lc"
+            command = [bash, shell_flag, shlex.join(instrument_command)]
         env = os.environ.copy()
         for key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy",
                     "SSH_AUTH_SOCK", "GIT_SSH", "GIT_SSH_COMMAND", "WOMB_ARTIFACT"):
@@ -125,6 +129,10 @@ def run(check_id, project_root):
                     "TEMP": _windows_forward_path(temp), "TMP": _windows_forward_path(temp),
                     "PATH": extra_path + env.get("PATH", ""),
                     "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        if check_id == "EXE-CYCLE" and os.name == "nt":
+            # MSYS2 Bash needs POSIX PATH entries so the scratch python3 shim wins.
+            env["PATH"] = (f"{_bash_path(bin_dir)}:{_bash_path(Path(sys.executable).parent)}:"
+                           f"{_bash_path(r'C:\\msys64\\usr\\bin')}:/usr/bin:/bin")
         try:
             proc = subprocess.run(command, cwd=str(workspace), env=env, capture_output=True,
                                   text=True, encoding="utf-8", errors="replace", timeout=45, check=False)
@@ -173,7 +181,7 @@ def run(check_id, project_root):
         elif check_id == "BG-DECAY" and "unicodeescape" in output:
             disposition = "not run: inline Python embeds the Windows scratch path and fails unicodeescape; bar unobserved"
         elif check_id == "EXE-CYCLE" and "flock: command not found" in output:
-            disposition = "not run: host lacks flock; no lock shim used; bar unobserved"
+            disposition = "not run: installed MSYS2 flock was not reachable; bar unobserved"
         elif check_id == "VTA-LOG" and code == 0:
             disposition = "not run: one fixture append exists, but owner rejection fixture is absent; full two-part bar unobserved"
         elif check_id == "VER-SCORER" and passed:
