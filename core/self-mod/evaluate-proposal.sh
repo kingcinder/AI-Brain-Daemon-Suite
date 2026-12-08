@@ -8,6 +8,7 @@
 #    phase1 fallback) + daemon job-table check (deep-brain-kernel.py --check)
 # 5. Score utility from measured metrics
 # 6. Compare to baseline metrics for rollback thresholds
+# 6b. Route stale proposals to manual review before automatic acceptance
 #
 # Usage:
 #   evaluate-proposal.sh --proposal PATH.json [--suite-root PATH] [--timeout SEC]
@@ -74,6 +75,32 @@ CHECK_JSON=$(bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --propo
     || echo "{\"proposal_id\":\"$PID\",\"accepted\":false,\"stage\":\"check-target\"}"
   exit 1
 }
+
+# Step 6b: proposal age is measured from created_at (proposal-store's UTC
+# ISO-8601 field). The 30-day window matches autonomy.window_days. Missing,
+# malformed, future, or timezone-naive timestamps fail closed to manual review.
+AGE_ROUTE=$(python3 - "$PROPOSAL" <<'PY'
+import json, sys
+from datetime import datetime, timezone, timedelta
+try:
+    value = json.load(open(sys.argv[1], encoding="utf-8")).get("created_at")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("missing created_at")
+    created = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    if created.tzinfo is None:
+        raise ValueError("created_at has no timezone")
+    age = datetime.now(timezone.utc) - created.astimezone(timezone.utc)
+    route = "manual-review" if age < timedelta(0) or age >= timedelta(days=30) else "evaluate"
+except Exception:
+    route = "manual-review"
+print(route)
+PY
+)
+if [ "$AGE_ROUTE" = "manual-review" ]; then
+  jq -nc --arg pid "$PID" \
+    '{proposal_id:$pid, accepted:false, stage:"age-gate", reason:"created_at_missing_invalid_or_at_least_30_days_old", route:"manual-review"}'
+  exit 0
+fi
 
 # Baseline metrics (from workspace if present)
 # Spec: latency increase is relative to a measured baseline latency (seconds).
