@@ -22,7 +22,7 @@ UTC = dt.timezone.utc
 
 
 def home() -> pathlib.Path:
-    return pathlib.Path(os.environ.get("WELL_HOME", pathlib.Path.home() / "workspace/memory-well"))
+    return pathlib.Path(os.environ.get("WELL_HOME", "/home/hatch/workspace/memory-well"))
 
 
 def tail_head(path: pathlib.Path) -> tuple[int, str]:
