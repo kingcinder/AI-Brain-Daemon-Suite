@@ -36,4 +36,5 @@ This is a local synthetic measurement, not a live workload benchmark.
 
 ## Publish status
 
-Pending authenticated GitHub MCP publication of this receipt commit. No shell `git push` attempted.
+Receipt and out log published on `stream/2026-12-08-s7-placenta` through authenticated GitHub MCP. No shell `git push` attempted.
+
