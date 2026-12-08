@@ -22,7 +22,8 @@ S18 publish receipt is **SUPERSEDED** by S20 publish2 and intentionally remains 
 
 ## Publish and remaining open work
 
-The close-out and map edit are to be published through authenticated GitHub MCP. Publish precondition: remote branch head must still equal `ae3c9ecdaf911d805ea13eb03d98ff5359171ab7`; ref update uses that expected-head guard with `force=false`. After publication, record the resulting remote head and fetched blob SHAs here and in the completion log. If the required tree lookup or verification cannot be completed, mark publication unverified and list the exact missing proof.
+Published through authenticated GitHub MCP. Branch-name lookup confirmed pre-update head `ae3c9ecdaf911d805ea13eb03d98ff5359171ab7`. The map and close-out blobs were written into a tree based on the verified local tree for S20-mapped commit `826f79c`; commit `befa9d8ad13c4bbd9825496869dc4c366e940586` was moved onto the branch with expected-head guard `ae3c9ecdaf911d805ea13eb03d98ff5359171ab7`, `force=false`. Branch-ref fetch confirmed head `befa9d8ad13c4bbd9825496869dc4c366e940586`, map blob `56497e64f3c31559ba705cc8322bfc4d9be1e2e5`, and close-out blob `24a41f31debab493cfbcb7818b9241149882d4b3`. These are the exact published content SHAs. This receipt update will be published as a guarded follow-up; its resulting head will be recorded in the completion log.
 
 Open: the four additional timestamp variants remain UNRUN; the nine phase-3 environment-failed cases remain open. No implementation re-verification or tests were rerun for this close-out.
+
 
