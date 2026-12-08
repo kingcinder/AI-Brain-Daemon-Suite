@@ -19,7 +19,7 @@ All three S29-claimed commits are in current remote ancestry: `72ac9e7a`, `8d77a
 
 ## Per-file reconciliation
 
-Local hashes below use Git blob SHA-1 after replacing CRLF with LF. Remote SHAs are the current branch-ref blob SHAs. S29 recorded SHAs are copied from its receipt.
+Pre-reconciliation local hashes use Git blob SHA-1 after replacing CRLF with LF. Remote SHAs are current branch-ref blob SHAs. S29 recorded SHAs are copied from its receipt.
 
 | File | Normalized local | Current remote | S29 recorded | Status and S29 match |
 | --- | --- | --- | --- | --- |
@@ -122,5 +122,7 @@ The local audit publish will create a new commit directly on true head `c5ef17b6
 
 ## Publish and final state
 
-Publish result and final remote head will be recorded after guarded GitHub MCP readback. The receipt's finalization commit will also retain local HEAD `ac42a7812b7090fe1b28130b124ce1b6d4f8c120` as a second parent, so the verified final remote head contains this worktree's ancestry without rebasing.
+Stage 1 published complete local S29 harness plus this receipt and the Correction 3 map row. Commit: `2be72358fa0220745c49289374c97e65069cef90`, parent `c5ef17b60019808c1abed43222e9ab0c4c442822`. `github_update_ref` used expected head `c5ef17b60019808c1abed43222e9ab0c4c442822`, `force=false`, and returned success. A new branch-name `github_fetch_commit` returned `2be72358fa0220745c49289374c97e65069cef90`; branch-ref reads verified map blob `a9fac81ee660d851ae1933f2ee2494e1d3aa930b`, harness blob `7a79f3ad14867e9e1ccd63213392bc492d78bb8b`, and this receipt blob `743d72c60a932e8e0cc19a8c2ddca44a20c97503`. This is the verified content head recorded by this receipt. A follow-up receipt commit records these readback values. A commit cannot contain its own SHA; the terminal follow-up head is recorded in the companion `.out` completion log.
+
+Local HEAD before handoff was `ac42a7812b7090fe1b28130b124ce1b6d4f8c120`, which is not an ancestor of the verified remote chain. After final publish verification, the local branch will be fast-forwarded to the remote receipt head; no rebase will be used. The original local HEAD remains recoverable by its commit SHA.
 
