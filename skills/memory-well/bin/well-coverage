@@ -4,5 +4,5 @@ import os
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from memory_well.coverage import write
-root = Path(os.environ.get("WELL_HOME", Path.home() / "workspace/memory-well"))
+root = Path(os.environ.get("WELL_HOME", "/home/hatch/workspace/memory-well"))
 print(write(root))
