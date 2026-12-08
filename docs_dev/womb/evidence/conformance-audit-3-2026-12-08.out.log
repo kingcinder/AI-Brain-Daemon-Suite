@@ -1,0 +1,12 @@
+S63 Phase One/Two conformance re-audit — 2026-12-08
+
+Base: `stream/2026-12-08-s23-conformance`, local starting HEAD `34c412cb28f60cd94cdb89f7918e151a5d1c443f`; clean. Plan size 122,785 bytes; branch-ref and local LF-normalized contents match at 122,785 bytes, SHA-256 `cd101b730848c902d2177de326adfd1c61e5490ba31ac9a18c2f007094d98ab8`. Fetched raw Git blob SHA `3297eef5ff593af66bd7283d89c3c002b1599911` recorded separately.
+
+S23/S52 receipts and all requested current receipts read. S61 receipt was published and included. §1.4: 0 conforming / 0 diverging / 28 unverified. T7 stays open: S56 scratch fixtures pass, but not live children; S48 found artifacts absent; S61 controls blocked. A5 remains 0/20. Memory Well structural verifier 100/100, behavioral acceptance 0/44. E1/T10 PASS only at measured 737-record point-in-time head. Correction 3 fixed, harness 38/38. No test, live ledger/replica read/write, birth step, corpus acquisition, training, or signing.
+
+Open items: A5 evaluated checkpoint/hash/eligibility/scoring/gate review; T7 authorized control inputs and separate child drills; Memory Well authorized answer-returning battery and fresh-session behavior; live child/lineage evidence; ongoing point-in-time freshness for E1/T10.
+
+Receipt: `docs_dev/womb/evidence/conformance-audit-3-2026-12-08.md`
+Acceptance map: `docs_dev/womb/evidence/t1-t21-acceptance-map.md`
+Local implementation commit: `b7a0ae06c3bfc82c3202920c71294397539e9c9d`
+Remote branch head after receipt and map publication: `2805cb89df10d5b4bfd45e2fd5d786495f7975d8`
