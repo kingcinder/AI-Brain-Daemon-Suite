@@ -309,3 +309,41 @@ Because VM-side logging and library/runtime cache behavior remain unproven, the 
 ### Handoff
 
 No executor handoff or invocation command is issued. Juno must not run the 44-probe battery from this round. First provide a VM-side audit path that enumerates every relevant log/cache destination and returns only match counts; then separately verify the in-process library path and metadata-only wrapper. Until those proofs pass, P-01 stays UNRUN and all 44 acceptance probes stay BLOCKED.
+
+## Round 14 — non-persistence channel investigation (2026-12-08)
+
+### Scope and access result
+
+Local base verified before work: branch `stream/2026-12-08-s1-memory-well`, HEAD `a42ad921bb9ca3544f09383becf1cf3ceb4e47a0` (S67), clean worktree. Read Round 13 in full. The VM battery file `/home/hatch/workspace/memory-well-build/streams/stream-22-acceptance-battery.md` is not present in this checkout. `ssh -G juno` resolves a configured target, but the attempt to run a marker-only remote stdout/stderr command was rejected by command policy before launch. No VM command ran in Round 14. The exact rejection was `exec_command failed: CreateProcess ... rejected: blocked by policy`.
+
+No executor was built, deployed, or run. No P-01 or battery probe ran. No live ledger or replica was read or written. Acceptance remains 0/44. All synthetic runtime data below used a generated `S69-MARKER-<random-hex>` value in an isolated temporary fixture; outputs reported counts only.
+
+### Per-channel verdicts
+
+| Channel | Verdict | Evidence and limit |
+| --- | --- | --- |
+| Executor stdout/stderr wrapper | STILL-UNPROVEN | The exact Juno SSH invocation could not run: command policy rejected the remote command before launch. No claim that its streams are discarded. |
+| Results file | STILL-UNPROVEN | No results file was created. Round 13's candidate schema is `probe_id`, `verdict`, `fidelity`, `sequence`, `hash_prefix`, `score`, with no text field. Battery scoring definition was unavailable, so schema sufficiency and the claim that every step writes only those fields are not verified. |
+| Shell history, codypc | PROVEN-NON-PERSISTENT for this non-interactive PowerShell run | History file: `C:\Users\cody\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt`. It existed with 173 lines and last-write time `2026-12-08 02:05:50Z` before the local probe. After the probe, it still had that timestamp; no line matched the synthetic marker or `ssh juno`. The command ran through non-interactive `exec_command`; that command was not recorded there. |
+| Shell history, VM | STILL-UNPROVEN | No VM shell command ran in this round. VM `HISTFILE` path, file existence, recent contents, and mtimes could not be inspected. Bash non-interactive history expectations do not replace that live check. |
+| SSH transport / known Codex capture | PROVEN-PERSISTENT (prior evidence; not re-proven) | Round 13 already established persistent capture at `C:/Users/cody/codex-launch/r2/s62.err.log`. This is a codypc-side capture, not a VM destination. No new marker was sent through SSH in Round 14. |
+| VM-side system, SSH/auth, audit, service/daemon, journal, and SSH-harness logs | STILL-UNPROVEN | No VM command ran. Exact destinations, existence, invocation-path writes, and per-destination marker counts remain unavailable. The blocked remote command cannot prove absence. |
+| Well-library cache/log writes in `_search` | PROVEN-NON-PERSISTENT for the isolated synthetic invocation | Source: `skills/memory-well/scripts/memory_well/cli.py`, `_search` lines 201 onward, `_open_index` lines 101–111, `_freshness` lines 114–117, and imports of `canonical`/`ledger`. Synthetic fixture root `C:\Users\cody\AppData\Local\Temp\s69-runtime-1fdbbe87c55745d29bfa19bf4a0d67a1\fixture`: files before=2, after=2; search hits=1, synthetic-marker matches=1; `TMPDIR` entries after search=0. `_search` opens `index.sqlite` with `mode=ro`; a synthetic `CREATE TABLE` attempt was rejected. It reads the ledger tail for freshness and optional verification status; it does not call writers, `_gaps`, or `reindex`. This proves only the exercised synthetic fixture path. |
+| Python bytecode/cache writes | PROVEN-PERSISTENT by default; suppressed by `PYTHONDONTWRITEBYTECODE=1` | Importing the copied well package without the flag created 4 `.pyc` files under `C:\Users\cody\AppData\Local\Temp\s69-runtime-1fdbbe87c55745d29bfa19bf4a0d67a1\normal\memory_well\__pycache__`. Importing a fresh copy with the flag created 0 under `...\no_bytecode\memory_well`. The repository package already had `.pyc` files before this test; test imports ran from copies, so repository bytecode was not touched by this probe. Required mitigation: set `PYTHONDONTWRITEBYTECODE=1` before Python starts. |
+| Temporary files from `_search` | PROVEN-NON-PERSISTENT for the isolated synthetic invocation | With `TMPDIR=C:\Users\cody\AppData\Local\Temp\s69-runtime-1fdbbe87c55745d29bfa19bf4a0d67a1\tmp`, the directory had 0 entries after `_search`; fixture file count stayed 2. Source inspection shows no temp-file call in `_search` or its import path. This does not cover a future adapter/model runtime. |
+| Codex stream stdout/stderr log | PROVEN-PERSISTENT (prior evidence; not re-proven) | Same known codypc capture `C:/Users/cody/codex-launch/r2/s62.err.log`; not a VM-side destination. Round 14 did not re-test it. |
+
+### Runtime detail
+
+`_search` returns full matched text when passed `full=True`; that text remained in the synthetic test process and was never printed. SQLite opened read-only. Freshness reads the final ledger row's `seq` and `hash`; the verification gate can read `WELL_STATE/status.json`. Import bytecode is the observed runtime write. No cache or log write was observed for the exercised `_search` path. Import without the bytecode flag is not non-persistent.
+
+### Results contract and answer-generation design
+
+The six metadata fields recorded in Round 13 are a candidate contract, not proven sufficient: battery lines 12–287 and its scoring rule were inaccessible. A result writer must serialize exactly `probe_id`, `verdict`, `fidelity`, `sequence`, `hash_prefix`, and `score`; no query, answer, snippet, record text, error text, or additional field. The battery definition and writer path must be inspected in VM memory before this contract can pass.
+
+Design only; no implementation in this stream. Add a private adapter function named `evaluate_probe` around `memory_well.cli._search`. It must read the probe ID, query, expected fact, and expected fidelity from the battery in VM memory; call `_search` with the probe's permitted fidelity and `full=True`; keep returned record text and generated candidate answer in process memory; compare candidate answer to expected fact under the battery scoring rule without printing either; and take citation sequence/hash prefix from the selected hit. Its only permitted output is the six metadata fields above. No answer-generation adapter exists in `memory_well.cli` today, and the model adapter's cache/log behavior remains unverified.
+
+### Unresolved proof
+
+The VM-side destinations, VM shell history, exact Juno wrapper, result-scoring sufficiency, and complete write inventory remain STILL-UNPROVEN. The blocked SSH command prevented proof; no equivalent VM access or policy-approved read-only audit path was available in this run. A VM operator or policy-approved remote audit must enumerate exact paths, report existence and before/after mtimes, run one synthetic marker through the actual invocation and wrapper, and return only per-destination match counts plus metadata. Battery lines 12–287 must be made readable without exposing expected-answer values to this stream, so scoring sufficiency can be checked from field names and control logic only. Until those proofs exist, channel gate fails; acceptance remains 0/44 and P-01 stays UNRUN.
+
