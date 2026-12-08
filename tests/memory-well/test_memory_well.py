@@ -11,6 +11,7 @@ import os
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "skills/memory-well/scripts"))
 from memory_well.canonical import canonical_bytes
 from memory_well.cli import main as well_main, reindex
+from memory_well.ingest import repair_speaker_labels, _speaker
 from memory_well.ledger import WellStore, make_record
 from memory_well.verify import verify
 
@@ -78,6 +79,36 @@ class StoreTests(unittest.TestCase):
         ledger.write_bytes(ledger.read_bytes().replace(b'{', b'{ ', 1))
         self.assertEqual(verify(self.root, sample_size=0)["status"], "FAIL")
 
+    def test_missing_source_role_stays_raw_none_and_repair_rehashes_chain(self):
+        self.assertEqual(_speaker(None), ("system", None))
+        source = self.root / "wire.json"
+        source.write_text(json.dumps({"skipped": [{"text": "fixture"}],
+                                      "turns": [{"text": "next", "role": "system"}]}), encoding="utf-8")
+        batch_one = "b20261208T120000Z-wiresweep-001"
+        row = make_record(ts_raw=None, chat_id="main", chat_kind="main",
+            speaker="system", speaker_raw="unknown", text="fixture", fidelity="transcript",
+            source="wiresweep", source_id=None, source_seq=None,
+            source_locator=f"{source}#/skipped/0", batch_id=batch_one)
+        self.store.append_batch(batch_id=batch_one, source="wiresweep", records=[row],
+            input_counts={"items_seen": 1, "turns_extracted": 1, "skipped_per_item": 1,
+                          "skipped_aggregate": 0})
+        batch_two = "b20261208T120100Z-wiresweep-001"
+        following = make_record(ts_raw=None, chat_id="main", chat_kind="main",
+            speaker="system", speaker_raw="system", text="next", fidelity="transcript",
+            source="wiresweep", source_id=None, source_seq=None,
+            source_locator=f"{source}#/turns/0", batch_id=batch_two)
+        self.store.append_batch(batch_id=batch_two, source="wiresweep", records=[following])
+        old_tail = self.store.head()[1]
+        result = repair_speaker_labels(self.root, {1})
+        repaired = list(self.store.records())
+        self.assertEqual(result["repaired"], 1)
+        self.assertIsNone(repaired[0]["speaker_raw"])
+        self.assertNotEqual(old_tail, self.store.head()[1])
+        self.store.gaps.touch()
+        result = verify(self.root, sample_size=2)
+        self.assertEqual(result["status"], "PASS", result)
+
 
 if __name__ == "__main__":
     unittest.main()
+
