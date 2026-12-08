@@ -10,13 +10,13 @@
 
 ## Commits and publication
 
-The local branch has these commits:
+The local branch's decision and blocker history has these commits:
 
 - `e437375` — `docs(memory-well): record build decisions and spec blocker`
 - `77c05d9` — `docs(memory-well): record blocked push credentials`
 - `1e87ff1` — `docs(memory-well): record canonicalization blocker`
 
-GitHub MCP published the corresponding three-commit history to `stream/2026-12-08-s1-memory-well`. The remote head is `3314bac061cc593593c336260580a49c52edf995`; GitHub generated different commit SHAs while preserving commit messages and file states. Branch and final file read-back succeeded.
+GitHub MCP published the corresponding three-commit history to `stream/2026-12-08-s1-memory-well`. That history's remote head was `3314bac061cc593593c336260580a49c52edf995`; GitHub generated different commit SHAs while preserving commit messages and file states. The out-log change is local commit `1232829` and was published as a child of that history. Branch and file read-back succeeded.
 
 ## Verification and census
 
