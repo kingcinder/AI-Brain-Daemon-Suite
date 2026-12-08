@@ -17,7 +17,7 @@ python -m pytest -q skills/turn-boundary/tests/test_turn_boundary.py
 Actual output summary:
 
 ```text
-........                                                                 [100%]
+........ [100%]
 8 passed in 0.36s
 ```
 
@@ -26,4 +26,4 @@ Actual output summary:
 ## Open items
 
 - The Helm rider remains unapplied by design; deployment coordinator must apply it when deployment is authorized.
-- GitHub MCP publication outcome will be recorded after the publication attempt.
+- Published with GitHub MCP: [PR #2](https://github.com/kingcinder/AI-Brain-Daemon-Suite/pull/2), branch `stream/2026-12-08-il1-turn-boundary`.
