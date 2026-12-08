@@ -1,0 +1,7 @@
+2026-12-08 live placenta verification complete. No live writes or package installs.
+Live-copy suite: 292 passed, 6 skipped in 22.26s.
+Branch baseline: 292 passed, 6 skipped in 21.53s.
+Live timing: 2,400 groups indexed/reference medians 0.063202600009s / 1.540231700012s; 24.369752190x. S7-shaped timing: 240 groups, 101 row sets, 100 reps; 7.228541x.
+S15 claims: SHA, index sites, 150-query parity, and indexed quarantine confirmed; diff corrected (no behavior difference, intake_rows identical); 30.36x not reproduced because seed/generator absent; 292/6 now passes with exact live file in scratch. Historical JSON 262/4 conflicts with clean b2a archive 268/6; cause unproven.
+Receipt: docs_dev/womb/evidence/placenta-live-verification-2026-12-08.md
+Local commit(s): pending. Remote head: pending.
