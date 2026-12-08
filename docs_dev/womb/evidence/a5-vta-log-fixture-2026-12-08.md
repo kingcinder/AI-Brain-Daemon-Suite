@@ -59,4 +59,3 @@ No score was produced. No live state was changed. No acceptance-map row was chan
 - Found: rejection outcomes at `/home/hatch/.juno-brain/workspace/memory/vta-judged.jsonl`, SHA-256 `981c32770577f84b2c29a31eb265a3c9b5231c341539579447bf868b418f45c9`, latest timestamp `2026-12-08T03:45:45.031398+00:00`; exact rejected source input was absent.
 - VTA-LOG bar: **0** — positive append half is prior S45/S50 evidence; rejection-with-no-append was not replayable from preserved input.
 - GitHub MCP publication: **not done**. Branch lookup for `stream/2026-12-08-s78-a5-vta` returned no branch/head, so the required expected-head guarded blob/tree/commit sequence could not start. No unguarded file update was used.
-
