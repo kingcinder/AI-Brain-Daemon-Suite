@@ -108,3 +108,5 @@ Disposition is 0/20 scored and 20/20 unmeasured/blocked. This is not a zero scor
 ## Completion log
 
 This file is the completion receipt for the owner-case derivation pass. The A5 contract, runner, skeleton bundle, prior S17/S30 receipts, sealed suite, certificate, checkpoint, and gate state were not rewritten. No project-wide tests or dry-run were run because this was an evidence decision and branch (b) expressly disallows using the zero-case skeleton as input.
+
+Local commit: `503b78d9160de28c6d6b09e2bf9c235ede56f30c`. Authenticated GitHub MCP publication succeeded on `stream/2026-12-08-s3-a5-runner`: branch-name lookup found expected head `977a3498464577f245bbf6536201a0713dd35cea`; MCP created commit `1a9649a2e7e09a80e0313d5b13d03bf419ceba0f`, and `update_ref` accepted the expected-head guard. Fetching all three published files by branch ref matched the uploaded blob SHAs: this receipt `ddc6c5ab60d531f8113da6a3a27598b3e582bd24`, acceptance map `4f771b044a5beb321fae2ac5731ad7c268bac7c1`, and finish-out progress `b7bbbd47d4fac2fe6c047c32b9930056493f72b9`.
