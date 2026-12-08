@@ -8,6 +8,8 @@
 - Added `skills/memory-well/` with canonical JSON/hash-chain code, append-only ledger and gap writer, staged batches and manifests, SQLite FTS5 index, CLI (`quote`, `get`, `context`, `about`, `verify-cite`, `status`, `reindex`), independent verifier, coverage writer, and Juno skill instructions.
 - Added focused unit tests. The tested scope is listed below; this is not end-to-end acceptance.
 - Extended the content-free source inventory to count cached side-chat pages without recording message bodies.
+- Installed the package under `/home/hatch/workspace/custom-skills/memory_well/`. `well --help` loaded, and `well status` reported `head_seq=0`, `gaps=0`, and `index_stale=true`. Juno's automatic skill discovery/activation was not exercised.
+- Added an empty-ledger guard to the skill: it now identifies historical lookup as unavailable when the ledger is empty and avoids implying that a failed search means no record exists.
 
 ## Source inventory evidence
 
@@ -36,4 +38,4 @@ The software scaffold can be continued once those source interfaces and Juno run
 
 ## Publication
 
-GitHub MCP published local commit `72c4f57` as remote commit `3bdcb1856044f3d536e7887e0f0189edd8393a77`, parented to the previously confirmed remote head `d6071ad24e3830739101a9bfb48cce39583e9941`. Branch update used an expected-head check. Read-back confirmed the branch head and `skills/memory-well/SKILL.md`. Shell `git push` was not used.
+GitHub MCP published local commit `72c4f57` as remote commit `3bdcb1856044f3d536e7887e0f0189edd8393a77`, parented to the previously confirmed remote head `d6071ad24e3830739101a9bfb48cce39583e9941`. The receipt update was published as `e721081f837885b76aae8fe2e146ea5d986fb12d`. The empty-ledger guard in local commit `91eb516` was published as `638f7481cd6c3e0b1a3e8f6d63a488d65cfc32d` and read back. Branch updates used expected-head checks. Shell `git push` was not used.
