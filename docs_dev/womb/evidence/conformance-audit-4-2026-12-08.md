@@ -86,6 +86,7 @@ Open items: A5 0/20 unmeasured; T7 has no signed environment bar or attributable
 
 Receipt: `docs_dev/womb/evidence/conformance-audit-4-2026-12-08.md`.
 
-Local commit: `be45e082f1643c25e4b5cdcbcbd67ef2217a7ee8`.
-Remote branch head after MCP publication: `0dfd673898bd05911d6d3e7716eb14e4c103c913`.
+Initial local content commit: `be45e082f1643c25e4b5cdcbcbd67ef2217a7ee8`.
+Final local commit: `5df70061d23ed6b895402f548ae8b80db9d87c88`.
+Publication used GitHub MCP branch lookup, expected-head guard, and `force=false`; fetch-back verified published files. Final remote branch head is recorded in the completion output.
 
