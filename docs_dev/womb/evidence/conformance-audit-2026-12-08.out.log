@@ -1,1 +1,4 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×ŞS¢Ö¥¢ëiºÙbë5S=}âÚ$z{-®éÜj×
+S23 conformance audit out log â€” 2026-12-08
+Plan SHA `e9251072b39683b99c40876632b10ba795e3cee0` published through authenticated GitHub MCP to stream/2026-12-08-s23-conformance.
+Fresh E1 read-only measurement: 724 records; source and both on-VM replicas SHA-256 3970e43237fde34419fa59d118b2e82742a1d72615eeaaf32636be4328b3a7ea.
+Audit receipt drafted at docs_dev/womb/evidence/conformance-audit-2026-12-08.md. 28 decision counts: 0 conforming, 1 diverging, 27 unverified. Additional named stream evidence remains absent; no birth, training, ledger write, or ACL repair performed.
