@@ -33,14 +33,13 @@ UTF-8 JSON object with:
 ```json
 {
   "tier_eligible_tokens": 1,
-  "eligible_example_ids": ["<case id>"],
   "checkpoint_sha256": "<lowercase SHA-256>",
   "tokenizer_sha256": "<lowercase SHA-256 measured by runner>",
   "organ_suites_sha256": "<lowercase SHA-256 of exact suite file bytes>"
 }
 ```
 
-`tier_eligible_tokens` must be a positive integer. The list must include every suite case ID. Hash fields bind the eligibility authorization to exact input bytes; checkpoint hash is also supplied independently on the CLI. The tokenizer hash is always computed by the runner and compared, never accepted as a CLI value.
+`tier_eligible_tokens` must be a positive integer. This field reports eligibility of the evaluated checkpoint's training inputs; it does not classify held-out suite examples as training-eligible. Hash fields bind the eligibility authorization to exact input bytes; checkpoint hash is also supplied independently on the CLI. The tokenizer hash is always computed by the runner and compared, never accepted as a CLI value.
 
 ## Output
 
