@@ -39,3 +39,10 @@ The software scaffold can be continued once those source interfaces and Juno run
 ## Publication
 
 GitHub MCP published local commit `72c4f57` as remote commit `3bdcb1856044f3d536e7887e0f0189edd8393a77`, parented to the previously confirmed remote head `d6071ad24e3830739101a9bfb48cce39583e9941`. The receipt update was published as `e721081f837885b76aae8fe2e146ea5d986fb12d`. The empty-ledger guard in local commit `91eb516` was published as `638f7481cd6c3e0b1a3e8f6d63a488d65cfc32d` and read back. Branch updates used expected-head checks. Shell `git push` was not used.
+
+## Round 6 checkpoint — 2026-12-08
+
+The inherited S27 files and receipt were fetched from branch ref `stream/2026-12-08-s1-memory-well`; LF-normalized Git blob SHA-1 matched for all seven files. Initial local HEAD was `2e717a2`; inherited state was committed locally as `cdd7d52`. Branch-ref read reported remote head `6b614d7af48f3f788052d3d879615c7beb824760`.
+
+Live work stopped before verifier reproduction. `ssh juno` and `ssh juno-admin` both failed with `channel 0: open failed: connect failed: Connection refused`; `hub-vps` remained reachable, but read-only `ss` found no `:2223` listener. The failure-sequence list, fidelity fix, sample rerun, probe battery, fresh-session test, keepalive run, and recovery-guard result remain unmeasured/unrun. No ledger edit, verifier edit, or verbatim-text copy occurred. See `memory-well-fidelity-fix-2026-12-08.md`.
+
