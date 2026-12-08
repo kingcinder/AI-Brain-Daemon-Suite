@@ -30,3 +30,10 @@ Exit code: 0
 
 The earlier 9 failures reproduced only with mixed Windows/MSYS paths or without MSYS2 flock on PATH. This final run used consistent MSYS2 jq/Python path handling and the installed MSYS2 flock. No shim was added to the repository.
 
+Authenticated GitHub MCP publish:
+Branch-name lookup: pre-update head b61788b3fb7a86ba5c9db3c26ed6f7963fe558b3.
+Commit: 72ac9e7aa1061823700dc6f598e0310ec5aae559; update_ref expected-head guard b61788b3fb7a86ba5c9db3c26ed6f7963fe558b3; force=false.
+Branch-ref readback: head 72ac9e7aa1061823700dc6f598e0310ec5aae559.
+Verified blobs: receipt dad30523e54d279d16d4fff886cf780b0e705439; map 5b861e69d0f0c45113090b2121f8dd1159c3cfdc; this log 17fa5d3365dbc5433bd04179cd7d9ac1235a8e25.
+This log and receipt/map are being published in a second guarded commit to record the readback itself.
+

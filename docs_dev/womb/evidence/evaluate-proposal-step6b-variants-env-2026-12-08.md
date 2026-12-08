@@ -46,9 +46,9 @@ Edited the existing Correction 3 row only. It now records the four fail-closed p
 
 ## Publish
 
-Pending authenticated GitHub MCP publish and readback. Remote branch head, commit, and blob SHAs will be added here after verification. No shell `git push` used.
+Published through authenticated GitHub MCP. Branch-name lookup resolved pre-update head `b61788b3fb7a86ba5c9db3c26ed6f7963fe558b3`. Commit `72ac9e7aa1061823700dc6f598e0310ec5aae559` was created with that parent and moved onto the branch using expected-head guard `b61788b3fb7a86ba5c9db3c26ed6f7963fe558b3`, `force=false`. Branch-ref readback confirms head `72ac9e7aa1061823700dc6f598e0310ec5aae559` and exact file blobs: this receipt `dad30523e54d279d16d4fff886cf780b0e705439`, acceptance map `5b861e69d0f0c45113090b2121f8dd1159c3cfdc`, output log `17fa5d3365dbc5433bd04179cd7d9ac1235a8e25`. A final guarded follow-up will record this readback in the published receipt and map. No shell `git push` used.
 
 ## Open
 
-None for the four timestamp variants or nine prior phase-3 cases. Publish verification remains open until the remote readback is recorded.
+None for the four timestamp variants or nine prior phase-3 cases. Final follow-up publication of the readback record remains open.
 
