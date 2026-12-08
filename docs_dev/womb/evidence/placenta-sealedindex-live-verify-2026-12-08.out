@@ -3,3 +3,6 @@ Live source hash reconfirmed: 5cf46619f769e2c2721ad6fa2c62bdf6204aca0900100ddde2
 Live _SealedIndex class, construction, and indexed call present. No live write or redeployment.
 Full pytest unavailable on Python 3.12.3; no module installed. Focused direct live parity (150 query sets) and indexed-path quarantine proof passed.
 Live indexed/reference medians: 0.130888866s / 3.973696401s; speedup 30.3593x. Pre-restoration live baseline unavailable.
+Local commit: final amended branch HEAD recorded by git; no shell push used.
+Authenticated GitHub MCP publication on stream/2026-12-08-s7-placenta: receipt 72d9eb7bcda45f66016800b973bdbfe6383bbd38; initial log bb613a6c66269db3125e6b3e22dab5dd0072e303; T2 acceptance update e09acad36c4811a792dab06ed9e88fc7f0e795bb.
+
