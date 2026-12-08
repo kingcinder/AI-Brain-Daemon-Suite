@@ -96,4 +96,5 @@ The sealed 10,214-item global likelihood suite remains a separate instrument. Co
 - Runner Python syntax compilation passed.
 - Reframed dry-run refused with exit 2 and the verbatim output above.
 - No real scoring or project-wide tests ran. No score artifact exists.
-- Local commit and authenticated GitHub MCP publication will be recorded here after publication.
+- Local commit: `045bb012b3cfca87eca4ad564bdaedda85685a18` (`feat(womb): reconcile A5 to battery fractions`).
+- Authenticated GitHub MCP publication succeeded on `stream/2026-12-08-s3-a5-runner`. Branch-name lookup found expected head `18c198f1589a9661bda039dd2b5e740ca17ee235`; MCP created commit `e27ce1a067b47ba64be7ef90c9309b36770c2bd9`, and `update_ref` accepted the expected-head guard. Fetching all six published files by branch ref matched uploaded blob SHAs: v2 contract `167acd49246041f654cbe201892ef61ea53d9264`, receipt `0c1db555576476bb297963dcb368559a412be0ac`, suite bundle `369097ae691fcc368a2d4869b498e8f0ca84d333`, acceptance map `13eab27469936451b8edeb1cf7db92df2b96e714`, finish-out progress `8d5ec9674d26723ba5a48e4f34c932a011c86fbf`, and runner `cd76293477527a4c047dfe7fcf1bbdde7d27b372`.
