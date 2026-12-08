@@ -132,7 +132,7 @@ def dry_run(**kwargs):
 
 
 def _run_instrument(check, project_root):
-    """Run a directly named instrument in an isolated copy, or observe a named file."""
+    """Read a named state file; leave scripts to their owner driver or scratch fixture."""
     instrument = check["instrument"]
     match = INSTRUMENT_PATH.search(instrument)
     if not match:
