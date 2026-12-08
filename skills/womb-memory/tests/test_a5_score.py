@@ -24,7 +24,6 @@ def write_fixture(tmp_path):
     suite_hash = a5_score.file_hash(suites)
     eligibility = tmp_path / "synthetic-eligibility.json"
     eligibility.write_text(json.dumps({"tier_eligible_tokens": 20,
-        "eligible_example_ids": [f"synthetic-case-{i}" for i in range(20)],
         "checkpoint_sha256": a5_score.file_hash(checkpoint),
         "tokenizer_sha256": a5_score.file_hash(tokenizer), "organ_suites_sha256": suite_hash}), encoding="utf-8")
     return {"checkpoint": checkpoint, "checkpoint_sha256": a5_score.file_hash(checkpoint),
