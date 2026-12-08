@@ -52,5 +52,6 @@ PASS: healthy check is idempotent
 
 ## Publish status
 
-Pending GitHub MCP publish attempt; no `git push` used.
+Published through authenticated GitHub MCP; no `git push` used. Branch `stream/2026-12-08-s4-traverse-guard` advanced from `50b06d2443ce1d0b6401bcbebf9075624cfbcfaf` to `920c2da7beaaa742dbed3d70da4c88c48f118f27`. This final receipt status update is committed and published through the same MCP route.
+
 
