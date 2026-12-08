@@ -1,26 +1,24 @@
 # Memory Well build decisions — 2026-12-08
 
-## Pre-build decisions
+## Contract decisions
 
-1. **Sequence origin:** stream 13 governs. Ledger sequence numbers start at `1`.
-2. **Derived-copy fidelity:** adopt stream 13's conservative fidelity ranking. The ordered fidelity labels and mapping were not available in this checkout, so they remain unmeasured/unresolved until the referenced spec or stream 13 material is supplied.
-3. **Coverage baseline:** use the corrected picture: verbatim coverage from `2026-09-09` through `2026-11-22`; named paraphrase-only gap from `2026-11-22T18:58Z` through `2026-11-25T10:21Z`; verbatim coverage from `2026-11-25` to now. No corpus counts or spans were measured in this stream.
+1. Stream 13 is the authority for the record and gap schema; sequence origin is `1`.
+2. Stream 16 defines `sha256-v1` canonicalization. Its canonical serializer was implemented separately in the verifier so the verifier does not import builder canonicalization.
+3. Stream 13's fidelity ordering governs. Main OpenClaw session records are `verbatim`; ACC corpus and sweep rows are `transcript`; daily note material is `paraphrase` and must not be represented as a quote.
+4. The corrected design coverage baseline remains verbatim `2026-09-09` through `2026-11-22`, a named paraphrase-only span `2026-11-22T18:58Z` through `2026-11-25T10:21Z`, then corpus/sweep-era verbatim/transcript sources from `2026-11-25`. These boundaries do not imply source reconciliation or verified coverage fractions.
+5. Cached side-chat outputs are partial evidence. All 35 observed pages have `has_more=true`; do not treat the three observed IDs as a complete roster or promote cached messages without explicit gaps and independently checked source fidelity.
 
-## Build status after round 3
+## Implementation boundary
 
-The v2 prompt is now present and was read in full. Decisions 1 and 3 above are fixed. Decision 2 adopts stream 13's conservative ranking; its precise derived-copy mapping remains unmeasured because stream 13's schema note is absent here.
+The current module implements the ledger, gap chain, batch staging/manifests, FTS5 index, CLI, verifier, and coverage writer. The backfill path is not authorized to be treated as a complete ledger: source reconciliation remains incomplete, including runtime DB, sidechat, voice ingress, external mail, codypc, paraphrase sources, and ambiguous corpus/sweep overlap. No backfill was run and no conversation body or ledger was written to this repository.
 
-## Blocker: governing ledger and canonicalization contracts unavailable
+## Open acceptance conditions
 
-The prompt requires the exact stream 13 ledger/gap schema and stream 16 `sha256-v1` canonicalization. Neither referenced document is present in this checkout or the available sibling worktrees. The prompt states `hash = sha256(prev_hash ‖ canonical record bytes)` but does not define the byte encoding, field inclusion/order, Unicode handling, or `prev_hash` representation. Coding this from inference would violate the requirement to freeze the specified contract before ledger code depends on it.
+- Complete source inventory, source derivation/reconciliation, and explicit gaps for every unmeasured or unavailable source.
+- Runtime DB, voice ingress, mail, complete side-chat, and independent codypc sources.
+- Independent raw-source recount plus byte-exact sample of at least 100 records across all sources.
+- 44-probe battery and at least five fresh-session Juno behavior questions.
+- Forward capture for at least 24 hours, including VM replacement; recovery guard and missed-capture alarm evidence.
+- End-to-end lookup and replacement-survival proof.
 
-- Command: `rg --files 'C:\Users\cody\AppData\Local\Temp\biometronic-streams' | rg '(stream-13-ledger-schema|stream-16|memory-well-build)'`
-- Result: exit 1, no matching files.
-- Command: `rg -n --hidden 'sha256-v1|canonicalization|canonical record bytes' .`
-- Result: matches only this prompt's reference and this receipt; no canonicalization definition.
-- GitHub MCP search: repository `kingcinder/AI-Brain-Daemon-Suite`, query `sha256-v1`.
-- Result: zero matching files.
-- No VM access was used for design documents or conversation contents. The `ssh juno` route remains reserved for census counts/spans as ordered.
-
-Consequent dependent work not started: canonicalizer, ledger writer, gaps registry, atomic batch/checkpoint format, and their tests. No code or tests were written. Census counts and spans remain unmeasured in this repo-side foundation stream. The previous missing-prompt and shell-push blockers are resolved: the prompt is present, and authenticated GitHub MCP tooling is available.
-
+These require source and runtime interfaces unavailable in the current session. The out log records the measured evidence and blocker without claiming completion.

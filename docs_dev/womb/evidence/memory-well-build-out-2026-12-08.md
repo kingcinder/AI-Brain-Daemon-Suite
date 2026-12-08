@@ -1,35 +1,39 @@
-# Memory Well build out log — 2026-12-08
+# Memory Well build receipt — 2026-12-08
 
-**Status:** Blocked before implementation. The governing stream 13 ledger/gap schema and stream 16 `sha256-v1` canonicalization definition are unavailable in this checkout and sibling worktrees. The v2 prompt was read in full, but it does not define canonical bytes. No schema or hash rules were invented.
+**Status: implementation scaffolded; full build remains blocked by missing source/runtime interfaces and acceptance access.** No live ledger was created, because the available records are partial and would not support the requested complete history claim.
 
-## Decisions recorded
+## Work resumed
 
-- Sequence origin: stream 13 governs; first ledger sequence is `1`.
-- Derived-copy fidelity: use stream 13's conservative ranking. The exact mapping remains unmeasured until its governing note is available.
-- Coverage baseline: verbatim `2026-09-09` through `2026-11-22`; named paraphrase-only gap `2026-11-22T18:58Z` through `2026-11-25T10:21Z`; verbatim from `2026-11-25` onward. This is the corrected design baseline, not a source census measured in this stream.
+- Read the v2 spec and the prior blocker note. The stream 13 ledger/gap schema and stream 16 canonicalization contracts were found on the Juno VM under `/home/hatch/workspace/memory-well-build/streams/`; the earlier canonicalization blocker is resolved. Stream 13 controls schema and sequence origin (`seq=1`).
+- Added `skills/memory-well/` with canonical JSON/hash-chain code, append-only ledger and gap writer, staged batches and manifests, SQLite FTS5 index, CLI (`quote`, `get`, `context`, `about`, `verify-cite`, `status`, `reindex`), independent verifier, coverage writer, and Juno skill instructions.
+- Added focused unit tests. The tested scope is listed below; this is not end-to-end acceptance.
+- Extended the content-free source inventory to count cached side-chat pages without recording message bodies.
 
-## Commits and publication
+## Source inventory evidence
 
-The local branch's decision and blocker history has these commits:
+Fresh counts measured on the Juno VM:
 
-- `e437375` — `docs(memory-well): record build decisions and spec blocker`
-- `77c05d9` — `docs(memory-well): record blocked push credentials`
-- `1e87ff1` — `docs(memory-well): record canonicalization blocker`
+- OpenClaw main-lineage session: 14,558 records (8,169 assistant, 6,389 user), `2026-09-09T12:40:01.582547+00:00` through `2026-11-22T18:57:57.566765+00:00`.
+- ACC corpus: 12,690 rows (6,984 assistant, 5,706 user), `2026-11-25T10:21:41Z` through `2026-12-08T16:21:49Z`.
+- Wire sweep: 844 files and 9,075 turns; 30,603 main `skipped` entries, of which 8,149 contain text. Two files have non-array `skipped` values; one is a bare-list format, so these are partial reads.
+- Side-chat cache: 35 `chat.read_messages` output files across 3 chat IDs; 205 wrapper turns and 583 items. All 35 pages report `has_more=true`; this is incomplete cache evidence, not a roster or full export.
+- `/home/hatch/memory/*.md`: 94 files, 25,583,176 bytes; 91 date-named files.
 
-GitHub MCP published the corresponding three-commit history to `stream/2026-12-08-s1-memory-well`. That history's remote head was `3314bac061cc593593c336260580a49c52edf995`; GitHub generated different commit SHAs while preserving commit messages and file states. The out-log change is local commit `1232829` and was published as a child of that history. Branch and file read-back succeeded.
+The inventory's counts are not a reconciled ledger census. The ACC corpus and sweep are derived transcript views, not independent corroborators. The runtime DB, authoritative side-chat roster and complete pages, per-call voice ingress, external mail connectors, and independent codypc sources remain unmeasured. Cached side-chat items, ambiguous corpus/sweep overlap, heterogeneous skipped entries, and paraphrase-only notes have not been safely reconciled into records and gaps.
 
-## Verification and census
+## Verification performed
 
-- Tests run: none. No implementation or tests could be safely authored before the canonicalization contract was frozen.
-- Census counts/spans measured: none. The coverage dates above are accepted design decisions, not measurements. No conversation contents were copied from Juno VM; `ssh juno` was not used.
-- `git diff --check` passed for the blocker-receipt update.
-- No A5 inputs, scores, certificates, ACLs, or permissions were changed.
+- `python -m unittest discover -s tests/memory-well -v`: 4 tests passed (canonical escaping and Unicode, float rejection, gap-first resumable append/idempotency, FTS quote, and whitespace-tamper detection).
+- `python -m compileall -q skills/memory-well/scripts skills/memory-well/bin`: passed.
+- No full source backfill or live `well verify` was run; there is no ledger to verify. No 100-record fidelity sample, independent raw-source recount, 44-probe battery, five-question fresh-session skill test, forward-capture 24-hour run, VM-replacement survival test, or runtime recovery-guard measurement was completed.
+- No conversation bodies were copied into the repository or printed in the tool outputs. No ledger data was written to this repository.
 
-## Exact blocker
+## Exact remaining blocker
 
-- `rg --files 'C:\Users\cody\AppData\Local\Temp\biometronic-streams' | rg '(stream-13-ledger-schema|stream-16|memory-well-build)'` returned exit `1`, with no matching files.
-- `rg -n --hidden 'sha256-v1|canonicalization|canonical record bytes' .` found only references, not the byte encoding, field inclusion/order, Unicode handling, or `prev_hash` representation.
-- GitHub MCP repository search for `sha256-v1` returned zero results.
+This session has no tool/API for querying the live runtime DB, enumerating complete side chats, or asking Juno in a fresh session with the skill loaded. The VM's available side-chat files are cached partial pages only (`has_more=true` for each); the runtime DB query tool and voice-ingress mapping are not exposed. A bounded VM check found no `psql`, `muse`, or `muse-db` executable and only SSH/dashboard listeners; this does not prove the database is absent, only that its approved query interface is unavailable here. Mail connectors and the independent codypc history were not enumerated. Therefore there is no source-complete basis for the required ledger, raw-source independent verifier, or probe battery, and no way here to perform the live/24-hour/replacement acceptance. Inventing completeness or marking missing coverage as passed would be false.
 
-Blocked deliverables: canonicalizer, append-only ledger, gap registry, atomic batch/checkpoint writer, and their requested tests. These can resume when the exact stream 13 and stream 16 contracts are available in an authorized source.
+The software scaffold can be continued once those source interfaces and Juno runtime acceptance surface are exposed. This receipt deliberately does not mark the requested memory well complete.
 
+## Publication
+
+Before this round, GitHub MCP read-back confirmed branch `stream/2026-12-08-s1-memory-well` at `d6071ad24e3830739101a9bfb48cce39583e9941` (`docs(memory-well): clarify published receipt history`). This round's files are local until explicitly published through GitHub MCP. Shell `git push` was not used.
