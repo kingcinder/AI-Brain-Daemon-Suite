@@ -27,7 +27,7 @@ The training inventory reports 9,128,680 candidate tokens, all `unreviewed_candi
 Dry-run command:
 
 ```text
-python.exe skills/womb-memory/scripts/a5_score.py --checkpoint F0.pt --tokenizer C:/Users/cody/Documents/The Biometronic Harness/feedstock-staging/a5-production-tokenizer-2026-12-05/verified-run/founding-tokenizer.json --organ-suites organ-suites.json --tier-eligibility tier-eligibility.json --output a5-scores.json --dry-run
+python.exe skills/womb-memory/scripts/a5_score.py --checkpoint F0.pt --tokenizer 'C:/Users/cody/Documents/The Biometronic Harness/feedstock-staging/a5-production-tokenizer-2026-12-05/verified-run/founding-tokenizer.json' --organ-suites organ-suites.json --tier-eligibility tier-eligibility.json --output a5-scores.json --dry-run
 ```
 
 Complete stdout:
@@ -43,11 +43,10 @@ Exit code: `2`.
 
 ## Per-organ disposition
 
-| Organ disposition | Count | Reason |
+| Status | Count | Reason |
 | --- | ---: | --- |
-| Measured | 0/20 | No scoring inputs passed validation; no runner output exists. |
-| Blocked | 20/20, organ IDs unavailable | Authoritative live definitions could not be retrieved; no evaluated F0; no positive eligibility manifest. |
-| Unmeasured | 20/20 | No per-organ score was produced. This is not a floor failure or a score of zero. |
+| Scored | 0/20 | No scoring inputs passed validation; no runner output exists. |
+| Unmeasured, blocked | 20/20; organ IDs unavailable | Authoritative live definitions could not be retrieved; no evaluated F0; no positive eligibility manifest. This is not a floor failure or a score of zero. |
 
 The 20-organ count is from the supplied Juno live-state record. Individual organ names cannot be honestly listed without the authoritative file.
 
