@@ -1,0 +1,5 @@
+2026-12-08 live verification complete.
+Live source hash reconfirmed: 5cf46619f769e2c2721ad6fa2c62bdf6204aca0900100ddde23d6f66fd64d5d4; branch source hash: 00634e6f5de4a7e713ae54396574b785b17450e4afd40718170ac4c099d61680.
+Live _SealedIndex class, construction, and indexed call present. No live write or redeployment.
+Full pytest unavailable on Python 3.12.3; no module installed. Focused direct live parity (150 query sets) and indexed-path quarantine proof passed.
+Live indexed/reference medians: 0.130888866s / 3.973696401s; speedup 30.3593x. Pre-restoration live baseline unavailable.
