@@ -278,3 +278,34 @@ The exact log search used was `Select-String -LiteralPath <log> -SimpleMatch -Pa
 - No failure was observed because no behavioral probe executed.
 - Build a local answer adapter and prove its model/cache/log behavior, shell history, SSH transport, and stream return path before running even one probe. The `s62.err.log` persistence boundary must receive only metadata.
 - The five-question fresh-session behavior test remains blocked. No ledger, index, queue, replica, or verifier changes were made.
+
+## Round 13 — non-Codex executor preflight (2026-12-08)
+
+### Result
+
+**BLOCKED before executor deployment and before P-01.** Behavioral acceptance remains UNRUN, 0/44. No executor was written, deployed, or run. No answer text or ledger record text was read from the VM or returned through SSH. The S55 structural result remains 44/44; expected-answer acceptance remains 0/44.
+
+### Design review
+
+The repository library offers in-process SQLite retrieval through `memory_well.cli._search`; it returns full ledger text when called with `full=True`. It has no answer-generation adapter. A suitable executor would need to read the battery, query, expected fact, and expected fidelity only in VM memory; call the library in-process; compare without printing; open the index read-only; disable bytecode writes; avoid temporary files; write only citation/score metadata; and run under a wrapper that sends process stdout/stderr to `/dev/null`. This is a design outline only, not an implemented or verified executor.
+
+### Channel proof table
+
+| Channel | Round 13 finding | Status |
+| --- | --- | --- |
+| Executor stdout/stderr | Executor not deployed; no answer output produced. A future wrapper could discard both streams, but this path was not tested. | BLOCKED |
+| Results file | No file created. Future schema must contain only probe id, verdict, fidelity, sequence, hash prefix, and score. | No write observed |
+| Shell history, codypc | No answer or expected text entered in a command. Host capture behavior not audited in this round. | UNPROVEN |
+| Shell history, VM | A harmless `ssh juno true` connectivity check ran; it included no answer or expected text. Non-interactive history behavior and host capture are unverified. | UNPROVEN |
+| SSH transport | No answer or ledger text sent. S62 proves tool output can persist in `C:/Users/cody/codex-launch/r2/s62.err.log`; the exact marker `uid=1000(juno)` matched there. That log is not safe for arbitrary executor output. | PERSISTENCE PROVEN; answer path BLOCKED |
+| VM-side logs | No executor ran. System, SSH, audit, and service log destinations were not exhaustively enumerated or scanned. | UNPROVEN; STOP |
+| Well-library caches | `_search` reads the SQLite index and ledger head; no cache behavior was exercised. | UNPROVEN |
+| Python bytecode/cache writes | Executor not run; no `__pycache__` or bytecode write checked. | UNPROVEN |
+| Temporary files | Executor not run; no executor temp file created. | No write observed; runtime behavior UNPROVEN |
+| Codex stream out/err logs | No SSH answer output was generated. Prior SSH output is persisted in `s62.err.log`; no new answer-bearing log was created. | Metadata-only return path unproven |
+
+Because VM-side logging and library/runtime cache behavior remain unproven, the required pre-probe channel gate fails. No P-01 probe ran, so there is no behavioral verdict or citation to report. The VM-side verbatim scan was not run because there was no executor output or touched-file set to scan. The exact known persistent channel and content are recorded above; no claim of non-persistence is made for unknown destinations.
+
+### Handoff
+
+No executor handoff or invocation command is issued. Juno must not run the 44-probe battery from this round. First provide a VM-side audit path that enumerates every relevant log/cache destination and returns only match counts; then separately verify the in-process library path and metadata-only wrapper. Until those proofs pass, P-01 stays UNRUN and all 44 acceptance probes stay BLOCKED.

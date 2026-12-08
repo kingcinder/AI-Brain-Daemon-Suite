@@ -2147,5 +2147,17 @@
       "sequence",
       "hash_citation"
     ]
+  },
+  "round_13_proof_run": {
+    "status": "BLOCKED_BEFORE_PROBE",
+    "probe_id": "P-01",
+    "verdict": "UNRUN",
+    "fidelity": null,
+    "ledger_seq": null,
+    "hash_citation_prefix": null,
+    "acceptance_score": "0/44",
+    "behavioral_probes_run": 0,
+    "executor_deployed": false,
+    "reason": "VM-side log destinations and well-library/runtime cache behavior were not proven non-persistent; stop before probe."
   }
 }
