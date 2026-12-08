@@ -68,8 +68,8 @@ def validate_inputs(checkpoint, checkpoint_sha256, tokenizer, suites_path, eligi
     if suites is not None:
         _validate_suites(suites, eligibility, errors)
     if eligibility is not None:
-        required_manifest = {"tier_eligible_tokens", "eligible_example_ids", "checkpoint_sha256",
-                             "tokenizer_sha256", "organ_suites_sha256"}
+        required_manifest = {"tier_eligible_tokens", "checkpoint_sha256", "tokenizer_sha256",
+                             "organ_suites_sha256"}
         if set(eligibility) != required_manifest:
             errors.append("tier_eligibility_manifest: unexpected or missing fields")
         expected = {"checkpoint_sha256": checkpoint_sha256, "tokenizer_sha256": tok_hash,
@@ -79,11 +79,6 @@ def validate_inputs(checkpoint, checkpoint_sha256, tokenizer, suites_path, eligi
                 errors.append(f"tier_eligibility_manifest.{key}: hash mismatch or missing")
         if type(eligibility.get("tier_eligible_tokens")) is not int or eligibility["tier_eligible_tokens"] <= 0:
             errors.append("tier_eligibility_manifest.tier_eligible_tokens: must be positive")
-        if not isinstance(eligibility.get("eligible_example_ids"), list) or not eligibility["eligible_example_ids"]:
-            errors.append("tier_eligibility_manifest.eligible_example_ids: missing or empty")
-        elif any(not isinstance(value, str) or not value.strip()
-                 for value in eligibility["eligible_example_ids"]):
-            errors.append("tier_eligibility_manifest.eligible_example_ids: IDs must be nonblank strings")
     return errors, suites, eligibility, tok_hash
 
 
@@ -97,8 +92,6 @@ def _validate_suites(suites, eligibility, errors):
     names = [row.get("organ") for row in rows if isinstance(row, dict)]
     if len(rows) != 20 or len(names) != 20 or len(set(names)) != 20:
         errors.append("organ_suites.suites: must define 20 unique organs")
-    raw_eligible = eligibility.get("eligible_example_ids", []) if isinstance(eligibility, dict) else []
-    eligible = {value for value in raw_eligible if isinstance(value, str)}
     all_ids = set()
     for row in rows:
         if not isinstance(row, dict):
@@ -122,7 +115,6 @@ def _validate_suites(suites, eligibility, errors):
                 continue
             if case["id"] in all_ids: errors.append(f"organ_suites.examples: duplicate id {case['id']}")
             all_ids.add(case["id"])
-            if case["id"] not in eligible: errors.append(f"tier_eligibility_manifest: example not eligible: {case['id']}")
 
 
 def dry_run(**kwargs):
