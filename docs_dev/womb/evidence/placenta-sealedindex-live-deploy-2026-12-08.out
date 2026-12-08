@@ -4,4 +4,5 @@ Live SHA-256 matched S7's known-fast source hash. Focused live index path proof 
 Full live pytest suite unavailable: deployed Python 3.12.3 has no pytest module; suite unmeasured.
 No live timing measured. S7 branch timing reference: 7.21x synthetic speedup.
 Local receipt commit: fbe4872e01b12b0b203dddcf6916c423be986216.
-Published receipt through authenticated GitHub MCP on stream/2026-12-08-s7-placenta; MCP commit: 5fd915c97c3066171c9be4fa4a01d60ea16225af.
+Published through authenticated GitHub MCP on stream/2026-12-08-s7-placenta: receipt commit 5fd915c97c3066171c9be4fa4a01d60ea16225af; out-log commit 94a6cb1fa311a5c073567b0037bf222d1cd39c1a.
+Latest local log commit: 806252155c8d5f88bc6cfbe8fc5ac5a6c310da9a.
