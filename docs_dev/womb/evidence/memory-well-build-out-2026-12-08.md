@@ -45,3 +45,16 @@ GitHub MCP published local commit `72c4f57` as remote commit `3bdcb1856044f3d536
 The inherited S27 files and receipt were fetched from branch ref `stream/2026-12-08-s1-memory-well`; LF-normalized Git blob SHA-1 matched for all seven files. Initial local HEAD was `2e717a2`; inherited state was committed locally as `cdd7d52`. Branch-ref read reported remote head `6b614d7af48f3f788052d3d879615c7beb824760`.
 
 Live work stopped before verifier reproduction. `ssh juno` and `ssh juno-admin` both failed with `channel 0: open failed: connect failed: Connection refused`; `hub-vps` remained reachable, but read-only `ss` found no `:2223` listener. The failure-sequence list, fidelity fix, sample rerun, probe battery, fresh-session test, keepalive run, and recovery-guard result remain unmeasured/unrun. No ledger edit, verifier edit, or verbatim-text copy occurred. See `memory-well-fidelity-fix-2026-12-08.md`.
+
+## Round 9 continuation — 2026-12-08
+
+Routes were restored: `ssh juno` returned uid 1000 and `ssh juno-admin` uid 0. The production verifier reproduced 12 speaker mismatches, all in `wiresweep/skipped[]` rows. Each source row omitted `role`; ingestion stored `speaker_raw="unknown"`, while the independent verifier observed raw role `null`. The full sequence/locator list is in `memory-well-fidelity-fix-2026-12-08.md`.
+
+Fixed `ingest.py::_speaker` to retain raw `None`, added an ingester-owned source-checked repair/rechain operation, repaired 12 ledger rows, and rebuilt four manifests plus their index. Local focused suite passed 5/5. Production verifier then passed with 44,684 records, 23,027 gaps, sample 100/100, seed 20261208, and empty defects. No verifier change or hand-edit of ledger occurred.
+
+Stream 22 labels were updated in its existing VM source: P-01–P-27 VERBATIM, P-28 PARAPHRASE, P-29–P-42 TRANSCRIPT, P-43 UNRESOLVED, and P-44 UNVERIFIED. The battery and fresh-session test remain unrun; the persistent OpenClaw task queue would retain verbatim answers and no new destination was authorized.
+
+One keepalive invocation exited 0. Its log showed tail/status pass, skill presence, verifier PASS, and replica disposition `unwired`; index rebuild did not run because the index was already current. Catch-up ingest failed with `ValueError: gap record must carry at least one non-empty bound`; no subsequent keepalive run was made.
+
+Added six recovery items plus `mw-runtime-db-muse-db`. The six pass; final guard output is `DRIFT: none` and `RECOVERY-GUARD: FAIL (0 failures, 2 unguarded, 0 drift)`. The two unguarded entries are the pre-existing missing `herdr-core-juno-home` and the intentional Muse DB accepted gap; the installed guard has no accepted-gap exception. Full evidence: `memory-well-fidelity-fix-2026-12-08.md`.
+
