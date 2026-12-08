@@ -1,0 +1,789 @@
+{
+  "schema_version": 2,
+  "suites": [
+    {
+      "organ": "acc-error-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "ACC-ENC",
+          "measures": "Error-encoding pipeline completes a round on the current transcript corpus without pipeline-death.",
+          "instrument": "skills/acc-error-memory/scripts/encode-pipeline.sh (via the helm-drain step-6 driver)",
+          "bar": "PIPELINE_DONE finish line in the round log; no PIPELINE_DEATH witness line",
+          "status": "runnable_now"
+        },
+        {
+          "id": "ACC-SCREEN",
+          "measures": "Screening cursor is durable and advancing: judged verdicts are recorded per candidate key and never re-judged from zero.",
+          "instrument": "memory/errors-screening-state.json (judged map; 625 judged at authoring)",
+          "bar": "file parses; judged count >= the count recorded in the previous suite run's receipt",
+          "status": "runnable_now"
+        },
+        {
+          "id": "ACC-CAL",
+          "measures": "Calibration run completes and records its verdicts in the calibration ledger, separate from screening state.",
+          "instrument": "skills/acc-error-memory/scripts/calibrate-patterns.sh + memory/calibration-verdicts.json",
+          "bar": "calibration run finishes; every calibration verdict carries source=calibration",
+          "status": "runnable_now"
+        },
+        {
+          "id": "ACC-RESOLVE",
+          "measures": "Resolution pass runs clean over the accumulated pattern state.",
+          "instrument": "skills/acc-error-memory/scripts/resolve-check.sh",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "ACC-CONSULT",
+          "measures": "The organ is actually consulted: its state's lastConsultedAt is fresh (the HEARTBEAT card's acc_consulted_fresh check).",
+          "instrument": "skills/acc-error-memory/scripts/load-state.sh stamp on memory/acc-state.json; ~/HEARTBEAT.md bar",
+          "bar": "lastConsultedAt <= 26 h old at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "amygdala-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "AMY-LOG",
+          "measures": "A staged emotion consumed by the organ's own writer appends exactly one record to the emotional log.",
+          "instrument": "skills/amygdala-memory/scripts/update-state.sh + memory/emotional-log.jsonl",
+          "bar": "log line count increases by exactly 1 per consumed entry; no append for rejected entries",
+          "status": "runnable_now"
+        },
+        {
+          "id": "AMY-DRAIN",
+          "measures": "Staged emotions are judged, not hoarded: pending-emotions holds only entries not yet judged.",
+          "instrument": "memory/pending-emotions.json judged via the phase-2 drain amygdala pass",
+          "bar": "every pending entry is either consumed via update-state.sh or recorded rejected in the drain log line",
+          "status": "runnable_now"
+        },
+        {
+          "id": "AMY-SYNC",
+          "measures": "The organ's state face renders from its state after judging.",
+          "instrument": "skills/amygdala-memory/scripts/sync-state.sh",
+          "bar": "exit 0 and AMYGDALA_STATE.md mtime advances",
+          "status": "runnable_now"
+        },
+        {
+          "id": "AMY-NAMED",
+          "measures": "Named-emotions review is genuine and current (reviewed, not timestamp-touched).",
+          "instrument": "memory/named-emotions.json reviewedAt + reviewNote",
+          "bar": "reviewedAt <= 26 h old at scoring time and reviewNote replaced by the reviewing run",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "anterior-cingulate-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "ACG-ENC",
+          "measures": "Conflict-encoding pipeline completes a round (or a clean insufficient-exchanges no-op) without pipeline-death.",
+          "instrument": "skills/anterior-cingulate-memory/scripts/encode-pipeline.sh (via the helm-drain step-5 driver)",
+          "bar": "finish line present (done / insufficient exchanges); no PIPELINE_DEATH witness line",
+          "status": "runnable_now"
+        },
+        {
+          "id": "ACG-CONSULT",
+          "measures": "The organ is consulted on cadence: conflict-state lastConsultedAt is fresh (HEARTBEAT card conflict_consulted_fresh).",
+          "instrument": "skills/anterior-cingulate-memory/scripts/load-state.sh stamp on memory/conflict-state.json",
+          "bar": "lastConsultedAt <= 26 h old at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "ACG-STATE",
+          "measures": "Conflict state is well-formed and readable through the organ's own reader.",
+          "instrument": "memory/conflict-state.json via load-state.sh",
+          "bar": "reader exits 0 and returns the state",
+          "status": "runnable_now"
+        },
+        {
+          "id": "ACG-DEFER",
+          "measures": "The deferred-answer mechanism is intact: deferred ask ids are consumed by apply_deferred_answer, never dead-lettered by a drain.",
+          "instrument": "memory/deferred-conflicts.json + drain step-3 rule",
+          "bar": "no deferred ask_id present in spawn-results.jsonl with a dead-letter disposition",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "basal-ganglia-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.5,
+      "checks": [
+        {
+          "id": "BG-SELECT",
+          "measures": "Action selection returns a determinate selection for a fixture habit state.",
+          "instrument": "skills/basal-ganglia-memory/scripts/action-select.sh on a scratch copy of memory/habit-state.json",
+          "bar": "exit 0 with one selected action; no selection attempted against live state",
+          "status": "runnable_now"
+        },
+        {
+          "id": "BG-LOAD",
+          "measures": "Habit state round-trips through the organ's own loader unchanged.",
+          "instrument": "skills/basal-ganglia-memory/scripts/load-habits.sh + memory/habit-state.json",
+          "bar": "loaded state parses and matches the stored state's habit count",
+          "status": "runnable_now"
+        },
+        {
+          "id": "BG-DECAY",
+          "measures": "Habit decay pass runs clean against a scratch state copy.",
+          "instrument": "skills/basal-ganglia-memory/scripts/decay-habits.sh (scratch copy)",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "cerebellum-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "CER-HEALTH",
+          "measures": "The organ's own calibration health check passes.",
+          "instrument": "skills/cerebellum-memory/scripts/calibration-health-check.sh",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "CER-CAL",
+          "measures": "A calibration lookup round-trips: a logged calibration is retrievable by the organ's own lookup.",
+          "instrument": "skills/cerebellum-memory/scripts/calibration.sh + calibration-lookup.sh + get-calibration.sh on a scratch entry",
+          "bar": "lookup returns the entry just logged; live memory/cerebellum-state.json untouched",
+          "status": "runnable_now"
+        },
+        {
+          "id": "CER-STATE",
+          "measures": "Calibration state is well-formed.",
+          "instrument": "memory/cerebellum-state.json",
+          "bar": "file parses as JSON with its expected top-level shape",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "claustrum-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.5,
+      "checks": [
+        {
+          "id": "CLA-BIND",
+          "measures": "A bind pass over fixture signals produces a bound state through the organ's own binder.",
+          "instrument": "skills/claustrum-memory/scripts/bind.sh (bind.py) on fixture signals in a scratch workspace",
+          "bar": "exit 0 and a bound state file is written in the scratch workspace",
+          "status": "runnable_now"
+        },
+        {
+          "id": "CLA-STATE",
+          "measures": "Live binding state is well-formed and readable through the organ's own reader.",
+          "instrument": "skills/claustrum-memory/scripts/read-state.sh + memory/claustrum-state.json",
+          "bar": "reader exits 0; state parses",
+          "status": "runnable_now"
+        },
+        {
+          "id": "CLA-SYNC",
+          "measures": "State sync renders without error.",
+          "instrument": "skills/claustrum-memory/scripts/sync-state.sh (scratch copy)",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "executive-function",
+      "suite_version": "1.0.0",
+      "floor": 0.5,
+      "checks": [
+        {
+          "id": "EXE-CYCLE",
+          "measures": "The executive cycle completes end-to-end on fixture input in a scratch workspace.",
+          "instrument": "skills/executive-function/scripts/run-cycle.sh (scratch workspace)",
+          "bar": "exit 0 with a completed cycle record",
+          "status": "runnable_now"
+        },
+        {
+          "id": "EXE-STATE",
+          "measures": "Executive state records are present and well-formed.",
+          "instrument": "memory/executive/ state records",
+          "bar": "every record parses; none is zero-length",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "glymphatic-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "GLY-SWEEP",
+          "measures": "A clearance sweep completes through the organ's own sweeper.",
+          "instrument": "skills/glymphatic-memory/scripts/clearance-sweep.sh (clearance-sweep.py)",
+          "bar": "exit 0 with a completed sweep record",
+          "status": "runnable_now"
+        },
+        {
+          "id": "GLY-LEDGER",
+          "measures": "Clearance actions are ledgered, not silent.",
+          "instrument": "memory/clearance-ledger.jsonl",
+          "bar": "the sweep appends its record; ledger parses line-by-line",
+          "status": "runnable_now"
+        },
+        {
+          "id": "GLY-STATE",
+          "measures": "Glymphatic state is well-formed and readable through the organ's own reader.",
+          "instrument": "skills/glymphatic-memory/scripts/read-state.sh + memory/glymphatic-state.json",
+          "bar": "reader exits 0; state parses",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "heartbeat-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.8,
+      "checks": [
+        {
+          "id": "HB-PULSE",
+          "measures": "Pulse freshness: the last heartbeat pulse line is within the card's bar.",
+          "instrument": "memory/heartbeat-pulse.log last line; ~/HEARTBEAT.md check pulse_fresh",
+          "bar": "pulse <= 35 min old at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HB-CARD",
+          "measures": "The full heartbeat card passes against the live harness.",
+          "instrument": "~/workspace/bin/heartbeat-check -> ~/workspace/memory-backups/heartbeat-check-latest.json",
+          "bar": "17/17 checks pass in the scoring run's own fresh check (not a carried-forward result)",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HB-SINGLE",
+          "measures": "Exactly one brain-daemon and one helm-keeper process are alive (card checks single_daemon / single_keeper).",
+          "instrument": "live process list via heartbeat-check",
+          "bar": "count == 1 for each",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HB-MERGE",
+          "measures": "Keeper merge latency is inside the card's bar (the answer-landed-late failure shape).",
+          "instrument": "memory/helm-health.json last_merge_latency_s / merge_latency_p90_s; ~/HEARTBEAT.md check merge_latency",
+          "bar": "last <= 60 s or <= 3x p90 at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HB-QUEUE",
+          "measures": "The spawn queue is drained inside the card's bar.",
+          "instrument": "memory/helm-health.json oldest_unacked_age_s / deadletter_count; ~/HEARTBEAT.md check queue_drained",
+          "bar": "queue empty or oldest unacked < 15 min, and deadletter_count == 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "hippocampus-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "HIP-BATCH",
+          "measures": "A summarize batch completes through the organ's own summarizer.",
+          "instrument": "skills/hippocampus-memory/scripts/summarize-pending.sh --batch-size 30 (phase-2 drain)",
+          "bar": "batch completes; its raw -> filtered -> batch -> remaining accounting line is recorded",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HIP-CHAIN",
+          "measures": "The preservation chain closes arithmetically: every pending exit is either summarized into the index or restored to pending (chain-closure, not raw entry count).",
+          "instrument": "phase-2 drain step-1c reconciliation (snapshot multiset diff vs index additions)",
+          "bar": "exits == summarized + restored, exactly; remaining == raw - summarized (modulo mid-run staging, noted separately)",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HIP-INDEX",
+          "measures": "The index only grows by summaries written in the same run; nothing is removed from index.json.",
+          "instrument": "memory/index.json .memories count before/after the run",
+          "bar": "index count after == before + summaries written; no deletions",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HIP-CONSOL",
+          "measures": "A consolidation pass runs clean.",
+          "instrument": "skills/hippocampus-memory/scripts/consolidate.sh",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "hypothalamus-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.5,
+      "checks": [
+        {
+          "id": "HYP-REG",
+          "measures": "A regulation pass runs clean through the organ's own regulator.",
+          "instrument": "skills/hypothalamus-memory/scripts/regulate.sh (regulate.py)",
+          "bar": "exit 0 with a regulation record",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HYP-STATE",
+          "measures": "Homeostatic state is well-formed and readable through the organ's own reader.",
+          "instrument": "skills/hypothalamus-memory/scripts/read-state.sh + memory/hypothalamus-state.json",
+          "bar": "reader exits 0; state parses",
+          "status": "runnable_now"
+        },
+        {
+          "id": "HYP-LEDGER",
+          "measures": "Regulation actions are ledgered.",
+          "instrument": "memory/homeostasis-ledger.jsonl",
+          "bar": "ledger parses line-by-line and its last entry is no older than the last regulation pass",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "immune-system-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.7,
+      "checks": [
+        {
+          "id": "IMM-PATROL",
+          "measures": "The immune patrol runs and advances the immune state face on cadence.",
+          "instrument": "skills/immune-system-memory/scripts/immune-patrol.sh + IMMUNE_STATE.md mtime (HEARTBEAT card immune_face_fresh)",
+          "bar": "face <= 65 min old at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "IMM-JAM",
+          "measures": "No organ is jammed: no organ carries 3 or more accumulated immune cells (registry health bar immune_jam_cells = 3; HEARTBEAT card immune_no_jam).",
+          "instrument": "memory/immune-stations.json organCells",
+          "bar": "max organCells < 3 at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "IMM-QUEUE",
+          "measures": "The immune fix queue is clear — no threshold-reached station waiting on a repair nobody runs.",
+          "instrument": "memory/immune-fix-queue.json (HEARTBEAT card immune_queue_clear)",
+          "bar": "queue empty at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "IMM-STATIONS",
+          "measures": "Station state is well-formed and updated by the patrol's own updater.",
+          "instrument": "skills/immune-system-memory/scripts/immune-stations-update.py + memory/immune-stations.json",
+          "bar": "updater exits 0; stations file parses",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "insula-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.5,
+      "checks": [
+        {
+          "id": "INS-ECHO",
+          "measures": "The echo-loop check runs and produces its feature/state records.",
+          "instrument": "skills/insula-memory/scripts/echo-loop-check.py + memory/echo-loop-state.json + memory/echo-loop-features.jsonl",
+          "bar": "exit 0; state parses; features file appends or records a clean no-op",
+          "status": "runnable_now"
+        },
+        {
+          "id": "INS-FIELD",
+          "measures": "Field scoring produces a current field state.",
+          "instrument": "skills/insula-memory/scripts/field-score.py + memory/field-state.json + memory/field-history.jsonl",
+          "bar": "exit 0; field-state parses",
+          "status": "runnable_now"
+        },
+        {
+          "id": "INS-STATE",
+          "measures": "Interoceptive state is well-formed.",
+          "instrument": "memory/interoceptive-state.json",
+          "bar": "file parses",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "prefrontal-cortex-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "PFC-ASK",
+          "measures": "Juno-ask round-trip: asks placed on the helm queue are answered inside the card's bar.",
+          "instrument": "skills/prefrontal-cortex-memory/scripts/juno-ask.sh + memory/helm-health.json oldest_unacked_age_s (live drain record)",
+          "bar": "no ask older than 15 min unanswered at scoring time; answers land as well-formed drops and merge",
+          "status": "runnable_now"
+        },
+        {
+          "id": "PFC-DECIDE",
+          "measures": "Goal/inhibition matching returns well-formed verdicts for fixture asks.",
+          "instrument": "skills/prefrontal-cortex-memory/scripts/decide.sh + goals.sh + inhibitions.sh on fixture ask files",
+          "bar": "each fixture ask yields the exact JSON shape its prompt requests",
+          "status": "runnable_now"
+        },
+        {
+          "id": "PFC-STATE",
+          "measures": "PFC state and uncertainty records are well-formed.",
+          "instrument": "memory/pfc-state.json + memory/pfc-uncertainty.json",
+          "bar": "both parse",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "self-mod-runner",
+      "suite_version": "1.0.0",
+      "floor": 0.5,
+      "checks": [
+        {
+          "id": "SMR-TICK",
+          "measures": "The monitor and proposal-cycle ticks run clean.",
+          "instrument": "skills/self-mod-runner/scripts/monitor-tick.sh + proposal-cycle-tick.sh",
+          "bar": "both exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "SMR-RECORDS",
+          "measures": "Self-mod records are present, well-formed, and gated: no proposal is applied without its verification record.",
+          "instrument": "memory/self-mod/ records",
+          "bar": "every applied proposal has a matching verification entry; records parse",
+          "status": "runnable_now"
+        },
+        {
+          "id": "SMR-GATE",
+          "measures": "The hosted deep self-mod verification gate exists and its last scheduled run is accounted for (pass, or skipped-by-schedule explicitly recorded — never silently absent).",
+          "instrument": "repo CI record (Verification Gate weekly deep verify) as cited in the finish-out checkpoint",
+          "bar": "a run receipt or an explicit skipped-by-schedule note is on record for the current cycle",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "social-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.5,
+      "checks": [
+        {
+          "id": "SOC-READ",
+          "measures": "Relationship records are retrievable through the organ's own readers.",
+          "instrument": "skills/social-memory/scripts/get-relationship.sh + list-relationships.sh on an existing recorded relationship",
+          "bar": "both exit 0 and return the same record set",
+          "status": "runnable_now"
+        },
+        {
+          "id": "SOC-STATE",
+          "measures": "Social state is well-formed.",
+          "instrument": "memory/social-state.json",
+          "bar": "file parses",
+          "status": "runnable_now"
+        },
+        {
+          "id": "SOC-DECAY",
+          "measures": "The social decay pass runs clean (it is also a mapped activity pass in the heartbeat doctor's repair set).",
+          "instrument": "skills/social-memory/scripts/decay.sh",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "SOC-LOOPS",
+          "measures": "Open-loops listing returns without error.",
+          "instrument": "skills/social-memory/scripts/open-loops.sh",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "thalamus-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "THA-SLA",
+          "measures": "Gate SLA: conversation signals are processed inside the 15-minute SLA instead of waiting for the hourly daemon gate.",
+          "instrument": "memory/brain-signals.jsonl line count vs memory/.signal-checkpoints/thalamus-gate (the wire sweep's gate pass)",
+          "bar": "no unprocessed signal older than 15 min at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "THA-GATE",
+          "measures": "A gate pass completes through the organ's own gate script.",
+          "instrument": "skills/thalamus-memory/scripts/gate.sh --process",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "THA-RECEIPTS",
+          "measures": "Gate activity is receipted.",
+          "instrument": "memory/gate-receipts.jsonl",
+          "bar": "receipts append on gate passes; file parses line-by-line",
+          "status": "runnable_now"
+        },
+        {
+          "id": "THA-ROUTE",
+          "measures": "Routing accuracy: the checkpoint's flow router sends the fixed probe set to the organ flows the child-flow map assigns (plan §2.1 variable 4 names thalamus-suite routing accuracy as the integration instrument).",
+          "instrument": "child-flow map (77 flows) + a fixed probe set run against the evaluated checkpoint",
+          "bar": "routing accuracy >= 0.50 at F0 (chance-corrected floor set low per §11: the seed has the shape, not the competence)",
+          "status": "data_pending"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "verification-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.7,
+      "checks": [
+        {
+          "id": "VER-DECLARED",
+          "measures": "The organ's declared-test runner passes.",
+          "instrument": "skills/verification-memory/scripts/run-declared-tests.sh",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "VER-MODULE",
+          "measures": "The organ's module-test runner passes.",
+          "instrument": "skills/verification-memory/scripts/run-module-tests.sh",
+          "bar": "exit 0",
+          "status": "runnable_now"
+        },
+        {
+          "id": "VER-CUSTODY",
+          "measures": "Sealed-suite custody integrity: the sealed items file still hashes to the value its manifest records.",
+          "instrument": "skills/verification-memory/sealed-suite/items.jsonl vs suite-manifest.json items_sha256",
+          "bar": "sha256(items.jsonl) == 2e125fc0f9e4b79c02f303f59d5953f4e47ee817f49476ddbb767b4ff6bf45d0 at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "VER-SCORER",
+          "measures": "The sealed scorer's contract is intact and fail-closed.",
+          "instrument": "skills/verification-memory/sealed-suite/score_sealed.py run with no WOMB_ARTIFACT",
+          "bar": "exits 2 with an EVAL FAILURE line (refusal), never a score",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "vta-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.6,
+      "checks": [
+        {
+          "id": "VTA-LOG",
+          "measures": "A genuine reward moment round-trips through the organ's own writer exactly once.",
+          "instrument": "skills/vta-memory/scripts/log-reward.sh on a fixture moment in a scratch workspace + memory/reward-log.jsonl (live count check)",
+          "bar": "one append per encoded moment; rejected boilerplate appends nothing",
+          "status": "runnable_now"
+        },
+        {
+          "id": "VTA-JUDGED",
+          "measures": "The judged-ledger mechanism works: judged entries are never re-dumped for re-judging.",
+          "instrument": "memory/vta-judged.jsonl + memory/pending-rewards.json (helm-drain step-7b record)",
+          "bar": "every judged id appears once in vta-judged.jsonl and does not reappear in pending-rewards",
+          "status": "runnable_now"
+        },
+        {
+          "id": "VTA-STATE",
+          "measures": "Reward state is well-formed.",
+          "instrument": "memory/reward-state.json + memory/reward-signals.jsonl",
+          "bar": "state parses; signals parse line-by-line",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    },
+    {
+      "organ": "womb-memory",
+      "suite_version": "1.0.0",
+      "floor": 0.8,
+      "checks": [
+        {
+          "id": "WOMB-CONSERVE",
+          "measures": "Conservation recomputes balanced: admitted = born + reabsorbed + regestating + archived + still_in_gestation (+ quarantined as a first-class term), per member (plan §11 H1).",
+          "instrument": "skills/womb-memory/scripts/womb_conservation.py recomputation over memory/womb-state.json (gestation-sweep conservation_balanced)",
+          "bar": "recomputation agrees with the last round's recorded conservation; no gestation in two buckets",
+          "status": "runnable_now"
+        },
+        {
+          "id": "WOMB-BARRIER",
+          "measures": "Barrier integrity: the latest placenta probe leaked nothing and is fresh (registry bar: bait_count 40, maximum_leaks 0, maximum_age_hours 26; plan §11 H2).",
+          "instrument": "skills/womb-memory/scripts/barrier-probe.py result in memory/womb-state.json lastBarrierProbe",
+          "bar": "leaked == 0 on 40 baits and probe age <= 26 h at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "WOMB-CHAIN",
+          "measures": "The paper ledger's hash chain recomputes clean and reconciliation against the configured replicas is attempted on the record (E1 mechanics; divergence from live appends is reported, never silently synced).",
+          "instrument": "skills/womb-memory/scripts/womb_ledger.py reconcile() over memory/womb-ledger.jsonl + memory/womb-paper-locations.json",
+          "bar": "local chain verifies; reconcile output (ok or named divergence) is recorded verbatim in the run receipt",
+          "status": "runnable_now"
+        },
+        {
+          "id": "WOMB-BARS",
+          "measures": "Bar-hash agreement: gate, sweep, and heartbeat read the same bar-registry identity (plan §11.2).",
+          "instrument": "skills/womb-memory/scripts/womb_bars.py check_agreement over memory/womb-state.json",
+          "bar": "no BarRegistryError; identity == {version: 2, sha256: 12d2cb86...} pre-freeze",
+          "status": "runnable_now"
+        },
+        {
+          "id": "WOMB-SEALED",
+          "measures": "Sealed-suite fingerprint integrity: the fingerprint file the placenta screens against still matches its recorded hash and count.",
+          "instrument": "memory/womb-sealed-fingerprints.jsonl",
+          "bar": "10,214 lines and sha256 == 58d55b755fead0e259c84e684ec6aa6cbea274d499329f8023fd71691e44bed4 at scoring time",
+          "status": "runnable_now"
+        },
+        {
+          "id": "MOD-PROBE",
+          "measures": "The organ's module slot in the evaluated F0 checkpoint returns finite, shape-preserving activations on the standard probe across all 6 blocks, with the slot enabled at rank >= 8 and rank % 8 == 0.",
+          "instrument": "skills/womb-memory/scripts/womb_alphabet.py inspect() per_organ_structural_probe (womb_alphabet.py:96-105)",
+          "bar": "all 6 block outputs finite and shape-equal to the probe; config slot checks pass",
+          "status": "requires_evaluated_checkpoint"
+        }
+      ]
+    }
+  ]
+}
