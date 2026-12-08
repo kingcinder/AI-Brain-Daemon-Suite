@@ -62,4 +62,3 @@ All listed locators share prefix `/home/hatch/workspace/goals/juno-at-the-helm-i
 ## Publication
 
 This session commits locally first and publishes through authenticated GitHub MCP. Shell `git push` is not used. The receipt contains operational metadata only, not conversation text.
-
