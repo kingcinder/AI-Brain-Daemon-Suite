@@ -616,6 +616,10 @@ def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
                 values = re.findall(r"\d+", span)
                 if values:
                     lower, upper = int(values[0]), int(values[-1])
+            if lower is None and upper is None:
+                eseq = item.get("eseq")
+                if isinstance(eseq, int) and not isinstance(eseq, bool):
+                    lower = upper = eseq
             bounds = {"ts_from": item.get("ts_from", item.get("ts")),
                       "ts_to": item.get("ts_to", item.get("ts")),
                       "eseq_from": lower, "eseq_to": upper,
@@ -685,3 +689,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
