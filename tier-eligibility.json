@@ -10,6 +10,6 @@
   "checkpoint_sha256_status": "MISSING",
   "checkpoint_sha256_unblock": "Needs the hash of that exact evaluated checkpoint, produced by the same authorized process.",
   "eligibility_status": "incomplete",
-  "eligibility_reason": "Every reviewed lot has zero F0-eligible rows under its recorded tier; no positive tier-eligible token count can be established.",
+  "eligibility_reason": "No new uncovered passage IDs or independently adjudicated rows could be established from the inspected inputs. The source manifests enumerate opinions, while all 7,494 proposal passage IDs fall within the capped sample; the 486,737 uncovered count remains count-only. No qualifying tier or positive token count can be established.",
   "scoring_status": "blocked"
 }
