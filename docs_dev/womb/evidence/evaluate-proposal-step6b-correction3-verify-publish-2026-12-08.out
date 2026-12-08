@@ -1,0 +1,18 @@
+Step 6b Correction 3 verification / publish log — 2026-12-08
+
+Git Bash: C:\Program Files\Git\bin\bash.exe
+Python: 3.12.10, C:\Program Files\Python312\python.exe; temporary Git Bash python3 shim at C:\Users\cody\AppData\Local\Temp\aibrain-python3-shim\python3
+jq: 1.8.2, C:\Users\cody\AppData\Local\Microsoft\WinGet\Links\jq.exe
+
+Command: bash -n core/self-mod/evaluate-proposal.sh tests/run_phase3_harness.sh
+Observed: exit 0.
+
+Command: bash tests/run_phase3_harness.sh
+Observed age assertions:
+PASS: step 6b below 30 days proceeds to evaluation
+PASS: step 6b boundary 30-day boundary routes to manual review
+PASS: step 6b above 30-day boundary routes to manual review
+Observed S8 EXIT-trap assertions: accepted cleanup PASS; rejected cleanup PASS; hard error status PASS and cleanup PASS; TERM status PASS and cleanup PASS.
+Observed overall: Phase 3 harness: 24 passed, 9 failed; exit 1. Unrelated failures include empty ranked-list assertion and Windows Git Bash missing flock in deploy/rollback/monitor/pipeline.
+
+GitHub MCP: branch search found branch name but omitted head SHA. Fetch 53532b106b9c41c0c509e7e50ea68da66c4698b1 succeeded. Fetch 59e0ef679999e0aaef7dbcd00288ff9903d7a4b6 and 0af228a20ee988b7284323c964bad4aadf8285eb each returned API 422, No commit found for SHA. MCP create_commit cannot reproduce required local commit IDs because API only accepts message/tree/parent. No remote commit/ref created or updated. No shell git push attempted.
