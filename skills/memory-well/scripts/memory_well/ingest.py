@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 9992)
+Total output lines: 688
+
 """Read-only census and first backfill adapters for local source files."""
 from __future__ import annotations
 
@@ -42,8 +45,8 @@ def _turn_text(message: dict[str, Any]) -> tuple[str, str | None]:
     return "", "nontext:" + ",".join(nontext or ["unknown"])
 
 
-def _speaker(role: Any) -> tuple[str, str]:
-    raw = str(role or "unknown")
+def _speaker(role: Any) -> tuple[str, Any]:
+    raw = role
     if raw in ("user", "human", "dither"):
         return "dither", raw
     if raw in ("assistant", "juno"):
@@ -51,6 +54,90 @@ def _speaker(role: Any) -> tuple[str, str]:
     if raw in ("worker", "subagent"):
         return "worker", raw
     return "system", raw
+
+
+def repair_speaker_labels(root: pathlib.Path, seqs: set[int]) -> dict[str, Any]:
+    """Repair proven raw-role labels and rebuild the ledger and manifest hashes."""
+    import hashlib
+    from .canonical import GENESIS, line_bytes, record_hash
+    from .ledger import whole_run_lock
+
+    store = WellStore(root)
+    with whole_run_lock(root):
+        anchors = root / "state" / "anchors.jsonl"
+        if anchors.exists() and anchors.stat().st_size:
+            raise RuntimeError("speaker repair refused: external anchors need an approved repair procedure")
+        rows = list(store.records())
+        by_seq = {row["seq"]: row for row in rows}
+        if not seqs or seqs - by_seq.keys():
+            raise ValueError("repair sequences must be non-empty and present in the ledger")
+        previous = GENESIS
+        for expected_seq, row in enumerate(rows, 1):
+            if row.get("seq") != expected_seq or row.get("prev_hash") != previous \
+                    or row.get("hash") != record_hash(row):
+                raise ValueError(f"ledger chain invalid before speaker repair at seq {expected_seq}")
+            previous = row["hash"]
+        changed = 0
+        for seq in sorted(seqs):
+            row = by_seq[seq]
+            provenance = row["sources"][0]
+            if provenance["source"] != "wiresweep" or "#/skipped/" not in provenance["source_locator"]:
+                raise ValueError(f"seq {seq} is not a wire-sweep skipped record")
+            locator = provenance["source_locator"]
+            path_text, pointer = locator.split("#", 1)
+            item = json.loads(pathlib.Path(path_text).read_text(encoding="utf-8"))
+            for part in pointer.lstrip("/").split("/"):
+                part = part.replace("~1", "/").replace("~0", "~")
+                item = item[int(part)] if isinstance(item, list) else item[part]
+            raw_role = item.get("role")
+            if item.get("text") != row["text"]:
+                raise ValueError(f"seq {seq} source text changed; refusing repair")
+            if row.get("speaker_raw") == raw_role:
+                continue
+            expected_speaker, expected_raw = _speaker(raw_role)
+            if row.get("speaker") != expected_speaker or row.get("speaker_raw") not in ("unknown", expected_raw):
+                raise ValueError(f"seq {seq} speaker label is not the known ingestion defect")
+            row["speaker_raw"] = expected_raw
+            changed += 1
+        previous = GENESIS
+        for seq, row in enumerate(rows, 1):
+            row["seq"] = seq
+            row["prev_hash"] = previous
+            row["hash"] = record_hash(row)
+            previous = row["hash"]
+        hash_by_seq = {row["seq"]: row["hash"] for row in rows}
+        staged = store.ledger.with_name(store.ledger.name + ".speaker-repair.tmp")
+        with staged.open("wb") as target:
+            for row in rows:
+                target.write(line_bytes(row))
+            target.flush(); os.fsync(target.fileno())
+        os.replace(staged, store.ledger)
+        manifest_digests: dict[str, tuple[str, str]] = {}
+        for manifest_path in sorted(store.manifests.glob("batch-*.json")):
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            last = (manifest.get("seq_range") or {}).get("last")
+            if last is not None:
+                manifest["hash_range"]["head_hash_after"] = hash_by_seq[last]
+            data = line_bytes(manifest).rstrip(b"\n")
+            temp = manifest_path.with_suffix(".json.tmp")
+            with temp.open("wb") as target:
+                target.write(data); target.flush(); os.fsync(target.fileno())
+            os.replace(temp, manifest_path)
+            manifest_digests[manifest["batch_id"]] = (
+                hashlib.sha256(data).hexdigest(), manifest["hash_range"]["head_hash_after"])
+        if store.manifest_index.exists():
+            index_rows = [json.loads(line) for line in store.manifest_index.read_text(encoding="utf-8").splitlines()]
+            temp = store.manifest_index.with_suffix(".jsonl.tmp")
+            with temp.open("wb") as target:
+                for entry in index_rows:
+                    digest, head = manifest_digests[entry["batch_id"]]
+                    entry["manifest_sha256"] = digest
+                    entry["head_hash_after"] = head
+                    target.write(line_bytes(entry))
+                target.flush(); os.fsync(target.fileno())
+            os.replace(temp, store.manifest_index)
+        return {"repaired": changed, "requested": len(seqs), "head_seq": len(rows),
+                "head_hash": previous, "manifests_rehashed": len(manifest_digests)}
 
 
 def _record(*, source: str, source_id: str | None, source_seq: int | None,
@@ -239,111 +326,7 @@ def census() -> str:
         for line in stream:
             row = json.loads(line)
             legacy_total += 1
-            if not str(row.get("id", "")).startswith(SESSION_ID + "-"):
-                continue
-            legacy_main += 1
-            role = row.get("message", {}).get("role")
-            legacy_roles[str(role)] += 1
-            stamp = row.get("timestamp")
-            legacy_first = min(legacy_first, stamp) if legacy_first else stamp
-            legacy_last = max(legacy_last, stamp) if legacy_last else stamp
-
-    daily = sorted((HOME / "memory").glob("*.md"))
-    return "\n".join([
-        "# Memory Well source inventory",
-        f"Generated at: {now_utc()}",
-        "",
-        "## Measured file sources",
-        f"- OpenClaw session store: path `{SESSION}`; total rows {legacy_total}; main-lineage id-prefix rows {legacy_main}; roles {dict(legacy_roles)}; span `{legacy_first}` to `{legacy_last}`. Raw rows outside the named lineage excluded from main-conversation count.",
-        f"- ACC corpus: path `{CORPUS}`; rows {corpus_count}; roles {dict(corpus_roles)}; span `{corpus_first}` to `{corpus_last}`.",
-        f"- Wire turns: directory `{SWEEP_DIR}`; files {len(sweep_paths)}; shapes {dict(sweep_shapes)}; turns {sweep_turns}; `skipped` array entries {sweep_skips}; `skipped` entries with text {sweep_skip_text}; `skipped` field types {dict(skipped_shapes)}; files with non-array `skipped` fields {partial_skipped_files}; roles {dict(sweep_roles)}; span `{sweep_min}` to `{sweep_max}`.",
-        f"- Cached side-chat read pages: files {len(sidechat_paths)}; chat IDs {len(sidechat_stats)}; wrapper turns {sum(s['wrappers'] for s in sidechat_stats.values())}; items {sum(s['items'] for s in sidechat_stats.values())}; item shapes {dict(sidechat_shapes)}; per-chat metadata {dict(sidechat_stats)}. These are partial tool-output caches, not a full chat roster or complete exports.",
-        "- Turn-file key-shape variants: " + str(len(sweep_key_shapes)) + "; most common counts: " + "; ".join(f"{n} files: `{keys[:180]}`" for keys, n in sweep_key_shapes.most_common(5)),
-        "- Skipped-family arrays (key: files containing / entries / item shapes): " + "; ".join(f"`{key}`: {v['files']} / {v['items']} / {dict(v['item_shapes'])}" for key, v in sorted(skipped_key_stats.items())),
-        "- Non-array skipped-field files: " + ("; ".join(partial_skipped_paths) if partial_skipped_paths else "none"),
-        f"- Paraphrase daily files: `/home/hatch/memory/*.md`; files {len(daily)}; total bytes {sum(p.stat().st_size for p in daily)}; date-named files {sum(bool(re.match(r'\d{4}-\d{2}-\d{2}\.md$', p.name)) for p in daily)}.",
-        "",
-        "## Required surfaces not measured in this run",
-        "- Runtime DB: source schema contract reviewed; live runtime DB inventory/query not measured. No DB file path found in the bounded `/home/hatch` filename search; the runtime service uses its configured database interface, which requires its approved query tool.",
-        "- Side chats: partial caches found as above. All 35 cached pages report `has_more=true`; no authoritative full chat roster or complete page sequence is available in this session.",
-        "- Voice calls: sweep files include interleaved voice records, but per-call ingress/runtime mapping and transcriptless call census are unmeasured.",
-        "- External mail/connectors: not enumerated. No mailbox/thread source was queried; excluded from counts pending a connector-owned listing.",
-        "- Other legacy stores: the named main session store and ACC corpus are measured. Variant-name search across all home and harness roots remains unmeasured.",
-        "- codypc: tunnel route exists, but no independent codypc data census was run.",
-        "",
-        "## Search log",
-        f"- Hit: `{SESSION}`, `{CORPUS}`, `{SWEEP_DIR}`, `/home/hatch/memory`.",
-        "- Miss/unmeasured: runtime DB query interface; authoritative side-chat roster and complete page sequence; mail connector listing; codypc transcript store; other variant-name stores.",
-        "- Derivation: session store and ACC corpus are distinct primary/derived stores; sweep and ACC corpus are transcript derivatives of the runtime transcript path and are not independent corroborators. The stage-6 session backup is a subset and is not additive.",
-        "- Counts in the build prompt are treated as stale; figures above are fresh source counts.",
-        "",
-    ])
-
-
-def _source_batch_candidates(batch_id: str) -> tuple[list[dict[str, Any]], dict[str, int], list[dict], list[str], Counter]:
-    candidates: list[dict[str, Any]] = []
-    locators = [str(SESSION), str(CORPUS)]
-    input_counts = Counter()
-    gaps = []
-    notes = []
-
-    # Main lineage; parsed in place. Text is held only in local memory on this VM.
-    with SESSION.open(encoding="utf-8") as stream:
-        for line_no, line in enumerate(stream, 1):
-            row = json.loads(line)
-            if not str(row.get("id", "")).startswith(SESSION_ID + "-"):
-                continue
-            message = row.get("message") or {}
-            role = message.get("role")
-            if role not in ("user", "assistant"):
-                continue
-            text, record_type = _turn_text(message)
-            candidates.append(_record(source="legacy_store", source_id=row.get("id"),
-                source_seq=None, locator=f"{SESSION}#/line/{line_no}", raw_ts=row.get("timestamp"),
-                role=role, text=text, fidelity="verbatim", batch_id=batch_id,
-                record_type=record_type))
-            input_counts["items_seen"] += 1
-            input_counts["turns_extracted"] += 1
-
-    # Transcript corpus and every sweep file, including text-bearing skipped entries.
-    with CORPUS.open(encoding="utf-8") as stream:
-        for line_no, line in enumerate(stream, 1):
-            row = json.loads(line)
-            message = row.get("message") or {}
-            candidates.append(_record(source="corpus", source_id=None, source_seq=line_no,
-                locator=f"{CORPUS}:{line_no}", raw_ts=row.get("timestamp"),
-                role=message.get("role"), text=message.get("content", ""),
-                fidelity="transcript", batch_id=batch_id))
-            input_counts["items_seen"] += 1
-            input_counts["turns_extracted"] += 1
-    for path in sorted(SWEEP_DIR.glob("conversation-wire-sweep-*-turns.json")):
-        locators.append(str(path))
-        with path.open(encoding="utf-8") as stream:
-            doc = json.load(stream)
-        if isinstance(doc, list):
-            turns, skipped = doc, []
-            notes.append(f"partial read: {path} is bare-list format; no skipped array was present")
-        else:
-            turns = doc.get("turns", [])
-            raw_skipped = doc.get("skipped", [])
-            skipped = raw_skipped if isinstance(raw_skipped, list) else []
-            if not isinstance(raw_skipped, list):
-                notes.append(f"partial read: {path} skipped field has type {type(raw_skipped).__name__}; array not ingested")
-        for index, item in enumerate(turns):
-            pointer_key = "" if isinstance(doc, list) else "turns/"
-            pointer = f"{path}#/{pointer_key}{index}"
-            candidates.append(_record(source="wiresweep", source_id=item.get("msg_id", item.get("message_id")),
-                source_seq=item.get("eseq"), locator=pointer, raw_ts=item.get("ts"),
-                role=item.get("role"), text=item.get("text", ""), fidelity="transcript",
-                batch_id=batch_id, urgency=item.get("urgency")))
-            input_counts["items_seen"] += 1
-            input_counts["turns_extracted"] += 1
-        for index, item in enumerate(skipped):
-            input_counts["items_seen"] += 1
-            if isinstance(item.get("text"), str):
-                candidates.append(_record(source="wiresweep", source_id=item.get("message_id", item.get("msg_id")),
-                    source_seq=item.get("eseq"), locator=f"{path}#/skipped/{index}", raw_ts=item.get("ts"),
-                    role=item.get("role"), text=item["text"], fidelity="transcript", batch_id=batch_id,
+            if not str(row.get("id", "")).…1992 tokens truncated…id,
                     disposition="sweep_skipped:" + str(item.get("reason", "unknown"))))
                 input_counts["turns_extracted"] += 1
                 input_counts["skipped_per_item"] += 1
@@ -577,9 +560,10 @@ def main() -> int:
     import argparse
     import os
     parser = argparse.ArgumentParser(prog="well-ingest")
-    parser.add_argument("action", choices=("inventory", "backfill", "sweep"))
+    parser.add_argument("action", choices=("inventory", "backfill", "sweep", "repair-speakers"))
     parser.add_argument("--turns", type=pathlib.Path)
     parser.add_argument("--results", type=pathlib.Path)
+    parser.add_argument("--seq", type=int, action="append", default=[])
     args = parser.parse_args()
     root = pathlib.Path(os.environ.get("WELL_HOME", "/home/hatch/workspace/memory-well"))
     if args.action == "inventory":
@@ -589,6 +573,8 @@ def main() -> int:
         print(json.dumps({"inventory": str(path), "bytes": path.stat().st_size}))
     elif args.action == "backfill":
         print(json.dumps(backfill(root), sort_keys=True))
+    elif args.action == "repair-speakers":
+        print(json.dumps(repair_speaker_labels(root, set(args.seq)), sort_keys=True))
     else:
         if not args.turns or not args.results:
             parser.error("sweep requires --turns and --results")
@@ -598,3 +584,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
