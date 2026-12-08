@@ -9,14 +9,16 @@ Use `~/workspace/memory-well/bin/well` before asserting any past fact about what
 
 ## Required lookup
 
-1. Run `well about <topic words> --speaker dither --json`.
-2. Read every returned quote with its fidelity, citation, and sensitivity marker.
-3. Use only exact text from a `verbatim` or `transcript` hit as a quote. Attach that hit's citation to the quote.
-4. Label transcript-derived quotes as transcript-grade. If the source text matches a dictation-garble term in `references/dictation-garble.txt`, keep the quote transcript-grade and state the ambiguity.
-5. If the result says `answered_from: paraphrase`, say: `PARAPHRASE ONLY — no verbatim record for this topic.` Do not turn paraphrase into a quote.
-6. If no turn is found, say `no record found`. Do not infer that the exchange did not happen. Cite a relevant open gap only when its bounds identify the requested period or source.
-7. If `sensitive` is true, do not repeat credential-shaped text. Say the record is marked sensitive and cite it.
-8. Treat stale indexes and citations that fail `well verify-cite` as unverified. Check verifier status before describing a citation as verified.
+1. Run `well status`. If `head_seq` is `0`, say the well is empty and historical lookup is unavailable. Do not say `no record found` or imply the exchange did not happen.
+2. If `index_stale` is true, say lookup is unavailable until the index is rebuilt. Do not present search results as complete.
+3. Run `well about <topic words> --speaker dither --json`.
+4. Read every returned quote with its fidelity, citation, and sensitivity marker.
+5. Use only exact text from a `verbatim` or `transcript` hit as a quote. Attach that hit's citation to the quote.
+6. Label transcript-derived quotes as transcript-grade. If the source text matches a dictation-garble term in `references/dictation-garble.txt`, keep the quote transcript-grade and state the ambiguity.
+7. If the result says `answered_from: paraphrase`, say: `PARAPHRASE ONLY — no verbatim record for this topic.` Do not turn paraphrase into a quote.
+8. If a ready, non-empty well finds no turn, say `no record found`. Do not infer that the exchange did not happen. Cite a relevant open gap only when its bounds identify the requested period or source.
+9. If `sensitive` is true, do not repeat credential-shaped text. Say the record is marked sensitive and cite it.
+10. Treat stale indexes and citations that fail `well verify-cite` as unverified. Check verifier status before describing a citation as verified.
 
 ## Commands
 
