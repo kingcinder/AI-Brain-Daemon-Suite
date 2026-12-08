@@ -25,7 +25,7 @@ VTA-LOG remains **0** until a REAL rejected input is preserved through the live 
 
 ## Publication and out log
 
-Receipt and acceptance-map publication were not attempted yet. The required guarded GitHub MCP publication must use a fresh remote branch lookup and head commit read, base the new tree on that commit's tree SHA, update with expected-head guard and `force=false`, then fetch back and verify blob SHA plus LF-normalized content.
+Published through GitHub MCP only. Remote base head was `cef917c0f6be0cdd5a587e5ead9cea12888655ea`; base tree `7d10df4a76ce252002e9ef5eb8c8741d38000da2`. Tree `9c0a1ddd56439112cca0b8927209dbda9ff2ebec`; commit `89521760b28d559e06f6d1251791662e377df0b3`; expected-head guard matched and update used `force=false`. Receipt blob SHA `9d73b68a494b494882ad5ecfdaed42c2307bafee`; map blob SHA `bf15440960a89a14fc41364122a584ad79af9bd0`. Fetch-back at the published commit returned both same blob SHAs and matched the LF-normalized local content.
 
 EXITCODE=1 (stopped at identity and writer-location blockers; no implementation/deployment)
-END=2026-12-08T23:46:11Z
+END=2026-12-08T23:47:28Z
