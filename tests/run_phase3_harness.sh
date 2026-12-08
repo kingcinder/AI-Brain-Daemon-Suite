@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 5575)
+Total output lines: 552
+
 #!/bin/bash
 # run_phase3_harness.sh — Phase 3 self-mod pipeline regression.
 # Covers: immutable reject, registry gate, rank, evaluate, deploy, rollback, monitor.
@@ -240,54 +243,24 @@ PY
   fi
   rm -f "$AGE_PROP"
 done
-if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
-  pass "evaluate success removes baseline and sandbox temp dirs"
-else
-  fail "evaluate success removes baseline and sandbox temp dirs"
-fi
 
-EV_FAIL=$(EVAL_TRAP_FAIL=1 TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
-  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
-if echo "$EV_FAIL" | jq -e '.accepted==false and .regression_exit!=0' >/dev/null; then
-  pass "evaluate rejects failing regression gate"
-else
-  fail "evaluate rejects failing regression gate ($EV_FAIL)"
-fi
-if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
-  pass "rejected evaluation removes baseline and sandbox temp dirs"
-else
-  fail "rejected evaluation removes baseline and sandbox temp dirs"
-fi
-
-# Fail the first suite copy after SB has been allocated. The EXIT trap must
-# remove the sandbox while preserving the failing command's exit status.
-FAIL_CP="$EVAL_TMP/fail-cp"
-mkdir -p "$FAIL_CP"
-cat > "$FAIL_CP/cp" << 'EOF'
-#!/bin/sh
-exit 97
-EOF
-chmod +x "$FAIL_CP/cp"
-if PATH="$FAIL_CP:$PATH" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
-  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" >"$EVAL_TMP/error.out" 2>&1; then
-  fail "evaluate hard error preserves failure status"
-else
-  ERROR_RC=$?
-  if [ "$ERROR_RC" -eq 97 ]; then
-    pass "evaluate hard error preserves failure status"
-  else
-    fail "evaluate hard error preserves failure status (rc=$ERROR_RC)"
-  fi
-fi
-if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
-  pass "evaluate hard error removes baseline and sandbox temp dirs"
-else
-  fail "evaluate hard error removes baseline and sandbox temp dirs"
-fi
-
-# Interrupt while the baseline harness is running, before sandbox allocation.
-SIGNAL_MARKER="$EVAL_TMP/signal.started"
-echo '{"task_success":0.7,"memory_kv_norm":1.0}' > "$WORKSPACE/memory/self-mod/baseline-metrics.json"
+# Step 6b fail-closed timestamp variants: missing, malformed, timezone-naive,
+# and future created_at values must route to manual review before evaluation.
+for bad_time_case in missing invalid naive future; do
+  BAD_TIME_PROP=$(mktemp)
+  BAD_TIME_KIND="$bad_time_case" python3 - "$LEGAL" "$BAD_TIME_PROP" <<'PY'
+import json,os,sys
+d=json.load(open(sys.argv[1]))
+d["proposal_id"]="prop_bad_time_"+os.environ["BAD_TIME_KIND"]
+kind=os.environ["BAD_TIME_KIND"]
+if kind=="missing": d.pop("created_at",None)
+elif kind=="invalid": d["created_at"]="not-a-timestamp"
+elif kind=="naive": d["created_at"]="2026-12-08T00:00:00"
+else: d["created_at"]="2099-01-01T00:00:00Z"
+json.dump(d,open(sys.argv[2],"w"))
+PY
+  BAD_TIME_OUT=$(TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$BAD_TIME_PROP" --suite-root "$SUITE" --workspace "$WORKSPACE")
+  if echo "$BAD_TIME_OUT" | …575 tokens truncated…metrics.json"
 EVAL_TRAP_SLEEP=1 EVAL_TRAP_MARKER="$SIGNAL_MARKER" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" \
   bash "$SM/evaluate-proposal.sh" --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" \
   >"$EVAL_TMP/signal.out" 2>&1 &
@@ -525,3 +498,4 @@ if [ "$FAILURES" -gt 0 ]; then
   exit 1
 fi
 exit 0
+

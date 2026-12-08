@@ -37,3 +37,9 @@ Branch-ref readback: head 72ac9e7aa1061823700dc6f598e0310ec5aae559.
 Verified blobs: receipt dad30523e54d279d16d4fff886cf780b0e705439; map 5b861e69d0f0c45113090b2121f8dd1159c3cfdc; this log 17fa5d3365dbc5433bd04179cd7d9ac1235a8e25.
 This log and receipt/map are being published in a second guarded commit to record the readback itself.
 
+Second authenticated publish/readback:
+Branch-name lookup: pre-update head 72ac9e7aa1061823700dc6f598e0310ec5aae559.
+Commit: 8d77a73bc438ed3088f75426d56033657c39e8c0; update_ref expected-head guard 72ac9e7aa1061823700dc6f598e0310ec5aae559; force=false.
+Branch-ref readback verified receipt/map/log blobs bcd0b9aa8e307d1ace51f74aa9520bead7920126, 6ff6376a0be476afdd81eb8d04f701b3dfe7d98a, e30b856e0ab35b2830dac8ec9d270c4746897fbd.
+The harness test change and final acceptance-map status are included in the next guarded commit.
+
