@@ -2085,5 +2085,23 @@
       "answer_acceptance": "BLOCKED",
       "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
     }
-  ]
+  ],
+  "behavioral_run_status": "UNRUN_BLOCKED_BEFORE_SINGLE_PROBE",
+  "behavioral_probes_run": 0,
+  "answer_path_proof": {
+    "status": "BLOCKED",
+    "reason": "s62.err.log persists SSH tool output; no answer session could be proven non-persistent",
+    "safe_session_started": false,
+    "behavioral_probes_run": 0,
+    "exact_search": "Select-String -LiteralPath <log> -SimpleMatch -Pattern 'REMOTE_EXIT=2','ULTRA_UNAVAILABLE','uid=1000(juno)' -Quiet",
+    "matching_channel": "C:/Users/cody/codex-launch/r2/s62.err.log",
+    "matching_marker": "uid=1000(juno)",
+    "allowed_result_fields": [
+      "probe_id",
+      "verdict",
+      "fidelity",
+      "sequence",
+      "hash_citation"
+    ]
+  }
 }

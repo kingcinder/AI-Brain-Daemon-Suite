@@ -196,3 +196,36 @@ A safe path requires an isolated fresh Juno session with the memory-well skill l
 - Local implementation/evidence commit: 64da1f8a021adf48edd7c70b8d8a027ae86f6338. GitHub MCP branch-ref readback head after correction: e73121804d1dec4c67808d2c20cdf3cf43c74797.
 - The initial MCP blob readback found three mismatches; corrected those paths before finalizing. Final remote branch tree SHA is compared with local committed Git blob SHA after LF normalization: receipt 4557e1c01cf5df2499c2a3d2924f10b45f045277; acceptance map 16ec71f61e74c68f80146ef824c82304a77aabd2; metadata results 54b8a54f31caa1279db03c2936b1cbd43a4ca4be; runner 57a48868b5c61572eb727bf65646d0595aa3bb71. All four matched.
 - Final receipt readback is published as a sequential follow-up commit and verified again by branch-name fetch. Shell git push was not used.
+
+## Round 12 — isolated answer path gate (2026-12-08)
+
+### Result
+
+**BLOCKED at the non-persistence proof gate; EXITCODE=0; no single-probe answer session started; no behavioral probes run.** This does not change S55's structural result or the 0/44 expected-answer score. The acceptance battery remains 44/44 BLOCKED, not PASS or FAIL.
+
+### Candidate answer-path design and limits
+
+A viable design would keep the live ledger/index read-only on `juno`; run retrieval and answer generation in one short-lived process with no OpenClaw queue, spawn-queue drop, replica, or filesystem output; hold the answer only in process memory; and emit only probe ID, verdict, fidelity, sequence, and hash citation. The process would run non-interactively, with a read-only working directory, no temporary files, and stdout/stderr suppressed. Any result crossing back to this stream would contain metadata only. The actual model adapter, its cache/log behavior, and a metadata-only return path are not available or verified here, so this design was not built or invoked.
+
+### Channel audit before any probe
+
+| Channel | Check and finding | Status |
+| --- | --- | --- |
+| Session process stdout/stderr | No answer-session process was launched. The candidate process's output handling is therefore unproven. | BLOCKED |
+| Working directory | Commands ran from the existing checkout. No answer-session working directory was created and no answer text was generated. | No session; no answer write observed |
+| Temporary files | No answer-session temp file was created. `TEMP` and `TMP` resolve to `C:\Users\cody\AppData\Local\Temp`; no answer process was launched to test its behavior. | No session; no answer write observed |
+| `s62.out.log` | At audit, 27 bytes. Search `Select-String -SimpleMatch` for `REMOTE_EXIT=2`, `ULTRA_UNAVAILABLE`, and `uid=1000(juno)` returned no match. | Persistent file; no tested answer output |
+| `s62.err.log` | At audit, 459,036 bytes. The same exact search matched `uid=1000(juno)`, proving SSH tool output can persist in this stream log. The file contained no output from an answer session because none ran. | **Persistence proven; unsafe for verbatim return** |
+| Shell history | No answer text was placed in a shell command. PowerShell history policy and host-side command capture were not independently audited. | Unproven |
+| VM-side `ssh juno` session | Read-only SSH was used for the supplied spec and host inspection. No `well` answer lookup, OpenClaw task, or spawn-queue operation was started. Non-interactive shell-history behavior alone cannot prove all host-side logging is absent. | Unproven |
+| Well CLI, cache, and index | No answer lookup or well CLI was run in this turn. No ledger/index/cache write was attempted. The S55 metadata runner is not an answer-producing path. | No answer lookup; candidate write behavior unproven |
+| Queue, ledger, index, replica | No queue or replica operation ran; no ledger or index write ran. | No write observed |
+
+The exact log search used was `Select-String -LiteralPath <log> -SimpleMatch -Pattern 'REMOTE_EXIT=2','ULTRA_UNAVAILABLE','uid=1000(juno)' -Quiet`. Its match in `s62.err.log` establishes that tool output can reach a persistent file. Therefore the required proof fails before any single probe. No answer text was produced or returned by this session, and no probe was run. Further work stops at part (b), as required.
+
+### Battery and remaining work
+
+- Behavioral run: **UNRUN, 0 probes**. Score remains **0/44 accepted; 44/44 blocked**. All P-01–P-44 remain blocked, with no pass or fail verdict.
+- No failure was observed because no behavioral probe executed.
+- Build a local answer adapter and prove its model/cache/log behavior, shell history, SSH transport, and stream return path before running even one probe. The `s62.err.log` persistence boundary must receive only metadata.
+- The five-question fresh-session behavior test remains blocked. No ledger, index, queue, replica, or verifier changes were made.
