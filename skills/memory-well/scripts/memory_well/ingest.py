@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 8253)
-Total output lines: 568
-
 """Read-only census and first backfill adapters for local source files."""
 from __future__ import annotations
 
@@ -13,6 +10,7 @@ import pathlib
 import re
 from collections import Counter, defaultdict
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from .ledger import (WellStore, make_record, now_utc, parse_timestamp,
                      whole_run_lock)
@@ -136,10 +134,15 @@ def _merge_all(candidates: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
                                   _provenance_order(row["sources"][0]["source"], row["sources"][0]["source_locator"]),
                                   row["sources"][0]["source_seq"] if row["sources"][0]["source_seq"] is not None else 2**63,
                                   row["text_sha256"]))
+    indexes_by_source_hash: dict[tuple[str | None, str], list[int]] = defaultdict(list)
+    for index, row in enumerate(records):
+        for provenance in row["sources"]:
+            source_id = provenance.get("source_id")
+            indexes_by_source_hash[(source_id, row["text_sha256"])].append(index)
     for conflict in conflicts:
-        conflict["linked_indexes"] = [index for index, row in enumerate(records)
-                                      if row["text_sha256"] in {conflict["left_hash"], conflict["right_hash"]}
-                                      and any(p.get("source_id") == conflict["source_id"] for p in row["sources"])]
+        linked = indexes_by_source_hash.get((conflict["source_id"], conflict["left_hash"]), [])
+        linked += indexes_by_source_hash.get((conflict["source_id"], conflict["right_hash"]), [])
+        conflict["linked_indexes"] = sorted(set(linked))
     return records, dedup, conflicts
 
 
@@ -290,7 +293,25 @@ def _source_batch_candidates(batch_id: str) -> tuple[list[dict[str, Any]], dict[
             row = json.loads(line)
             if not str(row.get("id", "")).startswith(SESSION_ID + "-"):
                 continue
-            message = ro…253 tokens truncated…("timestamp"),
+            message = row.get("message") or {}
+            role = message.get("role")
+            if role not in ("user", "assistant"):
+                continue
+            text, record_type = _turn_text(message)
+            candidates.append(_record(source="legacy_store", source_id=row.get("id"),
+                source_seq=None, locator=f"{SESSION}#/line/{line_no}", raw_ts=row.get("timestamp"),
+                role=role, text=text, fidelity="verbatim", batch_id=batch_id,
+                record_type=record_type))
+            input_counts["items_seen"] += 1
+            input_counts["turns_extracted"] += 1
+
+    # Transcript corpus and every sweep file, including text-bearing skipped entries.
+    with CORPUS.open(encoding="utf-8") as stream:
+        for line_no, line in enumerate(stream, 1):
+            row = json.loads(line)
+            message = row.get("message") or {}
+            candidates.append(_record(source="corpus", source_id=None, source_seq=line_no,
+                locator=f"{CORPUS}:{line_no}", raw_ts=row.get("timestamp"),
                 role=message.get("role"), text=message.get("content", ""),
                 fidelity="transcript", batch_id=batch_id))
             input_counts["items_seen"] += 1
@@ -343,12 +364,20 @@ def _source_batch_candidates(batch_id: str) -> tuple[list[dict[str, Any]], dict[
                               "ts_to": item.get("ts_to", item.get("ts")),
                               "eseq_from": eseq_from, "eseq_to": eseq_to,
                               "msg_ids": []}
-                    if item.get("count", 0) and all(bounds[key] is None for key in ("ts_from", "ts_to", "eseq_from", "eseq_to")):
+                    if not any(bounds[key] is not None for key in ("ts_from", "ts_to", "eseq_from", "eseq_to")) and not bounds["msg_ids"]:
                         sweep_ts = doc.get("sweep_time_utc") or doc.get("sweep_time")
-                        bounds["ts_from"] = sweep_ts
-                        bounds["ts_to"] = sweep_ts
                         if not sweep_ts:
-                            notes.append(f"unbounded aggregate skipped entry at {path}#/skipped/{index}; gap is not registered")
+                            match = re.search(r"conversation-wire-sweep-(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)-turns\.json$", path.name)
+                            if match:
+                                local = dt.datetime.strptime("".join(match.groups()), "%Y-%m-%d%H%M").replace(
+                                    tzinfo=ZoneInfo("America/Los_Angeles"))
+                                sweep_ts = local.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+                        if sweep_ts:
+                            bounds["ts_from"] = sweep_ts
+                            bounds["ts_to"] = sweep_ts
+                        else:
+                            notes.append(f"unbounded aggregate skipped entry at {path}#/skipped/{index}; no timestamp bound could be derived")
+                            continue
                 gaps.append({"kind": "aggregate_skip", "chat_id": "main", "chat_kind": "main",
                     "bounds": bounds, "expected_count": item.get("count"),
                     "reason": str(item.get("reason", "aggregate skip without text")),
@@ -386,6 +415,25 @@ def _source_batch_candidates(batch_id: str) -> tuple[list[dict[str, Any]], dict[
 
 def backfill(root: pathlib.Path) -> dict[str, Any]:
     with whole_run_lock(root):
+        store = WellStore(root)
+        pending_dir = store.manifests / "staging"
+        pending_files = sorted(pending_dir.glob("*.pending.json"))
+        if pending_files:
+            if len(pending_files) != 1:
+                raise RuntimeError(f"multiple unfinished batches require manual review: {len(pending_files)}")
+            metadata = json.loads(pending_files[0].read_text(encoding="utf-8"))
+            staged_count = metadata["after_seq"] - metadata["before_seq"]
+            manifest = store.append_batch(
+                batch_id=metadata["batch_id"], source=metadata["source"],
+                records=[{}] * staged_count, gaps=metadata["gaps"],
+                input_counts=metadata["input_counts"], dedup_counts=metadata["dedup_counts"],
+                merged_into_existing=metadata["merged_into_existing"],
+                text_conflicts=metadata["text_conflicts"], notes=metadata["notes"],
+                source_locators=metadata["source_locators"])
+            return {"batch_id": metadata["batch_id"], "record_count": staged_count,
+                    "gap_count": len(metadata["gaps"]),
+                    "head_hash": manifest["hash_range"]["head_hash_after"],
+                    "resumed_pending": True}
         inventory_path = root / "inventory.md"
         inventory_path.write_text(census(), encoding="utf-8")
         batch_id = dt.datetime.now(dt.timezone.utc).strftime("b%Y%m%dT%H%M%SZ") + "-legacy_store-001"
@@ -533,7 +581,7 @@ def main() -> int:
     parser.add_argument("--turns", type=pathlib.Path)
     parser.add_argument("--results", type=pathlib.Path)
     args = parser.parse_args()
-    root = pathlib.Path(os.environ.get("WELL_HOME", pathlib.Path.home() / "workspace/memory-well"))
+    root = pathlib.Path(os.environ.get("WELL_HOME", "/home/hatch/workspace/memory-well"))
     if args.action == "inventory":
         root.mkdir(parents=True, exist_ok=True)
         path = root / "inventory.md"
@@ -550,4 +598,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
