@@ -3,13 +3,24 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 UNTRAINED_F0_SEED_SHA256 = "4df8d0db35c1373453a5b6b762b68fdc16a3f5a41d3618bf23bad8d1115d1fd1"
 INSTRUMENT_PATH = re.compile(r"(?:^|[ ;+])((?:skills|memory)/[A-Za-z0-9_./-]+\.(?:sh|py|json|jsonl|log|md))")
+A5_DRIVER_PATHS = {
+    "BG-SELECT": "driver_bg_select.py",
+    "BG-DECAY": "driver_bg_decay.py",
+    "CLA-BIND": "driver_cla_bind.py",
+    "CLA-SYNC": "driver_cla_sync.py",
+    "EXE-CYCLE": "driver_exe_cycle.py",
+    "VTA-LOG": "driver_vta_log.py",
+    "VER-SCORER": "driver_ver_scorer.py",
+}
 
 
 def file_hash(path):
@@ -163,6 +174,38 @@ def _run_instrument(check, project_root):
             "output": ""}
 
 
+def _run_owner_driver(check, project_root):
+    """Dispatch only explicitly allowlisted scratch-safe owner drivers."""
+    driver_name = A5_DRIVER_PATHS.get(check["id"])
+    if driver_name is None:
+        return None
+    root = Path(project_root).resolve()
+    driver = Path(__file__).resolve().parent / "a5-drivers" / driver_name
+    if root not in driver.resolve().parents:
+        return {"ran": str(driver), "exit_code": None, "observed_bar_text": None,
+                "passed": False, "disposition": "owner driver resolves outside project root; not run", "output": ""}
+    if not driver.is_file():
+        return {"ran": str(driver), "exit_code": None, "observed_bar_text": None,
+                "passed": False, "disposition": "owner driver file missing; not run", "output": ""}
+    command = [sys.executable, str(driver)]
+    try:
+        result = subprocess.run(command, cwd=str(project_root), capture_output=True,
+                                text=True, encoding="utf-8", errors="replace", timeout=60, check=False,
+                                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1",
+                                     "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        payload = json.loads(result.stdout)
+        payload["driver_command"] = " ".join(command)
+        payload["driver_evidence_hash"] = payload.pop("evidence_hash", None)
+        payload["driver_exit_code"] = result.returncode
+        if result.stderr:
+            payload["output"] = (payload.get("output") or "") + result.stderr[-4000:]
+        return payload
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
+        return {"ran": " ".join(command), "exit_code": None, "observed_bar_text": None,
+                "passed": False, "disposition": f"owner driver did not return evidence: {type(exc).__name__}: {exc}",
+                "output": ""}
+
+
 def score(**kwargs):
     errors, suites, eligibility, tok_hash = validate_inputs(**kwargs)
     if errors:
@@ -193,9 +236,12 @@ def score(**kwargs):
                 outcome = {"ran": None, "exit_code": None, "observed_bar_text": None,
                            "passed": False, "disposition": f"not runnable at scoring time: {check['status']}", "output": ""}
             else:
-                outcome = _run_instrument(check, project_root)
+                outcome = _run_owner_driver(check, project_root)
+                if outcome is None:
+                    outcome = _run_instrument(check, project_root)
             evidence = {"id": check["id"], "instrument": check["instrument"], "bar": check["bar"],
                         "outcome": 1 if outcome["passed"] else 0, **outcome}
+            evidence["evidence_hash"] = canonical_hash(evidence)
             outcomes.append(evidence)
         score_value = sum(item["outcome"] for item in outcomes) / len(outcomes)
         per_check_evidence[suite["organ"]] = outcomes
@@ -223,36 +269,16 @@ def score(**kwargs):
 
 def _mod_probe(check, model, cfg, torch, checkpoint_hash):
     """Replay owner structural probe against the loaded evaluated checkpoint."""
-    try:
-        from womb_stability import _trainer
-        fm = _trainer().fm
-        organs = tuple(fm.ORGAN_REGISTRY)
-        if (len(model.blocks) != 6 or set(cfg.get("modules") or {}) != set(organs)
-                or not all(cfg["modules"][name].get("enabled") is True
-                           and type(cfg["modules"][name].get("rank")) is int
-                           and cfg["modules"][name]["rank"] >= 8
-                           and cfg["modules"][name]["rank"] % 8 == 0 for name in organs)):
-            raise ValueError("owner config slot checks failed")
-        probe = torch.linspace(-1, 1, steps=256, dtype=torch.float32).view(1, 1, -1)
-        observations = {}
-        with torch.inference_mode():
-            for name in organs:
-                values = [block.modules_by_organ[name](probe) for block in model.blocks]
-                valid = all(tuple(value.shape) == tuple(probe.shape) and bool(torch.isfinite(value).all())
-                            for value in values)
-                observations[name] = {"blocks": len(values), "finite_and_shape_equal": valid,
-                                      "maximum_absolute_activation_by_block": [float(v.abs().max().item()) for v in values]}
-                if not valid:
-                    raise ValueError(f"organ probe failed: {name}")
-        evidence = {"checkpoint_sha256": checkpoint_hash, "shape": list(probe.shape),
-                    "organ_outputs": observations}
+    from importlib.util import module_from_spec, spec_from_file_location
+    driver_path = Path(__file__).resolve().parent / "a5-drivers" / "mod_probe_driver.py"
+    spec = spec_from_file_location("a5_mod_probe_driver", driver_path)
+    if spec is None or spec.loader is None:
         return {"ran": "loaded checkpoint blocks.modules_by_organ on owner probe tensor",
-                "exit_code": 0, "observed_bar_text": check["bar"], "passed": True,
-                "disposition": "evaluated checkpoint MOD-PROBE", "output": json.dumps(evidence, sort_keys=True)}
-    except Exception as exc:
-        return {"ran": "loaded checkpoint blocks.modules_by_organ on owner probe tensor", "exit_code": 1,
-                "observed_bar_text": None, "passed": False,
-                "disposition": f"MOD-PROBE could not pass: {type(exc).__name__}: {exc}", "output": ""}
+                "exit_code": 1, "observed_bar_text": None, "passed": False,
+                "disposition": "MOD-PROBE driver unavailable", "output": ""}
+    driver = module_from_spec(spec)
+    spec.loader.exec_module(driver)
+    return driver.run_loaded(check, model, cfg, torch, checkpoint_hash)
 
 
 def main(argv=None):
