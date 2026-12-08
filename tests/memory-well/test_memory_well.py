@@ -11,7 +11,7 @@ import os
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "skills/memory-well/scripts"))
 from memory_well.canonical import canonical_bytes
 from memory_well.cli import main as well_main, reindex
-from memory_well.ingest import repair_speaker_labels, _speaker
+from memory_well.ingest import capture_sweep, repair_speaker_labels, _speaker
 from memory_well.ledger import WellStore, make_record
 from memory_well.verify import verify
 
@@ -108,6 +108,24 @@ class StoreTests(unittest.TestCase):
         result = verify(self.root, sample_size=2)
         self.assertEqual(result["status"], "PASS", result)
 
+    def test_sweep_aggregate_gap_uses_single_eseq_as_bound(self):
+        turns_path = self.root / "conversation-wire-sweep-2026-12-08-1200-turns.json"
+        results_path = self.root / "conversation-wire-sweep-2026-12-08-1200-results.json"
+        turns_path.write_text(json.dumps({"turns": [], "skipped": [{"eseq": 430811}]}),
+                              encoding="utf-8")
+        results_path.write_text(json.dumps({"results": []}), encoding="utf-8")
+        self.store.ledger.touch()
+
+        result = capture_sweep(self.root, turns_path, results_path)
+
+        self.assertEqual(result["gaps"], 1)
+        gap = json.loads((self.root / "gaps.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual(gap["bounds"]["eseq_from"], 430811)
+        self.assertEqual(gap["bounds"]["eseq_to"], 430811)
+        verification = verify(self.root, sample_size=0)
+        self.assertEqual(verification["status"], "PASS", verification)
+
 
 if __name__ == "__main__":
     unittest.main()
+
