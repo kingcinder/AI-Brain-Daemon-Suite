@@ -1,0 +1,70 @@
+{
+  "child": "Enlil",
+  "lots": [
+    "baab56d8384002497ab7b4000380c6b424b865e839bbc3336353e5560ca6516b"
+  ],
+  "probes": [
+    [
+      1,
+      2,
+      3
+    ]
+  ],
+  "checkpoint_hash": "07c8d91c037fee84ae912cf952939b5e1bb539e950a9f036d138708f8c90dba0",
+  "episode_store_hash": "292f489c62f6248694ce5080d3f8e01664fefd37a5e06d158118bc1e0af99506",
+  "config_hash": "39412fb1e6b2e90a94cfdf2d4c5e55dcb0679d8908a6b56c4e011ff260d0a655",
+  "provenance": {
+    "kind": "declared-test-bundle",
+    "child": "Enlil",
+    "not_live_child_state": true,
+    "checkpoint": {
+      "construction": "same tiny-model pattern as test fixture; freshly constructed from repository code",
+      "fixture_reference": "skills/womb-memory/tests/test_womb_development.py",
+      "fixture_reference_sha256": "22429c3d126691416acf4d27072ab580df53b8628df31a2e3f808f990c7e5b8c",
+      "source_path": "C:\\Users\\cody\\AppData\\Local\\Temp\\t7-Enlil-source-hwhxj48e\\checkpoint.pt",
+      "source_sha256_before_copy": "07c8d91c037fee84ae912cf952939b5e1bb539e950a9f036d138708f8c90dba0"
+    },
+    "episodes": {
+      "construction": "one declared placeholder fixture row; no child experience",
+      "source_path": "C:\\Users\\cody\\AppData\\Local\\Temp\\t7-Enlil-source-hwhxj48e\\episodes.jsonl",
+      "source_bytes": 300,
+      "source_sha256_before_copy": "292f489c62f6248694ce5080d3f8e01664fefd37a5e06d158118bc1e0af99506"
+    },
+    "lot": {
+      "kind": "declared-fixture-lot",
+      "source": "fixture:t7-per-child-bundle",
+      "revision": "t7-fixture-v1",
+      "intake_date": "2026-12-08",
+      "admitting_contract": "Enlil",
+      "materialization": {
+        "source": "fixture:t7-per-child-bundle",
+        "revision": "t7-fixture-v1",
+        "intake_date": "2026-12-08",
+        "rows": [
+          {
+            "row_id": "t7-fixture-enlil-001",
+            "text": "Declared test lot fixture only; contains no child experience.",
+            "source": "fixture:t7-per-child-bundle",
+            "validator": "declared-fixture",
+            "tier": "harness_transcript_unadjudicated"
+          }
+        ]
+      }
+    },
+    "consumption": "A later scratch drill materializes fixture_lot_materialization into scratch memory/womb-lots, copies checkpoint.pt and episodes.jsonl into scratch memory/womb-viability/<child>/, then runs womb_viability.execute."
+  },
+  "fixture_lot_materialization": {
+    "source": "fixture:t7-per-child-bundle",
+    "revision": "t7-fixture-v1",
+    "intake_date": "2026-12-08",
+    "rows": [
+      {
+        "row_id": "t7-fixture-enlil-001",
+        "text": "Declared test lot fixture only; contains no child experience.",
+        "source": "fixture:t7-per-child-bundle",
+        "validator": "declared-fixture",
+        "tier": "harness_transcript_unadjudicated"
+      }
+    ]
+  }
+}

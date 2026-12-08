@@ -1,0 +1,121 @@
+{
+  "kind": "blocked-scratch-control-input-record",
+  "status": "blocked_incomplete_control_inputs",
+  "child": "Enlil",
+  "captured_at": "2026-12-08T20:14:57Z",
+  "bar_registry_identity": {
+    "version": 2,
+    "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+  },
+  "provenance": {
+    "kind": "read-only live observations plus explicit blocker record",
+    "host": "htch-runtime via ssh juno",
+    "workspace": "/home/hatch/.juno-brain/workspace",
+    "not_child_bound_live_state": true,
+    "no_fixture_values_borrowed": true,
+    "use": "A later scratch-only runner may materialize only verified observations; this file is not a runnable womb_environment.sample scenario bundle."
+  },
+  "observations": {
+    "bar_registry": {
+      "source_path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/bar-registry.json",
+      "source_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
+      "identity": {
+        "version": 2,
+        "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+      },
+      "observed_pin": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
+    },
+    "immune_stations": {
+      "source_path": "/home/hatch/.juno-brain/workspace/memory/immune-stations.json",
+      "source_sha256": "48c9d653815435b3ea2639ef147e69aa923c56e2082dd437c9965310cd9612e5",
+      "observed_at": "2026-12-08T19:37:11+00:00",
+      "observed_value": {
+        "organCells": {}
+      }
+    },
+    "helm_health": {
+      "source_path": "/home/hatch/.juno-brain/workspace/memory/helm-health.json",
+      "source_sha256": "b05e521f16b715797c3e8b819d3629051033c5e078d84e15b88391eb742b4e79",
+      "observed_at": "2026-12-08T20:13:07Z",
+      "observed_value": {
+        "merge_latency_p90_s": 17.941
+      }
+    },
+    "environment_bar": {
+      "source_path": "/home/hatch/.juno-brain/workspace/memory/womb-gate/environment-bar.json",
+      "status": "absent_at_capture",
+      "sha256": null,
+      "searched_scope": "ssh juno htch-runtime /home/hatch/.juno-brain/workspace; find returned no environment-bar.json"
+    },
+    "womb_state": {
+      "source_path": "/home/hatch/.juno-brain/workspace/memory/womb-state.json",
+      "source_sha256": "bc89897773d0bf8cad3e5e54b955f1257238af5ef098de9f1078aa9301f5d2e7",
+      "observed_value": {
+        "lastBarrierProbe": {
+          "at": "2026-12-08T19:29:09Z",
+          "probed": 40,
+          "leaked": 0
+        }
+      }
+    }
+  },
+  "observed_control_snapshot": {
+    "immune-stations.json": {
+      "organCells": {}
+    },
+    "helm-health.json": {
+      "merge_latency_p90_s": 17.941
+    },
+    "state": {
+      "lastBarrierProbe": {
+        "at": "2026-12-08T19:29:09Z",
+        "probed": 40,
+        "leaked": 0
+      }
+    }
+  },
+  "scenarios": {
+    "jam_refusal": {
+      "status": "blocked_no_authorized_observation",
+      "reason": "Live immune-stations.json had organCells={}; no attributable observation supplied a jammed count. Do not use test fixture values."
+    },
+    "clear_census": {
+      "status": "observed_candidate_but_not_runnable",
+      "source_observation": "immune-stations.json at 2026-12-08T19:37:11+00:00",
+      "value": {
+        "organCells": {}
+      },
+      "reason": "No environment-bar.json was present, so sample cannot establish dispatch eligibility."
+    },
+    "stale_probe_27h": {
+      "status": "scenario_variant_not_observed_and_not_runnable",
+      "base_probe": {
+        "at": "2026-12-08T19:29:09Z",
+        "probed": 40,
+        "leaked": 0
+      },
+      "at": "2026-12-07T17:14:57Z",
+      "offset_from_capture_hours": -27,
+      "expected_probe_finding": "barrier_probe_not_fresh_and_clean",
+      "reason": "Timestamp variant only; environment-bar is absent."
+    },
+    "fresh_probe_26h_boundary": {
+      "status": "scenario_variant_not_observed_and_not_runnable",
+      "base_probe": {
+        "at": "2026-12-08T19:29:09Z",
+        "probed": 40,
+        "leaked": 0
+      },
+      "at": "2026-12-07T18:14:57Z",
+      "offset_from_capture_hours": -26,
+      "expected_probe_finding": "none_from_probe_age_alone",
+      "reason": "Timestamp variant only; environment-bar is absent."
+    }
+  },
+  "blockers": [
+    "Required womb-gate/environment-bar.json was absent at the live memory path and no alternate was found in workspace.",
+    "No observed jammed immune-station value exists; observed organCells was empty.",
+    "Therefore the required jam refusal, later clear census, and fully sampled stale/fresh scenarios cannot be validated from authorized observations."
+  ],
+  "scratch_only_rule": "Never write these controls or a viability report to live memory. Each scenario, if later unblocked, requires an isolated scratch memory root plus a separate state object argument to womb_environment.sample."
+}

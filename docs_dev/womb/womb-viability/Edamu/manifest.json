@@ -1,0 +1,70 @@
+{
+  "child": "Edamu",
+  "lots": [
+    "991f4c8c56cc24278ad82143d73e0639430df986019a11d9e3bf54dd83644e7c"
+  ],
+  "probes": [
+    [
+      1,
+      2,
+      3
+    ]
+  ],
+  "checkpoint_hash": "842a6a641b523567946fdf330bb0465536620609abdd75f9075d60fc2d4fe27c",
+  "episode_store_hash": "52663e8be54511bd4b1ba2ccf799d9418d42581ba4205beb3cd41508c41b503a",
+  "config_hash": "39412fb1e6b2e90a94cfdf2d4c5e55dcb0679d8908a6b56c4e011ff260d0a655",
+  "provenance": {
+    "kind": "declared-test-bundle",
+    "child": "Edamu",
+    "not_live_child_state": true,
+    "checkpoint": {
+      "construction": "same tiny-model pattern as test fixture; freshly constructed from repository code",
+      "fixture_reference": "skills/womb-memory/tests/test_womb_development.py",
+      "fixture_reference_sha256": "22429c3d126691416acf4d27072ab580df53b8628df31a2e3f808f990c7e5b8c",
+      "source_path": "C:\\Users\\cody\\AppData\\Local\\Temp\\t7-Edamu-source-e55f3p4q\\checkpoint.pt",
+      "source_sha256_before_copy": "842a6a641b523567946fdf330bb0465536620609abdd75f9075d60fc2d4fe27c"
+    },
+    "episodes": {
+      "construction": "one declared placeholder fixture row; no child experience",
+      "source_path": "C:\\Users\\cody\\AppData\\Local\\Temp\\t7-Edamu-source-e55f3p4q\\episodes.jsonl",
+      "source_bytes": 300,
+      "source_sha256_before_copy": "52663e8be54511bd4b1ba2ccf799d9418d42581ba4205beb3cd41508c41b503a"
+    },
+    "lot": {
+      "kind": "declared-fixture-lot",
+      "source": "fixture:t7-per-child-bundle",
+      "revision": "t7-fixture-v1",
+      "intake_date": "2026-12-08",
+      "admitting_contract": "Edamu",
+      "materialization": {
+        "source": "fixture:t7-per-child-bundle",
+        "revision": "t7-fixture-v1",
+        "intake_date": "2026-12-08",
+        "rows": [
+          {
+            "row_id": "t7-fixture-edamu-001",
+            "text": "Declared test lot fixture only; contains no child experience.",
+            "source": "fixture:t7-per-child-bundle",
+            "validator": "declared-fixture",
+            "tier": "harness_transcript_unadjudicated"
+          }
+        ]
+      }
+    },
+    "consumption": "A later scratch drill materializes fixture_lot_materialization into scratch memory/womb-lots, copies checkpoint.pt and episodes.jsonl into scratch memory/womb-viability/<child>/, then runs womb_viability.execute."
+  },
+  "fixture_lot_materialization": {
+    "source": "fixture:t7-per-child-bundle",
+    "revision": "t7-fixture-v1",
+    "intake_date": "2026-12-08",
+    "rows": [
+      {
+        "row_id": "t7-fixture-edamu-001",
+        "text": "Declared test lot fixture only; contains no child experience.",
+        "source": "fixture:t7-per-child-bundle",
+        "validator": "declared-fixture",
+        "tier": "harness_transcript_unadjudicated"
+      }
+    ]
+  }
+}
