@@ -351,7 +351,7 @@ class WellStore:
 
 
 def make_record(*, ts_raw: str | None, chat_id: str, chat_kind: str,
-                speaker: str, speaker_raw: str, text: str, fidelity: str,
+                speaker: str, speaker_raw: Any, text: str, fidelity: str,
                 source: str, source_id: str | None, source_seq: int | None,
                 source_locator: str, batch_id: str, retrieved_at: str | None = None,
                 urgency: str | None = None, disposition: str | None = None,
@@ -380,3 +380,4 @@ def make_record(*, ts_raw: str | None, chat_id: str, chat_kind: str,
             "speaker": speaker, "speaker_raw": speaker_raw, "text": text,
             "text_sha256": text_hash, "fidelity": fidelity, "urgency": urgency,
             "sources": [provenance], "sensitive": sensitive}
+
