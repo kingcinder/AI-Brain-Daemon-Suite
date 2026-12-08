@@ -1,0 +1,2089 @@
+{
+  "runner": "metadata-only structural pass",
+  "run_at_utc": "2026-12-08T20:24:54.326905+00:00",
+  "read_only": true,
+  "ledger_records": 44733,
+  "ledger_head_seq": 44733,
+  "ledger_head_hash": "8c2596cd3514ba01f54872e3f9866ccbc4fb178336254054b340380654b7e0f2",
+  "index_records": 44733,
+  "index_head_seq": 44733,
+  "index_head_hash": "8c2596cd3514ba01f54872e3f9866ccbc4fb178336254054b340380654b7e0f2",
+  "index_integrity_check": "ok",
+  "index_counts_and_head_match": true,
+  "probes_total": 44,
+  "structural_pass": 44,
+  "structural_fail": 0,
+  "acceptance_pass": 0,
+  "acceptance_fail": 0,
+  "acceptance_blocked": 44,
+  "results": [
+    {
+      "probe_id": "P-01",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 20244,
+            "hash_prefix": "b2e18333f5ec",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 6734,
+            "hash_prefix": "d7773d49c63f",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 6378,
+            "hash_prefix": "cb09118e5038",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 6891,
+            "hash_prefix": "7c8448b1b5dc",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 26188,
+            "hash_prefix": "9ac54ae7a5af",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-02",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 1372,
+            "hash_prefix": "9e57127b6d1c",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35309,
+            "hash_prefix": "7a5984616337",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35460,
+            "hash_prefix": "b706ed194c31",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35324,
+            "hash_prefix": "d04307e4368d",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35475,
+            "hash_prefix": "01279c196600",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-03",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 7741,
+            "hash_prefix": "44b549f3da20",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8096,
+            "hash_prefix": "3b1c287bd43a",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 7739,
+            "hash_prefix": "6908ec6eb460",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10964,
+            "hash_prefix": "4a8c101b526c",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 7748,
+            "hash_prefix": "46385a76e615",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-04",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 6805,
+            "hash_prefix": "c474da1bbfd4",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 21073,
+            "hash_prefix": "b3ddc3b78080",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 21075,
+            "hash_prefix": "2e9c27214e5d",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 25380,
+            "hash_prefix": "ca0891c7dd28",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 25395,
+            "hash_prefix": "783477a83327",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-05",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 8792,
+            "hash_prefix": "8826c374e19c",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 6571,
+            "hash_prefix": "64e6b1177ae5",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8436,
+            "hash_prefix": "b08829aba05b",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8787,
+            "hash_prefix": "545711d92513",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 12610,
+            "hash_prefix": "0e30f571377b",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-06",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 8254,
+            "hash_prefix": "35dcad59a3c8",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 7789,
+            "hash_prefix": "3a8496a89f90",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8379,
+            "hash_prefix": "1a1e6ce50caf",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 6517,
+            "hash_prefix": "8a5550b88278",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 6926,
+            "hash_prefix": "e96fc0335884",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-07",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 7872,
+            "hash_prefix": "360956c33f7e",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 7876,
+            "hash_prefix": "114b36794970",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 7874,
+            "hash_prefix": "9d0cee9ac5f6",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 7873,
+            "hash_prefix": "3b997e5b9298",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8094,
+            "hash_prefix": "ab9a2936f88f",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-08",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 6719,
+            "hash_prefix": "9fe67c766d8e",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35749,
+            "hash_prefix": "1d07a2a964d2",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35823,
+            "hash_prefix": "d4a91d0f46b2",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 21125,
+            "hash_prefix": "3a61e3a5b4ab",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 23137,
+            "hash_prefix": "baa67011f631",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-09",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 8868,
+            "hash_prefix": "5cc880aea14a",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8865,
+            "hash_prefix": "f9b6bd083345",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 14233,
+            "hash_prefix": "cad91f57adda",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 14323,
+            "hash_prefix": "97a53ee8a247",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 14234,
+            "hash_prefix": "0a67783272c1",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-10",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 9844,
+            "hash_prefix": "7b4c29481fd1",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9605,
+            "hash_prefix": "8f6d6ed68c49",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9428,
+            "hash_prefix": "3c9a323250ec",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9835,
+            "hash_prefix": "3d686b84a5e6",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9591,
+            "hash_prefix": "48d4c53d5e34",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-11",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 9741,
+            "hash_prefix": "70dac72cc4e2",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 15452,
+            "hash_prefix": "cab294df17bb",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 15535,
+            "hash_prefix": "3a0f4cc817e9",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9744,
+            "hash_prefix": "2d1c57536f43",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 24353,
+            "hash_prefix": "ba534a508b6f",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-12",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 40080,
+            "hash_prefix": "0dc9acfdb840",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 40274,
+            "hash_prefix": "fd982322dbdc",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 41495,
+            "hash_prefix": "a78a5fb239df",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 41511,
+            "hash_prefix": "9b0f5456a51c",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 4560,
+            "hash_prefix": "d5561c67a770",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-13",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 4374,
+            "hash_prefix": "97c2186dbf1b",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10340,
+            "hash_prefix": "f8c2d3fc43e0",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 31448,
+            "hash_prefix": "55dc83db0a6b",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 31525,
+            "hash_prefix": "9a6ec7e98407",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 17819,
+            "hash_prefix": "31b2041fbea8",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-14",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 10582,
+            "hash_prefix": "d4ed15de7a57",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 12116,
+            "hash_prefix": "4fce669655d8",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9615,
+            "hash_prefix": "be4ed46634f9",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 12614,
+            "hash_prefix": "b2834a65a5e6",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 23732,
+            "hash_prefix": "4a5a65c7b06f",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-15",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 14980,
+            "hash_prefix": "695848f887ed",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 15065,
+            "hash_prefix": "792dd259927e",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8843,
+            "hash_prefix": "31604c8db8e2",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10222,
+            "hash_prefix": "fc20495caa88",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8378,
+            "hash_prefix": "7cef0671cb2e",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-16",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 10375,
+            "hash_prefix": "e50062f984e0",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11048,
+            "hash_prefix": "719203105b03",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39685,
+            "hash_prefix": "d752744fc146",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39730,
+            "hash_prefix": "d4793a84608d",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9190,
+            "hash_prefix": "5e439e2aedf8",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-17",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 10759,
+            "hash_prefix": "a02ba9d0032b",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10755,
+            "hash_prefix": "5041d2a32edd",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10760,
+            "hash_prefix": "0d4cc764c453",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10763,
+            "hash_prefix": "61a7c2cfc15a",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10745,
+            "hash_prefix": "bfd678c4b6c7",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-18",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 38178,
+            "hash_prefix": "a3174b7eef40",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 38208,
+            "hash_prefix": "50fd60e07a6c",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 17822,
+            "hash_prefix": "24f3f99f76eb",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 17847,
+            "hash_prefix": "a3d5c483eea9",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 18007,
+            "hash_prefix": "054c79981a09",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-19",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 11025,
+            "hash_prefix": "a7b8821e5176",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11086,
+            "hash_prefix": "761a666e36d0",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11057,
+            "hash_prefix": "d5909434f6f0",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11085,
+            "hash_prefix": "0cdd5d69886a",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11078,
+            "hash_prefix": "64d0ea5e9360",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-20",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 11213,
+            "hash_prefix": "bcb10bd1f80c",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 20888,
+            "hash_prefix": "0a457efd42b5",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11334,
+            "hash_prefix": "bdbf93afeb40",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 18157,
+            "hash_prefix": "bd28b2fc06a4",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35393,
+            "hash_prefix": "7888cfad5e9b",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-21",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 4560,
+            "hash_prefix": "d5561c67a770",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 40080,
+            "hash_prefix": "0dc9acfdb840",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 40274,
+            "hash_prefix": "fd982322dbdc",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 233,
+            "hash_prefix": "772a9a9d512f",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 808,
+            "hash_prefix": "1a5b27e82910",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-22",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 10117,
+            "hash_prefix": "91022280775b",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8512,
+            "hash_prefix": "a61973ebf962",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11874,
+            "hash_prefix": "2e7ff784fa8c",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11879,
+            "hash_prefix": "136033f35f6c",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11941,
+            "hash_prefix": "d45f51709c84",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-23",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 13218,
+            "hash_prefix": "d647faf73f98",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 13219,
+            "hash_prefix": "90b293454b0a",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 13321,
+            "hash_prefix": "3462f3b3ea38",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 13322,
+            "hash_prefix": "403831d3b184",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8733,
+            "hash_prefix": "b190dae006cc",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-24",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 16102,
+            "hash_prefix": "7eec72e8159e",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 16119,
+            "hash_prefix": "6bc96e176a63",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 8236,
+            "hash_prefix": "161e2fa9c132",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 16097,
+            "hash_prefix": "d22749a46784",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 16114,
+            "hash_prefix": "fb5fd6e03ddc",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-25",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 20584,
+            "hash_prefix": "3b53c1b344f8",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 25768,
+            "hash_prefix": "73a396fff0f9",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 25981,
+            "hash_prefix": "22797487f1b1",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 15159,
+            "hash_prefix": "eba083a0a2a6",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 15265,
+            "hash_prefix": "650eaef523c4",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-26",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 19003,
+            "hash_prefix": "424a1a27c1ee",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 18970,
+            "hash_prefix": "8896e09ac918",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 12858,
+            "hash_prefix": "ef2d9a33a229",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 12910,
+            "hash_prefix": "206bd6f6a718",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 18990,
+            "hash_prefix": "415cb4812acb",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-27",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 20676,
+            "hash_prefix": "e61187a4dbe0",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 20675,
+            "hash_prefix": "cb34103968b1",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35225,
+            "hash_prefix": "63ca3e168bd2",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 35413,
+            "hash_prefix": "a656ce6e375d",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9800,
+            "hash_prefix": "c44ea96332fd",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-28",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 33630,
+            "hash_prefix": "eb84c95a7f49",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 33992,
+            "hash_prefix": "6cdf79e5520b",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 33633,
+            "hash_prefix": "077e73f3e5ae",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 33995,
+            "hash_prefix": "60c06ee464bd",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 33631,
+            "hash_prefix": "661b63a17389",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-29",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 23379,
+            "hash_prefix": "93502f88e9df",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 33732,
+            "hash_prefix": "c7bd95d41ae9",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 34094,
+            "hash_prefix": "9b21ed3c42c1",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 6573,
+            "hash_prefix": "2032d3fdc66e",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 15177,
+            "hash_prefix": "4b0573afa355",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-30",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 24173,
+            "hash_prefix": "887898006b44",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 34344,
+            "hash_prefix": "8a097c1af1ff",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 34348,
+            "hash_prefix": "850c7d1ad1fe",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 24214,
+            "hash_prefix": "360aa7d5ce60",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 24269,
+            "hash_prefix": "eaac32c37b19",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-31",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 5397,
+            "hash_prefix": "fa0899981720",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 38438,
+            "hash_prefix": "c407c9084564",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 38521,
+            "hash_prefix": "10b5fa20ea13",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 25773,
+            "hash_prefix": "448527de3b16",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 26060,
+            "hash_prefix": "2f4680d1aead",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-32",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 40080,
+            "hash_prefix": "0dc9acfdb840",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 40274,
+            "hash_prefix": "fd982322dbdc",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 4560,
+            "hash_prefix": "d5561c67a770",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10394,
+            "hash_prefix": "169100139a79",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 20256,
+            "hash_prefix": "5c476baf111e",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-33",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 11493,
+            "hash_prefix": "718716c05a78",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 30928,
+            "hash_prefix": "081e195a4ac6",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 31074,
+            "hash_prefix": "edf85ba1114e",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 20640,
+            "hash_prefix": "f898384a0250",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 30916,
+            "hash_prefix": "e13640f25282",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-34",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 32789,
+            "hash_prefix": "980df0b76552",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 32895,
+            "hash_prefix": "3f4d536b04d1",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 32786,
+            "hash_prefix": "722516d32eb5",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 32894,
+            "hash_prefix": "899e4e96cfa5",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 32794,
+            "hash_prefix": "33be89f1178e",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-35",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 30379,
+            "hash_prefix": "4950065471e7",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 30687,
+            "hash_prefix": "028d39944b2b",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 30376,
+            "hash_prefix": "46d5e67cb035",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 30684,
+            "hash_prefix": "c46ed0c86cfb",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 30377,
+            "hash_prefix": "863c7bcf7091",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-36",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 30451,
+            "hash_prefix": "d4d68d6fa6d7",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 30843,
+            "hash_prefix": "c54d01259efe",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 24258,
+            "hash_prefix": "813b8ff78f04",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 33430,
+            "hash_prefix": "9f881baf5e7e",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 33554,
+            "hash_prefix": "8d45ef9362b0",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-37",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 36884,
+            "hash_prefix": "6c7b920f66dc",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 36893,
+            "hash_prefix": "fc54bbb3edf1",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 36880,
+            "hash_prefix": "9a16fe78738c",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 36891,
+            "hash_prefix": "c82b0cefc0f5",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 7620,
+            "hash_prefix": "79cb9675e465",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-38",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 38613,
+            "hash_prefix": "01a49b4adcec",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 11264,
+            "hash_prefix": "b31bdb881d02",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39013,
+            "hash_prefix": "887a1991dc53",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 20592,
+            "hash_prefix": "6615a621353b",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 9310,
+            "hash_prefix": "bf863d2fc6f5",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-39",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 38962,
+            "hash_prefix": "3e98681b7f71",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39064,
+            "hash_prefix": "125d3791a3cb",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 38882,
+            "hash_prefix": "8f9a7be1653e",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 38990,
+            "hash_prefix": "eab319e2ea19",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 37444,
+            "hash_prefix": "f475fd8c0d81",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-40",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 4066,
+            "hash_prefix": "23b4383d3b3c",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 4068,
+            "hash_prefix": "0cf0536071fe",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39181,
+            "hash_prefix": "38a21cfacf7d",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39191,
+            "hash_prefix": "6d1fc884aa4a",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 6074,
+            "hash_prefix": "4f5d9f51848e",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-41",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 39899,
+            "hash_prefix": "2020fceadcc8",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39907,
+            "hash_prefix": "d11b9822cdba",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39897,
+            "hash_prefix": "5fef16820325",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39905,
+            "hash_prefix": "e699f93fc1c4",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 10460,
+            "hash_prefix": "9a17829fcba7",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-42",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 918,
+            "hash_prefix": "c29fea394b0e",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 2226,
+            "hash_prefix": "43e63e0e3ff8",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 36934,
+            "hash_prefix": "99e6c6afa582",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 20,
+            "hash_prefix": "9a8139caedeb",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 17970,
+            "hash_prefix": "accddc98b16f",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-43",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 37409,
+            "hash_prefix": "069c78b6e74d",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 37417,
+            "hash_prefix": "50a13270947b",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 15696,
+            "hash_prefix": "3df3d869b3b3",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 44115,
+            "hash_prefix": "cb48601badf2",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 44241,
+            "hash_prefix": "85442f1ae28f",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    },
+    {
+      "probe_id": "P-44",
+      "structural_check": "PASS",
+      "check": "title/question FTS retrieval metadata and ledger hash citation join",
+      "observed_value": {
+        "hit_count": 5,
+        "hits": [
+          {
+            "seq": 39951,
+            "hash_prefix": "f8a03b5275a7",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 39954,
+            "hash_prefix": "bd745bd13d9d",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 17673,
+            "hash_prefix": "4b2713d84f5f",
+            "fidelity": "verbatim",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 41837,
+            "hash_prefix": "a421e360c065",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          },
+          {
+            "seq": 41934,
+            "hash_prefix": "b763c9f5f3a6",
+            "fidelity": "transcript",
+            "sensitive": false,
+            "citation_chain_valid": true
+          }
+        ]
+      },
+      "answer_acceptance": "BLOCKED",
+      "blocked_reason": "No authorized answer-returning session that avoids verbatim persistence; structural metadata cannot prove expected answer correctness."
+    }
+  ]
+}
