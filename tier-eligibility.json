@@ -1,0 +1,15 @@
+{
+  "status": "incomplete",
+  "tier_eligible_tokens": 0,
+  "checkpoint_sha256": null,
+  "tokenizer_sha256": "848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3",
+  "organ_suites_sha256": "e28f20649e909ee8efc730bf91b1d3addb3220b5cf93afac563176cd25846060",
+  "owner_suite_package_sha256": "92ef377edf409e832723e73ced89ac08ad0f128af1e5207003fa6631e42d5961",
+  "checkpoint_status": "MISSING",
+  "checkpoint_unblock": "Needs a checkpoint produced and identified by an authorized evaluation/qualification process. It must come from that process, not this stream and not a training run by this stream.",
+  "checkpoint_sha256_status": "MISSING",
+  "checkpoint_sha256_unblock": "Needs the hash of that exact evaluated checkpoint, produced by the same authorized process.",
+  "eligibility_status": "incomplete",
+  "eligibility_reason": "Every reviewed lot has zero F0-eligible rows under its recorded tier; no positive tier-eligible token count can be established.",
+  "scoring_status": "blocked"
+}
