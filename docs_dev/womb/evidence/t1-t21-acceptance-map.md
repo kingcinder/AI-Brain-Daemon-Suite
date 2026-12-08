@@ -85,3 +85,7 @@ At 06:14:29Z, uid 1000 ran `/home/hatch/.juno-brain/workspace/brain-daemon.sh --
 ## S92 — VTA rejected-input preservation — 2026-12-08
 
 The recorder design is implemented and proved in scratch at `skills/vta-memory/scripts/preserve-rejected-input.py`; source/stored input SHA-256 matched `cf66dd0fd8cb0e486a5d07acbfbee3e1b488f1138805acd6ccc953dfb7fd6282`, with byte equality. Status: **implemented-in-scratch**. VTA-LOG remains **0** until the live judge/drain path preserves a genuine rejected input and is wired to append that exact text and judged record to the hash-chained rejected-input store. Historical 11 rejection outcomes remain fixture-less. Receipt: `a5-vta-rejection-preservation-2026-12-08.md`.
+
+## S95 — A5 VTA live wiring — 2026-12-08
+
+Status: **blocked before wiring**. Worktree search found no judged-record writer to patch; the VM identity check `ssh juno-admin hostname` failed with `root@127.0.0.1: Permission denied (publickey).` No script or live state changed. No scratch proof for live-path wiring was possible. VTA-LOG remains **0** until a REAL rejected input is preserved through the live path. Historical 11 rejection outcomes remain fixture-less. Required next steps and guarded deploy procedure: `a5-vta-live-wiring-2026-12-08.md`.
