@@ -32,4 +32,3 @@ Restore the approved VM route by making the Juno SSH endpoint reachable at the c
 ## Publication
 
 This receipt contains only operational metadata and source-code inspection notes. It contains no conversation text. Publication is through authenticated GitHub MCP; shell `git push` was not used.
-
