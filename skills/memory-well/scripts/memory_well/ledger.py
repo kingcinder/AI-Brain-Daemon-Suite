@@ -380,4 +380,3 @@ def make_record(*, ts_raw: str | None, chat_id: str, chat_kind: str,
             "speaker": speaker, "speaker_raw": speaker_raw, "text": text,
             "text_sha256": text_hash, "fidelity": fidelity, "urgency": urgency,
             "sources": [provenance], "sensitive": sensitive}
-
