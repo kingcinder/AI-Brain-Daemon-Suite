@@ -106,3 +106,16 @@ S70 re-audit: **0 conforming / 0 diverging / 28 unverified**. S61 keeps T7 open 
 ## §1.4 conformance re-audit — 2026-12-08 (S81)
 
 S81 re-audit: **0 conforming / 0 diverging / 28 unverified**. T7's 60-second environment bar is issued and reader-verified; natural jam remains unobserved, child drills remain unrun, and control snapshots are incomplete. A5 remains 0/20 unmeasured with 0 eligible tokens and no evaluated checkpoint. Memory Well remains 0/44; S72 is specification only. E1/T10 are verified only at the 745-record snapshot and do not establish child/lineage behavior. Full decision table and receipt hashes: conformance-audit-5-2026-12-08.md.
+
+## S86 conformance-audit delta — 2026-12-08
+
+Prior acceptance-map content above is preserved verbatim. S86 receipt: `conformance-audit-6-2026-12-08.md`. Revised plan: 122,785 bytes, LF-normalized SHA-256 `cd101b730848c902d2177de326adfd1c61e5490ba31ac9a18c2f007094d98ab8`; local/fetched branch-ref content verified equal after LF normalization.
+
+- **A5 / T2 and founding decisions 9, 13, 15, 24, 26:** S82 reconstructed 526,523 unique pre-cap passage IDs. Its 47,657,041-byte manifest remains LOCAL-ONLY until S85 publishes it. No new lot/adjudication manifest; eligible tokens 0; checkpoint and checkpoint hash missing; A5 remains 0/20 unmeasured. S82 receipt SHA-256 `a433b847a0d31c79a2c6097078e5a390e4810e49c3e539a00f2b68a0a055d865`.
+- **G1 / A5:** S83 proposes eligible tiers and a row predicate. Status is DRAFT, unsigned, not adopted. It changes no plan or `tier-eligibility.json`; count remains 0. Gate review owns adopt/amend/reject. Receipt SHA-256 `53b4855b62562c4935fe2945bbe5507c0e43e501716bd323fd219fc3aa4410b4`.
+- **VTA-LOG / T19:** S84 closes publication of the S78 receipt on its owner branch and verifies fetch-back after LF normalization. Exact rejected input is still absent; no replay; VTA-LOG remains 0. Receipt SHA-256 `98a8c6505923e25a122e1ccec0f8e0eccac498cfd11c9e1d8ac369aa0e03e853`.
+- **T7:** unchanged: 60-second environment bar issued and reader-verified; natural jam unobserved; child drills unrun; snapshots incomplete. No fixture is treated as live child state.
+- **Memory Well:** unchanged at 0/44; S72 remains specification only; S67 BLOCKED_BEFORE_PROBE and S62 answer-persistence blocker remain.
+- **E1/T10:** unchanged at PASS/equality for the 745-record snapshot only. No live ledger/replica reads or writes in S86. S73 publication gap remains separate from S84’s VTA-LOG publication.
+
+No prior T1–T21 acceptance-map line was edited or removed.
