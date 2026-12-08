@@ -237,14 +237,45 @@ class WellStore:
         # Register gaps before records and make a retry idempotent by batch + locator.
         gap_ids = []
         existing_gaps: dict[tuple[str, str], str] = {}
+        gap_count = 0
+        gap_previous = GENESIS
         if self.gaps.exists():
             with self.gaps.open("rb") as source_file:
                 for line in source_file:
                     row = json.loads(line)
                     existing_gaps[(row.get("discovered_by", ""), row.get("evidence_locator", ""))] = row["gap_id"]
+                    gap_count += 1
+                    gap_previous = row["gap_hash"]
+        pending_gap_lines: list[bytes] = []
         for gap in metadata["gaps"]:
             key = (batch_id, gap.get("evidence_locator", ""))
-            gap_ids.append(existing_gaps.get(key) or self.append_gap(gap))
+            existing_id = existing_gaps.get(key)
+            if existing_id:
+                gap_ids.append(existing_id)
+                continue
+            row = {"v": 1, **gap, "prev_gap_hash": gap_previous}
+            row.setdefault("gap_id", f"gap-{gap_count + 1}")
+            bounds = row.get("bounds") or {}
+            if not any(bounds.get(field) is not None for field in ("ts_from", "ts_to", "eseq_from", "eseq_to")) \
+                    and not bounds.get("msg_ids"):
+                raise ValueError("gap record must carry at least one non-empty bound")
+            row["gap_hash"] = record_hash(row, hash_field="gap_hash", prev_field="prev_gap_hash")
+            gap_ids.append(row["gap_id"])
+            existing_gaps[key] = row["gap_id"]
+            gap_count += 1
+            gap_previous = row["gap_hash"]
+            pending_gap_lines.append(line_bytes(row))
+            if len(pending_gap_lines) >= 1000:
+                with self.gaps.open("ab") as target:
+                    target.write(b"".join(pending_gap_lines))
+                    target.flush()
+                    os.fsync(target.fileno())
+                pending_gap_lines.clear()
+        if pending_gap_lines:
+            with self.gaps.open("ab") as target:
+                target.write(b"".join(pending_gap_lines))
+                target.flush()
+                os.fsync(target.fileno())
         with staged_records.open("rb") as staged_file:
             staged_rows = [json.loads(line) for line in staged_file]
         before_seq, before_hash = metadata["before_seq"], metadata["before_hash"]
