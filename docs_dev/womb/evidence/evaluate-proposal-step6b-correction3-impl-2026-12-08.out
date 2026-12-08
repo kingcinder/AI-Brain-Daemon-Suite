@@ -1,0 +1,16 @@
+Step 6b Correction 3 implementation run — 2026-12-08
+Branch: stream/2026-12-08-s8-eval-trap
+
+Decision: created_at; 30-day threshold from autonomy.window_days; <30 days continues evaluation; >=30 days routes manual-review; missing/invalid/timezone-naive/future also manual-review. See adjacent implementation receipt.
+
+Commands and observations:
+- Read S11 receipt and its .out first, then S8 receipt, full evaluator, proposal-store, thresholds, and relevant self-mod/test age patterns.
+- `bash -n core/self-mod/evaluate-proposal.sh tests/run_phase3_harness.sh` through Git Bash: exit 0.
+- `git diff --check`: exit 0.
+- `bash tests/run_phase3_harness.sh` through Git Bash: harness invoked; 10 passed / 23 failed. Host PATH lacks jq and Python. The actual evaluator exits at `.proposal_id` extraction with `jq: command not found`; three new below/boundary/above evaluator path assertions are therefore unmeasured. Other harness failures include missing jq/Python. S8 accepted/evaluation-error/TERM cases did not complete. Cleanup assertions that did execute passed; full S8 regression is UNMEASURED.
+- No verification output fabricated. No shell `git push` attempted.
+
+Completion record: implementation, receipt, and local commit completed. GitHub MCP could not find the parent commit; details below.
+- Local commit: `feat(self-mod): route stale proposals to review`.
+- GitHub MCP fetch of parent 59e0ef679999e0aaef7dbcd00288ff9903d7a4b6 returned API 422: No commit found for SHA. MCP publish could not preserve branch ancestry; commit remains local. No shell git push attempted.
+

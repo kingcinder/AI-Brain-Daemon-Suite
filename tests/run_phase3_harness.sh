@@ -150,6 +150,7 @@ LEGAL=$(mktemp)
 cat > "$LEGAL" << EOF
 {
   "proposal_id": "prop_demo_ok",
+  "created_at": "2026-12-08T00:00:00Z",
   "module": "demo-mod",
   "target_paths": ["skills/demo-mod/scripts/hello.sh"],
   "content": "#!/bin/bash\n# demo peripheral script\necho \"hello-v2\"\n",
@@ -216,6 +217,29 @@ if echo "$EV" | jq -e '.accepted==true and .utility.U != null' >/dev/null; then
 else
   fail "evaluate accepts good proposal ($EV)"
 fi
+
+# Step 6b age routing: under 30 days evaluates normally; exactly 30 days and
+# older routes to manual review. Use the real evaluator with the same fixture.
+for age_case in below boundary above; do
+  AGE_PROP=$(mktemp)
+  case "$age_case" in
+    below) AGE_TS="$(date -u -d '29 days ago' +%Y-%m-%dT%H:%M:%SZ)" ;;
+    boundary) AGE_TS="$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%SZ)" ;;
+    above) AGE_TS="$(date -u -d '31 days ago' +%Y-%m-%dT%H:%M:%SZ)" ;;
+  esac
+  python3 - "$LEGAL" "$AGE_PROP" "$AGE_TS" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1])); d["proposal_id"]="prop_age_"+sys.argv[3][:10].replace("-","")
+d["created_at"]=sys.argv[3]; json.dump(d,open(sys.argv[2],"w"))
+PY
+  AGE_OUT=$(TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$AGE_PROP" --suite-root "$SUITE" --workspace "$WORKSPACE")
+  if [ "$age_case" = below ]; then
+    if echo "$AGE_OUT" | jq -e '.accepted != null and .stage == null' >/dev/null; then pass "step 6b below 30 days proceeds to evaluation"; else fail "step 6b below 30 days route: $AGE_OUT"; fi
+  else
+    if echo "$AGE_OUT" | jq -e '.stage=="age-gate" and .route=="manual-review"' >/dev/null; then pass "step 6b $age_case 30-day boundary routes to manual review"; else fail "step 6b $age_case route: $AGE_OUT"; fi
+  fi
+  rm -f "$AGE_PROP"
+done
 if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
   pass "evaluate success removes baseline and sandbox temp dirs"
 else
@@ -298,6 +322,7 @@ BAD=$(mktemp)
 cat > "$BAD" << EOF
 {
   "proposal_id": "prop_demo_bad",
+  "created_at": "2026-12-08T00:00:00Z",
   "module": "demo-mod",
   "target_paths": ["skills/demo-mod/scripts/hello.sh"],
   "content": "#!/bin/bash\nif then\n",
