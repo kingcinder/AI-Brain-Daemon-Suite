@@ -36,4 +36,4 @@ The software scaffold can be continued once those source interfaces and Juno run
 
 ## Publication
 
-Before this round, GitHub MCP read-back confirmed branch `stream/2026-12-08-s1-memory-well` at `d6071ad24e3830739101a9bfb48cce39583e9941` (`docs(memory-well): clarify published receipt history`). This round's files are local until explicitly published through GitHub MCP. Shell `git push` was not used.
+GitHub MCP published local commit `72c4f57` as remote commit `3bdcb1856044f3d536e7887e0f0189edd8393a77`, parented to the previously confirmed remote head `d6071ad24e3830739101a9bfb48cce39583e9941`. Branch update used an expected-head check. Read-back confirmed the branch head and `skills/memory-well/SKILL.md`. Shell `git push` was not used.
