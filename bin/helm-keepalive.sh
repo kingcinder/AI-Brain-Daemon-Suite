@@ -229,6 +229,25 @@ if ! id juno >/dev/null 2>&1 || ! dpkg -s openssh-server >/dev/null 2>&1 \
     fi
 fi
 
+# --- approved Juno read-path ACL ----------------------------------------------
+# VM replacement can recreate /home/hatch and drop its named traverse ACL while
+# leaving workspace file ACLs intact. Restore only traverse on the two ancestors;
+# never widen the workspace read-only grant. Verify the exact state file as Juno.
+juno_access_problem=""
+if [ -x "$JB/bin/juno-home-traverse-guard.sh" ]; then
+    if access_result="$(JB_ROOT="$JB" "$JB/bin/juno-home-traverse-guard.sh" 2>&1)"; then
+        case "$access_result" in
+            restored-traverse-only:*) repairs="$repairs juno-acl-restored" ;;
+        esac
+    else
+        juno_access_problem="$access_result"
+        echo "$(ts) helm-keepalive: Juno read-path repair failed:$juno_access_problem" >> "$LOG"
+    fi
+else
+    juno_access_problem="juno-home-traverse-guard-missing"
+    echo "$(ts) helm-keepalive: Juno read-path repair failed:$juno_access_problem" >> "$LOG"
+fi
+
 # --- services ---------------------------------------------------------------
 for u in $UNITS; do
     if ! systemctl is-active --quiet "$u"; then
@@ -251,6 +270,7 @@ for u in $UNITS; do
     systemctl is-enabled --quiet "$u" 2>/dev/null || fail="$fail not-enabled:$u"
 done
 bc_ok || fail="$fail bc-missing"
+[ -z "$juno_access_problem" ] || fail="$fail juno-workspace-read-path"
 
 if [ -z "$fail" ]; then
     echo 0 > "$FAILCOUNT_FILE"
