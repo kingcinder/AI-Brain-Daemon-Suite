@@ -35,7 +35,7 @@ SUITE_ROOT="$ROOT"
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 PROPOSAL=""
 TIMEOUT="${SANDBOX_TIMEOUT:-180}"
-THRESH="$SELF_DIR/thresholds.json"
+THRESH="${EVALUATE_THRESHOLDS_PATH:-$SELF_DIR/thresholds.json}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -77,11 +77,20 @@ CHECK_JSON=$(bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --propo
 }
 
 # Step 6b: proposal age is measured from created_at (proposal-store's UTC
-# ISO-8601 field). The 30-day window matches autonomy.window_days. Missing,
-# malformed, future, or timezone-naive timestamps fail closed to manual review.
-AGE_ROUTE=$(python3 - "$PROPOSAL" <<'PY'
+# ISO-8601 field). The window comes from autonomy.window_days in thresholds.json.
+# Missing, malformed, future, or timezone-naive timestamps and invalid config
+# fail closed to manual review.
+AGE_RESULT=$(python3 - "$PROPOSAL" "$THRESH" <<'PY'
 import json, sys
 from datetime import datetime, timezone, timedelta
+try:
+    with open(sys.argv[2], encoding="utf-8") as thresholds_file:
+        window_days = json.load(thresholds_file)["autonomy"]["window_days"]
+    if isinstance(window_days, bool) or not isinstance(window_days, int) or window_days <= 0:
+        raise ValueError("autonomy.window_days must be a positive integer")
+except Exception:
+    print(json.dumps({"route": "manual-review", "reason": "autonomy_window_days_missing_invalid_or_unreadable"}))
+    sys.exit(0)
 try:
     value = json.load(open(sys.argv[1], encoding="utf-8")).get("created_at")
     if not isinstance(value, str) or not value.strip():
@@ -90,15 +99,17 @@ try:
     if created.tzinfo is None:
         raise ValueError("created_at has no timezone")
     age = datetime.now(timezone.utc) - created.astimezone(timezone.utc)
-    route = "manual-review" if age < timedelta(0) or age >= timedelta(days=30) else "evaluate"
+    route = "manual-review" if age < timedelta(0) or age >= timedelta(days=window_days) else "evaluate"
 except Exception:
     route = "manual-review"
-print(route)
+print(json.dumps({"route": route, "reason": f"created_at_missing_invalid_or_at_least_{window_days}_days_old"}))
 PY
 )
+AGE_ROUTE=$(echo "$AGE_RESULT" | jq -r '.route')
 if [ "$AGE_ROUTE" = "manual-review" ]; then
-  jq -nc --arg pid "$PID" \
-    '{proposal_id:$pid, accepted:false, stage:"age-gate", reason:"created_at_missing_invalid_or_at_least_30_days_old", route:"manual-review"}'
+  AGE_REASON=$(echo "$AGE_RESULT" | jq -r '.reason')
+  jq -nc --arg pid "$PID" --arg reason "$AGE_REASON" \
+    '{proposal_id:$pid, accepted:false, stage:"age-gate", reason:$reason, route:"manual-review"}'
   exit 0
 fi
 

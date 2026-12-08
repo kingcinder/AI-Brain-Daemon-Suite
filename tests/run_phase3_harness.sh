@@ -218,8 +218,8 @@ else
   fail "evaluate accepts good proposal ($EV)"
 fi
 
-# Step 6b age routing: under 30 days evaluates normally; exactly 30 days and
-# older routes to manual review. Use the real evaluator with the same fixture.
+# Step 6b age routing: under the configured window evaluates normally; exactly
+# at the window and older routes to manual review. Use the real evaluator.
 for age_case in below boundary above; do
   AGE_PROP=$(mktemp)
   case "$age_case" in
@@ -232,13 +232,37 @@ import json,sys
 d=json.load(open(sys.argv[1])); d["proposal_id"]="prop_age_"+sys.argv[3][:10].replace("-","")
 d["created_at"]=sys.argv[3]; json.dump(d,open(sys.argv[2],"w"))
 PY
-  AGE_OUT=$(TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$AGE_PROP" --suite-root "$SUITE" --workspace "$WORKSPACE")
+  AGE_OUT=$(cd "$EVAL_TMP" && TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$AGE_PROP" --suite-root "$SUITE" --workspace "$WORKSPACE")
   if [ "$age_case" = below ]; then
-    if echo "$AGE_OUT" | jq -e '.accepted != null and .stage == null' >/dev/null; then pass "step 6b below 30 days proceeds to evaluation"; else fail "step 6b below 30 days route: $AGE_OUT"; fi
+    if echo "$AGE_OUT" | jq -e '.accepted != null and .stage == null' >/dev/null; then pass "step 6b below configured window proceeds to evaluation"; else fail "step 6b below configured window route: $AGE_OUT"; fi
   else
-    if echo "$AGE_OUT" | jq -e '.stage=="age-gate" and .route=="manual-review"' >/dev/null; then pass "step 6b $age_case 30-day boundary routes to manual review"; else fail "step 6b $age_case route: $AGE_OUT"; fi
+    if echo "$AGE_OUT" | jq -e '.stage=="age-gate" and .route=="manual-review"' >/dev/null; then pass "step 6b $age_case configured-window boundary routes to manual review"; else fail "step 6b $age_case route: $AGE_OUT"; fi
   fi
   rm -f "$AGE_PROP"
+done
+
+# Invalid autonomy.window_days config must fail closed. Each test uses a
+# scratch thresholds copy; the checked-in thresholds.json stays unchanged.
+for bad_window_case in missing invalid zero; do
+  BAD_THRESH="$EVAL_TMP/thresholds-$bad_window_case.json"
+  cp "$SM/thresholds.json" "$BAD_THRESH"
+  BAD_WINDOW_KIND="$bad_window_case" python3 - "$BAD_THRESH" <<'PY'
+import json,os,sys
+path=sys.argv[1]
+d=json.load(open(path))
+kind=os.environ["BAD_WINDOW_KIND"]
+if kind=="missing": d["autonomy"].pop("window_days",None)
+elif kind=="invalid": d["autonomy"]["window_days"]="30"
+else: d["autonomy"]["window_days"]=0
+json.dump(d,open(path,"w"))
+PY
+  BAD_WINDOW_OUT=$(cd "$EVAL_TMP" && EVALUATE_THRESHOLDS_PATH="$BAD_THRESH" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+    --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
+  if echo "$BAD_WINDOW_OUT" | jq -e '.accepted==false and .stage=="age-gate" and .route=="manual-review" and .reason=="autonomy_window_days_missing_invalid_or_unreadable"' >/dev/null; then
+    pass "step 6b $bad_window_case window_days config fails closed to manual review"
+  else
+    fail "step 6b $bad_window_case window_days config route: $BAD_WINDOW_OUT"
+  fi
 done
 
 # Step 6b fail-closed timestamp variants: missing, malformed, timezone-naive,
