@@ -190,3 +190,9 @@ A safe path requires an isolated fresh Juno session with the memory-well skill l
 - Recovery guard remains FAIL (0 failures, 2 unguarded, 0 drift); herdr-core-juno-home and mw-runtime-db-muse-db remain open. Accepted-gap support remains undecided.
 - Replica remains unwired. No verbatim text was copied to a new destination. Full survival acceptance remains open.
 - Round 11 implementation and metadata evidence are committed locally before GitHub MCP publication. Final branch-ref readback and LF-normalized blob hashes will be recorded in the publication addendum.
+
+### Round 11 publication readback
+
+- Local implementation/evidence commit: 64da1f8a021adf48edd7c70b8d8a027ae86f6338. GitHub MCP branch-ref readback head after correction: e73121804d1dec4c67808d2c20cdf3cf43c74797.
+- The initial MCP blob readback found three mismatches; corrected those paths before finalizing. Final remote branch tree SHA is compared with local committed Git blob SHA after LF normalization: receipt 4557e1c01cf5df2499c2a3d2924f10b45f045277; acceptance map 16ec71f61e74c68f80146ef824c82304a77aabd2; metadata results 54b8a54f31caa1279db03c2936b1cbd43a4ca4be; runner 57a48868b5c61572eb727bf65646d0595aa3bb71. All four matched.
+- Final receipt readback is published as a sequential follow-up commit and verified again by branch-name fetch. Shell git push was not used.
