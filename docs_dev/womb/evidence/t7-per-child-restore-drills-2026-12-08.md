@@ -1,6 +1,62 @@
 # T7 per-child restore and episode-transfer drills — 2026-12-08
 
-## Retry result
+## S46 retry result
+
+**T7 remains open. Both SSH routes work, and the live ledger prefix and chain verify. Both child drills are blocked because the live per-child restore artifacts and controls are absent from the authoritative Womb memory tree.** No drill ran.
+
+### Route and ledger evidence
+
+- `ssh juno`: hostname `htch-runtime`, boot ID `4b4a0fad-b51d-45c0-b558-85f871f37592`; read access to `/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl` works.
+- `ssh juno-admin`: `uid=0`, hostname `htch-runtime`.
+- Live ledger: **732 records / 239,323 bytes / SHA-256 `908dfcbc4f9958cca3ae56b9e94eb49912cac289a2514952ce366720609a8bbc`**.
+- Read-only snapshot from `/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl`: **728 records / 237,975 bytes / SHA-256 `e62af3a4f61d8bb25d918dd1df3edc4bb9198882afb2483971a3bf0c66d4c281`**.
+- First 728 live records match the snapshot byte-for-byte: 237,975 bytes, SHA-256 `e62af3a4f61d8bb25d918dd1df3edc4bb9198882afb2483971a3bf0c66d4c281`.
+
+Hash-chain links, read from the live JSONL:
+
+| Record | `previous_hash` | `entry_hash` |
+| --- | --- | --- |
+| 728 | `36b58b8b1bbb16af0c78056fd8bca775b1eb61b2b5355d65281200fdc49a636f` | `efc694c7e89252a1f9b8339ad06128199d6f5b5e4472c59b4d088a63b7295df0` |
+| 729 | `efc694c7e89252a1f9b8339ad06128199d6f5b5e4472c59b4d088a63b7295df0` | `48cf657317b91da1a90b747494459dcce4cf0759d69eda609ab74c974c1adaee` |
+| 730 | `48cf657317b91da1a90b747494459dcce4cf0759d69eda609ab74c974c1adaee` | `2884c376c6d566e1097544b3a95b574cfe7bb81bd4e202b73abd19409a3935f6` |
+| 731 | `2884c376c6d566e1097544b3a95b574cfe7bb81bd4e202b73abd19409a3935f6` | `e231bd776d86c92a6d502ae075c7bfe0fb1638cf736dab8ad17dd69f0b6d7f49` |
+| 732 | `e231bd776d86c92a6d502ae075c7bfe0fb1638cf736dab8ad17dd69f0b6d7f49` | `a9a98fe8fda507e1ba8eb9e33cffcb0da7e83aa12c9b84379c6e1bcc995b1880` |
+
+The snapshot prefix and all four appended links verify. Ledger count and content remain point-in-time evidence. No live ledger or replica was written.
+
+### Live artifact inventory
+
+Authoritative root inspected read-only: `/home/hatch/.juno-brain/workspace/memory`.
+
+- Its Womb directories are exactly `womb-corpus`, `womb-lots`, and `womb-replicas`; `womb-viability` does not exist (`ls` returned `No such file or directory`).
+- Search under `memory` and `docs_dev/womb` found no path named for Enlil or Edamu.
+- Search under `memory` found no `checkpoint.pt` or `episodes.jsonl`.
+- The Womb lots inventory has hash-named directories containing `rows.jsonl` and `manifest.json`; it has no child-named checkpoint or episode stores.
+- `memory/womb-state.json` exists as a shared control state, but no per-child control inputs, restore manifest, or viability report were found.
+
+These listings prove only the searched live roots and names. No fixture, alternate host, or guessed artifact path substituted for a live child artifact.
+
+### Enlil — drill 1 evidence
+
+- Result: **BLOCKED before scratch copy or drill**. No live Enlil manifest, `checkpoint.pt`, `episodes.jsonl`, or per-child control inputs were present in the inspected roots.
+- Proving inventory: the live directory and filename searches above returned no Enlil-named path, no checkpoint, no episode store, and no `womb-viability` root.
+- Restore before/after hashes, model probe, unique episode count, export row comparison, jam refusal/clear, stale 27-hour refusal / 26-hour acceptance, and modified-artifact refusal: **not run; no child source artifact exists to copy**.
+- Evidence record: `S46-T7-ENLIL-2026-12-08`, blocked with cause. No report was written to live memory.
+
+### Edamu — drill 2 evidence
+
+- Result: **BLOCKED before scratch copy or drill**. Independently, no live Edamu manifest, `checkpoint.pt`, `episodes.jsonl`, or per-child control inputs were present in the inspected roots.
+- Proving inventory: the live directory and filename searches above returned no Edamu-named path, no checkpoint, no episode store, and no `womb-viability` root.
+- Restore before/after hashes, model probe, unique episode count, export row comparison, jam refusal/clear, stale 27-hour refusal / 26-hour acceptance, and modified-artifact refusal: **not run; no child source artifact exists to copy**.
+- Evidence record: `S46-T7-EDAMU-2026-12-08`, blocked with cause. No report was written to live memory.
+
+No restore/export drill or live refusal/clear control was attempted for either child. No birth step ran. No live ledger or replica was written.
+
+## Prior attempt (S42)
+
+S42 completed at 10:57:08 PST with exit code 0. Both SSH routes worked. It measured 732 records / 239,323 bytes / SHA-256 `908dfcbc4f9958cca3ae56b9e94eb49912cac289a2514952ce366720609a8bbc`, but stopped because it had no method to prove the exact 728-record prefix and four appended hash links. S42 inspected no child artifacts, ran no drills, changed no files, committed nothing, and published nothing. S46 supplies the missing prefix and link evidence above.
+
+## Prior attempt (S41)
 
 **T7 remains open; retry blocked before live ledger remeasurement or artifact access.** The required first command, `ssh juno`, failed while opening the SSH channel. Exact output:
 
@@ -49,7 +105,14 @@ Inspected in the prior S31 attempt: `skills/womb-memory/scripts/womb_environment
 - `test_viability_executes_restore_and_detects_modified_artifact` exercises `womb_viability.execute` and `read_result`. `execute` verifies manifest SHA-256 for `checkpoint.pt` and `episodes.jsonl`, copies the checkpoint to a temporary directory, checks matching finite model probes, parses unique episode IDs, exports episodes into temporary storage, and compares parsed rows. The fixture then changes the episode file and expects `read_result` to raise `viability_report_mismatch`.
 - This is fixture-defined code, not a live orchestration path. `main` writes `report.json` inside the supplied memory directory. It must not be run against Juno or any live directory.
 
-## T7 disposition
+## S41 disposition (historical)
 
 **BLOCKED WITH CAUSE; acceptance remains open.** The retry blocker is SSH channel connection refusal before live remeasurement. Required next step: restore `ssh juno` connectivity, remeasure the live ledger read-only, locate each child's live artifacts, and run separate scratch-only restore/export/control drills. A missing-artifact finding must be supported by that child's live directory listing. Do not substitute fixture results.
 
+## S46 publication reconciliation
+
+Before editing either published file, branch lookup found remote branch head `7bafcd96e5d5d225cb80eab5afbb2d46f6a2bb65` (`docs: normalize T7 acceptance row`); local HEAD was `9b2a5f49b3987be56d1fd5d52f25531dbb127dd5`.
+
+Fetched both files by that branch ref. Receipt blob SHA was `7073d83e8599e641b2dd6c3523c4235afdb7d53e`; local Git blob SHA was `701114ef98a3e4a509bb3e80e6fde0ceddedfe8a`. Acceptance-map blob SHA was `3e87980a988880fbb1760be4f102d1dd30a53a76`; local Git blob SHA was `1457f1cd3fb180045e27b855f6bc87e9dcaea842`.
+
+The earlier SHA mismatch was reconciled by comparing fetched bytes with local Git blobs after CRLF-to-LF normalization. Both remote files contain exactly one additional terminal LF; all preceding bytes match. No substantive remote content was discarded. Remote branch history is ahead of local HEAD, so the MCP commit will use the fetched remote head as parent and an expected-head guard. Final publication status and fetch-back blob SHAs will be recorded after the guarded update.
