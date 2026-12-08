@@ -22,4 +22,4 @@ S86's receipt lines describing the S82 manifest as LOCAL-ONLY are superseded by 
 
 ## Publication receipt publication
 
-This receipt is committed locally, then published in a separate guarded GitHub MCP commit. The second fresh branch lookup, remote head and tree, commit, expected-head update, blob SHA, and fetch-back result are recorded below after that operation.
+This receipt was committed locally as `b2f17eaf7bee063d9291387640d052d08ea92303`. Fresh branch lookup found remote head `3b93a2e663c7397909cbe4a09918ab4e5f05325e`; its tree was read from the Git Data commit object as `8563711d93c32221565b25b12f09cc79bf77e844`. The receipt blob SHA was `8ecc4defbb70b13f6a38ab5b21ddc76c61364acc`; tree `ce43302eba99a69fdec770188de62e3bbe3f51a6`; commit `726f7932322e70c8bc95b764c005bb6b15791f5d`. `mcp__codex_apps__github_update_ref` used expected SHA `3b93a2e663c7397909cbe4a09918ab4e5f05325e` and `force:false`; result `success:true`. Fetch-back by branch ref returned the same blob SHA and content matched after LF normalization. This detail-complete receipt revision is published in a follow-on guarded commit.
