@@ -48,4 +48,13 @@ Phase 3 harness: 38 passed, 0 failed
 
 ## Remaining items
 
-GitHub publication and remote blob readback remain pending. The pre-existing `docs_dev/womb/evidence/evaluate-proposal-step6b-window-days-2026-12-08.out` and prior receipts were left untouched.
+No open item for this fix. GitHub MCP branch-name lookup returned expected base `63fdd93141cf166b99f21ab018ea4691fbd26072`. The first fix commit, `d6c0af85766f113516a7330de1292db7bf2c5344`, was published with `github_update_ref`, `expected_sha=63fdd93141cf166b99f21ab018ea4691fbd26072`, and `force=false`. Branch-name lookup then returned `d6c0af85766f113516a7330de1292db7bf2c5344`. Branch-ref file readback matched every LF-normalized blob SHA:
+
+| File | LF-normalized blob SHA |
+| --- | --- |
+| `core/self-mod/evaluate-proposal.sh` | `28d0ef5f3bd805e133dd47942d3eb547801727b1` |
+| `tests/run_phase3_harness.sh` | `bce3341125c23b71856cdaf96191ce57fdd15f32` |
+| `docs_dev/womb/evidence/t1-t21-acceptance-map.md` | `328baf8f2f8b06bfaf3e961a65b1ccace65009f3` |
+| `docs_dev/womb/evidence/evaluate-proposal-step6b-window-days-fix-2026-12-08.md` | `9a5ffe948cc3b3a69f786493c522aff6aaca50df` |
+
+The pre-existing `docs_dev/womb/evidence/evaluate-proposal-step6b-window-days-2026-12-08.out` and prior receipts were left untouched.
