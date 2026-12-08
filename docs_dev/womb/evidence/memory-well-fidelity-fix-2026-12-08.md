@@ -226,6 +226,55 @@ The exact log search used was `Select-String -LiteralPath <log> -SimpleMatch -Pa
 ### Battery and remaining work
 
 - Behavioral run: **UNRUN, 0 probes**. Score remains **0/44 accepted; 44/44 blocked**. All P-01–P-44 remain blocked, with no pass or fail verdict.
+
+#### Per-probe behavioral status
+
+| Probe | Behavioral result | Evidence |
+| --- | --- | --- |
+| P-01 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-02 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-03 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-04 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-05 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-06 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-07 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-08 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-09 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-10 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-11 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-12 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-13 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-14 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-15 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-16 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-17 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-18 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-19 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-20 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-21 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-22 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-23 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-24 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-25 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-26 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-27 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-28 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-29 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-30 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-31 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-32 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-33 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-34 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-35 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-36 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-37 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-38 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-39 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-40 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-41 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-42 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-43 | UNRUN | No answer session started; proof gate blocked before this probe. |
+| P-44 | UNRUN | No answer session started; proof gate blocked before this probe. |
 - No failure was observed because no behavioral probe executed.
 - Build a local answer adapter and prove its model/cache/log behavior, shell history, SSH transport, and stream return path before running even one probe. The `s62.err.log` persistence boundary must receive only metadata.
 - The five-question fresh-session behavior test remains blocked. No ledger, index, queue, replica, or verifier changes were made.
