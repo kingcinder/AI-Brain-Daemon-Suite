@@ -81,3 +81,7 @@ The 2026-12-06T04:37:47Z E1 read found 405 records/head `e6c12ba4…`; both conf
 
 At 06:14:29Z, uid 1000 ran `/home/hatch/.juno-brain/workspace/brain-daemon.sh --check` with deployed WORKSPACE/SKILLS_DIR. The 30 job rows passed under service-style PATH, which includes `/home/hatch/.local/bin`; the same check failed under default system PATH because `/usr/local/bin/openclaw` is absent. A process search found no daemon PID; systemd bus access failed, so service state and actual PATH remain unverified. C2–C7 drills also remain open. Receipt: `c8-live-daemon-check-2026-12-06-0614.json`.
 
+
+## S92 — VTA rejected-input preservation — 2026-12-08
+
+The recorder design is implemented and proved in scratch at `skills/vta-memory/scripts/preserve-rejected-input.py`; source/stored input SHA-256 matched `cf66dd0fd8cb0e486a5d07acbfbee3e1b488f1138805acd6ccc953dfb7fd6282`, with byte equality. Status: **implemented-in-scratch**. VTA-LOG remains **0** until the live judge/drain path preserves a genuine rejected input and is wired to append that exact text and judged record to the hash-chained rejected-input store. Historical 11 rejection outcomes remain fixture-less. Receipt: `a5-vta-rejection-preservation-2026-12-08.md`.
