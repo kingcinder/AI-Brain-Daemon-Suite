@@ -15,6 +15,19 @@
 
 set -euo pipefail
 
+# Temporary workspaces are allocated at different stages of evaluation.
+# Register cleanup before any path can exit after one has been created.
+BWS=""
+SB=""
+cleanup() {
+  local status=$?
+  trap - EXIT
+  [ -z "$SB" ] || rm -rf -- "$SB" || true
+  [ -z "$BWS" ] || rm -rf -- "$BWS" || true
+  exit "$status"
+}
+trap cleanup EXIT
+
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
@@ -130,11 +143,6 @@ BASE_U=$(bash "$ROOT/core/utility/score-utility.sh" \
 
 # Sandbox suite copy (skills + core scripts under evaluation — not full .git)
 SB=$(mktemp -d "${TMPDIR:-/tmp}/aibrain-eval.XXXXXX")
-cleanup() {
-  rm -rf "$SB"
-  [ -n "${BWS:-}" ] && rm -rf "$BWS"
-}
-trap cleanup EXIT
 
 mkdir -p "$SB/suite"
 # Lightweight copy: skills + core + tests (enough to apply patch + run harnesses)

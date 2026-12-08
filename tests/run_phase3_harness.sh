@@ -60,6 +60,14 @@ chmod +x "$SUITE/skills/demo-mod/scripts/hello.sh"
 # Stub regression harness that always passes (full phase1 not required in fixture)
 cat > "$SUITE/tests/run_phase1_harness.sh" << 'EOF'
 #!/bin/bash
+if [ "${EVAL_TRAP_SLEEP:-0}" = "1" ]; then
+  : > "$EVAL_TRAP_MARKER"
+  sleep 5
+fi
+if [ "${EVAL_TRAP_FAIL:-0}" = "1" ]; then
+  echo "stub phase1: forced failure"
+  exit 1
+fi
 echo "stub phase1: ok"
 exit 0
 EOF
@@ -197,16 +205,93 @@ fi
 
 # ── Evaluate ─────────────────────────────────────────────────────────────────
 section "evaluate"
+EVAL_TMP=$(mktemp -d)
 # baseline metrics
 mkdir -p "$WORKSPACE/memory/self-mod"
 echo '{"task_success":0.7,"latency_norm":1.0,"memory_kv_norm":1.0}' > "$WORKSPACE/memory/self-mod/baseline-metrics.json"
 
-EV=$(WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
+EV=$(TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
 if echo "$EV" | jq -e '.accepted==true and .utility.U != null' >/dev/null; then
   pass "evaluate accepts good proposal"
 else
   fail "evaluate accepts good proposal ($EV)"
 fi
+if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
+  pass "evaluate success removes baseline and sandbox temp dirs"
+else
+  fail "evaluate success removes baseline and sandbox temp dirs"
+fi
+
+EV_FAIL=$(EVAL_TRAP_FAIL=1 TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
+if echo "$EV_FAIL" | jq -e '.accepted==false and .regression_exit!=0' >/dev/null; then
+  pass "evaluate rejects failing regression gate"
+else
+  fail "evaluate rejects failing regression gate ($EV_FAIL)"
+fi
+if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
+  pass "rejected evaluation removes baseline and sandbox temp dirs"
+else
+  fail "rejected evaluation removes baseline and sandbox temp dirs"
+fi
+
+# Fail the first suite copy after SB has been allocated. The EXIT trap must
+# remove the sandbox while preserving the failing command's exit status.
+FAIL_CP="$EVAL_TMP/fail-cp"
+mkdir -p "$FAIL_CP"
+cat > "$FAIL_CP/cp" << 'EOF'
+#!/bin/sh
+exit 97
+EOF
+chmod +x "$FAIL_CP/cp"
+if PATH="$FAIL_CP:$PATH" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" >"$EVAL_TMP/error.out" 2>&1; then
+  fail "evaluate hard error preserves failure status"
+else
+  ERROR_RC=$?
+  if [ "$ERROR_RC" -eq 97 ]; then
+    pass "evaluate hard error preserves failure status"
+  else
+    fail "evaluate hard error preserves failure status (rc=$ERROR_RC)"
+  fi
+fi
+if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
+  pass "evaluate hard error removes baseline and sandbox temp dirs"
+else
+  fail "evaluate hard error removes baseline and sandbox temp dirs"
+fi
+
+# Interrupt while the baseline harness is running, before sandbox allocation.
+SIGNAL_MARKER="$EVAL_TMP/signal.started"
+echo '{"task_success":0.7,"memory_kv_norm":1.0}' > "$WORKSPACE/memory/self-mod/baseline-metrics.json"
+EVAL_TRAP_SLEEP=1 EVAL_TRAP_MARKER="$SIGNAL_MARKER" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" \
+  bash "$SM/evaluate-proposal.sh" --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" \
+  >"$EVAL_TMP/signal.out" 2>&1 &
+SIGNAL_PID=$!
+SIGNAL_WAIT=0
+while [ ! -f "$SIGNAL_MARKER" ] && [ "$SIGNAL_WAIT" -lt 100 ]; do
+  sleep 0.05
+  SIGNAL_WAIT=$((SIGNAL_WAIT + 1))
+done
+if [ -f "$SIGNAL_MARKER" ]; then
+  kill -TERM "$SIGNAL_PID" 2>/dev/null || true
+  if wait "$SIGNAL_PID"; then SIGNAL_RC=0; else SIGNAL_RC=$?; fi
+  if [ "$SIGNAL_RC" -eq 143 ]; then
+    pass "evaluate TERM exit status preserved"
+  else
+    fail "evaluate TERM exit status preserved (rc=$SIGNAL_RC)"
+  fi
+  if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
+    pass "evaluate TERM removes baseline and sandbox temp dirs"
+  else
+    fail "evaluate TERM removes baseline and sandbox temp dirs"
+  fi
+else
+  fail "evaluate TERM fixture reached baseline harness"
+  kill -TERM "$SIGNAL_PID" 2>/dev/null || true
+  wait "$SIGNAL_PID" 2>/dev/null || true
+fi
+rm -rf "$EVAL_TMP"
 
 # Bad content that breaks bash -n: make stub fail by patching tests to fail
 BAD=$(mktemp)
