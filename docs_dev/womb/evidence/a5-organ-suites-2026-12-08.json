@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "suites": [
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "acc-error-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "amygdala-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "anterior-cingulate-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.5,
+      "examples": [],
+      "organ": "basal-ganglia-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "cerebellum-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.5,
+      "examples": [],
+      "organ": "claustrum-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.5,
+      "examples": [],
+      "organ": "executive-function",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "glymphatic-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.8,
+      "examples": [],
+      "organ": "heartbeat-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "hippocampus-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.5,
+      "examples": [],
+      "organ": "hypothalamus-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.7,
+      "examples": [],
+      "organ": "immune-system-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.5,
+      "examples": [],
+      "organ": "insula-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "prefrontal-cortex-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.5,
+      "examples": [],
+      "organ": "self-mod-runner",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.5,
+      "examples": [],
+      "organ": "social-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "thalamus-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.7,
+      "examples": [],
+      "organ": "verification-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.6,
+      "examples": [],
+      "organ": "vta-memory",
+      "suite_version": "1.0.0"
+    },
+    {
+      "floor": 0.8,
+      "examples": [],
+      "organ": "womb-memory",
+      "suite_version": "1.0.0"
+    }
+  ]
+}
