@@ -68,4 +68,8 @@ Updated T7 with S46's blocked per-child outcomes and S48 pending status; updated
 
 ## Completion record
 
-Decisions: **0 conforming / 0 diverging / 28 unverified**. Open items: A5 input-gated; T7 pending S48; Memory Well pending S49; no live child/lineage proof. Receipt: `docs_dev/womb/evidence/conformance-audit-2-2026-12-08.md`. Local commit(s) and remote head: recorded after local commit and GitHub MCP publication.
+Decisions: **0 conforming / 0 diverging / 28 unverified**. Open items: A5 input-gated; T7 pending S48; Memory Well pending S49; no live child/lineage proof. Receipt: `docs_dev/womb/evidence/conformance-audit-2-2026-12-08.md`.
+
+## Publication record
+
+Local commit: `1ee5cb96f1c2ae8fce669dbe6f4edfc99e9be18c` (published plan and S23 receipt state, updated map, and this receipt). GitHub MCP branch-name lookup followed by commit fetch resolved current remote head `698c6221ffbd8e5b1208e7241565d2d35649b46d`. Preserved its tree and history; first S52 publication commit `48b6c825ac2712017ea8f08ff684d2e01ed2173b` used parent `698c6221ffbd8e5b1208e7241565d2d35649b46d`, and `github_update_ref` used that expected head with `force=false`. Branch-ref fetch-back returned map blob `951318617f18f816473cf265a5dca124ab098d68` and receipt blob `3004581b850f418a079dbaa240fc589423b444ad`, matching the created blobs. Git push and SSH Git remotes were not used. No `.out` log was changed.
