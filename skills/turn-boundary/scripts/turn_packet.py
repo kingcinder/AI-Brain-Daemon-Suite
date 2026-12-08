@@ -100,7 +100,8 @@ def load_json(path: Path) -> tuple[Any | None, str | None]:
 
 
 def missing_section(path: Path, error: str = "missing") -> dict[str, Any]:
-    section: dict[str, Any] = {"present": False, "stale": error != "never-run", "payload": {}}
+    section: dict[str, Any] = {"present": False, "source_ts": None, "age_s": None,
+                               "stale": error != "never-run", "payload": {}}
     if error != "never-run":
         section["sources"] = [{"path": str(path), "source_ts": None, "age_s": None,
                                "stale": True, "error": error}]
