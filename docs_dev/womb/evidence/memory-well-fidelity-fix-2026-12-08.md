@@ -61,4 +61,4 @@ All listed locators share prefix `/home/hatch/workspace/goals/juno-at-the-helm-i
 
 ## Publication
 
-This session commits locally first and publishes through authenticated GitHub MCP. Shell `git push` is not used. The receipt contains operational metadata only, not conversation text.
+Implementation and evidence were committed locally on the requested branch as `9f791bd74f8893e2d4e2345b09c155aaa98fa512` before publication. Authenticated GitHub MCP then published the six changed files. Branch-name readback found head `7eea757519203d59eb88649f8c02fcfadd902412`; all six paths were fetched by branch ref and their remote blob SHAs matched local committed blob SHAs after LF normalization. The receipt is being published with this readback record as a final sequential file update. Shell `git push` is not used. This receipt contains operational metadata only, not conversation text.
