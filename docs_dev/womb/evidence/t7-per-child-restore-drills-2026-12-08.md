@@ -31,6 +31,7 @@ Authoritative root inspected read-only: `/home/hatch/.juno-brain/workspace/memor
 - Its Womb directories are exactly `womb-corpus`, `womb-lots`, and `womb-replicas`; `womb-viability` does not exist (`ls` returned `No such file or directory`).
 - Search under `memory` and `docs_dev/womb` found no path named for Enlil or Edamu.
 - Search under `memory` found no `checkpoint.pt` or `episodes.jsonl`.
+- A broader read-only search across the full live workspace, excluding `.git` and `__pycache__`, also found no child-named path, checkpoint, episode store, or Womb viability directory.
 - The Womb lots inventory has hash-named directories containing `rows.jsonl` and `manifest.json`; it has no child-named checkpoint or episode stores.
 - `memory/womb-state.json` exists as a shared control state, but no per-child control inputs, restore manifest, or viability report were found.
 
@@ -117,4 +118,4 @@ Fetched both files by that branch ref. Receipt blob SHA was `7073d83e8599e641b2d
 
 The earlier SHA mismatch was reconciled by comparing fetched bytes with local Git blobs after CRLF-to-LF normalization. Both remote files contain exactly one additional terminal LF; all preceding bytes match. No substantive remote content was discarded. Remote branch history was ahead of local HEAD, so the MCP commit used the fetched remote head as parent and an expected-head guard with `force=false`.
 
-Publication round 1 created remote commit `6740703835a86b87b0cace372f202747aea3c94b` from expected head `7bafcd96e5d5d225cb80eab5afbb2d46f6a2bb65`. Branch-ref fetch-back returned receipt blob `ea54cd6e74179e2d2d93e6d03409a2e5bb0808bf` and acceptance-map blob `0a2165f276b48958ed13063c9fadf7eb1a3d4bdd`; both match the created blob SHAs. This addendum is republished and verified as publication round 2; its final receipt blob SHA is reported in the completion record.
+Publication round 1 created remote commit `6740703835a86b87b0cace372f202747aea3c94b` from expected head `7bafcd96e5d5d225cb80eab5afbb2d46f6a2bb65`. Branch-ref fetch-back returned receipt blob `ea54cd6e74179e2d2d93e6d03409a2e5bb0808bf` and acceptance-map blob `0a2165f276b48958ed13063c9fadf7eb1a3d4bdd`; both match the created blob SHAs. Publication round 2 recorded that result in remote commit `e405e6c02c6ae6d6d1e785161da0c1e94559fd3f`; fetch-back returned receipt blob `e3424d2312edb53b67a86b1538370b10bb352bba` and the same acceptance-map blob `0a2165f276b48958ed13063c9fadf7eb1a3d4bdd`, again matching both created blobs. This full-workspace search result is published and verified as round 3; its final receipt blob SHA is reported in the completion record.
