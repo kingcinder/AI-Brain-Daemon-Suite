@@ -1,6 +1,6 @@
 # Memory Well fidelity follow-up — 2026-12-08
 
-**Status: fidelity sample fixed and PASS; acceptance battery, fresh-session behavior, and recovery-guard closure remain open.** No conversation text was copied to this repository or a new replica destination.
+**Status: fidelity and post-catch-up samples PASS; keepalive catch-up fixed and observed. The 44-probe battery, fresh-session behavior, accepted-gap guard support, and full survival remain open.** No conversation text was copied to this repository or a new replica destination.
 
 ## Prior S40 attempt — preserved
 
@@ -62,3 +62,53 @@ All listed locators share prefix `/home/hatch/workspace/goals/juno-at-the-helm-i
 ## Publication
 
 Implementation and evidence were committed locally on the requested branch as `9f791bd74f8893e2d4e2345b09c155aaa98fa512` before publication. Authenticated GitHub MCP then published the six changed files. Branch-name readback found head `7eea757519203d59eb88649f8c02fcfadd902412`; all six paths were fetched by branch ref and their remote blob SHAs matched local committed blob SHAs after LF normalization. The receipt is being published with this readback record as a final sequential file update. Shell `git push` is not used. This receipt contains operational metadata only, not conversation text.
+
+## Round 10 — keepalive recovery and closeout
+
+### Task 0 — base verification
+
+- Local branch was clean at `4b250e610ebcf7bab37882d8e786ab9dfc55dfa5` before this round's fix.
+- GitHub MCP compared the branch name to itself: `status=identical`, `ahead_by=0`, `behind_by=0`, remote head `133903bca9448fe88d7cd3eac36c1ce33990267f`.
+- All six S43-published paths were fetched by branch ref. LF-normalized local Git blob SHA matched each published blob: build receipt `db92a74a44a16e092125d213b117ce8e9d19b417`; fidelity receipt `0a25bb1621900cb1adcdb7dbe779a7b049d348c9`; T1–T21 map `34f6c570762f341e9e09bc43b4a5e249543f37a0`; `ingest.py` `477d87cd1a6f47c97528d765c90859580b0d23af`; `ledger.py` `534b2c2a055f03b2f1d8bf9a4fc346baf413df41`; memory-well tests `f4264da5db5c4404b14337e017462cca6ee84e62`.
+- Before any code change, production `well-verify` passed: 100/100, seed `20261208`, `defects=[]`, 44,684 records, 23,027 gaps, head `1527579138b466a6d74305518bc7cd06970c9cd39ffc68ff50c29931b8424583`.
+
+### Tasks 1–2 — sweep aggregate bounds and keepalive
+
+- `capture_sweep` treated each no-text `skipped[]` row as an aggregate gap. It derived bounds from `eseq_from`/`eseq_to` or parsed `eseq_range`. The 2026-12-08 11:47 sweep supplied single-row `eseq` values, but no explicit range, timestamp, or message ID; both sequence bounds and all other bounds were therefore empty.
+- Fixed the constructor to use an integer `eseq` as both `eseq_from` and `eseq_to` when no explicit range exists. `WellStore.append_batch` validation is unchanged. Added a synthetic regression for the sweep capture path. Focused suite: **6/6 passed**; `git diff --check` passed.
+- Local fix commit: `456988b03fefaa10f39b68b1934a7c4a664ce85d`. Installed source SHA-256 on Juno: `dade93824e66f68040b9d1b6ef5909e17ff773e69d392b880ec8d33da6a4b752`.
+- Keepalive ran as root, matching its service context. Exit: **0**. Exact log evidence:
+
+```text
+2026-12-08T19:55:17+00:00 helm-keepalive: well-ingest-catchup {"batch_id": "b20261208T114700Z-wiresweep-001", "gaps": 74, "head_seq": 44712, "records": 28, "run": "conversation-wire-sweep-2026-12-08-1147", "status": "captured"}
+2026-12-08T19:55:24+00:00 helm-keepalive: well-index-rebuilt
+2026-12-08T19:55:25+00:00 helm-keepalive: well-ledger-verified
+2026-12-08T19:55:25+00:00 helm-keepalive: well-skill-present
+2026-12-08T19:55:25+00:00 helm-keepalive: well-replica-checked disposition=unwired
+2026-12-08T19:55:26+00:00 helm-keepalive: ok healthy
+KEEPALIVE_EXIT=0
+```
+
+- Keepalive verifier cadence gate was checked but did not run a new full verifier: `last-verify.json` mtime was `2026-12-08 19:12:00 UTC`; at the 19:55 UTC keepalive it was under the 3,600-second threshold. A direct post-ingest production verifier run then passed: 100/100, seed `20261208`, `defects=[]`, 44,712 records, 23,101 gaps, head `03839150c39f12146660d0e31530c1e9037e65fa8a9718ae81f3eff87066c92e`.
+
+### Task 3 — probe battery and fresh session
+
+- The Stream 22 source contains P-01–P-44 definitions and re-baselined labels. Battery execution: **UNRUN, 0/44**. No executable battery runner was found in the examined memory-well build or installed skill paths. Running these behavior probes needs a session that returns answers; the available OpenClaw shim persists them in its task queue. No authorized destination for returned verbatim text exists, so no answer-producing battery run was started and no probes are marked passed.
+- Five-question fresh-session behavior test: **BLOCKED** on the missing authorized destination. The available OpenClaw session path would persist verbatim answers in its task queue. No fresh session was started; no answers were recorded.
+
+### Task 4 — recovery guard
+
+- Ran `/home/hatch/workspace/bin/recovery-guard` with the live inventory, `HOME=/home/hatch`, and `--no-confirm`. Actual verdict:
+
+```text
+RECOVERY-GUARD: FAIL (0 failures, 2 unguarded, 0 drift)
+```
+
+- `mw-skill-package`, `mw-ledger`, `mw-gap-chain`, `mw-batch-manifests`, `mw-search-index`, and `mw-capture-verification-state` all passed. `herdr-core-juno-home` remains unguarded because its restore owner is `none` and its live check found no binary. `mw-runtime-db-muse-db` remains unguarded because its restore owner is `none`; the guard has no accepted-gap exception. No guard change was made. Decision whether to add documented accepted-gap support remains open. Drift: none.
+
+### Remaining state
+
+- No replica was written. Replica disposition remains `unwired` because no authorized verbatim-text destination exists.
+- Full 44-probe behavior acceptance, five-question fresh-session test, accepted-gap guard decision, and full survival acceptance remain open. All unrun or blocked work stays explicitly unmeasured.
+- Round 10 implementation and evidence were committed locally before GitHub MCP publication. Remote branch readback and LF-normalized blob comparisons are recorded in the publication addendum below.
+
