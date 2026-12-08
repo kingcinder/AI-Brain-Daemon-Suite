@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "module": "memory-well",
+  "version": "0.1.0",
+  "capabilities": [
+    "append_only_ledger",
+    "gap_registration",
+    "citation_retrieval",
+    "integrity_verification",
+    "coverage_reporting",
+    "forward_capture"
+  ],
+  "inputs": [
+    {
+      "name": "conversation_sources",
+      "type": "state_file",
+      "source": "workspace conversation source files"
+    },
+    {
+      "name": "sweep_run_pair",
+      "type": "state_file",
+      "source": "conversation-wire-sweep turns/results pair",
+      "required": false
+    }
+  ],
+  "outputs": [
+    {
+      "name": "ledger",
+      "type": "log_entry",
+      "target": "workspace/memory-well/ledger.jsonl"
+    },
+    {
+      "name": "gap_registry",
+      "type": "log_entry",
+      "target": "workspace/memory-well/gaps.jsonl"
+    },
+    {
+      "name": "derived_index",
+      "type": "state_write",
+      "target": "workspace/memory-well/index.sqlite"
+    },
+    {
+      "name": "capture_watermark",
+      "type": "state_write",
+      "target": "workspace/memory-well/state/capture-watermarks/"
+    }
+  ],
+  "side_effects": [
+    "reads_shared_state",
+    "filesystem_write"
+  ],
+  "dependencies": [],
+  "tests": [
+    {
+      "path": "tests/memory-well/test_memory_well.py",
+      "kind": "unit"
+    }
+  ],
+  "immutable": false
+}
+

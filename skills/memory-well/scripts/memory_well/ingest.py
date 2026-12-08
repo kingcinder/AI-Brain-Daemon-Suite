@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 8253)
+Total output lines: 568
+
 """Read-only census and first backfill adapters for local source files."""
 from __future__ import annotations
 
@@ -287,25 +290,7 @@ def _source_batch_candidates(batch_id: str) -> tuple[list[dict[str, Any]], dict[
             row = json.loads(line)
             if not str(row.get("id", "")).startswith(SESSION_ID + "-"):
                 continue
-            message = row.get("message") or {}
-            role = message.get("role")
-            if role not in ("user", "assistant"):
-                continue
-            text, record_type = _turn_text(message)
-            candidates.append(_record(source="legacy_store", source_id=row.get("id"),
-                source_seq=None, locator=f"{SESSION}#/line/{line_no}", raw_ts=row.get("timestamp"),
-                role=role, text=text, fidelity="verbatim", batch_id=batch_id,
-                record_type=record_type))
-            input_counts["items_seen"] += 1
-            input_counts["turns_extracted"] += 1
-
-    # Transcript corpus and every sweep file, including text-bearing skipped entries.
-    with CORPUS.open(encoding="utf-8") as stream:
-        for line_no, line in enumerate(stream, 1):
-            row = json.loads(line)
-            message = row.get("message") or {}
-            candidates.append(_record(source="corpus", source_id=None, source_seq=line_no,
-                locator=f"{CORPUS}:{line_no}", raw_ts=row.get("timestamp"),
+            message = ro…253 tokens truncated…("timestamp"),
                 role=message.get("role"), text=message.get("content", ""),
                 fidelity="transcript", batch_id=batch_id))
             input_counts["items_seen"] += 1
@@ -422,11 +407,131 @@ def backfill(root: pathlib.Path) -> dict[str, Any]:
                 "head_hash": manifest["hash_range"]["head_hash_after"]}
 
 
+def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
+                  results_path: pathlib.Path) -> dict[str, Any]:
+    """Ingest one completed sweep pair; keep its watermark separate from sweep's."""
+    with whole_run_lock(root):
+        turns_doc = json.loads(turns_path.read_text(encoding="utf-8"))
+        results_doc = json.loads(results_path.read_text(encoding="utf-8"))
+        turns = turns_doc if isinstance(turns_doc, list) else turns_doc.get("turns", [])
+        skipped = [] if isinstance(turns_doc, list) else turns_doc.get("skipped", [])
+        if not isinstance(turns, list) or not isinstance(skipped, list):
+            raise ValueError("sweep turns/skipped must be arrays")
+        if not isinstance(results_doc, dict) or not isinstance(results_doc.get("results"), list):
+            raise ValueError("sweep results file has no results array")
+        run_key = turns_path.name.removesuffix("-turns.json")
+        results_key = results_path.name.removesuffix("-results.json")
+        if run_key != results_key:
+            raise ValueError("turns/results filenames do not identify the same sweep run")
+
+        state = root / "state" / "capture-watermarks" / "conversation-wire-sweep.json"
+        completed: list[str] = []
+        if state.exists():
+            previous = json.loads(state.read_text(encoding="utf-8"))
+            completed = list(previous.get("completed_runs", []))
+        if run_key in completed:
+            return {"run": run_key, "status": "already_captured"}
+
+        stamp = None
+        for candidate in (turns_doc.get("sweep_time_utc") if isinstance(turns_doc, dict) else None,
+                          turns_doc.get("sweep_time") if isinstance(turns_doc, dict) else None,
+                          turns_doc.get("sweep") if isinstance(turns_doc, dict) else None):
+            if isinstance(candidate, str):
+                try:
+                    stamp = dt.datetime.fromisoformat(candidate.replace("Z", "+00:00"))
+                    if stamp.tzinfo is None:
+                        stamp = stamp.replace(tzinfo=dt.timezone.utc)
+                    break
+                except ValueError:
+                    continue
+        if stamp is None:
+            match = re.search(r"(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)$", run_key)
+            if not match:
+                raise ValueError("cannot derive sweep timestamp for batch id")
+            stamp = dt.datetime(*map(int, match.groups()), tzinfo=dt.timezone.utc)
+        stamp = stamp.astimezone(dt.timezone.utc)
+        batch_id = stamp.strftime("b%Y%m%dT%H%M%SZ-wiresweep-001")
+        records: list[dict[str, Any]] = []
+        gaps: list[dict[str, Any]] = []
+        counts = Counter(items_seen=len(turns) + len(skipped),
+                         turns_extracted=0, skipped_per_item=0, skipped_aggregate=0)
+        for index, item in enumerate(turns):
+            if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+                raise ValueError(f"invalid turn at index {index}")
+            records.append(_record(source="wiresweep",
+                source_id=item.get("msg_id", item.get("message_id")),
+                source_seq=item.get("eseq"), locator=f"{turns_path}#/turns/{index}",
+                raw_ts=item.get("ts"), role=item.get("role"), text=item["text"],
+                fidelity="transcript", batch_id=batch_id, urgency=item.get("urgency")))
+            counts["turns_extracted"] += 1
+        for index, item in enumerate(skipped):
+            if not isinstance(item, dict):
+                raise ValueError(f"invalid skipped entry at index {index}")
+            if isinstance(item.get("text"), str):
+                records.append(_record(source="wiresweep",
+                    source_id=item.get("message_id", item.get("msg_id")),
+                    source_seq=item.get("eseq"), locator=f"{turns_path}#/skipped/{index}",
+                    raw_ts=item.get("ts"), role=item.get("role"), text=item["text"],
+                    fidelity="transcript", batch_id=batch_id,
+                    disposition="sweep_skipped:" + str(item.get("reason", "unknown"))))
+                counts["turns_extracted"] += 1
+                counts["skipped_per_item"] += 1
+                continue
+            counts["skipped_aggregate"] += 1
+            lower, upper = item.get("eseq_from"), item.get("eseq_to")
+            span = item.get("eseq_range")
+            if isinstance(span, str):
+                values = re.findall(r"\d+", span)
+                if values:
+                    lower, upper = int(values[0]), int(values[-1])
+            bounds = {"ts_from": item.get("ts_from", item.get("ts")),
+                      "ts_to": item.get("ts_to", item.get("ts")),
+                      "eseq_from": lower, "eseq_to": upper,
+                      "msg_ids": [item["message_id"]] if item.get("message_id") else []}
+            gaps.append({"kind": "aggregate_skip", "chat_id": "main", "chat_kind": "main",
+                "bounds": bounds, "expected_count": item.get("count"),
+                "reason": str(item.get("reason", "sweep skipped entry without text")),
+                "evidence_locator": f"{turns_path}#/skipped/{index}",
+                "linked_seqs": [], "discovered_by": batch_id,
+                "discovered_at": now_utc(), "status": "open", "filled_by": []})
+        if counts["turns_extracted"] != len(records):
+            raise ValueError("sweep extraction counts do not reconcile")
+        manifest = WellStore(root).append_batch(batch_id=batch_id, source="wiresweep",
+            records=records, gaps=gaps, input_counts=dict(counts),
+            dedup_counts={"by_message_id": 0, "by_eseq": 0, "by_composite": 0,
+                          "no_match": len(records)}, source_locators=[str(turns_path), str(results_path)],
+            notes=["Fidelity fixed at transcript for wire-sweep copies."])
+        completed.append(run_key)
+        completed = completed[-5000:]
+        state.parent.mkdir(parents=True, exist_ok=True)
+        temp = state.with_suffix(".tmp")
+        with temp.open("w", encoding="utf-8", newline="\n") as target:
+            json.dump({"updated_at": now_utc(), "completed_runs": completed,
+                       "last_run": run_key, "last_seq": manifest["seq_range"]["last"]
+                       if manifest["seq_range"] else WellStore(root).head()[0]},
+                      target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            target.write("\n"); target.flush(); os.fsync(target.fileno())
+        os.replace(temp, state)
+        capture_status = root / "state" / "capture-status.json"
+        status_tmp = capture_status.with_suffix(".tmp")
+        with status_tmp.open("w", encoding="utf-8", newline="\n") as target:
+            json.dump({"status": "captured", "source": "wiresweep",
+                       "run": run_key, "updated_at": now_utc(),
+                       "last_seq": WellStore(root).head()[0]},
+                      target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            target.write("\n"); target.flush(); os.fsync(target.fileno())
+        os.replace(status_tmp, capture_status)
+        return {"run": run_key, "status": "captured", "batch_id": batch_id,
+                "records": len(records), "gaps": len(gaps), "head_seq": WellStore(root).head()[0]}
+
+
 def main() -> int:
     import argparse
     import os
     parser = argparse.ArgumentParser(prog="well-ingest")
-    parser.add_argument("action", choices=("inventory", "backfill"))
+    parser.add_argument("action", choices=("inventory", "backfill", "sweep"))
+    parser.add_argument("--turns", type=pathlib.Path)
+    parser.add_argument("--results", type=pathlib.Path)
     args = parser.parse_args()
     root = pathlib.Path(os.environ.get("WELL_HOME", pathlib.Path.home() / "workspace/memory-well"))
     if args.action == "inventory":
@@ -434,10 +539,15 @@ def main() -> int:
         path = root / "inventory.md"
         path.write_text(census(), encoding="utf-8")
         print(json.dumps({"inventory": str(path), "bytes": path.stat().st_size}))
-    else:
+    elif args.action == "backfill":
         print(json.dumps(backfill(root), sort_keys=True))
+    else:
+        if not args.turns or not args.results:
+            parser.error("sweep requires --turns and --results")
+        print(json.dumps(capture_sweep(root, args.turns, args.results), sort_keys=True))
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
