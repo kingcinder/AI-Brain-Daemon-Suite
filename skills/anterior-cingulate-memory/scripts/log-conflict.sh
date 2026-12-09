@@ -26,6 +26,7 @@ command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bi
 WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
+source "$SKILL_DIR/scripts/conflict-state-io.sh"
 
 # ── Defaults ──────────────────────────────────────────────────────────────────
 TYPE=""
@@ -80,6 +81,8 @@ NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 EPOCH=$(date +%s)
 CONFLICT_ID="${TYPE}_${EPOCH}"
 
+acc_lock_state || exit 1
+
 # ── Calculate new load ────────────────────────────────────────────────────────
 CURRENT_LOAD=$(jq -r '.conflictLoad' "$STATE_FILE")
 BOOST=$(echo "$INTENSITY * 0.15" | bc -l)
@@ -105,7 +108,8 @@ if [[ -n "$EXISTING_ID" ]]; then
     .activeConflicts[$id].lastSeen = $now |
     .activeConflicts[$id].redetected = ((.activeConflicts[$id].redetected // 0) + 1) |
     .lastUpdated = $now' "$STATE_FILE")
-  echo "$UPDATED" > "$STATE_FILE"
+  acc_replace_state "$UPDATED" || exit 1
+  acc_unlock_state
   "$SKILL_DIR/scripts/sync-state.sh" --quiet
   "$SKILL_DIR/scripts/log-event.sh" \
     conflict-redetected \
@@ -116,6 +120,14 @@ if [[ -n "$EXISTING_ID" ]]; then
   echo "   Desc:  $DESCRIPTION"
   exit 0
 fi
+
+# Distinct conflicts logged in the same second must not overwrite each other.
+BASE_ID="$CONFLICT_ID"
+SUFFIX=0
+while jq -e --arg id "$CONFLICT_ID" '.activeConflicts | has($id)' "$STATE_FILE" >/dev/null; do
+  SUFFIX=$((SUFFIX + 1))
+  CONFLICT_ID="${BASE_ID}_${SUFFIX}"
+done
 
 UPDATED=$(jq \
   --arg id "$CONFLICT_ID" \
@@ -141,7 +153,8 @@ UPDATED=$(jq \
   .stats.totalConflictsLogged += 1
   ' "$STATE_FILE")
 
-echo "$UPDATED" > "$STATE_FILE"
+acc_replace_state "$UPDATED" || exit 1
+  acc_unlock_state
 
 # ── Sync inject file ──────────────────────────────────────────────────────────
 "$SKILL_DIR/scripts/sync-state.sh" --quiet
