@@ -64,6 +64,7 @@ echo "🔄 Step 3: Scoring reward signals..."
 # Integrative State Layer: reward-starved dopamine (< 0.4) amplifies intensity
 NEURO_DA=$("$SKILL_DIR/../thalamus-memory/scripts/get-neuromod.sh" --get dopamine 2>/dev/null || echo "0.5")
 export NEURO_DA
+export VTA_RETENTION_HELPER="$SKILL_DIR/scripts/retain-unrewarded-signal.py"
 
 python3 << 'PYTHON'
 import json
@@ -76,6 +77,8 @@ SIGNALS_FILE = f"{WORKSPACE}/memory/reward-signals.jsonl"
 STATE_FILE = f"{WORKSPACE}/memory/reward-state.json"
 PENDING_FILE = f"{WORKSPACE}/memory/pending-rewards.json"
 LEDGER_FILE = f"{WORKSPACE}/memory/vta-judged.jsonl"
+UNREWARDED_FILE = f"{WORKSPACE}/memory/vta-unrewarded-signals.jsonl"
+RETENTION_HELPER = os.environ['VTA_RETENTION_HELPER']
 
 # F-C12: ids already judged by a prior drain round (append-only ledger,
 # seeded from prior judged rounds; the drain appends new verdicts).
@@ -100,12 +103,12 @@ if os.path.exists(LEDGER_FILE):
 
 # Load signals
 signals = []
-with open(SIGNALS_FILE, 'r') as f:
-    for line in f:
-        line = line.strip()
+with open(SIGNALS_FILE, 'rb') as f:
+    for source_bytes in f:
+        line = source_bytes.decode('utf-8').strip()
         if line:
             try:
-                signals.append(json.loads(line))
+                signals.append((json.loads(line), source_bytes))
             except:
                 pass
 
@@ -180,7 +183,7 @@ skipped = 0
 skipped_judged = 0
 today = datetime.now().strftime('%Y-%m-%d')
 
-for sig in signals:
+for sig, source_bytes in signals:
     text = sig.get('text', '')
     role = sig.get('role', 'user')
     sig_id = sig.get('id', '')
@@ -200,6 +203,9 @@ for sig in signals:
     
     if not rewards:
         skipped += 1
+        import subprocess, sys
+        subprocess.run([sys.executable, RETENTION_HELPER, '--store', UNREWARDED_FILE],
+                       input=source_bytes, check=True)
         continue
     
     intensity = estimate_intensity(text, rewards)

@@ -105,3 +105,37 @@ Publication: the first corrected GitHub MCP publication was commit `346364a8bc76
 EXITCODE=0 (helper deployment, syntax/help checks, scratch proof, and receipt/map preparation complete; live call site awaits main-chat patch)
 END=2026-12-09T00:50:00Z
 
+## S98 — encoder no-reward retention — 2026-12-08
+
+### Finding
+
+The no-reward skip is a real coverage gap. `encode-pipeline.sh` reads `reward-signals.jsonl`, scores each source signal, and for a signal of at least 15 characters with no detected reward it increments `skipped` and continues without adding the signal to `pending-rewards.json`. When the resulting pending count is zero, it calls `update-watermark.sh --from-signals`; that helper advances `reward-state.json.lastProcessedSignal` to the final signal id. `preprocess-rewards.sh` then excludes messages through that watermark on later incremental passes. The source transcript remains in the corpus, but the preprocessing watermark prevents this pipeline from presenting the skipped entry again. Live component search found no consumer of the skipped source rows outside the VTA encoder path. The skip can therefore silently lose a genuine reward moment when the rule detector misses it.
+
+The live `pending-rewards.json` was read only and contained `{"created":"2026-11-15","pending":[]}`. Live script SHA-256 before deployment: encoder `ac4c041db875bae044bbd5ae8e2257cb8673956dba4b0ea940e1afc414533034`; preprocess `8be04a7b82597c7d7a65ca0d7da623251e8b0a9984a36fbcb8ff33eb1fa16e11`; reward logger `5d5a378046579b42490e8e11e830c45669c7266c72d318d647d974debc6cd690`; watermark helper `831fb1b2f862dbb427f662f57e050079659436603d6aea65118abf5fa2a7a882`. Preprocess, logger, and watermark hashes matched the worktree. Encoder drift is the intended S98 change only; its pre-deployment live hash matched the previously recorded S97 hash.
+
+### Worktree fix and proof
+
+Added `skills/vta-memory/scripts/retain-unrewarded-signal.py`. It appends bytes from stdin or an input file verbatim to the supplied store; it does not parse content or make a reward/verdict decision. Updated `encode-pipeline.sh` to read each signal row as bytes and pass the original row bytes to this helper only at the existing `not rewards` branch. The retained append-only queue is `memory/vta-unrewarded-signals.jsonl`. The encoder's existing scoring behavior and `pending-rewards.json` writes are unchanged. No job body was edited.
+
+Scratch proof used only synthetic source bytes: `{"id":"s98-synthetic-only","timestamp":"2026-12-08T00:00:00Z","role":"user","text":"SYNTHETIC ONLY: Ω exact spaces  "}\r\n`. Source SHA-256 and preserved SHA-256 both equal `b28e9bc09bf1107177703b40e3647478faaecfeb6152a0663925b3e8039bc0ff`; byte equality passed. Empty input created no store. `bash -n encode-pipeline.sh` and Python `py_compile` passed locally.
+
+### Deployment
+
+Identity check passed before drift reads and deployment: `ssh juno-admin hostname` returned exactly `htch-runtime`. Deployed encoder SHA-256: `f89b17ca6717d7862198497e704a41989cf5c629a051a2becef67c4927fc1e38`. Deployed helper SHA-256: `383e39b975d36b283071359c613cfea7b02c31358b60ebc66b7a1bfeaf334b6a`. Post-deploy identity check again returned exactly `htch-runtime`. Remote `bash -n`, helper `py_compile` with cache under `/tmp`, helper `--help`, and empty-input/no-store checks passed. Temporary remote scratch and any pycache artifacts were removed. Pending and judged files were not written. No live no-reward source entry was used or fabricated.
+
+### Exact step-7b patch for main chat
+
+The encoder now stages no-reward rows at `/home/hatch/.juno-brain/workspace/memory/vta-unrewarded-signals.jsonl`. Add this block before step 7b judges entries. Apply the existing judged-ID/F-C12 dedupe to both lists. Judge each queue row's `text` value with the same judgment path used for pending entries, without requiring or consulting `detected_rewards`. For S97 rejected-input preservation, set `ENTRY_TEXT` to the exact `text` value from the row actually judged, whether it came from pending or this queue. Do not trim, normalize, reconstruct, or append a newline. Keep the queue append-only; the judged ledger prevents already judged ids from being judged again.
+
+```text
+S98 UNREWARDED SOURCE INPUTS: In addition to `pending-rewards.json` entries, read each JSONL object from `/home/hatch/.juno-brain/workspace/memory/vta-unrewarded-signals.jsonl`. These are exact source rows retained byte-for-byte by the encoder when its rule detector found no reward. Apply the existing F-C12 judged-id dedupe to these rows. For each unjudged row, pass its `text` value to the same semantic judgment step used for pending entries; do not require, rank, or filter on `detected_rewards` or any reward hint. When recording this row's verdict, use its original `id`. For a rejected verdict, S97 preservation must take `ENTRY_TEXT` from this exact row's `text` value, unchanged. Leave the source queue append-only; never rewrite or truncate it. The judged ledger is the dedupe authority.
+```
+
+The stream did not edit or execute the helm-drain body. Until main chat applies this block, retained no-reward rows are staged but not yet reachable by the live judge. VTA-LOG remains **0** until a REAL rejected input is preserved through the live path. No scoring, training, checkpoint production, tier-rule adoption/application, eligibility change, founding-diet decision, signing, or birth step occurred.
+
+### Out log
+
+Task summary: finding is **gap**. A no-reward row was omitted from pending and then passed by the advanced watermark, with no other live consumer found. Worktree and live scripts changed: encoder plus byte-only helper. Scratch proof SHA-256 source/preserved: `b28e9bc09bf1107177703b40e3647478faaecfeb6152a0663925b3e8039bc0ff`; equality true; empty input wrote nothing. Deployment evidence: encoder `f89b17ca6717d7862198497e704a41989cf5c629a051a2becef67c4927fc1e38`; helper `383e39b975d36b283071359c613cfea7b02c31358b60ebc66b7a1bfeaf334b6a`; remote syntax/help/empty checks passed. GitHub publication commit/blob SHAs: pending guarded publication. Remaining open: main chat must apply the exact step-7b patch above; then a real rejected input must pass through the live path. VTA-LOG remains **0**.
+
+EXITCODE=0 (byte-only retention implemented, scratch-proved, deployed; drain-body patch remains for main chat)
+END=2026-12-08
