@@ -3,19 +3,24 @@
 
 WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/conflict-state-io.sh" || exit 1
 
 if [[ ! -f "$STATE_FILE" ]]; then
   echo "⚡ No conflict state found. Run ./install.sh first." >&2
   exit 1
 fi
 
-LOAD=$(jq -r '.conflictLoad' "$STATE_FILE")
-ACTIVE=$(jq '.activeConflicts | length' "$STATE_FILE")
-FLAGS=$(jq '.attentionFlags | length' "$STATE_FILE")
-ZONES=$(jq '.uncertaintyZones | length' "$STATE_FILE")
-TOTAL_LOGGED=$(jq '.stats.totalConflictsLogged' "$STATE_FILE")
-TOTAL_RESOLVED=$(jq '.stats.totalResolved' "$STATE_FILE")
-UPDATED=$(jq -r '.lastUpdated' "$STATE_FILE")
+SNAPSHOT=$(cat "$STATE_FILE") || exit 1
+jq -e 'type == "object"' >/dev/null <<< "$SNAPSHOT" || exit 1
+
+LOAD=$(jq -r '.conflictLoad' <<< "$SNAPSHOT")
+ACTIVE=$(jq '.activeConflicts | length' <<< "$SNAPSHOT")
+FLAGS=$(jq '.attentionFlags | length' <<< "$SNAPSHOT")
+ZONES=$(jq '.uncertaintyZones | length' <<< "$SNAPSHOT")
+TOTAL_LOGGED=$(jq '.stats.totalConflictsLogged' <<< "$SNAPSHOT")
+TOTAL_RESOLVED=$(jq '.stats.totalResolved' <<< "$SNAPSHOT")
+UPDATED=$(jq -r '.lastUpdated' <<< "$SNAPSHOT")
 
 # ── Determine load status ─────────────────────────────────────────────────────
 LOAD_NUM=$(echo "$LOAD" | awk '{printf "%.4f", $1}')
@@ -42,14 +47,14 @@ if [[ "$ACTIVE" -gt 0 ]]; then
     .activeConflicts | to_entries[] |
     "   • [\(.value.type)/\(.value.severity)] \(.value.description)" +
     (if .value.resolutionHint != "" then "\n     → \(.value.resolutionHint)" else "" end)
-  ' "$STATE_FILE"
+  ' <<< "$SNAPSHOT"
 fi
 
 # ── Attention flags detail ────────────────────────────────────────────────────
 if [[ "$FLAGS" -gt 0 ]]; then
   echo ""
   echo "   ── Attention Flags ──"
-  jq -r '.attentionFlags[] | "   📌 \(.topic): \(.reason)"' "$STATE_FILE"
+  jq -r '.attentionFlags[] | "   📌 \(.topic): \(.reason)"' <<< "$SNAPSHOT"
 fi
 
 # ── Uncertainty zones detail ──────────────────────────────────────────────────
@@ -59,9 +64,14 @@ if [[ "$ZONES" -gt 0 ]]; then
   jq -r '
     .uncertaintyZones | to_entries[] |
     "   ⚠️  \(.key) (level: \(.value.level)): \(.value.reason)"
-  ' "$STATE_FILE"
+  ' <<< "$SNAPSHOT"
 fi
 
-# Best-effort staleness tracking: record that this state was actually read,
-# separate from lastUpdated (write path). Never blocks or fails the output above.
-{ jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$STATE_FILE" > "$STATE_FILE.tmp.$$" && mv "$STATE_FILE.tmp.$$" "$STATE_FILE"; } 2>/dev/null || true
+# Best-effort staleness tracking: do not block behind a writer. Read again
+# while holding the shared lock so a stale snapshot cannot overwrite a mutation.
+(
+  exec 201>"${STATE_FILE}.lock" || exit 1
+  flock -n -x 201 || exit 1
+  UPDATED=$(jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$STATE_FILE") || exit 1
+  acc_replace_state "$UPDATED"
+) 2>/dev/null || true
