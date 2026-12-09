@@ -14,6 +14,33 @@ for script in sync-state.sh log-event.sh; do
   printf '#!/bin/bash\nexit 0\n' > "$SCRIPTS/$script"
   chmod +x "$SCRIPTS/$script"
 done
+# Concurrent installer initialization must use the same lock and preserve
+# an existing state. All side effects are confined to the disposable fixture.
+cp "$ROOT/skills/anterior-cingulate-memory/install.sh" "$TMP/acc/install.sh"
+(
+  export WORKSPACE="$TMP/init-workspace" OPENCLAW_WORKSPACE="$TMP/init-workspace"
+  state="$WORKSPACE/memory/conflict-state.json"
+  mkdir -p "$WORKSPACE/memory"
+  # While another process owns the state lock, the installer must not publish.
+  exec 8>"$state.lock"
+  flock -x 8
+  ( exec 8>&-; bash "$TMP/acc/install.sh" >/dev/null ) &
+  installer=$!
+  sleep 0.2
+  [[ ! -e "$state" ]]
+  flock -u 8
+  exec 8>&-
+  wait "$installer"
+  jq -e '.version == "1.0" and .stats.totalConflictsLogged == 0' "$state" >/dev/null
+  before=$(sha256sum "$state")
+  pids=()
+  for i in $(seq 1 4); do
+    bash "$TMP/acc/install.sh" >/dev/null &
+    pids+=("$!")
+  done
+  for pid in "${pids[@]}"; do wait "$pid"; done
+  [[ "$before" == "$(sha256sum "$state")" ]]
+)
 STATE="$WORKSPACE/memory/conflict-state.json"
 cat > "$STATE" <<'JSON'
 {"conflictLoad":0.3,"baseline":{"conflictLoad":0.1},"attentionFlags":[],"activeConflicts":{},"resolvedConflicts":[],"uncertaintyZones":{},"stats":{"totalConflictsLogged":0,"totalResolved":0,"totalAttentionFlags":0},"lastUpdated":"initial"}
