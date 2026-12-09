@@ -1,0 +1,27 @@
+# Signal delivery receipt pilot
+
+The existing bus checkpoint is a scanning cursor, not a delivery acknowledgement.
+A registered route now creates a durable pending receipt before launching its
+recipient. The worker claims that receipt exclusively and records running,
+handler_exited_ok, handler_failed, unavailable or launch_failed. Unfinished
+receipts remain inspectable. A repeated claim is rejected; failed or uncertain
+effects are not automatically replayed.
+
+Handler exit success is not proof of semantic processing or persisted domain
+state. This pilot does not establish exactly-once delivery: interruption between
+receipting a route and advancing the scan cursor can still cause a distinct
+attempt on a subsequent scan. A stable source-event identity and transactional
+outbox, plus recipient-owned idempotency and application acknowledgement, are
+required before claiming that guarantee. The broadcast path, suppression
+retry, publisher durability, queue retention, and receipt escalation/monitoring
+are separate work. No live deployment is authorized by this branch.
+
+The bus scan now processes only the captured line-count prefix so concurrently
+appended signals are not scanned beyond the saved cursor. This does not solve
+bus rotation or concurrent partial writes.
+
+Regression fixture covers successful and failed handler exit, missing handler,
+duplicate claim and a simulated interrupted claim. Measure dispatch latency,
+receipt backlog, disk overhead, missed deliveries and duplicate effects in an
+isolated workspace before deploying. Do not interpret receipt files as proof
+of cognitive efficacy. Retain existing safety controls.
