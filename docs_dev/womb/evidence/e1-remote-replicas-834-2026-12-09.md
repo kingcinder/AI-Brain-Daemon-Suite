@@ -42,6 +42,6 @@ Method: `skills/womb-memory/scripts/womb_ledger.py::reconcile`; registry v2 SHA-
 - VPS source: one read-only `ssh vps` read-back. Result: 822 records / 275,492 bytes / SHA-256 `6ecffed988c57543ba35bfa436543069859084c5d1d2b23447385d5fd04ecbf2`; VM-side sync to 834 is owed to main chat. No codypc-side VPS write attempted.
 - GitHub blob returned first `8845c7d6a90b10011870bdc3e3b0b40ae591c489` (mismatch, not committed), alternate raw-byte base64 call returned expected `c9c61d30936f79d4c5b41811dec71c39ab085f89`. `main` before `a091edb38ac2602d5516bfcc678212600d1ec132`; after `dc054ebb232e4dc4c0cfadbb35cf7b124b722d95`. Fetch-back SHA-256 `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253`, 834 records.
 - T10 passed: matching copies accepted; valid 830 prefix and one-entry fork refused with `ledger_head_diverged`; regression passed 1/1.
-- Receipt/map publication commits will be recorded after stream-branch fetch-back.
+- Map publication commit on `stream/2026-12-08-s2-e1-sync`: `77c589668742bd5fad5bdde360013688f9e07731`. Receipt publication commit is recorded in the final task summary.
 - **E1 is not closed at 834.** VPS remains open. E1 closes only when all four replicas verify byte-identical.
 
