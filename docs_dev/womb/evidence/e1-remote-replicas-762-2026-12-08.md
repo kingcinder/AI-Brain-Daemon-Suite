@@ -21,6 +21,8 @@ The remeasurement immediately before the Juno replica writes matched the first c
 
 The GitHub branch lookup found `main` at `0d7dcd6c2a1684e991cecb7f70f1791350c8d266`; its commit object supplied base tree `a597ddab4e60fb217fc3434cc4d19fca4a32bef6`. Created replacement blob `07b6be372ee2fd29aa5acc9e3537b943f4ae3968`, tree `9e6275a90528904fb8838e4645d67fad34f6b115`, and commit `80aab8a7ecccef9a3312e14abff74d15a075a47f`. Updated `main` with `expected_sha=0d7dcd6c2a1684e991cecb7f70f1791350c8d266` and `force=false`; MCP returned success. Fetch-back by branch ref returned the same blob SHA. The source bytes for that blob were staged from the guarded live path and measured at the tabled SHA-256.
 
+During VPS transfer, an initial SSH command opened the replica path with `cat > ...` but supplied no input; the session was stopped. The replica was then replaced from the staged live bytes and read back at the exact measured count, byte size, and SHA-256 above.
+
 ## T10 divergence-refusal rerun
 
 Method: `skills/womb-memory/scripts/womb_ledger.py::reconcile`, with registry v2, SHA-256 `12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127`. All drill files were under `%TEMP%/womb-t10-762-20261208`; live ledger and replicas were read-only.
