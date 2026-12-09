@@ -95,5 +95,28 @@ class ReceiptTests(unittest.TestCase):
             self.assertEqual(m.run(root, receipt, root / "missing", []), 1)
             self.assertEqual(m.summarize(root)["counts"], {"unavailable": 1})
             self.assertEqual(m.summarize(root)["unresolved"][0]["status"], "unavailable")
+    def test_stable_event_identity(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            def prepare(raw, target="target"):
+                return m.prepare(root, "source", "event", target, "script", raw)
+            first = prepare('{"signal_id":"event-1","value":1}')
+            self.assertEqual(first, prepare('{ "value":1, "signal_id":"event-1" }'))
+            self.assertNotEqual(first, prepare('{"signal_id":"event-2","value":1}'))
+            self.assertNotEqual(first, prepare('{"signal_id":"event-1","value":1}', "other"))
+            self.assertNotEqual(prepare('{}'), prepare('{}'))
+            with self.assertRaises(ValueError):
+                prepare('{"signal_id":"event-1","value":2}')
+            handler = root / "handler.sh"
+            handler.write_text('#!/bin/bash\nprintf x >> "$1"\n')
+            handler.chmod(0o700)
+            effect = root / "effect"
+            self.assertEqual(m.run(root, first, handler, [str(effect)]), 0)
+            self.assertEqual(first, prepare('{"signal_id":"event-1","value":1}'))
+            self.assertEqual(m.run(root, first, handler, [str(effect)]), 3)
+            self.assertEqual(effect.read_text(), "x")
+            self.assertEqual(json.loads((root / (first + ".json")).read_text())["status"], "handler_exited_ok")
+            wrapped = prepare('{"envelope":{"signal_id":"gated-1","type":"event"}}')
+            self.assertEqual(wrapped, prepare('{"envelope": {"type":"event","signal_id":"gated-1"}}'))
 unittest.main(argv=["receipt-tests"], verbosity=2)
 PY
