@@ -86,5 +86,14 @@ class ReceiptTests(unittest.TestCase):
                 self.assertEqual(m.run(receipts, i, copy, ["--emotion", "joy", "--salience", "0.67"]), 0)
                 self.assertEqual(read(i)["status"], "application_acknowledged")
                 self.assertEqual(read(i)["application"]["expected"], {"emotion": "joy", "salience": 0.67})
+    def test_unresolved_summary(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            receipt = m.prepare(root, "source", "event", "target", "script", "{}")
+            self.assertEqual(m.summarize(root, 300)["unresolved"], [])
+            self.assertEqual(m.summarize(root, 0)["unresolved"][0]["id"], receipt)
+            self.assertEqual(m.run(root, receipt, root / "missing", []), 1)
+            self.assertEqual(m.summarize(root)["counts"], {"unavailable": 1})
+            self.assertEqual(m.summarize(root)["unresolved"][0]["status"], "unavailable")
 unittest.main(argv=["receipt-tests"], verbosity=2)
 PY
