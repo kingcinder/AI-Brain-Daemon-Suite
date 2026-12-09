@@ -120,7 +120,17 @@ def run(directory, receipt, path, args):
         fd = os.open(root / (receipt + ".claim"), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
         return 3
-    os.close(fd)
+    # Persist the exclusive claim before a recipient may have side effects.
+    # If durability cannot be established, fail closed and leave it inspectable.
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    directory_fd = os.open(root, os.O_RDONLY)
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
     row = json.loads(entry.read_text())
     if row["status"] != "pending":
         return 3
@@ -175,7 +185,10 @@ def summarize(directory, stale_seconds=300):
             if status in {"handler_failed", "launch_failed", "unavailable", "application_unconfirmed"} or (
                     status in {"pending", "running"} and age >= stale_seconds):
                 unresolved.append({"id": row["id"], "target": row["target"], "status": status,
-                                   "age_seconds": round(age, 2)})
+                                   "age_seconds": round(age, 2),
+                                   "claim_present": (root / (row["id"] + ".claim")).is_file(),
+                                   "recovery": ("operator_review" if (root / (row["id"] + ".claim")).is_file()
+                                                else "unclaimed_review")})
         except (OSError, ValueError, KeyError, TypeError):
             counts["unreadable"] = counts.get("unreadable", 0) + 1
             unresolved.append({"id": entry.stem, "status": "unreadable"})
