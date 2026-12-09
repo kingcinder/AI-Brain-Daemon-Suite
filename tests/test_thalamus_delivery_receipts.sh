@@ -95,6 +95,27 @@ class ReceiptTests(unittest.TestCase):
             self.assertEqual(m.run(root, receipt, root / "missing", []), 1)
             self.assertEqual(m.summarize(root)["counts"], {"unavailable": 1})
             self.assertEqual(m.summarize(root)["unresolved"][0]["status"], "unavailable")
+    def test_claim_durability_and_recovery_classification(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            handler = root / "handler.sh"
+            effect = root / "effect"
+            handler.write_text('#!/bin/bash\nprintf x >> "$1"\n')
+            handler.chmod(0o700)
+            receipt = m.prepare(root, "source", "event", "target", "script", "{}")
+            entry = m.summarize(root, 0)["unresolved"][0]
+            self.assertFalse(entry["claim_present"])
+            self.assertEqual(entry["recovery"], "unclaimed_review")
+            with patch.object(m.os, "fsync", side_effect=OSError("simulated durability failure")):
+                with self.assertRaises(OSError):
+                    m.run(root, receipt, handler, [str(effect)])
+            self.assertFalse(effect.exists())
+            entry = m.summarize(root, 0)["unresolved"][0]
+            self.assertTrue(entry["claim_present"])
+            self.assertEqual(entry["recovery"], "operator_review")
+            self.assertEqual(m.run(root, receipt, handler, [str(effect)]), 3)
+            self.assertFalse(effect.exists())
     def test_stable_event_identity(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
