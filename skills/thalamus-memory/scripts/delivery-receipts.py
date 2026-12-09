@@ -125,8 +125,35 @@ def run(directory, receipt, path, args):
     write(entry, row)
     return 0 if row["status"] in {"handler_exited_ok", "application_acknowledged"} else 1
 
+def summarize(directory, stale_seconds=300):
+    """Read-only health summary; does not replay or change any recipient."""
+    root = Path(directory)
+    now = time.time()
+    counts = {}
+    unresolved = []
+    for entry in sorted(root.glob("*.json")):
+        try:
+            row = json.loads(entry.read_text())
+            status = row["status"]
+            if not isinstance(status, str):
+                raise ValueError("invalid status")
+            counts[status] = counts.get(status, 0) + 1
+            age = now - float(row.get("started_at", row["prepared_at"]))
+            if status in {"handler_failed", "launch_failed", "unavailable", "application_unconfirmed"} or (
+                    status in {"pending", "running"} and age >= stale_seconds):
+                unresolved.append({"id": row["id"], "target": row["target"], "status": status,
+                                   "age_seconds": round(age, 2)})
+        except (OSError, ValueError, KeyError, TypeError):
+            counts["unreadable"] = counts.get("unreadable", 0) + 1
+            unresolved.append({"id": entry.stem, "status": "unreadable"})
+    return {"counts": counts, "unresolved": unresolved, "stale_seconds": stale_seconds}
+
 def main(argv):
     mode, directory, *rest = argv
+    if mode == "status":
+        report = summarize(directory, int(rest[0]) if rest else 300)
+        print(json.dumps(report, sort_keys=True))
+        return 1 if report["unresolved"] else 0
     if mode == "prepare":
         print(prepare(directory, *rest))
         return 0
