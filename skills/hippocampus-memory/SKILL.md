@@ -61,6 +61,10 @@ Juno is the reasoner — the living capability. **The agent is the accumulated m
 PREPROCESS → SCORE → SEMANTIC CHECK → REINFORCE or CREATE → DECAY
 ```
 
+### Exact Conversation History
+
+Hippocampus notes are summaries. Before stating Dither's exact past words, decisions, or corrections, consult the [Memory Well skill](../memory-well/SKILL.md) and cite its record. If the well or its index is unavailable, say exact historical lookup is unavailable; do not use a summary as a verbatim substitute. Resolve disputed memory claims with a Memory Well lookup.
+
 **Key insight:** Reinforcement happens automatically during encoding. When a topic comes up again, Juno recognizes it's about an existing memory and reinforces instead of creating duplicates.
 
 ## Memory Structure

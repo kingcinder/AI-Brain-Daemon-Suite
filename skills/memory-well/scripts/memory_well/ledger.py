@@ -1,0 +1,383 @@
+"""Append-only ledger and gap-chain writer."""
+from __future__ import annotations
+
+import contextlib
+import datetime as dt
+import hashlib
+import json
+import os
+import pathlib
+import re
+import time
+from typing import Any, Iterator
+from zoneinfo import ZoneInfo
+
+try:
+    import fcntl
+except ImportError:  # Windows development checkout
+    fcntl = None
+    import msvcrt
+
+from .canonical import GENESIS, line_bytes, record_hash
+
+UTC = dt.timezone.utc
+try:
+    LA = ZoneInfo("America/Los_Angeles")
+except Exception:  # Windows dev hosts may lack IANA data; deployment uses system zoneinfo.
+    LA = dt.timezone(dt.timedelta(hours=-8), "PST")
+FIDELITY = {"verbatim", "transcript", "paraphrase"}
+SPEAKERS = {"dither", "juno", "worker", "system"}
+CHAT_KINDS = {"main", "side", "voice", "external"}
+SOURCES = {"runtime_db", "wiresweep", "corpus", "sidechat", "voice_ingress",
+           "legacy_store", "daily_file", "memory_md", "journal", "manifest"}
+SOURCE_PRIORITY = {name: index for index, name in enumerate(
+    ("runtime_db", "sidechat", "voice_ingress", "legacy_store", "wiresweep",
+     "corpus", "daily_file", "memory_md", "journal", "manifest"))}
+
+
+def now_utc() -> str:
+    return dt.datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def parse_timestamp(raw: str | None) -> tuple[str, str, list[str]]:
+    if not raw:
+        return "1970-01-01T00:00:00.000Z", "unknown", []
+    value = raw.strip()
+    precision = "millisecond" if re.search(r"\.\d+", value) else "second"
+    if re.fullmatch(r"\d{4}-\d\d-\d\d", value):
+        parsed = dt.datetime.fromisoformat(value).replace(tzinfo=UTC)
+        precision = "date"
+    else:
+        if value.endswith("Z"):
+            value = value[:-1] + "+00:00"
+        parsed = dt.datetime.fromisoformat(value)
+        flags = []
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+            flags.append("tz_assumed_utc")
+        else:
+            flags = []
+        utc = parsed.astimezone(UTC)
+        return (_format(utc, "Z"), precision, flags)
+    return (_format(parsed.astimezone(UTC), "Z"), precision, [])
+
+
+def _format(value: dt.datetime, suffix: str) -> str:
+    return value.strftime("%Y-%m-%dT%H:%M:%S.%f")[:23] + suffix
+
+
+def local_timestamp(ts_utc: str) -> str:
+    value = dt.datetime.fromisoformat(ts_utc.replace("Z", "+00:00")).astimezone(LA)
+    return value.strftime("%Y-%m-%dT%H:%M:%S.%f")[:23] + value.strftime("%z")[:3] + ":" + value.strftime("%z")[3:]
+
+
+@contextlib.contextmanager
+def whole_run_lock(root: pathlib.Path, *, wait: bool = False) -> Iterator[None]:
+    root.mkdir(parents=True, exist_ok=True)
+    path = root / "ledger.lock"
+    handle = path.open("a+b")
+    try:
+        if fcntl is not None:
+            flags = fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB)
+            fcntl.flock(handle.fileno(), flags)
+        else:
+            handle.seek(0, os.SEEK_END)
+            if handle.tell() == 0:
+                handle.write(b"0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
+    except (BlockingIOError, OSError):
+        handle.close()
+        raise RuntimeError("another memory-well ingest/reindex holds ledger.lock")
+    try:
+        yield
+    finally:
+        if fcntl is not None:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        else:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        handle.close()
+
+
+class WellStore:
+    def __init__(self, root: pathlib.Path):
+        self.root = root
+        self.ledger = root / "ledger.jsonl"
+        self.gaps = root / "gaps.jsonl"
+        self.manifests = root / "manifests"
+        self.manifest_index = self.manifests / "INDEX.jsonl"
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.manifests.mkdir(parents=True, exist_ok=True)
+
+    def records(self) -> Iterator[dict[str, Any]]:
+        if not self.ledger.exists():
+            return
+        with self.ledger.open("rb") as source:
+            for line_no, line in enumerate(source, 1):
+                if not line.endswith(b"\n"):
+                    raise ValueError(f"ledger line {line_no} lacks framing newline")
+                yield json.loads(line)
+
+    def head(self) -> tuple[int, str]:
+        seq, digest = 0, GENESIS
+        if self.ledger.exists():
+            with self.ledger.open("rb") as source:
+                for line in source:
+                    row = json.loads(line)
+                    seq, digest = row["seq"], row["hash"]
+        return seq, digest
+
+    def append_gap(self, gap: dict[str, Any]) -> str:
+        prior = GENESIS
+        count = 0
+        if self.gaps.exists():
+            with self.gaps.open("rb") as source:
+                for line in source:
+                    prior = json.loads(line)["gap_hash"]
+                    count += 1
+        row = {"v": 1, **gap, "prev_gap_hash": prior}
+        row.setdefault("gap_id", f"gap-{count + 1}")
+        bounds = row.get("bounds") or {}
+        if not any(bounds.get(key) is not None for key in ("ts_from", "ts_to", "eseq_from", "eseq_to")) \
+                and not bounds.get("msg_ids"):
+            raise ValueError("gap record must carry at least one non-empty bound")
+        row["gap_hash"] = record_hash(row, hash_field="gap_hash", prev_field="prev_gap_hash")
+        with self.gaps.open("ab") as target:
+            target.write(line_bytes(row))
+            target.flush()
+            os.fsync(target.fileno())
+        return row["gap_id"]
+
+    def append_batch(self, *, batch_id: str, source: str,
+                     records: list[dict[str, Any]], gaps: list[dict[str, Any]] | None = None,
+                     input_counts: dict[str, int] | None = None,
+                     dedup_counts: dict[str, int] | None = None,
+                     merged_into_existing: int = 0,
+                     text_conflicts: int = 0,
+                     notes: list[str] | None = None,
+                     source_locators: list[str] | None = None) -> dict[str, Any]:
+        if not re.fullmatch(r"b\d{8}T\d{6}Z-[a-z_]+-\d{3}", batch_id):
+            raise ValueError("invalid batch_id")
+        if source not in SOURCES:
+            raise ValueError(f"unknown source: {source}")
+        self.gaps.touch(exist_ok=True)
+        manifest_path = self.manifests / f"batch-{batch_id}.json"
+        if manifest_path.exists():
+            manifest_bytes = manifest_path.read_bytes()
+            manifest = json.loads(manifest_bytes)
+            indexed = False
+            if self.manifest_index.exists():
+                with self.manifest_index.open(encoding="utf-8") as source_file:
+                    indexed = any(json.loads(line).get("batch_id") == batch_id for line in source_file)
+            if not indexed:
+                index_row = {"batch_id": batch_id,
+                             "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+                             "head_hash_after": manifest["hash_range"]["head_hash_after"],
+                             "appended": manifest["output_counts"]["appended"] + manifest["output_counts"].get("text_conflicts", 0),
+                             "indexed_at": now_utc()}
+                with self.manifest_index.open("ab") as target:
+                    target.write(line_bytes(index_row)); target.flush(); os.fsync(target.fileno())
+            staging = self.manifests / "staging"
+            (staging / f"{batch_id}.jsonl").unlink(missing_ok=True)
+            (staging / f"{batch_id}.pending.json").unlink(missing_ok=True)
+            return manifest
+        gaps = gaps or []
+        for gap in gaps:
+            bounds = gap.get("bounds") or {}
+            if not any(bounds.get(key) is not None for key in ("ts_from", "ts_to", "eseq_from", "eseq_to")) \
+                    and not bounds.get("msg_ids"):
+                raise ValueError("gap record must carry at least one non-empty bound")
+        input_counts = input_counts or {"items_seen": len(records), "turns_extracted": len(records),
+                                        "skipped_per_item": 0, "skipped_aggregate": 0}
+        if input_counts.get("turns_extracted", 0) != len(records) + merged_into_existing:
+            raise ValueError("batch counts do not reconcile; batch not committed")
+        staging = self.manifests / "staging"
+        staging.mkdir(exist_ok=True)
+        pending = staging / f"{batch_id}.pending.json"
+        staged_records = staging / f"{batch_id}.jsonl"
+        other_pending = [p for p in staging.glob("*.pending.json") if p != pending]
+        if other_pending:
+            raise RuntimeError(f"unfinished batch must resume first: {other_pending[0].stem}")
+        if not pending.exists():
+            before_seq, before_hash = self.head()
+            staged_rows: list[dict[str, Any]] = []
+            previous = before_hash
+            for offset, source_record in enumerate(records, 1):
+                row = dict(source_record)
+                row["v"] = 1
+                row["seq"] = before_seq + offset
+                row["prev_hash"] = previous
+                row["hash"] = record_hash(row)
+                staged_rows.append(row)
+                previous = row["hash"]
+            temp_records = staged_records.with_suffix(".jsonl.tmp")
+            with temp_records.open("wb") as target:
+                for row in staged_rows:
+                    target.write(line_bytes(row))
+                target.flush()
+                os.fsync(target.fileno())
+            os.replace(temp_records, staged_records)
+            metadata = {"batch_id": batch_id, "source": source,
+                        "before_seq": before_seq, "before_hash": before_hash,
+                        "after_seq": before_seq + len(staged_rows), "after_hash": previous,
+                        "input_counts": input_counts, "dedup_counts": dedup_counts or {},
+                        "merged_into_existing": merged_into_existing,
+                        "text_conflicts": text_conflicts, "notes": notes or [],
+                        "source_locators": source_locators or [], "gaps": gaps}
+            temp_pending = pending.with_suffix(".tmp")
+            with temp_pending.open("wb") as target:
+                target.write(line_bytes(metadata))
+                target.flush()
+                os.fsync(target.fileno())
+            os.replace(temp_pending, pending)
+        metadata = json.loads(pending.read_text(encoding="utf-8"))
+        if metadata["batch_id"] != batch_id or metadata["source"] != source:
+            raise RuntimeError("staged batch identity mismatch")
+        # Register gaps before records and make a retry idempotent by batch + locator.
+        gap_ids = []
+        existing_gaps: dict[tuple[str, str], str] = {}
+        gap_count = 0
+        gap_previous = GENESIS
+        if self.gaps.exists():
+            with self.gaps.open("rb") as source_file:
+                for line in source_file:
+                    row = json.loads(line)
+                    existing_gaps[(row.get("discovered_by", ""), row.get("evidence_locator", ""))] = row["gap_id"]
+                    gap_count += 1
+                    gap_previous = row["gap_hash"]
+        pending_gap_lines: list[bytes] = []
+        for gap in metadata["gaps"]:
+            key = (batch_id, gap.get("evidence_locator", ""))
+            existing_id = existing_gaps.get(key)
+            if existing_id:
+                gap_ids.append(existing_id)
+                continue
+            row = {"v": 1, **gap, "prev_gap_hash": gap_previous}
+            row.setdefault("gap_id", f"gap-{gap_count + 1}")
+            bounds = row.get("bounds") or {}
+            if not any(bounds.get(field) is not None for field in ("ts_from", "ts_to", "eseq_from", "eseq_to")) \
+                    and not bounds.get("msg_ids"):
+                raise ValueError("gap record must carry at least one non-empty bound")
+            row["gap_hash"] = record_hash(row, hash_field="gap_hash", prev_field="prev_gap_hash")
+            gap_ids.append(row["gap_id"])
+            existing_gaps[key] = row["gap_id"]
+            gap_count += 1
+            gap_previous = row["gap_hash"]
+            pending_gap_lines.append(line_bytes(row))
+            if len(pending_gap_lines) >= 1000:
+                with self.gaps.open("ab") as target:
+                    target.write(b"".join(pending_gap_lines))
+                    target.flush()
+                    os.fsync(target.fileno())
+                pending_gap_lines.clear()
+        if pending_gap_lines:
+            with self.gaps.open("ab") as target:
+                target.write(b"".join(pending_gap_lines))
+                target.flush()
+                os.fsync(target.fileno())
+        with staged_records.open("rb") as staged_file:
+            staged_rows = [json.loads(line) for line in staged_file]
+        before_seq, before_hash = metadata["before_seq"], metadata["before_hash"]
+        head_seq, head_hash = self.head()
+        if head_seq < before_seq or (head_seq == before_seq and head_hash != before_hash):
+            raise RuntimeError("ledger head no longer matches staged batch base")
+        already = max(0, head_seq - before_seq)
+        if already > len(staged_rows):
+            raise RuntimeError("ledger advanced past unfinished staged batch")
+        if already:
+            with self.ledger.open("rb") as current, staged_records.open("rb") as staged:
+                for _ in range(before_seq):
+                    current.readline()
+                for offset in range(already):
+                    if current.readline() != staged.readline():
+                        raise RuntimeError(f"staged batch continuity mismatch at seq {before_seq + offset + 1}")
+        if already < len(staged_rows):
+            with self.ledger.open("ab") as target, staged_records.open("rb") as staged:
+                for _ in range(already):
+                    staged.readline()
+                import shutil
+                shutil.copyfileobj(staged, target, length=1024 * 1024)
+                target.flush()
+                os.fsync(target.fileno())
+        appended = staged_rows
+        previous = metadata["after_hash"]
+        if appended:
+            verified_seq, verified_hash = self.head()
+            if verified_seq != metadata["after_seq"] or verified_hash != previous:
+                raise RuntimeError("staged batch did not reach its expected chain head")
+        fidelity_counts = {key: 0 for key in sorted(FIDELITY)}
+        for row in appended:
+            fidelity_counts[row["fidelity"]] += 1
+        output_counts = {"appended": len(appended) - text_conflicts, "merged_into_existing": merged_into_existing,
+                         "text_conflicts": text_conflicts, "ts_conflicts": 0,
+                         "gaps_registered": len(gap_ids)}
+        manifest = {
+            "v": 1, "batch_id": batch_id, "created_at": now_utc(),
+            "tool": {"name": "memory-well", "version": "0.1.0"},
+            "source": source, "source_locators": metadata["source_locators"],
+            "input_counts": metadata["input_counts"], "output_counts": output_counts,
+            "fidelity_counts": fidelity_counts,
+            "dedup_counts": metadata["dedup_counts"] or {"by_message_id": 0, "by_eseq": 0,
+                                             "by_composite": 0, "no_match": len(appended)},
+            "seq_range": ({"first": appended[0]["seq"], "last": appended[-1]["seq"]}
+                          if appended else None),
+            "hash_range": {"prev_hash_before": before_hash, "head_hash_after": previous},
+            "gap_ids": gap_ids, "notes": metadata["notes"],
+        }
+        manifest_bytes = line_bytes(manifest).rstrip(b"\n")
+        temp = manifest_path.with_suffix(".json.tmp")
+        with temp.open("wb") as target:
+            target.write(manifest_bytes)
+            target.flush()
+            os.fsync(target.fileno())
+        os.replace(temp, manifest_path)
+        index_row = {"batch_id": batch_id,
+                     "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+                     "head_hash_after": previous, "appended": len(appended),
+                     "indexed_at": now_utc()}
+        indexed = False
+        if self.manifest_index.exists():
+            with self.manifest_index.open(encoding="utf-8") as source_file:
+                indexed = any(json.loads(line).get("batch_id") == batch_id for line in source_file)
+        if not indexed:
+            with self.manifest_index.open("ab") as target:
+                target.write(line_bytes(index_row))
+                target.flush()
+                os.fsync(target.fileno())
+        staged_records.unlink(missing_ok=True)
+        pending.unlink(missing_ok=True)
+        return manifest
+
+
+def make_record(*, ts_raw: str | None, chat_id: str, chat_kind: str,
+                speaker: str, speaker_raw: Any, text: str, fidelity: str,
+                source: str, source_id: str | None, source_seq: int | None,
+                source_locator: str, batch_id: str, retrieved_at: str | None = None,
+                urgency: str | None = None, disposition: str | None = None,
+                stream_lane: str | None = None,
+                transcript_surface: str | None = None) -> dict[str, Any]:
+    if chat_kind not in CHAT_KINDS or speaker not in SPEAKERS or fidelity not in FIDELITY:
+        raise ValueError("invalid chat_kind, speaker, or fidelity")
+    if source not in SOURCES:
+        raise ValueError(f"unknown provenance source {source}")
+    if not isinstance(text, str):
+        raise ValueError("text must be a string; withheld/null bodies belong in gaps")
+    timestamp, precision, flags = parse_timestamp(ts_raw)
+    text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    provenance = {"source": source, "source_id": source_id,
+                  "source_seq": source_seq, "source_locator": source_locator,
+                  "source_ts_raw": ts_raw, "source_text_sha256": text_hash,
+                  "disposition": disposition,
+                  "retrieved_at": retrieved_at or now_utc(), "batch_id": batch_id}
+    sensitive = bool(re.search(
+        r"(?i)(?:password|passwd|api[_ -]?key|access[_ -]?token|secret|private[_ -]?key)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,})\b",
+        text))
+    return {"ts_utc": timestamp, "ts_local": local_timestamp(timestamp),
+            "ts_precision": precision, "ts_flags": flags,
+            "chat_id": chat_id, "chat_kind": chat_kind,
+            "stream_lane": stream_lane, "transcript_surface": transcript_surface,
+            "speaker": speaker, "speaker_raw": speaker_raw, "text": text,
+            "text_sha256": text_hash, "fidelity": fidelity, "urgency": urgency,
+            "sources": [provenance], "sensitive": sensitive}
