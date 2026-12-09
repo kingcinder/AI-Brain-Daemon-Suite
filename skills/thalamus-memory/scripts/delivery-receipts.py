@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Durable per-recipient dispatch receipts. No automatic replay of uncertain effects."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+
+# Explicit recipient-owned acknowledgements are currently implemented for these routes.
+ACK_TARGETS = {
+    ('prefrontal-cortex-memory', 'scripts/note-uncertainty.sh'): 'pfc-uncertainty.json',
+    ('hippocampus-memory', 'scripts/note-salience.sh'): 'salience-hints.json',
+}
+
+def write(path, row):
+    fd, name = tempfile.mkstemp(prefix=".receipt-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w") as handle:
+            json.dump(row, handle, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(name, path)
+        directory = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
+
+def prepare(directory, source, signal, target, script, raw):
+    root = Path(directory)
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        event = json.loads(raw)
+        envelope = event.get("envelope")
+        event_id = (envelope.get("signal_id") if isinstance(envelope, dict)
+                    else event.get("signal_id"))
+    except (ValueError, AttributeError):
+        event_id = None
+        event = raw
+    digest = hashlib.sha256(json.dumps(event, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if isinstance(event_id, str) and event_id:
+        identity = json.dumps([event_id, source, signal, target, script], separators=(",", ":"))
+        receipt = uuid.uuid5(uuid.NAMESPACE_URL, "thalamus-delivery:" + identity).hex
+    else:
+        # Never collapse distinct legacy events merely because their payloads match.
+        receipt = uuid.uuid4().hex
+        event_id = None
+    entry = root / (receipt + ".json")
+    row = {"id": receipt, "source": source, "signal": signal, "target": target,
+           "script": script, "event_id": event_id, "signal_sha256": digest,
+           "status": "pending", "prepared_at": time.time()}
+    # Link a completely written record into place, never overwrite an existing
+    # pending/running/completed receipt. This also handles concurrent prepares.
+    fd, name = tempfile.mkstemp(prefix=".prepare-", dir=root)
+    os.close(fd)
+    try:
+        write(Path(name), row)
+        try:
+            os.link(name, entry)
+        except FileExistsError:
+            prior = json.loads(entry.read_text())
+            if prior["signal_sha256"] != digest:
+                raise ValueError("event identity reused with different content")
+        directory = os.open(root, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        os.unlink(name)
+    return receipt
+
+def acknowledge(directory, receipt, target, expected_json):
+    root = Path(directory)
+    if uuid.UUID(hex=receipt).hex != receipt:
+        raise ValueError("invalid receipt")
+    entry = root / (receipt + ".json")
+    row = json.loads(entry.read_text())
+    if row["status"] != "running" or row["target"] != target:
+        raise ValueError("acknowledgement target or state mismatch")
+    state_name = ACK_TARGETS.get((target, row["script"]))
+    if state_name is None:
+        raise ValueError("route does not support application acknowledgement")
+    state_path = root.parent / state_name
+    raw = state_path.read_bytes()
+    state = json.loads(raw)
+    expected = json.loads(expected_json)
+    if target == "prefrontal-cortex-memory":
+        valid = (set(expected) == {"interoceptiveDiscrepancy"}
+                 and state.get("interoceptiveDiscrepancy") == expected["interoceptiveDiscrepancy"])
+    else:
+        valid = (set(expected) == {"emotion", "salience"}
+                 and bool(state.get("hints"))
+                 and all(state["hints"][0].get(k) == v for k, v in expected.items()))
+    if not valid:
+        raise ValueError("recipient state does not match expected application")
+    # Called by recipient while its own state lock is still held.
+    write(root / (receipt + ".ack"), {
+        "id": receipt, "target": target, "state": state_name,
+        "state_sha256": hashlib.sha256(raw).hexdigest(),
+        "expected": expected, "acknowledged_at": time.time(),
+    })
+
+def run(directory, receipt, path, args):
+    root = Path(directory)
+    if uuid.UUID(hex=receipt).hex != receipt:
+        raise ValueError("invalid receipt")
+    entry = root / (receipt + ".json")
+    # An exclusive claim prevents two workers from running one receipt.
+    # A crashed claim is intentionally not replayed automatically.
+    try:
+        fd = os.open(root / (receipt + ".claim"), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        return 3
+    # Persist the exclusive claim before a recipient may have side effects.
+    # If durability cannot be established, fail closed and leave it inspectable.
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    directory_fd = os.open(root, os.O_RDONLY)
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
+    row = json.loads(entry.read_text())
+    if row["status"] != "pending":
+        return 3
+    row.update(status="running", started_at=time.time())
+    write(entry, row)
+    if not os.path.isfile(path) or not os.access(path, os.X_OK):
+        row.update(status="unavailable", exit_code=None)
+    else:
+        try:
+            env = os.environ.copy()
+            for key in ("THALAMUS_RECEIPT_DIR", "THALAMUS_RECEIPT_ID", "THALAMUS_RECEIPT_HELPER"):
+                env.pop(key, None)
+            expected_ack = (row["target"], row["script"]) in ACK_TARGETS
+            if expected_ack:
+                env.update(THALAMUS_RECEIPT_DIR=str(root.resolve()),
+                           THALAMUS_RECEIPT_ID=receipt,
+                           THALAMUS_RECEIPT_HELPER=str(Path(__file__).resolve()))
+            result = subprocess.run(["bash", path, *args], stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+            row.update(status="handler_exited_ok" if result.returncode == 0 else "handler_failed",
+                       exit_code=result.returncode)
+            if result.returncode == 0 and expected_ack:
+                ack_path = root / (receipt + ".ack")
+                try:
+                    ack = json.loads(ack_path.read_text())
+                    if ack["id"] != receipt or ack["target"] != row["target"]:
+                        raise ValueError("acknowledgement mismatch")
+                    row.update(status="application_acknowledged", application=ack)
+                except (OSError, ValueError, KeyError, TypeError):
+                    row["status"] = "application_unconfirmed"
+        except OSError:
+            row.update(status="launch_failed", exit_code=None)
+    row["finished_at"] = time.time()
+    row["elapsed_seconds"] = row["finished_at"] - row["started_at"]
+    write(entry, row)
+    return 0 if row["status"] in {"handler_exited_ok", "application_acknowledged"} else 1
+
+def summarize(directory, stale_seconds=300):
+    """Read-only health summary; does not replay or change any recipient."""
+    root = Path(directory)
+    now = time.time()
+    counts = {}
+    unresolved = []
+    for entry in sorted(root.glob("*.json")):
+        try:
+            row = json.loads(entry.read_text())
+            status = row["status"]
+            if not isinstance(status, str):
+                raise ValueError("invalid status")
+            counts[status] = counts.get(status, 0) + 1
+            age = now - float(row.get("started_at", row["prepared_at"]))
+            if status in {"handler_failed", "launch_failed", "unavailable", "application_unconfirmed"} or (
+                    status in {"pending", "running"} and age >= stale_seconds):
+                unresolved.append({"id": row["id"], "target": row["target"], "status": status,
+                                   "age_seconds": round(age, 2),
+                                   "claim_present": (root / (row["id"] + ".claim")).is_file(),
+                                   "recovery": ("operator_review" if (root / (row["id"] + ".claim")).is_file()
+                                                else "unclaimed_review")})
+        except (OSError, ValueError, KeyError, TypeError):
+            counts["unreadable"] = counts.get("unreadable", 0) + 1
+            unresolved.append({"id": entry.stem, "status": "unreadable"})
+    return {"counts": counts, "unresolved": unresolved, "stale_seconds": stale_seconds}
+
+def main(argv):
+    mode, directory, *rest = argv
+    if mode == "status":
+        report = summarize(directory, int(rest[0]) if rest else 300)
+        print(json.dumps(report, sort_keys=True))
+        return 1 if report["unresolved"] else 0
+    if mode == "prepare":
+        print(prepare(directory, *rest))
+        return 0
+    if mode == "ack":
+        acknowledge(directory, *rest)
+        return 0
+    if mode == "run":
+        receipt, path, *args = rest
+        return run(directory, receipt, path, args)
+    raise ValueError("unknown receipt operation")
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

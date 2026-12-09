@@ -47,6 +47,7 @@ fi
 
 # ── Build the signal envelope ───────────────────────────────────────────
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+SIGNAL_ID=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
 
 # Use --arg + fromjson for robust payload handling: empty → {},
 # invalid JSON → {} (fail open). Avoids --argjson parsing edge cases.
@@ -55,6 +56,7 @@ _payload_json="${PAYLOAD:-}"
 
 ENVELOPE=$(jq -nc \
     --arg ts "$NOW" \
+    --arg signal_id "$SIGNAL_ID" \
     --arg type "$TYPE" \
     --arg source "$SOURCE" \
     --arg signal "$SIGNAL" \
@@ -63,6 +65,7 @@ ENVELOPE=$(jq -nc \
     --arg payload_raw "$_payload_json" \
 '{
     ts: $ts,
+    signal_id: $signal_id,
     type: $type,
     source: $source,
     signal: $signal,

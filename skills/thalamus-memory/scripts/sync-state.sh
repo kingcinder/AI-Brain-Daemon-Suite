@@ -59,4 +59,21 @@ Signals scoring ≥0.70 are amplified, ≥0.40 pass through, ≥0.20 are attenua
 and <0.20 are suppressed to a retry queue.
 EOF
 
+# Report unresolved delivery outcomes separately from the attention counters.
+receipt_dir="$WORKSPACE/memory/thalamus-delivery-receipts"
+receipt_helper="$SCRIPT_DIR/delivery-receipts.py"
+{
+    printf '\n## Signal delivery evidence\n\n'
+    if [[ -f "$receipt_helper" ]]; then
+        report=$(python3 "$receipt_helper" status "$receipt_dir") || true
+        if jq -e '.counts and (.unresolved | type == "array")' >/dev/null 2>&1 <<< "$report"; then
+            jq -r '"- Unresolved receipts: \(.unresolved | length)", (.counts | to_entries[] | "- \(.key): \(.value)")' <<< "$report"
+        else
+            printf '%s\n' '- Delivery status unavailable (receipt inspection failed).'
+        fi
+    else
+        printf '%s\n' '- Delivery status unavailable (receipt helper missing).'
+    fi
+} >> "$OUTPUT"
+
 echo "✅ THALAMUS_STATE.md synced"
