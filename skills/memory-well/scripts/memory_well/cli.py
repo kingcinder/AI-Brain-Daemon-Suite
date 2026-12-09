@@ -50,10 +50,22 @@ def _db_path(root: pathlib.Path) -> pathlib.Path:
     return root / "index.sqlite"
 
 
-def reindex(root: pathlib.Path) -> tuple[int, str]:
+def reindex(root: pathlib.Path, *, only_if_stale: bool = False) -> tuple[int, str]:
     with whole_run_lock(root):
         store = WellStore(root)
         path = _db_path(root)
+        if only_if_stale and path.exists():
+            try:
+                db = _open_index(root)
+                try:
+                    stale, _ = _freshness(root, db)
+                finally:
+                    db.close()
+                if not stale:
+                    return tail_head(root / "ledger.jsonl")
+            except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):
+                # Index is derived; rebuild it rather than change the ledger.
+                pass
         tmp = path.with_suffix(".sqlite.tmp")
         if tmp.exists():
             tmp.unlink()
@@ -112,9 +124,10 @@ def _open_index(root: pathlib.Path) -> sqlite3.Connection:
 
 
 def _freshness(root: pathlib.Path, db: sqlite3.Connection) -> tuple[bool, int]:
-    head_seq, _ = tail_head(root / "ledger.jsonl")
-    indexed = int(db.execute("SELECT value FROM meta WHERE key='ledger_head_seq'").fetchone()[0])
-    return head_seq != indexed, indexed
+    head_seq, head_hash = tail_head(root / "ledger.jsonl")
+    meta = dict(db.execute("SELECT key, value FROM meta WHERE key IN ('ledger_head_seq', 'ledger_head_hash')"))
+    indexed = int(meta.get("ledger_head_seq", "-1"))
+    return head_seq != indexed or head_hash != meta.get("ledger_head_hash"), indexed
 
 
 def _fts_query(terms: list[str]) -> str:
