@@ -1,3 +1,111 @@
+#
+# A5 VTA live wiring — 2026-12-08
+
+## Out log
+
+Task summary: wire S92's exact-input recorder into the live VTA judge/drain writer, prove the modified path with synthetic scratch data, deploy only after identity and scratch guards, then publish this receipt and the acceptance-map update.
+
+## Stop reason
+
+Stopped before implementation and deployment. No judged-record writer exists in this worktree: `rg` found `vta-judged.jsonl` only in `skills/vta-memory/scripts/encode-pipeline.sh`, where it is read for deduplication. The script writes pending reward candidates and skips signals with no detected reward. `skills/vta-memory/scripts/log-reward.sh` writes reward state/logs; it has no semantic rejection branch. The actual external judge/drain writer therefore cannot be safely identified or wired from this checkout.
+
+The required first SSH identity check failed. Command: `ssh juno-admin hostname`. Exact output: `root@127.0.0.1: Permission denied (publickey).` Exit code: 1. Remote hostname was not obtained; no later SSH connection or write was attempted.
+
+No live ledger, replica, or script was read or written. No worktree script changed. The scratch proof was not run because no modified judgment path exists to exercise. No synthetic record was created. The S92 proof in the prior receipt is not a proof of this requested wiring.
+
+## Required next deployment steps
+
+1. Restore SSH access for the configured `juno-admin` route. On every new SSH connection, run `ssh juno-admin hostname` first and require exact hostname `htch-runtime`; stop on any other result.
+2. Read the deployed VTA scripts and locate the exact code that constructs and appends each record to `/home/hatch/.juno-brain/workspace/memory/vta-judged.jsonl`. Record the live script paths and compare their contents against checkout before editing. Do not modify the ledger.
+3. Bring the actual judge/drain caller and its input source into the worktree. Retain the original UTF-8 input bytes through judgment. After the complete rejected judged record is written, invoke `preserve-rejected-input.py` with that exact input and exact record. Ensure the encode-pipeline no-reward skip preserves the source entry for that same judgment path. Deploy the helper and caller together.
+4. In scratch only, run the modified worktree path with explicitly synthetic input and a synthetic rejected record. Verify input byte equality and matching SHA-256 from source to preserved row. Do not use ledger rows or historical outcomes as fixtures.
+5. After scratch proof passes, recheck identity, compare live/worktree scripts and record drift, then deploy helper and call site together. Run applicable syntax checks and a no-op/empty-input path that writes nothing to live state. Never write the judged ledger.
+6. Update this receipt and acceptance map with exact proof and deployment evidence.
+
+VTA-LOG remains **0** until a REAL rejected input is preserved through the live path. The 11 historical rejection outcomes remain fixture-less.
+
+## Publication and out log
+
+Published through GitHub MCP only. Remote base head was `cef917c0f6be0cdd5a587e5ead9cea12888655ea`; base tree `7d10df4a76ce252002e9ef5eb8c8741d38000da2`. Tree `9c0a1ddd56439112cca0b8927209dbda9ff2ebec`; commit `89521760b28d559e06f6d1251791662e377df0b3`; expected-head guard matched and update used `force=false`. Receipt blob SHA `9d73b68a494b494882ad5ecfdaed42c2307bafee`; map blob SHA `bf15440960a89a14fc41364122a584ad79af9bd0`. Fetch-back at the published commit returned both same blob SHAs and matched the LF-normalized local content.
+
+EXITCODE=1 (stopped at identity and writer-location blockers; no implementation/deployment)
+END=2026-12-08T23:47:28Z
+## S96 follow-up — writer location and live-path access
+
+Identity check passed first: `ssh juno-admin hostname` returned exactly `htch-runtime`. Repeated the separate hostname check before every later SSH read; every result was `htch-runtime`.
+
+### Worktree and live reads
+
+Read the worktree `skills/vta-memory/scripts/encode-pipeline.sh`, `log-reward.sh`, and `preserve-rejected-input.py`. The encoder reads `vta-judged.jsonl` only for deduplication; the no-reward branch increments `skipped` then continues; the reward logger has no rejection branch. No judged-record writer exists in the checkout.
+
+Live paths read: `/home/hatch/.juno-brain/workspace/skills/vta-memory/scripts/encode-pipeline.sh` and `/home/hatch/.juno-brain/workspace/skills/vta-memory/scripts/log-reward.sh`. Live SHA-256 values exactly match worktree: encode `ac4c041db875bae044bbd5ae8e2257cb8673956dba4b0ea940e1afc414533034`; log reward `5d5a378046579b42490e8e11e830c45669c7266c72d318d647d974debc6cd690`. The preservation helper exists only in the worktree; it was not deployed. No drift found in either live script.
+
+Searched the live VTA scripts and `/home/hatch/.juno-brain/workspace/cron.d` for the ledger writer and drain procedure. The search found the ledger reference only in the encoder. `find` found only `/home/hatch/.juno-brain/workspace/cron.d/minutely/heartbeat__interval@30m.md`; no helm-drain body file exists there or among searched files. The scheduled job body is therefore not available for read or patch from this VM filesystem. I did not infer its contents from unrelated local documentation.
+
+### Stop and exact next steps
+
+Stopped before implementation. The judgment caller is still unidentified, so neither a complete live-path change nor a safe scratch exercise of that path is possible. No worktree code changed. No scratch fixture or store was created. No live script, live store, ledger, or replica was written. No deployment or live no-op run occurred. The live ledger remains untouched.
+
+Juno must expose the saved `helm-drain` body and its exact VTA round (step 7b) to the implementation stream. Then: (1) retain each source input's exact UTF-8 bytes through judgment, including no-reward encoder signals; (2) immediately after appending each rejected judged record, pass that retained input and complete record JSON to `preserve-rejected-input.py`, writing only to `memory/vta-rejected-inputs.jsonl`; (3) scratch-run the modified encoder/helper plus exact drain caller with synthetic-only inputs and verify byte equality and SHA-256; (4) if the writer is in the scheduled body, main chat applies the reviewed body patch; (5) deploy helper and all permitted script call sites together after a fresh identity check; syntax-check and run an empty-input/no-write check; never touch `vta-judged.jsonl`.
+
+VTA-LOG remains **0** until a REAL rejection is preserved through the live path. The 11 historical rejections remain fixture-less.
+
+### Out log
+
+Task summary: S96 was to locate and wire the actual rejected-record writer, prove exact-input preservation in scratch, deploy only after proof and identity guards, then publish this receipt and acceptance map.
+
+Files changed: receipt and acceptance map only; no implementation files changed. Scratch proof: not run; blocked before wiring. Live deployment verification: not run; no deployment attempted. SSH route and hostname verified, but scheduled helm-drain body was absent from the readable VM files, so no writer patch could be safely prepared. Live script drift: none in the two compared scripts.
+
+Publication + fetch-back: first S96 commit `4690f4a8bb9504469205f6010b6fc059488123fa` used expected-head guard and `force=false`; map blob `b608aaf5179f5dff15beac8d028ce399f9216de1` matched on fetch-back. The first receipt blob `d3c59f10a967adb64c853c9b734f273abe682c3b` had one extra trailing LF from command-output serialization; that mismatch was caught and corrected in the final guarded publication. Final commit and fetch-back hashes are reported in the completion out log.
+
+EXITCODE=1 (stopped before implementation: scheduled judgment caller unavailable for read; scratch proof and deployment not safe)
+END=2026-12-09T00:33:25Z
+
+## S97 — exact-input preservation deployment — 2026-12-08
+
+### Out log
+
+Task summary: inspect the exposed helm-drain step 7b and live pending input, identify what the judge sees, deploy only the S92 recorder helper after identity and drift checks, prove the deployed helper with synthetic scratch data, and publish this receipt plus the A5 map addendum.
+
+Input availability: `pending-rewards.json` was read-only and contained `{"pending":[],"created":"2026-11-15"}`. The producer is `skills/vta-memory/scripts/preprocess-rewards.sh` plus `skills/vta-memory/scripts/encode-pipeline.sh`. Preprocess extracts transcript message text, truncates it to 800 characters, removes control characters, and collapses whitespace. The encoder stages fields `id`, `text`, `role`, `detected_rewards`, `estimated_intensity`, and `timestamp`; it truncates `text` to 500 characters. Step 7b judges that `entry.text`. Thus the exact UTF-8 judgment input is available in the pending entry and can be preserved by encoding that exact string without trimming, normalization, or a newline. The entry does not carry upstream source text beyond the producer's 500-character truncation; that longer original is not available at judgment time. `id` is the signal id, while `detected_rewards` and `estimated_intensity` are hints. The live pending list was empty, so no real entry was judged or consumed. The encoder's no-reward skip remains a separate open gap; skipped signals never enter step 7b and this stream did not turn the encoder into a judge.
+
+Step 7b writer identification: the judged-record writer is the scheduled body itself. Exact body text:
+
+> For every entry you judge — encoded or rejected — append one line to `~/.juno-brain/workspace/memory/vta-judged.jsonl`: `{"id": <the entry's id>, "verdict": "encoded"|"rejected", "ts": <iso timestamp>}`
+
+The insertion point is immediately after that append instruction and before its existing parenthetical beginning “(fix run #5, F-C12: the VTA producer skips ids in that ledger...)”. No scheduler job body was edited or executed.
+
+### Exact patch text for main chat to apply
+
+Insert this block at the insertion point above:
+
+```text
+REJECTED INPUT PRESERVATION (S97): immediately after appending each REJECTED judged-record line, preserve the exact text judged for that entry before continuing. Use the entry's `text` value exactly as held in `pending-rewards.json`; do not trim it, normalize whitespace, reconstruct it from `id`, or add a newline. The producer truncates this field to 500 characters, so this preserves the exact judgment input available to step 7b, not any longer upstream transcript text. Reuse the complete judged-record JSON object and timestamp from the line just appended; write that JSON object to a temporary UTF-8 file with no added whitespace or newline. Create unique `input` and `judged-record` temp files under `$RUN_DIR` with `mktemp`; write the entry's `text` encoded as UTF-8 without a newline to the input file. Invoke exactly:
+
+`python3 /home/hatch/.juno-brain/workspace/skills/vta-memory/scripts/preserve-rejected-input.py --input-file "$INPUT_FILE" --judged-record "$JUDGED_RECORD_FILE" --store /home/hatch/.juno-brain/workspace/memory/vta-rejected-inputs.jsonl`
+
+After successful recorder completion, remove both temp files. If the recorder fails, stop the VTA round, leave both temp files in `$RUN_DIR` for diagnosis, and do not rewrite `pending-rewards.json` as if the entry were fully handled. Never call the recorder for an encoded verdict.
+```
+
+The helper must exist at `/home/hatch/.juno-brain/workspace/skills/vta-memory/scripts/preserve-rejected-input.py`, which is its deployed path. Verification main chat will run after applying the body patch: (1) read the saved body back and confirm this block immediately follows the judged-record append instruction; (2) do not invoke the scheduler or drain against live pending state; (3) run `PYTHONPYCACHEPREFIX=/tmp/<unique>/pycache python3 -m py_compile /home/hatch/.juno-brain/workspace/skills/vta-memory/scripts/preserve-rejected-input.py` and helper `--help`; (4) invoke the deployed helper with explicitly synthetic input and a synthetic rejected JSON record into a scratch-only store; (5) verify source/stored byte equality, both SHA-256 values, the row's `input_sha256`, and its chain hash; (6) read the live judged-ledger hash before and after verification and confirm unchanged. Do not use historical ledger rows as fixtures. A future real rejection must pass through the live path before VTA-LOG can rise above 0.
+
+### Helper deployment verification
+
+Identity check was first and exact: `ssh juno-admin hostname` returned `htch-runtime`. It was repeated before remote reads and immediately before deployment. Before deployment, live/worktree SHA-256 matched: `encode-pipeline.sh` `ac4c041db875bae044bbd5ae8e2257cb8673956dba4b0ea940e1afc414533034`; `log-reward.sh` `5d5a378046579b42490e8e11e830c45669c7266c72d318d647d974debc6cd690`. No drift. The helper did not exist at the live path before deployment. Deployed only `preserve-rejected-input.py`; deployed SHA-256 `35f8eb0037e092a7f4c57fb7c785f0c367bfebcf7d0e5f68163d7ea0fa074c7d`, matching the worktree. `python3 -m py_compile` passed with `PYTHONPYCACHEPREFIX` directed to `/tmp`; `--help` exited 0. Temporary pycache, help output, and synthetic scratch files/store were removed. No live ledger, pending file, replica, or job body was written.
+
+### Deployed-helper scratch proof
+
+Used only explicit synthetic input `SYNTHETIC ONLY: reject this test input. Ω\r\nExact spacing.  ` and synthetic judged record `{"id":"s97-synthetic-only","verdict":"rejected","ts":"2026-12-08T00:00:00Z"}`. Invoked the deployed helper with `/tmp/s97-vta-rejected-inputs.jsonl` as the store. Source SHA-256: `6a86433f9fedc5c5e8677592814f946ad59d326a0721a670b4e979e63dd7b522`. Preserved text SHA-256: `6a86433f9fedc5c5e8677592814f946ad59d326a0721a670b4e979e63dd7b522`. Byte equality: `True`. Row `input_sha256` matched: `True`. Scratch chain entry hash: `a05648132e9da07dd8d01c64369cda29b5181529b6fb8743739fb60cffe56947`. Scratch store was outside live memory and then removed.
+
+The live judged ledger was not read or written by this stream. No historical outcome was used as a fixture. The 11 historical rejection outcomes remain fixture-less. The `encode-pipeline.sh` no-reward skip remains open and separate. VTA-LOG remains **0** until a REAL rejection is preserved through the live path. No scoring, training, checkpoint production, tier-rule action, eligibility change, founding-diet decision, signing, or birth step occurred.
+
+Files changed: this receipt and the A5 acceptance map addendum only in the worktree; one helper script deployed at the live scripts path. No scheduler body changed.
+
+Publication: guarded GitHub MCP publication used the fresh branch-head lookup, expected-head guard, and `force=false`. Commit and receipt/map blob SHAs, plus fetch-back match, are recorded in the stream completion out log.
+
+EXITCODE=0 (helper deployment, syntax/help checks, scratch proof, and receipt/map preparation complete; live call site awaits main-chat patch)
+END=2026-12-09T00:43:45Z
+###MAP###
 Evidence baseline: `kingcinder/AI-Brain-Daemon-Suite` code at `7dc58d2`; latest relevant `main` through this map refresh is `0e861ae`. T6 stage hardening and the full CPU suite are verified on the code revision. E1 last read the live source at 23:30Z; the 23:55Z approved Juno probe now fails traversal at `/home/hatch/.juno-brain`, so no fresh ledger reads or replica writes occurred. The union reward implementation is at `5cff44e` with evidence in `union-ecstasy-feature-2026-12-07.md`. Full CPU-only Womb suite: 292 passed, 6 skipped; no GPU work. Focused T6 suites: development 33/33, autogrowth 12/12. Current-main T18/T20/T21 fixture replay: 16/16.
 
 Checkout: AI-Brain-Daemon-Suite `main` at `74a2300`; the union reward feature is at `5cff44e` with evidence in `union-ecstasy-feature-2026-12-07.md`. Last full CPU-only Womb suite before the latest T6 guards: 290 passed, 6 skipped, CUDA/HIP/ROCR visibility disabled. Latest focused T6 suites: development 33/33, autogrowth 11/11. Windows/MSYS2 local gate on `20c9eb2` passed manifest checks, daemon job check, 60/60 shell tests and 49/49 declared tests; ShellCheck skipped because it is not installed. Push-triggered CI passed on `20c9eb2`; Verification Gate passed on `fa43a8b`. Receipts: `windows-local-ci-gate-2026-12-07.json`, [CI run](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47938378343), [Verification Gate run](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47934816441). Older live receipts remain point-in-time. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
@@ -93,3 +201,7 @@ Status: **blocked before wiring**. Worktree search found no judged-record writer
 ## S96 — A5 VTA live wiring follow-up — 2026-12-09
 
 Identity passed (`htch-runtime`). Live encoder and reward logger match worktree SHA-256 exactly; no judged-record writer appears in those scripts. Live search found no helm-drain body under `workspace/cron.d` (only the heartbeat job file), so the scheduled step 7b judgment caller could not be read or safely patched. No code or live state changed; no scratch proof or deployment was possible. VTA-LOG remains **0** until a REAL rejection is preserved through the live path. The 11 historical rejections remain fixture-less. Receipt: `a5-vta-live-wiring-2026-12-08.md`, S96 follow-up.
+
+## S97 — A5 VTA rejection preservation live helper — 2026-12-09
+
+The exact step-7b patch is recorded in [the S97 live-wiring receipt](a5-vta-live-wiring-2026-12-08.md). Deployed only `preserve-rejected-input.py`; remote syntax/help checks passed, and deployed-helper synthetic scratch proof matched source/stored SHA-256 `6a86433f9fedc5c5e8677592814f946ad59d326a0721a670b4e979e63dd7b522` with byte equality. The step-7b call-site patch is prepared for main chat and was not applied by this stream. Pending rewards were empty at inspection. The entry carries the exact judged `text` value, truncated to 500 characters by its producer; longer source transcript text is unavailable at judgment time. The encoder no-reward skip remains a separate open gap. VTA-LOG remains **0** until a REAL rejection is preserved through the live path; 11 historical rejections remain fixture-less.
