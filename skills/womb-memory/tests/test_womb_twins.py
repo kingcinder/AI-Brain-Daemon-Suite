@@ -171,6 +171,7 @@ def test_twins_retry_start_and_isolate_addressed_consumption(tmp_path):
     assert womb_conservation.balanced(state)
     assert state["gestations"][0]["sibling"] == addresses[1]["member"]
     assert not closeable_occupancies(state, entries)
+    (tmp_path / "womb-state.json").write_text(json.dumps(state))
 
     shared = {item["member"]: {"channel": item["channel"],
                               "rows": [_lot(tmp_path, item["member"], "shared-lesson")]} for item in addresses}
@@ -220,6 +221,13 @@ def test_twins_retry_start_and_isolate_addressed_consumption(tmp_path):
     assert state["gestations"][1]["state"] == "gestating"
     assert state["lineages"][left["member"]]["head"] == left["member"]
     assert not closeable_occupancies(state, entries)
+    with pytest.raises(ValueError, match="placental_delivery_recipient_unavailable"):
+        twin.deliver(attempt, "after-birth", "practice", private)
+    with pytest.raises(ValueError, match="placental_delivery_recipient_unavailable"):
+        twin.consume(attempt, left["member"], "private", folder / f"{left['member']}.pt",
+                     {"measurement": "stored"})
+    assert twin.deliver(attempt, "sibling-still-gestating", "practice",
+                        {right["member"]: shared[right["member"]]}) == [right["member"]]
     state["gestations"][1]["state"] = "birthing"
     state_path.write_text(json.dumps(state))
     assert certify.main(["--workspace", str(tmp_path.parent), "--gestation", right["member"]]) == 0
