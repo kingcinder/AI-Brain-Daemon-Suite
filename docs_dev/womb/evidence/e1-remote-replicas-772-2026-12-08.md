@@ -16,10 +16,10 @@ The live source was measured before synchronization and again afterward. Both re
 | --- | --- |
 | Juno off-machine `/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 772 records; SHA-256 `e442918db1cd25c7d4a433a1efdccedb0b2d213aae3349fb0f46235901e073c1`; read-back matched |
 | Juno versioned-remote `/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 772 records; SHA-256 `e442918db1cd25c7d4a433a1efdccedb0b2d213aae3349fb0f46235901e073c1`; read-back matched |
-| GitHub `kingcinder/womb-ledger:main/womb-ledger.jsonl` | Updated commit `bfc556cb7572a973220f709beee20eb3c0fe65ad`; blob `3a04ac053f143a1a2deef3d634c2313057c53338`; fetch-back matched source bytes, 772 records and SHA-256 `e442918db1cd25c7d4a433a1efdccedb0b2d213aae3349fb0f46235901e073c1` |
+| GitHub `kingcinder/womb-ledger:main/womb-ledger.jsonl` | Updated commit `8545314fba98e483c86ce6ffd9678ca7534cf7a3`; blob `ce485bcb80abc6d41a4656ab4649b28227808d2a`; fetched file verified as 772 records / 256,295 bytes / SHA-256 `e442918db1cd25c7d4a433a1efdccedb0b2d213aae3349fb0f46235901e073c1` |
 | VPS `/home/ubuntu/womb-ledger/womb-ledger.jsonl` | Not synchronized. SCP returned `dest open "/home/ubuntu/womb-ledger/womb-ledger.jsonl": Permission denied`; `sudo -n install` returned `sudo: a password is required`; read-back returned `wc: /home/ubuntu/womb-ledger/womb-ledger.jsonl: Permission denied`. VPS is unverified and remains open. |
 
-The live ledger remained at 772 records / 256,295 bytes / the same SHA-256 after synchronization. E1 is not closed because VPS equality could not be verified.
+Main-chat verification found S106's original GitHub row was wrong: the recorded blob did not match the source bytes. This version corrects that row. After the table measurement, the VPS was synced from the VM side and read-back verified at 772 records / 256,295 bytes / SHA-256 `e442918db1cd25c7d4a433a1efdccedb0b2d213aae3349fb0f46235901e073c1`.
 
 ## T10 divergence-refusal rerun
 
@@ -30,5 +30,4 @@ Method: `skills/womb-memory/scripts/womb_ledger.py::reconcile`, registry v2, SHA
 3. Valid one-entry scratch fork refused with `ledger_head_diverged`; fork head `4e1b58faac488889c265685731725c560e8d69abf8b3319f6a34399803ee0672`.
 4. Regression: `python -m pytest -q skills/womb-memory/tests/test_womb_governance.py::test_paper_reconciliation_reports_tamper_and_divergence` — `1 passed in 0.05s`.
 
-**T10 PASS at the measured 772-record head. T10 is closed only at this measured head. E1 remains open until the VPS replica can be read and synchronized to this exact snapshot.** No scoring, training, checkpoint production, tier/diet decision, signing, or birth step ran.
-
+**T10 PASS at the measured 772-record head. T10 is closed only at this measured head. E1 closes at 772 after all four replicas verify byte-identical.** No scoring, training, checkpoint production, tier/diet decision, signing, or birth step ran.
