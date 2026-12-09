@@ -407,23 +407,22 @@ _dispatch() {
             resolved_args="${resolved_args//\{payload_description\}/$payload_description}"
 
             local target_path="$WORKSPACE/skills/$tgt/$script"
-            if [[ -x "$target_path" ]]; then
-                # Split the arg template on whitespace while honoring the quoted
-                # values route-signals.sh emits (e.g. --trigger "gut discord")
-                # instead of word-splitting them into broken fragments.
-                local -a dispatch_args=()
-                if [ -n "$resolved_args" ]; then
-                    # xargs -n 1 emits one token per line so mapfile builds a
-                    # real array (plain `xargs` would join every token onto one
-                    # line → a single mangled argument).
-                    mapfile -t dispatch_args < <(printf '%s\n' "$resolved_args" | xargs -n 1)
-                fi
-                # Drop the inherited gate lock in the background child so the
-                # flock never outlives this gate run (children holding the
-                # inherited fd would otherwise delay decay.sh / gate.sh).
-                ( exec 200>&- 2>/dev/null || true
-                  bash "$target_path" "${dispatch_args[@]}" 2>/dev/null ) &
+            # Persist a delivery intent before the bus cursor can advance.
+            # The async worker records its exit status independently of the gate.
+            local receipt_dir="$WORKSPACE/memory/thalamus-delivery-receipts"
+            local receipt_helper="$SCRIPT_DIR/delivery-receipts.py"
+            local receipt_id
+            if ! receipt_id=$(python3 "$receipt_helper" prepare "$receipt_dir" "$source" "$signal_name" "$tgt" "$script" "$raw_signal"); then
+                echo "thalamus: delivery receipt registration failed for $tgt/$script" >&2
+                return 1
             fi
+            local -a dispatch_args=()
+            if [ -n "$resolved_args" ]; then
+                mapfile -t dispatch_args < <(printf '%s\n' "$resolved_args" | xargs -n 1)
+            fi
+            # Keep the gate lock out of the worker: some handlers call the gate.
+            ( exec 200>&-
+              python3 "$receipt_helper" run "$receipt_dir" "$receipt_id" "$target_path" "${dispatch_args[@]}" ) &
         done
     fi
 }
@@ -482,7 +481,7 @@ _process() {
         return 0
     fi
 
-    tail -n +$((start_line + 1)) "$SIGNAL_LOG" 2>/dev/null | while IFS= read -r line; do
+    head -n "$total_lines" "$SIGNAL_LOG" | tail -n +$((start_line + 1)) | while IFS= read -r line; do
         [[ -z "$line" ]] && continue
 
         local scored action source signal_name intensity
