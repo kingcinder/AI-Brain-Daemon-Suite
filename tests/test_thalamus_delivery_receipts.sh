@@ -42,5 +42,49 @@ class ReceiptTests(unittest.TestCase):
             self.assertEqual(m.run(receipts, interrupted, handler, [str(effect), "0"]), 3)
             self.assertEqual(read(interrupted)["status"], "pending")
             self.assertEqual(effect.read_text(), "xx")
+    def test_recipient_acknowledgement(self):
+        import os
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            memory = root / "memory"
+            memory.mkdir()
+            receipts = memory / "thalamus-delivery-receipts"
+            handler = Path(sys.argv[1]) / "skills/prefrontal-cortex-memory/scripts/note-uncertainty.sh"
+            # A raw checkout may not preserve execute bits; use an isolated copy.
+            copy = root / "handler.sh"
+            copy.write_bytes(handler.read_bytes())
+            copy.chmod(0o700)
+            def prepare():
+                return m.prepare(receipts, "insula-memory", "interoceptive_discrepancy",
+                                 "prefrontal-cortex-memory", "scripts/note-uncertainty.sh", '{}')
+            def read(i):
+                return json.loads((receipts / (i + ".json")).read_text())
+            with patch.dict(os.environ, {"WORKSPACE": str(root)}):
+                i = prepare()
+                self.assertEqual(m.run(receipts, i, copy, ["--value", "0.73"]), 0)
+                self.assertEqual(read(i)["status"], "application_acknowledged")
+                self.assertEqual(read(i)["application"]["expected"], {"interoceptiveDiscrepancy": 0.73})
+                self.assertEqual(json.loads((memory / "pfc-uncertainty.json").read_text())["interoceptiveDiscrepancy"], 0.73)
+                copy.write_text("#!/bin/bash\nexit 0\n")
+                i = prepare()
+                self.assertEqual(m.run(receipts, i, copy, []), 1)
+                self.assertEqual(read(i)["status"], "application_unconfirmed")
+                self.assertFalse((receipts / (i + ".ack")).exists())
+                i = prepare()
+                row = read(i)
+                row["status"] = "running"
+                m.write(receipts / (i + ".json"), row)
+                with self.assertRaises(ValueError):
+                    m.acknowledge(receipts, i, "hippocampus-memory", "{}")
+                with self.assertRaises(ValueError):
+                    m.acknowledge(receipts, i, "prefrontal-cortex-memory", '{"interoceptiveDiscrepancy":0.12}')
+                hip = Path(sys.argv[1]) / "skills/hippocampus-memory/scripts/note-salience.sh"
+                copy.write_bytes(hip.read_bytes())
+                i = m.prepare(receipts, "amygdala-memory", "salience_tag", "hippocampus-memory",
+                              "scripts/note-salience.sh", '{}')
+                self.assertEqual(m.run(receipts, i, copy, ["--emotion", "joy", "--salience", "0.67"]), 0)
+                self.assertEqual(read(i)["status"], "application_acknowledged")
+                self.assertEqual(read(i)["application"]["expected"], {"emotion": "joy", "salience": 0.67})
 unittest.main(argv=["receipt-tests"], verbosity=2)
 PY
