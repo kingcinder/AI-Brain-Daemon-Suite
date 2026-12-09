@@ -65,11 +65,3 @@ fi
 # Best-effort staleness tracking: record that this state was actually read,
 # separate from lastUpdated (write path). Never blocks or fails the output above.
 { jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$STATE_FILE" > "$STATE_FILE.tmp.$$" && mv "$STATE_FILE.tmp.$$" "$STATE_FILE"; } 2>/dev/null || true
-
-# Best-effort staleness tracking: record that this state was actually read,
-# separate from lastUpdated (write path). Never blocks or fails the output above.
-{ jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$STATE_FILE" > "$STATE_FILE.tmp.$$" && mv "$STATE_FILE.tmp.$$" "$STATE_FILE"; } 2>/dev/null || true
-
-# Best-effort staleness tracking: record that this state was actually read,
-# separate from lastUpdated (write path). Never blocks or fails the output above.
-{ jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$STATE_FILE" > "$STATE_FILE.tmp.$$" && mv "$STATE_FILE.tmp.$$" "$STATE_FILE"; } 2>/dev/null || true
