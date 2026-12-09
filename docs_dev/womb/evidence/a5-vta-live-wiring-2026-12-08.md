@@ -79,7 +79,7 @@ The insertion point is immediately after that append instruction and before its 
 Insert this block at the insertion point above:
 
 ```text
-REJECTED INPUT PRESERVATION (S97): immediately after appending each REJECTED judged-record line, preserve the exact text judged for that entry before continuing. Use the entry's `text` value exactly as held in `pending-rewards.json`; do not trim it, normalize whitespace, reconstruct it from `id`, or add a newline. The producer truncates this field to 500 characters, so this preserves the exact judgment input available to step 7b, not any longer upstream transcript text. Reuse the complete judged-record JSON object and timestamp from the line just appended; write that JSON object to a temporary UTF-8 file with no added whitespace or newline. Create unique `input` and `judged-record` temp files under `$RUN_DIR` with `mktemp`; write the entry's `text` encoded as UTF-8 without a newline to the input file. Invoke exactly:
+REJECTED INPUT PRESERVATION (S97): immediately after appending each REJECTED judged-record line, preserve the exact text judged for that entry before continuing. Set `ENTRY_TEXT` to the entry's `text` value exactly as held in `pending-rewards.json`, and set `JUDGED_RECORD_JSON` to the complete JSON object and timestamp from the exact line just appended. Do not trim `ENTRY_TEXT`, normalize whitespace, reconstruct it from `id`, or add a newline. The producer truncates this field to 500 characters, so this preserves the exact judgment input available to step 7b, not any longer upstream transcript text. Create unique temp files under `$RUN_DIR`: `INPUT_FILE=$(mktemp "$RUN_DIR/vta-rejected-input.XXXXXX")` and `JUDGED_RECORD_FILE=$(mktemp "$RUN_DIR/vta-rejected-record.XXXXXX")`. Write each without a trailing newline using `python3 -c 'import sys; sys.stdout.buffer.write(sys.argv[1].encode("utf-8"))' "$ENTRY_TEXT" > "$INPUT_FILE"` and `python3 -c 'import sys; sys.stdout.buffer.write(sys.argv[1].encode("utf-8"))' "$JUDGED_RECORD_JSON" > "$JUDGED_RECORD_FILE"`. Invoke exactly:
 
 `python3 /home/hatch/.juno-brain/workspace/skills/vta-memory/scripts/preserve-rejected-input.py --input-file "$INPUT_FILE" --judged-record "$JUDGED_RECORD_FILE" --store /home/hatch/.juno-brain/workspace/memory/vta-rejected-inputs.jsonl`
 
@@ -100,8 +100,8 @@ The live judged ledger was not read or written by this stream. No historical out
 
 Files changed: this receipt and the A5 acceptance map addendum only in the worktree; one helper script deployed at the live scripts path. No scheduler body changed.
 
-Publication: fetch-back caught that the first S97 MCP commit (`01c0e2606647023c7cb1c7517b07b797588fb2b2`) concatenated receipt and map content due to local content extraction. A corrected follow-up uses fresh separate reads, a fresh branch-head lookup, expected-head guard, and `force=false`. Final commit and matching blob SHAs are recorded in the stream completion out log.
+Publication: the first corrected GitHub MCP publication was commit `346364a8bc76224b1c45e110cd23925f92fa4bd0`; receipt blob `83a4577eba9926752920dfd1d2bc70e3dfc1bfb0` and map blob `d6a490ee495817fcc56b029b8ceba39099c74fa5` fetched back with matching blob SHAs and LF-normalized content. The final publication hashes after this log update are in the stream completion out log.
 
 EXITCODE=0 (helper deployment, syntax/help checks, scratch proof, and receipt/map preparation complete; live call site awaits main-chat patch)
-END=2026-12-09T00:43:45Z
+END=2026-12-09T00:50:00Z
 
