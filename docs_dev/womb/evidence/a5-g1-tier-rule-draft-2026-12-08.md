@@ -1,6 +1,14 @@
 # A5 G1 eligible-tier rule — gate-review draft — 2026-12-08
 
-**Status: DRAFT — unsigned, not adopted.** This receipt proposes a contract for gate review. It does not amend the factory plan, authorize scoring, alter `tier-eligibility.json`, or qualify any current row.
+**Status: AMENDED-PER-RULING 2026-12-09 — unsigned, no gate adoption claimed.** The original draft below was not adopted as written. Dither's ruling amends its eligible-tier definition; it does not authorize scoring, alter any current row's adjudication, or establish a positive count.
+
+## Dither ruling — 2026-12-09
+
+Dither ruled verbatim: **“Silver is qualified AI adjudicated tokens. And they count.”**
+
+This overrides the original human-adjudicated-only definition of silver and the exclusion of AI-adjudicated material. Amended eligible tiers: `human_adjudicated_gold` and `silver`, where `silver` means qualified AI-adjudicated tokens that count toward G1. Working reading of “qualified,” stated back to Dither without correction at record time: the AI adjudicator is independent of both the row's producer and its consumer; the eater does not judge its own intake.
+
+The following original predicate terms stand: MATCH lot reconciliation; attestation bound to row ID and exact text hash; WA snapshot source binding; pinned production tokenizer SHA-256 `848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3` and fixed counting convention; contamination pass; exclusion of 404 refused rows; count once across lots and mirrors; independent recount before scoring; and manifest-only counting with no estimates or dilution. These terms remain subject to gate review and are not thereby adopted beyond Dither's ruling.
 
 ## Why this draft exists
 
@@ -10,16 +18,11 @@ Measured baseline: S79 adjudicated 0 passage IDs and added 0 eligible tokens. It
 
 ## 1. Allowed eligible tiers — proposed closed list
 
-**Proposal for gate judgment:** for F0 G1, the only eligible row tiers are:
-
-- `human_adjudicated_gold`
-- `human_adjudicated_silver`
-
-These names normalize Factory §6.1's stated “human-adjudicated gold/silver” vocabulary into machine-stable tier identifiers; the exact identifiers are proposed, not existing plan text. The allowed set is closed. Candidate tier, `unreviewed_candidate`, and `ai_adjudicated_candidate_not_human_gold` are ineligible. Factory §6.1 explicitly sends the public feedstock in at candidate tier under its own “not human-adjudicated gold/silver” label. S50 records all current WA rows as `unreviewed_candidate` and the public lot as `ai_adjudicated_candidate_not_human_gold`; each currently contributes zero.
+**Amended per Dither's ruling:** for F0 G1, eligible tiers are `human_adjudicated_gold` and `silver`, where `silver` means qualified AI-adjudicated tokens. Qualified silver counts toward G1. The AI adjudicator must be independent of the row's producer and consumer under the working reading recorded above. The original proposed `human_adjudicated_silver` definition is rejected as written. Candidate tier and `unreviewed_candidate` remain ineligible; `ai_adjudicated_candidate_not_human_gold` alone does not establish qualified silver. Factory §6.1's public candidate label does not establish adjudication evidence.
 
 Any additional tier or changed meaning requires a signed amendment to the governing contract before it can count. Relabeling, mapping, inference, or promotion to meet a floor or budget is not an amendment. Factory §§5.2, 6.2–6.3 prohibit dilution and tier promotion to satisfy floors, and reclassification to satisfy a floor.
 
-**Grounding:** Factory §§5.2, 6.1–6.3; S50 eligibility-manifest audit, “Lot inventory and adjudication” and “Token counts.” Exact enum spellings and signed-amendment condition are proposals requiring gate judgment.
+**Grounding:** Factory §§5.2, 6.1–6.3; Dither ruling dated 2026-12-09; S50 eligibility-manifest audit, “Lot inventory and adjudication” and “Token counts.” Exact enum spellings and signed-amendment condition remain proposals requiring gate judgment, except silver eligibility as ruled by Dither.
 
 ## 2. Row predicate — proposed conjunctive test
 
@@ -27,20 +30,20 @@ A passage row counts toward F0's approximately 100M target only if **every** con
 
 1. Its immutable lot manifest is admitted under the applicable contract, binds exact row-file SHA-256 values, and independently reconciles expected versus extracted counts as **MATCH**. SHORTFALL and OVERCOUNT lots contribute zero until corrected and recounted under an authorized new manifest; counts are never padded or carried across vintages. Factory §6.1 establishes lot immutability and MATCH / SHORTFALL / OVERCOUNT reporting.
 2. The row carries exactly one tier from §1, recorded on that row and included in the lot's per-tier manifest counts. Factory §6.1 requires per-row tiers and per-tier counts; the allowed set is this proposal.
-3. The row carries a human adjudication attestation naming the individual adjudicator and adjudication date, bound to the row ID and exact text hash. Attestation format and required fields are proposed because Factory §6.1 requires attestations but does not define their schema.
+3. The row carries a tier-appropriate adjudication attestation naming the adjudicator and adjudication date, bound to the row ID and exact text hash. Gold requires a human adjudicator. Silver requires an AI adjudicator independent of both producer and consumer, with that independence evidenced. Attestation format and required fields are proposed because Factory §6.1 requires attestations but does not define their schema.
 4. The row's source resolves within the WA appellate snapshot through its source manifest and the source-manifest SHA-256. The current S79 source manifest is `source_manifest.jsonl`, SHA-256 `c9dfec729c0986f56eb4ac127e68ec9b949391cba091e39270597a3bc38402c4`; that receipt says it contains source-level metadata, not passage IDs. Therefore a lot must also bind the row to a source ID in that exact snapshot. Snapshot membership and source-to-row binding are gate-proposed checks, not established by the source manifest alone.
 5. The exact row text is tokenized using the pinned production tokenizer SHA-256 `848196f8e6417e8337db36b9ce63772297261662c929d1a6ae19c539935b51b3`. Proposed counting convention: `tokenizers` 0.23.3 with `add_special_tokens=false`, matching the prior raw-candidate inventory described in S50. This convention must be confirmed in the adopted runner contract. A changed tokenizer hash invalidates all dependent counts. S50 eligibility audit confirms the pinned tokenizer hash matches production.
 6. The row passes the adopted contamination screen, with result and screen version bound into the lot evidence. Factory §5.3 requires consumed corpus versions to be hash-verified and contamination-screened; applying that requirement to each counted row and recording the screen result are proposed operational details.
 7. The row is not among the 404 refused rows excluded by the D3 admission record. S50 eligibility audit, “Lot inventory and adjudication,” records those 404 as refused, not lotted, and contributing zero.
 8. The row is counted once across all lots and vintages. Duplicate passage IDs or exact-text hashes, pending-review overlays, replacement lots, and D3-R2 mirrored copies add no volume. S50 reports only 39,786 unique WA passage IDs across existing lots and states D3-R2 mirrors add no distinct rows.
 
-**Predicate summary:** `qualifies(row) = MATCH lot ∧ allowed row tier ∧ valid human attestation ∧ WA snapshot source binding ∧ pinned-tokenizer count ∧ contamination pass ∧ not refused ∧ unique across vintages/mirrors`. Failure of any term means zero eligible tokens for that row.
+**Predicate summary:** `qualifies(row) = MATCH lot ∧ allowed row tier ∧ valid tier-appropriate attestation with required independence ∧ WA snapshot source binding ∧ pinned-tokenizer count ∧ contamination pass ∧ not refused ∧ unique across vintages/mirrors`. Failure of any term means zero eligible tokens for that row.
 
 ## 3. Trusted producer and attestation — proposed controls
 
-Only an identified human adjudicator may attest a row's tier. Store, per row, adjudicator identity, adjudication date, row/passage ID, exact text SHA-256, assigned allowed tier, and the signed or otherwise authenticated attestation reference in the immutable lot payload or a hash-bound sidecar. A machine-generated proposal, model label, source label, extractor, lotter, or runner output is never an adjudication attestation. The human adjudicator must not be the producer of the row. “Producer” should include the row's author/source creator and anyone who created or transformed its substantive text; identity and independence evidence are required for gate review.
+For gold, an identified human adjudicator may attest the row tier. For silver, an identified AI adjudicator may attest only when independent of both row producer and consumer. Store, per row, adjudicator identity, adjudication date, row/passage ID, exact text SHA-256, assigned allowed tier, and the signed or otherwise authenticated attestation reference in the immutable lot payload or a hash-bound sidecar. A machine-generated proposal, unqualified model label, source label, extractor, lotter, or runner output is never an adjudication attestation. The adjudicator must not be the producer of the row; a silver adjudicator must also be independent of its consumer. “Producer” should include the row's author/source creator and anyone who created or transformed its substantive text; identity and independence evidence are required for gate review.
 
-Factory §6.1 establishes that lots carry attestations and source metadata. It does not define the trusted role, identity proof, independence test, or attestation schema; those controls are proposals requiring gate judgment. S79 records 0 human annotations and adjudications, and its proposal records remain `unreviewed_candidate`, so the proposed controls do not describe any current row as attested.
+Factory §6.1 establishes that lots carry attestations and source metadata. It does not define the trusted role, identity proof, independence test, or attestation schema; those controls remain proposals requiring gate judgment. Dither's ruling changes silver eligibility only; it does not settle these implementation details. S79 records 0 human annotations and adjudications, and its proposal records remain `unreviewed_candidate`, so the proposed controls do not describe any current row as attested.
 
 ## 4. Independent recount — proposed procedure
 
@@ -70,4 +73,4 @@ Eligibility decides which tokens may enter G1's numerator. Floors decide whether
 
 **Gate review: adopt as written, amend, or reject this proposed eligible-tier rule and row predicate. Adoption is not this stream's to grant.**
 
-This draft changes no eligible-token count, promotes no tier, and decides no founding-diet question. Diet-broadening proposals remain unadopted and Dither-reserved. The current count remains 0; no scoring, signing, training, acquisition, or birth is authorized by this receipt. S79 records the 0-token result and explicitly leaves policy creation and candidate relabeling outside that stream's authority; S50 records the 0 count and missing checkpoint fields.
+This draft changes no eligible-token count, promotes no tier, and decides no founding-diet question. Diet-broadening proposals remain unadopted and Dither-reserved. The amended rule does not itself change the current count, which remains 0; no scoring, signing, training, acquisition, or birth is authorized by this receipt. S79 records the 0-token result and explicitly leaves policy creation and candidate relabeling outside that stream's authority; S50 records the 0 count and missing checkpoint fields.

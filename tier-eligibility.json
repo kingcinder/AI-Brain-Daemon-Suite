@@ -10,6 +10,6 @@
   "checkpoint_sha256_status": "MISSING",
   "checkpoint_sha256_unblock": "Needs the hash of that exact evaluated checkpoint, produced by the same authorized process.",
   "eligibility_status": "incomplete",
-  "eligibility_reason": "No new uncovered passage IDs or independently adjudicated rows could be established from the inspected inputs. The source manifests enumerate opinions, while all 7,494 proposal passage IDs fall within the capped sample; the 486,737 uncovered count remains count-only. No qualifying tier or positive token count can be established.",
+  "eligibility_reason": "Re-derived under Dither's 2026-12-09 ruling from the eight inspected lot manifests: no lot qualifies as silver. All WA lots are unreviewed_candidate; the only AI-labeled lot declares ai_adjudicated_candidate_not_human_gold and is SHORTFALL (1,540 extracted / 1,770 expected). No manifest evidence establishes qualified AI adjudication independent of both producer and consumer, and the lot also fails MATCH reconciliation. Therefore eligible tokens remain 0. A lot needs an immutable admitted manifest with MATCH reconciliation, row-level silver tier, independent AI adjudicator evidence distinct from producer and consumer, attestation bound to row ID and exact text hash, WA snapshot/source binding, pinned-tokenizer count, contamination pass, refused-row exclusion, deduplicated count, and an independent MATCH recount before tokens can be added.",
   "scoring_status": "blocked"
 }
