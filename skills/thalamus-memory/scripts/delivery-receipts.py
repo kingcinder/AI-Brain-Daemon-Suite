@@ -37,12 +37,45 @@ def write(path, row):
 def prepare(directory, source, signal, target, script, raw):
     root = Path(directory)
     root.mkdir(parents=True, exist_ok=True)
-    receipt = uuid.uuid4().hex
-    write(root / (receipt + ".json"), {
-        "id": receipt, "source": source, "signal": signal, "target": target,
-        "script": script, "signal_sha256": hashlib.sha256(raw.encode()).hexdigest(),
-        "status": "pending", "prepared_at": time.time()
-    })
+    try:
+        event = json.loads(raw)
+        envelope = event.get("envelope")
+        event_id = (envelope.get("signal_id") if isinstance(envelope, dict)
+                    else event.get("signal_id"))
+    except (ValueError, AttributeError):
+        event_id = None
+        event = raw
+    digest = hashlib.sha256(json.dumps(event, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if isinstance(event_id, str) and event_id:
+        identity = json.dumps([event_id, source, signal, target, script], separators=(",", ":"))
+        receipt = uuid.uuid5(uuid.NAMESPACE_URL, "thalamus-delivery:" + identity).hex
+    else:
+        # Never collapse distinct legacy events merely because their payloads match.
+        receipt = uuid.uuid4().hex
+        event_id = None
+    entry = root / (receipt + ".json")
+    row = {"id": receipt, "source": source, "signal": signal, "target": target,
+           "script": script, "event_id": event_id, "signal_sha256": digest,
+           "status": "pending", "prepared_at": time.time()}
+    # Link a completely written record into place, never overwrite an existing
+    # pending/running/completed receipt. This also handles concurrent prepares.
+    fd, name = tempfile.mkstemp(prefix=".prepare-", dir=root)
+    os.close(fd)
+    try:
+        write(Path(name), row)
+        try:
+            os.link(name, entry)
+        except FileExistsError:
+            prior = json.loads(entry.read_text())
+            if prior["signal_sha256"] != digest:
+                raise ValueError("event identity reused with different content")
+        directory = os.open(root, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        os.unlink(name)
     return receipt
 
 def acknowledge(directory, receipt, target, expected_json):
