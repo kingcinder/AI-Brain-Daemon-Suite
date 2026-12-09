@@ -269,13 +269,9 @@ MUTATE_EOF
     chmod +x "$MUTATE_SCRIPT"
     "$SAFE_WRITE" "$STATE_FILE" "$MUTATE_SCRIPT"
   else
-    # safe-write.sh missing — fall back to the old unguarded write rather than
-    # failing the whole run over a lock utility that isn't there.
-    NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-    UPDATED=$(jq --arg now "$NOW" \
-      '.stats.encodingRuns = (.stats.encodingRuns // 0) + 1 | .lastUpdated = $now' \
-      "$STATE_FILE")
-    echo "$UPDATED" > "$STATE_FILE"
+    # Refuse an unlocked state write; preserve the previous valid state.
+    echo "ACC: safe-write.sh unavailable; encoding stats unchanged" >&2
+    return 1
   fi
 }
 
