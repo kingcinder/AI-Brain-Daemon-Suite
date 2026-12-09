@@ -38,6 +38,21 @@ def _write_json(path, value):
     _write_once(path, lambda stream: stream.write(data))
 
 
+def _require_placental_recipient(memory, member):
+    """A child's gestational channel closes at certification, not sibling settlement.
+
+    The certificate is also checked so a partial certification write fails closed.
+    Unknown members and missing lifecycle evidence cannot authorize new exchanges.
+    """
+    root = Path(memory)
+    state = _read(root / "womb-state.json")
+    matches = [g for g in state.get("gestations", []) if g.get("id") == member]
+    if (len(matches) != 1
+            or matches[0].get("state") not in {"gestating", "at_term", "birthing"}
+            or (root / "womb-births" / f"{member}.certificate.json").exists()):
+        raise ValueError("placental_delivery_recipient_unavailable")
+
+
 class TwinStore:
     def __init__(self, memory, *, fixture=False):
         self.memory = Path(memory)
@@ -193,11 +208,8 @@ class TwinStore:
             if any(entry.get("action") == "gestation_occupancy_closed"
                    and entry.get("attempt_id") == attempt for entry in entries):
                 raise ValueError("placental_delivery_occupancy_closed")
-            state_path = self.memory / "womb-state.json"
-            lifecycle = {g["id"]: g["state"] for g in _read(state_path).get("gestations", [])}
-            if any(lifecycle.get(member) in ("stillborn", "archived", "reabsorbed", "quarantined", "frozen")
-                   for member in deliveries):
-                raise ValueError("placental_delivery_recipient_unavailable")
+            for member in deliveries:
+                _require_placental_recipient(self.memory, member)
             records = []
             for member, batch in sorted(deliveries.items()):
                 target = members[member]
@@ -228,6 +240,7 @@ class TwinStore:
                              == (attempt, member, batch)), None)
             if delivery is None:
                 raise ValueError("placental_consumption_missing_delivery")
+            _require_placental_recipient(self.memory, member)
             digest = womb_founder._file_hash(checkpoint_path)
             saved = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
             if (saved.get("child") or (saved.get("identity") or {}).get("child")) != member:
