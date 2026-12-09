@@ -119,3 +119,7 @@ Prior acceptance-map content above is preserved verbatim. S86 receipt: `conforma
 - **E1/T10:** unchanged at PASS/equality for the 745-record snapshot only. No live ledger/replica reads or writes in S86. S73 publication gap remains separate from S84’s VTA-LOG publication.
 
 No prior T1–T21 acceptance-map line was edited or removed.
+
+## S101 — founding-architecture conformance re-audit #7 — 2026-12-08
+
+Result: **0 conforming / 0 diverging / 28 unverified**. No decision changed status. S89 verified the published 526,523-row uncapped A5 manifest; S90 still reports NOT READY, 0 eligible tokens, missing evaluated checkpoint, and unsigned/unadopted G1 draft. S97/S98 VTA helper and byte-only retention deployments plus the reported live step-7b patches do not establish a genuine rejected-input observation or child loop; VTA-LOG remains 0. S99 E1/T10 PASS is limited to the 762-record head (ledger SHA-256 `146e1dff7203a3a747bdd9f4c6402e40520a468235503e33f613f39f16075a68`). S100's 767-record rerun was still in flight at cutoff and is excluded. Full item-by-item receipt: `conformance-audit-7-2026-12-08.md`. All prior acceptance-map bytes/lines are retained verbatim before this addendum.
