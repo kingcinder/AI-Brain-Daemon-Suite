@@ -89,3 +89,7 @@ The recorder design is implemented and proved in scratch at `skills/vta-memory/s
 ## S95 — A5 VTA live wiring — 2026-12-08
 
 Status: **blocked before wiring**. Worktree search found no judged-record writer to patch; the VM identity check `ssh juno-admin hostname` failed with `root@127.0.0.1: Permission denied (publickey).` No script or live state changed. No scratch proof for live-path wiring was possible. VTA-LOG remains **0** until a REAL rejected input is preserved through the live path. Historical 11 rejection outcomes remain fixture-less. Required next steps and guarded deploy procedure: `a5-vta-live-wiring-2026-12-08.md`.
+
+## S96 — A5 VTA live wiring follow-up — 2026-12-09
+
+Identity passed (`htch-runtime`). Live encoder and reward logger match worktree SHA-256 exactly; no judged-record writer appears in those scripts. Live search found no helm-drain body under `workspace/cron.d` (only the heartbeat job file), so the scheduled step 7b judgment caller could not be read or safely patched. No code or live state changed; no scratch proof or deployment was possible. VTA-LOG remains **0** until a REAL rejection is preserved through the live path. The 11 historical rejections remain fixture-less. Receipt: `a5-vta-live-wiring-2026-12-08.md`, S96 follow-up.

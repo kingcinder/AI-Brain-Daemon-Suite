@@ -29,3 +29,33 @@ Published through GitHub MCP only. Remote base head was `cef917c0f6be0cdd5a587e5
 
 EXITCODE=1 (stopped at identity and writer-location blockers; no implementation/deployment)
 END=2026-12-08T23:47:28Z
+## S96 follow-up — writer location and live-path access
+
+Identity check passed first: `ssh juno-admin hostname` returned exactly `htch-runtime`. Repeated the separate hostname check before every later SSH read; every result was `htch-runtime`.
+
+### Worktree and live reads
+
+Read the worktree `skills/vta-memory/scripts/encode-pipeline.sh`, `log-reward.sh`, and `preserve-rejected-input.py`. The encoder reads `vta-judged.jsonl` only for deduplication; the no-reward branch increments `skipped` then continues; the reward logger has no rejection branch. No judged-record writer exists in the checkout.
+
+Live paths read: `/home/hatch/.juno-brain/workspace/skills/vta-memory/scripts/encode-pipeline.sh` and `/home/hatch/.juno-brain/workspace/skills/vta-memory/scripts/log-reward.sh`. Live SHA-256 values exactly match worktree: encode `ac4c041db875bae044bbd5ae8e2257cb8673956dba4b0ea940e1afc414533034`; log reward `5d5a378046579b42490e8e11e830c45669c7266c72d318d647d974debc6cd690`. The preservation helper exists only in the worktree; it was not deployed. No drift found in either live script.
+
+Searched the live VTA scripts and `/home/hatch/.juno-brain/workspace/cron.d` for the ledger writer and drain procedure. The search found the ledger reference only in the encoder. `find` found only `/home/hatch/.juno-brain/workspace/cron.d/minutely/heartbeat__interval@30m.md`; no helm-drain body file exists there or among searched files. The scheduled job body is therefore not available for read or patch from this VM filesystem. I did not infer its contents from unrelated local documentation.
+
+### Stop and exact next steps
+
+Stopped before implementation. The judgment caller is still unidentified, so neither a complete live-path change nor a safe scratch exercise of that path is possible. No worktree code changed. No scratch fixture or store was created. No live script, live store, ledger, or replica was written. No deployment or live no-op run occurred. The live ledger remains untouched.
+
+Juno must expose the saved `helm-drain` body and its exact VTA round (step 7b) to the implementation stream. Then: (1) retain each source input's exact UTF-8 bytes through judgment, including no-reward encoder signals; (2) immediately after appending each rejected judged record, pass that retained input and complete record JSON to `preserve-rejected-input.py`, writing only to `memory/vta-rejected-inputs.jsonl`; (3) scratch-run the modified encoder/helper plus exact drain caller with synthetic-only inputs and verify byte equality and SHA-256; (4) if the writer is in the scheduled body, main chat applies the reviewed body patch; (5) deploy helper and all permitted script call sites together after a fresh identity check; syntax-check and run an empty-input/no-write check; never touch `vta-judged.jsonl`.
+
+VTA-LOG remains **0** until a REAL rejection is preserved through the live path. The 11 historical rejections remain fixture-less.
+
+### Out log
+
+Task summary: S96 was to locate and wire the actual rejected-record writer, prove exact-input preservation in scratch, deploy only after proof and identity guards, then publish this receipt and acceptance map.
+
+Files changed: receipt and acceptance map only; no implementation files changed. Scratch proof: not run; blocked before wiring. Live deployment verification: not run; no deployment attempted. SSH route and hostname verified, but scheduled helm-drain body was absent from the readable VM files, so no writer patch could be safely prepared. Live script drift: none in the two compared scripts.
+
+Publication SHAs and fetch-back result: recorded after guarded GitHub MCP publication below.
+
+EXITCODE=1 (stopped before implementation: scheduled judgment caller unavailable for read; scratch proof and deployment not safe)
+END=2026-12-09T00:30:48Z
