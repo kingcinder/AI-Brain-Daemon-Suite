@@ -416,6 +416,8 @@ _dispatch() {
                 echo "thalamus: delivery receipt registration failed for $tgt/$script" >&2
                 return 1
             fi
+            # A claimed delivery is never automatically replayed.
+            [[ -e "$receipt_dir/$receipt_id.claim" ]] && continue
             local -a dispatch_args=()
             if [ -n "$resolved_args" ]; then
                 mapfile -t dispatch_args < <(printf '%s\n' "$resolved_args" | xargs -n 1)
@@ -664,25 +666,19 @@ _envelope() {
         rm -f "$tmp_env"
         exit 3
     fi
-    local source_id etype urgency intensity
-    source_id=$(jq -r '.source_id' "$tmp_env")
-    etype=$(jq -r '.type' "$tmp_env")
-    urgency=$(jq -r '.urgency' "$tmp_env")
-    case "$urgency" in
-        critical) intensity="0.95" ;;
-        elevated) intensity="0.7" ;;
-        *)        intensity="0.4" ;;
-    esac
-    local legacy
-    legacy=$(jq -c --arg src "$source_id" --arg sig "$etype" --argjson inten "$intensity" \
-        '{source:$src, signal:$sig, intensity:$inten, type:"envelope", payload:{}}' "$tmp_env")
+    # Use the identical envelope shape that ingress wrote to the bus. The
+    # direct and later scan paths now share event identity and receipt content.
+    local raw scored action gate_score source_id etype intensity
+    raw=$(jq -c '{envelope:.}' "$tmp_env")
     rm -f "$tmp_env"
-    local scored action gate_score
-    scored=$(_score_signal "$legacy")
+    scored=$(_score_signal "$raw")
     action=$(echo "$scored" | jq -r '.action' 2>/dev/null || echo "suppress")
     gate_score=$(echo "$scored" | jq -r '.gateScore' 2>/dev/null || echo "0")
+    source_id=$(echo "$scored" | jq -r '.source')
+    etype=$(echo "$scored" | jq -r '.signal')
+    intensity=$(echo "$scored" | jq -r '.intensity')
     _update_stats "$action"
-    _dispatch "$source_id" "$etype" "$action" "$intensity" "$gate_score" "$legacy"
+    _dispatch "$source_id" "$etype" "$action" "$intensity" "$gate_score" "$raw"
     echo "$scored" | jq -c --argjson receipt "$receipt" '. + {ingress: $receipt}'
 }
 
