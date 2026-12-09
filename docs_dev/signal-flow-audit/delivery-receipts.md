@@ -25,3 +25,23 @@ duplicate claim and a simulated interrupted claim. Measure dispatch latency,
 receipt backlog, disk overhead, missed deliveries and duplicate effects in an
 isolated workspace before deploying. Do not interpret receipt files as proof
 of cognitive efficacy. Retain existing safety controls.
+
+## Recipient acknowledgement pilot
+
+Two explicit signal paths now record an application acknowledgement after the
+recipient's state write, while its state lock is held: insula to prefrontal
+cortex (uncertainty) and amygdala to hippocampus (salience). The receipt helper
+reads the expected recipient state and stores a hash and the confirmed values.
+Successful exit without an acknowledgement on these two paths is classified
+application_unconfirmed. Other routes remain handler-exit-only, not proven
+application delivery. The recorded state proves the immediate write, not that
+a later reasoning or consolidation pass used the information.
+
+Read-only health inspection: run the receipt helper with status and the
+workspace memory/thalamus-delivery-receipts directory. It reports per-status
+counts and stale or failed receipts, with nonzero status for unresolved entries.
+The default stale threshold is 300 seconds, configurable at invocation. This is
+an inspection command, not a scheduled alert, retry loop, or repair authority.
+No existing safeguards are relaxed. Stable source identity, transactional
+outbox, remaining recipient contracts, bounded retention and live validation
+are still outstanding. Do not deploy on the strength of this pilot alone.
