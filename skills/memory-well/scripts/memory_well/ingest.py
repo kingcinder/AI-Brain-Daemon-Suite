@@ -692,7 +692,20 @@ def main() -> int:
     else:
         if not args.turns or not args.results:
             parser.error("sweep requires --turns and --results")
-        print(json.dumps(capture_sweep(root, args.turns, args.results), sort_keys=True))
+        result = capture_sweep(root, args.turns, args.results)
+        # The ledger commit and capture watermark are authoritative. A retry
+        # of an already-captured run must also repair a stale derived index.
+        from .cli import reindex
+        try:
+            seq, head = reindex(root, only_if_stale=True)
+        except Exception:
+            # Never leak source text or paths in scheduled diagnostics.
+            result["index_status"] = "refresh_pending"
+            print(json.dumps(result, sort_keys=True))
+            return 4
+        result.update(index_status="current", index_head_seq=seq,
+                      index_head_hash=head)
+        print(json.dumps(result, sort_keys=True))
     return 0
 
 
