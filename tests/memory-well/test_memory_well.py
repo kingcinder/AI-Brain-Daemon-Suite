@@ -11,7 +11,7 @@ import os
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "skills/memory-well/scripts"))
 from memory_well.canonical import canonical_bytes
 from memory_well.cli import main as well_main, reindex
-from memory_well.ingest import capture_sweep, repair_speaker_labels, _speaker
+from memory_well.ingest import capture_sweep, repair_speaker_labels, _speaker, main as ingest_main
 from memory_well.ledger import WellStore, make_record, whole_run_lock
 from memory_well.verify import verify, main as verify_main
 
@@ -169,6 +169,49 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(hit["record_type"], "nontext:image")
         verification = verify(self.root, sample_size=1)
         self.assertEqual(verification["status"], "PASS", verification)
+
+    def test_sweep_cli_recovers_index_after_committed_capture(self):
+        turns = self.root / "conversation-wire-sweep-2026-12-08-1200-turns.json"
+        results = self.root / "conversation-wire-sweep-2026-12-08-1200-results.json"
+        turns.write_text(json.dumps({"turns": [{"role": "user",
+            "ts": "2026-12-08T12:00:00Z", "eseq": 1,
+            "text": "fixture retrieval"}]}), encoding="utf-8")
+        results.write_text(json.dumps({"results": []}), encoding="utf-8")
+        args = ["well-ingest", "sweep", "--turns", str(turns), "--results", str(results)]
+        with patch.dict(os.environ, {"WELL_HOME": str(self.root)}), patch("sys.argv", args):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), patch("memory_well.cli.reindex", side_effect=OSError("fixture")):
+                self.assertEqual(ingest_main(), 4)
+            self.assertEqual(json.loads(output.getvalue())["index_status"], "refresh_pending")
+            before = self.store.head()
+            self.assertEqual(before[0], 1)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(ingest_main(), 0)
+            result = json.loads(output.getvalue())
+            self.assertEqual(result["status"], "already_captured")
+            self.assertEqual(result["index_status"], "current")
+            self.assertEqual(self.store.head(), before)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(well_main(["quote", "fixture", "--json"]), 0)
+            self.assertEqual(json.loads(output.getvalue())["count_total"], 1)
+
+    def test_index_hash_mismatch_is_stale_even_with_same_sequence(self):
+        import sqlite3
+        reindex(self.root)
+        path = self.root / "index.sqlite"
+        with sqlite3.connect(path) as db:
+            db.execute("UPDATE meta SET value=? WHERE key='ledger_head_hash'", ("f" * 64,))
+        output = io.StringIO()
+        with patch.dict(os.environ, {"WELL_HOME": str(self.root)}), contextlib.redirect_stdout(output):
+            self.assertEqual(well_main(["status"]), 0)
+        self.assertTrue(json.loads(output.getvalue())["index_stale"])
+        reindex(self.root, only_if_stale=True)
+        output = io.StringIO()
+        with patch.dict(os.environ, {"WELL_HOME": str(self.root)}), contextlib.redirect_stdout(output):
+            self.assertEqual(well_main(["status"]), 0)
+        self.assertFalse(json.loads(output.getvalue())["index_stale"])
 
     def test_whole_run_lock_refuses_second_writer(self):
         with whole_run_lock(self.root):
