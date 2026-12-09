@@ -42,4 +42,9 @@ tmp="$STATE_FILE.tmp.$$"
 jq -n --argjson discrepancy "$VALUE" --arg now "$NOW" \
   '{interoceptiveDiscrepancy: $discrepancy, lastUpdated: $now}' > "$tmp" && mv "$tmp" "$STATE_FILE"
 
+# Explicit receipt after the state write, while the recipient lock is held.
+if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+    python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" "prefrontal-cortex-memory" "$(jq -nc --argjson value "$VALUE" '{interoceptiveDiscrepancy:$value}')"
+fi
+
 echo "🧭 PFC uncertainty noted: interoceptive discrepancy $VALUE — decision scores will be dampened."
