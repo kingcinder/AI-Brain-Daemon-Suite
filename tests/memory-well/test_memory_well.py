@@ -13,7 +13,7 @@ from memory_well.canonical import canonical_bytes
 from memory_well.cli import main as well_main, reindex
 from memory_well.ingest import capture_sweep, repair_speaker_labels, _speaker
 from memory_well.ledger import WellStore, make_record, whole_run_lock
-from memory_well.verify import verify
+from memory_well.verify import verify, main as verify_main
 
 
 class CanonicalTests(unittest.TestCase):
@@ -175,6 +175,28 @@ class StoreTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "another memory-well ingest/reindex"):
                 with whole_run_lock(self.root):
                     self.fail("second writer acquired ledger lock")
+
+    def test_verifier_defers_without_touching_status_during_ingest(self):
+        state = self.root / "state"
+        state.mkdir(parents=True)
+        status = state / "status.json"
+        status.write_text('{"last_status":"PASS"}', encoding="utf-8")
+        with patch.dict(os.environ, {"WELL_HOME": str(self.root), "WELL_STATE": str(state)}):
+            with patch("sys.argv", ["well-verify"]), contextlib.redirect_stderr(io.StringIO()):
+                with whole_run_lock(self.root):
+                    self.assertEqual(verify_main(), 3)
+                self.assertEqual(status.read_text(encoding="utf-8"), '{"last_status":"PASS"}')
+                self.assertFalse((state / "anchors.jsonl").exists())
+                self.assertFalse((state / "verification").exists())
+                def assert_locked(root, state_dir):
+                    self.assertEqual(root, self.root)
+                    self.assertEqual(state_dir, state)
+                    with self.assertRaisesRegex(RuntimeError, "holds ledger.lock"):
+                        with whole_run_lock(root):
+                            self.fail("verification failed to hold the lock")
+                    return 0
+                with patch("memory_well.verify._verify_and_publish", side_effect=assert_locked):
+                    self.assertEqual(verify_main(), 0)
 
     def test_partial_batch_resume_proves_prefix_and_finishes(self):
         batch_id = "b20261208T120000Z-corpus-001"
