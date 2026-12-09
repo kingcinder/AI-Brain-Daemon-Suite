@@ -55,7 +55,8 @@ Task summary: S96 was to locate and wire the actual rejected-record writer, prov
 
 Files changed: receipt and acceptance map only; no implementation files changed. Scratch proof: not run; blocked before wiring. Live deployment verification: not run; no deployment attempted. SSH route and hostname verified, but scheduled helm-drain body was absent from the readable VM files, so no writer patch could be safely prepared. Live script drift: none in the two compared scripts.
 
-Publication SHAs and fetch-back result: recorded after guarded GitHub MCP publication below.
+Publication + fetch-back: first S96 publication commit `4690f4a8bb9504469205f6010b6fc059488123fa` used expected-head guard and `force=false`; receipt blob `d3c59f10a967adb64c853c9b734f273abe682c3b`; map blob `b608aaf5179f5dff15beac8d028ce399f9216de1`. Fetch-back returned those blob SHAs and both contents matched LF-normalized local files. This publication evidence is retained in the final receipt version.
 
 EXITCODE=1 (stopped before implementation: scheduled judgment caller unavailable for read; scratch proof and deployment not safe)
-END=2026-12-09T00:30:48Z
+END=2026-12-09T00:33:25Z
+
