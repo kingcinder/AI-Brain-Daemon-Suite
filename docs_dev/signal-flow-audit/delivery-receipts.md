@@ -45,3 +45,22 @@ an inspection command, not a scheduled alert, retry loop, or repair authority.
 No existing safeguards are relaxed. Stable source identity, transactional
 outbox, remaining recipient contracts, bounded retention and live validation
 are still outstanding. Do not deploy on the strength of this pilot alone.
+
+## Identified event deduplication and diagnostics
+
+New publish.sh signals carry a UUID. Gated envelopes retain their original
+signal_id across immediate dispatch and the bus scan. Receipt registration
+for identified events uses a deterministic per-route identity, atomically
+creates the first record, and refuses a conflicting payload under the same
+identity. A claimed receipt is never automatically replayed. Legacy events
+without IDs remain distinct and do not gain crash deduplication. The direct
+and scan paths may still score or broadcast the same envelope more than once;
+this change deduplicates recipient handler dispatch, not every side effect.
+The direct ingress path now uses the same urgency scoring as the bus scan.
+
+The thalamus state face now shows unresolved and per-status receipt counts.
+This is diagnostic visibility, not a new immune repair or safety policy.
+A receipt can remain pending or running after a crash; this is intentional.
+Transactional application idempotency, safe recovery and retention, publisher
+write durability, remaining 36 application-level route contracts, and
+runtime performance measurements are not established by this change.
