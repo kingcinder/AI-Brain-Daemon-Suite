@@ -227,6 +227,27 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(well_main(["status"]), 0)
         self.assertFalse(json.loads(output.getvalue())["index_stale"])
 
+    def test_capture_health_reports_missing_stale_and_inconsistent_evidence(self):
+        import datetime as dt
+        from memory_well.capture_health import assess
+        now = dt.datetime(2026, 12, 10, 12, tzinfo=dt.timezone.utc)
+        self.assertEqual(assess(self.root, 120, now)["status"], "capture_evidence_unavailable")
+        state = self.root / "state"
+        water = state / "capture-watermarks"
+        water.mkdir(parents=True, exist_ok=True)
+        status = {"status": "captured", "run": "fixture", "last_seq": 1,
+                  "updated_at": now.isoformat()}
+        (state / "capture-status.json").write_text(json.dumps(status))
+        watermark = water / "conversation-wire-sweep.json"
+        watermark.write_text(json.dumps({"last_run": "fixture", "last_seq": 1}))
+        self.assertTrue(assess(self.root, 120, now)["healthy"])
+        self.assertEqual(assess(self.root, 120, now + dt.timedelta(seconds=121))["status"], "missed_capture")
+        self.assertEqual(assess(self.root, 120, now - dt.timedelta(seconds=1))["status"], "future_capture_timestamp")
+        watermark.write_text(json.dumps({"last_run": "other", "last_seq": 1}))
+        self.assertEqual(assess(self.root, 120, now)["status"], "inconsistent_capture")
+        watermark.write_text("{")
+        self.assertEqual(assess(self.root, 120, now)["status"], "capture_evidence_unavailable")
+
     def test_whole_run_lock_refuses_second_writer(self):
         with whole_run_lock(self.root):
             with self.assertRaisesRegex(RuntimeError, "another memory-well ingest/reindex"):
