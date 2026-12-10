@@ -68,6 +68,20 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(response["hits"][0]["text"], "hello")
         self.assertFalse(response["hits"][0]["verified"])
 
+    def test_default_verification_state_matches(self):
+        from memory_well.cli import _verification_gate
+        state = self.root / "state"
+        state.mkdir(exist_ok=True)
+        seq, head = self.store.head()
+        (state / "status.json").write_text(json.dumps({
+            "last_status": "PASS", "verified_head_seq": seq,
+            "verified_head_hash": head}), encoding="utf-8")
+        with patch.dict(os.environ, {"WELL_HOME": str(self.root)}):
+            os.environ.pop("WELL_STATE", None)
+            self.assertTrue(_verification_gate(self.root, seq))
+            os.environ["WELL_STATE"] = str(self.root / "missing")
+            self.assertFalse(_verification_gate(self.root, seq))
+
     def test_whitespace_tamper_fails_verifier(self):
         batch_id = "b20261208T120000Z-corpus-001"
         record = make_record(ts_raw="2026-12-08T12:00:00Z", chat_id="main",
