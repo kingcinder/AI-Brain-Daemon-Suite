@@ -1,0 +1,16 @@
+diff --git a/skills/heartbeat-memory/scripts/helm-pulse.sh b/skills/heartbeat-memory/scripts/helm-pulse.sh
+--- a/skills/heartbeat-memory/scripts/helm-pulse.sh
++++ b/skills/heartbeat-memory/scripts/helm-pulse.sh
+@@ -160,4 +160,11 @@ {
+ } || true
+-
++# Turn boundary: adjudicate completed turns, then build the next-turn packet.
++# Both riders are bounded and guarded so failures never fail the pulse.
++{
++  export WORKSPACE
++  timeout 30 python3 "$SKILLS_DIR/turn-boundary/scripts/turn_adjudicator.py" --workspace "$WORKSPACE" >> "$MEM/turn-boundary.log" 2>&1
++  timeout 30 python3 "$SKILLS_DIR/turn-boundary/scripts/turn_packet.py" --workspace "$WORKSPACE" >> "$MEM/turn-boundary.log" 2>&1
++} || true
++
+ # (The pulse line itself is written above, before the riders — see
+ # "Pulse-first (A-10)" — so it is not repeated here.)

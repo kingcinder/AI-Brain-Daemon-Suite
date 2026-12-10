@@ -1,0 +1,8 @@
+{
+  "signal_id": "fixture-repeated",
+  "chat": "chat-repeat",
+  "role": "juno",
+  "ts": "2026-12-08T20:00:00Z",
+  "text": "I checked the pulse. I checked the pulse. I checked the pulse.",
+  "truncated": false
+}
