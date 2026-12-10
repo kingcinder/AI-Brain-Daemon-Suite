@@ -193,7 +193,7 @@ def _hit(row: sqlite3.Row, full: bool, score: float | None = None) -> dict:
 
 
 def _verification_gate(root: pathlib.Path, seq: int) -> bool:
-    state = pathlib.Path(os.environ.get("WELL_STATE", pathlib.Path.home() / ".local/state/memory-well"))
+    state = pathlib.Path(os.environ.get("WELL_STATE", root / "state"))
     status_path = state / "status.json"
     if not status_path.exists():
         return False
