@@ -15,11 +15,11 @@ from zoneinfo import ZoneInfo
 from .ledger import (WellStore, make_record, now_utc, parse_timestamp,
                      whole_run_lock)
 
-HOME = pathlib.Path("/home/hatch")
-SESSION_ID = "7948eb86-dabb-4588-b1a0-28f99aab5b02"
-SWEEP_DIR = HOME / "workspace/goals/juno-at-the-helm-integration-2/hidden_files"
-CORPUS = HOME / ".juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl"
-SESSION = HOME / ".openclaw/agents/main/sessions/juno-conversation.jsonl"
+HOME = pathlib.Path(os.environ.get("WELL_SOURCE_HOME", "/home/hatch"))
+SESSION_ID = os.environ.get("WELL_SESSION_ID", "7948eb86-dabb-4588-b1a0-28f99aab5b02")
+SWEEP_DIR = pathlib.Path(os.environ.get("WELL_SWEEP_DIR", HOME / "workspace/goals/juno-at-the-helm-integration-2/hidden_files"))
+CORPUS = pathlib.Path(os.environ.get("WELL_CORPUS", HOME / ".juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl"))
+SESSION = pathlib.Path(os.environ.get("WELL_SESSION", HOME / ".openclaw/agents/main/sessions/juno-conversation.jsonl"))
 
 
 def _turn_text(message: dict[str, Any]) -> tuple[str, str | None]:
