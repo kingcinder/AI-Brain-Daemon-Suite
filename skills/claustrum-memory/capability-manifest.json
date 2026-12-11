@@ -10,6 +10,12 @@
       "name": "organ_states",
       "source": "memory/*-state.json",
       "type": "state_file"
+    },
+    {
+      "name": "memory_well_health_observation",
+      "type": "state_file",
+      "source": "workspace/run/memory-well-monitor.json",
+      "required": false
     }
   ],
   "module": "claustrum-memory",

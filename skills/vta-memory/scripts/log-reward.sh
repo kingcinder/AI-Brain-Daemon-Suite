@@ -7,6 +7,16 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Recall is a separate, attenuated response, not a new external event.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-vta-recall.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" vta "$@"
+fi
+
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
 
 if [ ! -f "$STATE_FILE" ]; then

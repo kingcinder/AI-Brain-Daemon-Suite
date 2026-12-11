@@ -12,6 +12,8 @@ import sys
 import time
 from typing import Any
 
+from .locking import whole_run_lock
+
 ZERO = "0" * 64
 
 
@@ -386,6 +388,20 @@ def main() -> int:
         return 0
     root = pathlib.Path(os.environ.get("WELL_HOME", "/home/hatch/workspace/memory-well"))
     state = pathlib.Path(os.environ.get("WELL_STATE", root / "state"))
+    # Keep the snapshot, anchor append, and status publication under the same
+    # lock as ingestion/reindexing. Contention is a deferred check, not proof
+    # of corruption and must not overwrite the previous verification status.
+    try:
+        with whole_run_lock(root):
+            return _verify_and_publish(root, state)
+    except RuntimeError as exc:
+        if str(exc) != "another memory-well ingest/reindex/verify holds ledger.lock":
+            raise
+        print("Memory Well verification deferred: ledger lock busy", file=sys.stderr)
+        return 3
+
+
+def _verify_and_publish(root: pathlib.Path, state: pathlib.Path) -> int:
     result = verify(root, state / "anchors.jsonl")
     report_dir = state / "verification" / "runs"
     report_dir.mkdir(parents=True, exist_ok=True)

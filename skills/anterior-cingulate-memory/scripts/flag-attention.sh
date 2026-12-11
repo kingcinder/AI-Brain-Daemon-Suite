@@ -9,6 +9,16 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
+# Recall-only pathway; does not count as a new observation.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-acc-recall.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" acc "$@"
+fi
+
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
 

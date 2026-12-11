@@ -11,6 +11,16 @@
 set -euo pipefail
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Recall-only pathway; no new interaction, execution or event.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-thalamus-recall.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" thalamus "$@"
+fi
+
 
 # The scoring semantics mirror gate.sh's _score_signal() (the canonical
 # implementation) — re-implemented here to keep this script standalone

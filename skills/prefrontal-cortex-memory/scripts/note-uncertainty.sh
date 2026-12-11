@@ -13,6 +13,16 @@
 set -euo pipefail
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Recall-only pathway; does not count as a new observation.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-pfc-recall.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" pfc "$@"
+fi
+
 STATE_FILE="$WORKSPACE/memory/pfc-uncertainty.json"
 
 VALUE="0.0"

@@ -467,6 +467,26 @@ try:
 except Exception as e:
     report("SKIP", "gate.bypass_grep", f"grep failed: {e}")
 
+# An enabled Memory Well monitor must leave independent, recent evidence.
+try:
+    _well_config = os.path.join(W, ".memory-well-monitor.json")
+    if os.path.exists(_well_config):
+        _well_receipt = load_json(os.path.join(W, "run", "memory-well-monitor.json"))
+        _well_age = time.time() - datetime.fromisoformat(
+            _well_receipt["checked_at"].replace("Z", "+00:00")).timestamp()
+        if not 0 <= _well_age <= 3600:
+            report("FAIL", "memory_well.monitor", "monitor receipt stale or future-dated")
+        elif _well_receipt.get("signal_delivery") not in ("published", "not_needed"):
+            report("FAIL", "memory_well.monitor", "capture health signal delivery failed")
+        elif _well_receipt.get("healthy") is not True:
+            report("FAIL", "memory_well.monitor", "capture health check reports unhealthy")
+        else:
+            report("PASS", "memory_well.monitor", "recent healthy capture monitor receipt")
+    else:
+        report("SKIP", "memory_well.monitor", "monitor not configured")
+except Exception:
+    report("FAIL", "memory_well.monitor", "configured monitor evidence unavailable")
+
 # ---------- emit + snapshot ----------
 counts = {"PASS": 0, "WARN": 0, "FAIL": 0, "SKIP": 0}
 for s, _, _ in results:

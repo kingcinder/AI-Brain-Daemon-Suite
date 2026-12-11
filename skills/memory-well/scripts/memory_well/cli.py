@@ -50,10 +50,22 @@ def _db_path(root: pathlib.Path) -> pathlib.Path:
     return root / "index.sqlite"
 
 
-def reindex(root: pathlib.Path) -> tuple[int, str]:
+def reindex(root: pathlib.Path, *, only_if_stale: bool = False) -> tuple[int, str]:
     with whole_run_lock(root):
         store = WellStore(root)
         path = _db_path(root)
+        if only_if_stale and path.exists():
+            try:
+                db = _open_index(root)
+                try:
+                    stale, _ = _freshness(root, db)
+                finally:
+                    db.close()
+                if not stale:
+                    return tail_head(root / "ledger.jsonl")
+            except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):
+                # Index is derived; rebuild it rather than change the ledger.
+                pass
         tmp = path.with_suffix(".sqlite.tmp")
         if tmp.exists():
             tmp.unlink()
@@ -96,9 +108,8 @@ def reindex(root: pathlib.Path) -> tuple[int, str]:
         db.execute("PRAGMA journal_mode=DELETE")
         db.close()
         os.replace(tmp, path)
-        final_db = sqlite3.connect(path)
-        final_db.execute("PRAGMA journal_mode=WAL")
-        final_db.close()
+        # Published indexes are immutable snapshots; WAL sidecars must not
+        # survive an atomic replacement and shadow the new database.
         return count, head
 
 
@@ -112,9 +123,10 @@ def _open_index(root: pathlib.Path) -> sqlite3.Connection:
 
 
 def _freshness(root: pathlib.Path, db: sqlite3.Connection) -> tuple[bool, int]:
-    head_seq, _ = tail_head(root / "ledger.jsonl")
-    indexed = int(db.execute("SELECT value FROM meta WHERE key='ledger_head_seq'").fetchone()[0])
-    return head_seq != indexed, indexed
+    head_seq, head_hash = tail_head(root / "ledger.jsonl")
+    meta = dict(db.execute("SELECT key, value FROM meta WHERE key IN ('ledger_head_seq', 'ledger_head_hash')"))
+    indexed = int(meta.get("ledger_head_seq", "-1"))
+    return head_seq != indexed or head_hash != meta.get("ledger_head_hash"), indexed
 
 
 def _fts_query(terms: list[str]) -> str:
@@ -180,7 +192,7 @@ def _hit(row: sqlite3.Row, full: bool, score: float | None = None) -> dict:
 
 
 def _verification_gate(root: pathlib.Path, seq: int) -> bool:
-    state = pathlib.Path(os.environ.get("WELL_STATE", pathlib.Path.home() / ".local/state/memory-well"))
+    state = pathlib.Path(os.environ.get("WELL_STATE", root / "state"))
     status_path = state / "status.json"
     if not status_path.exists():
         return False
@@ -277,6 +289,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--after", type=int, default=2); p.add_argument("--json", action="store_true")
     p = sub.add_parser("verify-cite")
     p.add_argument("seq", type=int); p.add_argument("hashprefix"); p.add_argument("--json", action="store_true")
+    p = sub.add_parser("reference")
+    p.add_argument("seq", type=int); p.add_argument("hash")
     sub.add_parser("status")
     p = sub.add_parser("reindex"); p.add_argument("--full", action="store_true")
     return parser
@@ -286,6 +300,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     root = home()
+    if args.command == "reference":
+        if args.seq <= 0 or not re.fullmatch(r"[0-9a-f]{64}", args.hash):
+            parser.error("reference requires a positive sequence and full lowercase SHA-256")
+        try:
+            result = evidence_reference(root, args.seq, args.hash)
+        except RuntimeError:
+            result = {"status": "deferred", "verified": False}
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            result = {"status": "evidence_unavailable", "verified": False}
+        print(json.dumps(result, sort_keys=True))
+        return 0 if result["verified"] else 4
     if args.command == "reindex":
         count, head = reindex(root)
         print(json.dumps({"record_count": count, "head_hash": head, "index": "rebuilt"}))
@@ -360,19 +385,18 @@ def main(argv: list[str] | None = None) -> int:
             if not target:
                 _output({"error": "record not found", "seq": args.seq}, args.json)
                 return 5
-            db = _open_index(root)
-            index_row = db.execute("SELECT * FROM turns WHERE seq=?", (args.seq,)).fetchone()
-            db.close()
-            if index_row:
-                hit = _hit(index_row, full=True)
-            else:
-                hit = dict(target)
-                hit["cite"] = f"W{hit['seq']}·{hit['hash'][:10]}"
-                hit["sensitive"] = bool(hit.get("sensitive"))
-                if hit["sensitive"]:
-                    hit["text"] = "[REDACTED: sensitive record]"
-                    hit["text_redacted"] = True
+            # Exact sequence retrieval uses the authoritative record, not a
+            # possibly stale or altered derived-index row.
+            hit = dict(target)
+            hit["cite"] = f"W{hit['seq']}·{hit['hash'][:10]}"
+            hit["sensitive"] = bool(hit.get("sensitive"))
+            if hit["sensitive"]:
+                hit["text"] = "[REDACTED: sensitive record]"
+                hit["text_redacted"] = True
             _annotate_verification(root, [hit])
+            if target["hash"] != record_hash(target):
+                hit["verified"] = False
+                hit["verification_note"] = "UNVERIFIED — authoritative record hash mismatch."
             result = {"command": "get", "hit": hit, "errata": _errata_for(root, args.seq)}
         else:
             if not 0 <= args.before <= 25 or not 0 <= args.after <= 25:
@@ -394,6 +418,35 @@ def main(argv: list[str] | None = None) -> int:
         _output(result, args.json)
         return 0
     return 2
+
+
+def evidence_reference(root: pathlib.Path, seq: int, digest: str) -> dict:
+    """Return only an authoritative, metadata-only reference, never claim semantics."""
+    if not (root / "ledger.jsonl").is_file():
+        return {"status": "evidence_unavailable", "verified": False}
+    with whole_run_lock(root):
+        previous = GENESIS
+        target = None
+        with (root / "ledger.jsonl").open("rb") as stream:
+            for line in stream:
+                row = json.loads(line)
+                if row["seq"] == seq:
+                    target = row
+                    break
+                previous = row["hash"]
+        if (target is None or target["hash"] != digest or
+                target["hash"] != record_hash(target) or target["prev_hash"] != previous):
+            return {"status": "citation_mismatch", "verified": False}
+        if target.get("sensitive"):
+            return {"status": "sensitive_record", "verified": False}
+        fidelity = target["fidelity"]
+        if fidelity not in ("verbatim", "transcript", "paraphrase"):
+            return {"status": "unknown_fidelity", "verified": False}
+        if not _verification_gate(root, seq):
+            return {"status": "verification_not_current", "verified": False}
+        return {"status": "reference_verified", "verified": True,
+                "reference": {"seq": seq, "hash": digest, "fidelity": fidelity},
+                "semantic_support": "not_evaluated"}
 
 
 def _previous_hash(root: pathlib.Path, seq: int) -> str | None:

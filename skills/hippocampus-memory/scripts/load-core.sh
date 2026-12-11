@@ -9,6 +9,16 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Explicit recall response; no firsthand execution or ordinary event.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-hippocampus-recall.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" hippocampus "$@"
+fi
+
 INDEX="$WORKSPACE/memory/index.json"
 THRESHOLD="${THRESHOLD:-0.7}"
 

@@ -1,0 +1,38 @@
+---
+name: mnemonic-membrane
+description: Bidirectional interpreted memory interface with attenuated recall and selective dream evidence review.
+---
+
+# Mnemonic Membrane
+
+Interpreted experience is the active memory layer; the Hippocampus index is its initial backing store. The existing Memory Well verbatim ledger is retained separately as an evidence archive. Ordinary recall never reads that archive. Exact historical evidence requests remain available through the existing audited well CLI; no original records are deleted.
+
+Enable the experimental interface only with an authorized local `.mnemonic-membrane-enabled` marker in WORKSPACE. The existing Hippocampus consolidation pass invokes the planner once when enabled. It compares interpreted text against an initial interpreted baseline, ranks positive drift, and selects at most ceil(5% of the previously observed population). New memories establish their baseline; no change means no selection. This is a textual drift proxy, not calibrated semantic drift. Small sets round upward. The plan is local private state and contains interpreted baselines; never upload it. No verbatim is copied into it.
+
+Use `python3 skills/mnemonic-membrane/scripts/membrane.py --workspace "$WORKSPACE" recall ID --salience 0.8 --relevance 0.7 --arousal 0.4 --repetitions 2` to obtain an interpreted recall envelope. Gains vary per organ and are bounded 0.05–0.35 of an equivalent original response. These are experimental defaults, not measured biological quantities. Consumers must apply the gains to the original response, keep origin=recall, and never count recall as new firsthand experience. All eleven planned organs have explicit recall entrypoints. Their end-to-end orchestration, calibration and live acceptance remain outstanding.
+
+During an authorized dream review, run the same command with `surface ID --archive ABSOLUTE_WELL_ROOT` for a selected memory only. This checks the current interpretation hash, plan freshness, ledger verification, full hash, linkage, sensitivity and verbatim fidelity. It emits evidence only to the local reviewer, never to the shared signal bus or scheduler logs. No automatic correction is made; human/agent semantic review and a versioned reconsolidation writer are still required. Missing references remain unresolved. A selected interpretation may drift without being wrong.
+
+No scheduler is added. Do not enable live until acceptance and organ consumer wiring are complete. The old exact-quote acceptance battery is separate from the new interpreted-memory evaluation.
+
+### First two organ consumers
+
+Call the existing organ scripts with `--recall ID LABEL --intensity 1 --salience 0.8 --relevance 0.7 --arousal 0.4`. Amygdala scales every dimension delta; VTA applies muted tonic drive without updating firsthand reward counts or expected rewards. Both keep separate recall receipts and don't publish ordinary event signals. Each memory has a 15-minute per-organ cooldown and the rolling one-hour gain budget is 0.35 per organ, provisional anti-amplification limits. The recall-only lock does not yet coordinate with every pre-existing state writer; full concurrent-runtime validation remains necessary. The caller supplies labels/context; there is no automatic interpretation classifier yet.
+
+### Rehearsal and importance
+
+Basal Ganglia: `reinforce-habit.sh --recall MEMORY_ID reinforce:habit:HABIT_ID --intensity 1 --salience .8 --relevance .7 --arousal .4` (also weaken, procedure, suppression). This adjusts an existing item by the attenuated 12% headroom rule, without recording an execution or changing last-fired timestamps. Hippocampus: `load-core.sh --recall MEMORY_ID reinforce --intensity 1 --salience .8 --relevance .7 --arousal .4` (or weaken). It uses a provisional 10% headroom rule scaled by recall gain; it does not rewrite text or increment timesReinforced. Both inherit the recall-only budget and cooldown; concurrency with legacy writers remains a deployment gate. These entrypoints require a caller to associate a recalled memory with the target and direction; no automatic semantic classifier yet.
+
+### Conflict, executive, and interoceptive recall
+
+ACC uses `flag-attention.sh --recall MEMORY_ID conflict --intensity 1 --salience .8 --relevance .7 --arousal .4`. PFC uses `note-uncertainty.sh --recall MEMORY_ID uncertainty:OPTION_ID` with the same numeric arguments. Separate local receipts decay linearly over one hour and feed existing PFC arbitration: recalled conflict modestly favors dreaming, recalled uncertainty only dampens the named option. They never create firsthand conflicts, flags, or vetoes. Insula uses `update-state.sh --recall MEMORY_ID discord` (or another existing signal label), with the same arguments, and scales channel deltas without modifying prediction priors or signal counts. These are provisional bounded policies, not semantic classifiers.
+
+### Remaining recall consumers
+
+Social Memory: `log-interaction.sh --recall MEMORY_ID trust_up:RELATIONSHIP_ID` (trust_down, affinity_up, affinity_down) changes the selected measure modestly without changing contact timestamps, interaction counts, beliefs or social prediction error. Cerebellum: `log-execution.sh --recall MEMORY_ID ready:SKILL_ID` (or caution) updates a separate rehearsalReadiness field, visible in the existing calibration JSON, never empirical precision, smoothness, repetitions or prediction error. Both use their established state locks. Thalamus: `attention-filter.sh --recall MEMORY_ID attention` records a decaying recall-only attention weight returned by the recall envelope, not a novel external signal. Claustrum: `note-recall.sh MEMORY_ID coherence` (or discord) stages a decaying signed recall-coherence contribution, visible in the next binding pass without generating fresh incoherence or ACC events. All commands require the existing numeric recall arguments. These are opt-in interfaces; the orchestration of a full cognitive recall turn and use of the rehearsal estimate in action selection are still outstanding.
+
+### Coordinated recall and versioned reconsolidation
+
+`recall_cycle.py --workspace "$WORKSPACE"` accepts a JSON request on stdin with cycle_id, memory_id, interpretation_hash (SHA-256 of current interpreted text), salience, relevance, arousal, and responses keyed by organ (label and intensity). Relevant organs run in a deterministic order through existing recall entrypoints; omitted organs are not relevant. This is an explicit classified input, not automatic semantic classification. A durable cycle claim and per-organ receipts prevent automatic replay after a crash; an interrupted/partial cycle requires reconciliation, never silent rollback or retry. The receipt contains metadata, not memory text. A completed cycle is not proof of real-world experience.
+
+`reconsolidate.py --workspace "$WORKSPACE"` accepts a JSON request on stdin with memory_id, expected_hash, content, and reason, after a substantive interpretation review during consolidation. It atomically updates the active interpreted version and preserves the previous one in interpretationHistory. It does not access or change the evidence archive, or increase firsthand counts. Prior citations must be semantically revalidated. The command is an explicit writer, not automatic inference, and does not independently attest that a dream occurred. Existing non-Membrane index writers must be migrated to the shared lock before live enablement; the versioned writer uses POSIX flock. The 5% evidence audit remains separate from ordinary reconsolidation.

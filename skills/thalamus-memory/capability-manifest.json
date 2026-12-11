@@ -36,6 +36,12 @@
       "type": "state_file",
       "source": "memory/thalamus-state.json",
       "required": false
+    },
+    {
+      "name": "memory_well_health_observation",
+      "type": "state_file",
+      "source": "workspace/run/memory-well-monitor.json",
+      "required": false
     }
   ],
   "outputs": [
@@ -48,6 +54,11 @@
       "name": "dispatched_signals",
       "type": "event",
       "target": "target skill scripts (via route-signals.sh)"
+    },
+    {
+      "name": "memory_well_health_receipt",
+      "type": "state_write",
+      "target": "workspace/run/memory-well-thalamus.json"
     }
   ],
   "side_effects": [
