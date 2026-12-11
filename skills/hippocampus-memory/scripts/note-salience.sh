@@ -54,4 +54,9 @@ jq --arg emotion "$EMOTION" --argjson salience "$SALIENCE" --arg now "$NOW" \
   '.hints = ([{emotion: $emotion, salience: $salience, at: $now}] + (.hints // []) | .[0:10]) | .lastUpdated = $now' \
   "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
 
+# Explicit receipt after the state write, while the recipient lock is held.
+if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+    python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" "hippocampus-memory" "$(jq -nc --arg emotion "$EMOTION" --argjson salience "$SALIENCE" '{emotion:$emotion,salience:$salience}')"
+fi
+
 echo "🧠 Salience hint recorded: $EMOTION (salience $SALIENCE) — next encode pass will weigh this domain stronger."

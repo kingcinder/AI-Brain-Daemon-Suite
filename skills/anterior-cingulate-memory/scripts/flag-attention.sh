@@ -21,6 +21,7 @@ fi
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
+source "$SKILL_DIR/scripts/conflict-state-io.sh"
 
 ACTION=""
 TOPIC=""
@@ -45,6 +46,8 @@ done
 if [[ ! -f "$STATE_FILE" ]]; then
   echo "ERROR: conflict-state.json not found. Run ./install.sh first." >&2; exit 1
 fi
+
+acc_lock_state || exit 1
 
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
@@ -82,7 +85,8 @@ case "$ACTION" in
       .stats.totalAttentionFlags += 1
       ' "$STATE_FILE")
 
-    echo "$UPDATED" > "$STATE_FILE"
+    acc_replace_state "$UPDATED" || exit 1
+    acc_unlock_state
     "$SKILL_DIR/scripts/sync-state.sh" --quiet
     echo "⚡ Flagged for attention: $TOPIC"
     [[ -n "$REASON" ]] && echo "   Reason: $REASON"
@@ -101,7 +105,8 @@ case "$ACTION" in
       .lastUpdated = $now
       ' "$STATE_FILE")
 
-    echo "$UPDATED" > "$STATE_FILE"
+    acc_replace_state "$UPDATED" || exit 1
+    acc_unlock_state
     "$SKILL_DIR/scripts/sync-state.sh" --quiet
     echo "⚡ Removed attention flag: $TOPIC"
     ;;
