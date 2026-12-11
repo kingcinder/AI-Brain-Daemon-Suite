@@ -36,6 +36,24 @@ for labels, changes in [
     for label in labels.split():
         DELTAS[label] = changes
 
+INSULA_DELTAS = {
+    'congruence':    {'gutSignal':+.4, 'selfCoherence':+.2, 'somaticComfort':+.2},
+    'discord':       {'gutSignal':-.4, 'friction':+.3, 'somaticComfort':-.2},
+    'ease':          {'gutSignal':+.3, 'cognitiveLoad':-.2, 'friction':-.2, 'somaticComfort':+.2},
+    'overwhelm':     {'gutSignal':-.3, 'cognitiveLoad':+.4, 'contextSaturation':+.3, 'somaticComfort':-.2},
+    'resistance':    {'gutSignal':-.3, 'friction':+.4, 'selfCoherence':-.2},
+    'resonance':     {'gutSignal':+.3, 'empathicResonance':+.4, 'somaticComfort':+.2},
+    'depletion':     {'gutSignal':-.2, 'cognitiveLoad':+.2, 'somaticComfort':-.3, 'contextSaturation':+.2},
+    'expansion':     {'gutSignal':+.4, 'selfCoherence':+.2, 'somaticComfort':+.3, 'friction':-.2},
+    'vigilance':     {'cognitiveLoad':+.2, 'gutSignal':-.1, 'empathicResonance':+.2},
+    'stillness':     {'gutSignal':+.3, 'cognitiveLoad':-.2, 'friction':-.2, 'somaticComfort':+.2},
+    'strain':        {'cognitiveLoad':+.3, 'friction':+.2, 'somaticComfort':-.2},
+    'flow':          {'gutSignal':+.3, 'cognitiveLoad':-.3, 'friction':-.3, 'selfCoherence':+.2},
+    'disconnection': {'empathicResonance':-.3, 'gutSignal':-.2, 'somaticComfort':-.2},
+    'fragmentation': {'selfCoherence':-.4, 'friction':+.2, 'gutSignal':-.2},
+    'saturation':    {'contextSaturation':+.4, 'cognitiveLoad':+.2, 'gutSignal':-.2},
+}
+
 REWARDS = {"accomplishment","social","curiosity","connection","creative","competence"}
 COOLDOWN = 900
 WINDOW = 3600
@@ -54,15 +72,27 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
         raise ValueError("unknown label")
     stores = {"amygdala":"emotional-state.json", "vta":"reward-state.json",
               "basal_ganglia":"habit-state.json", "hippocampus":"index.json"}
-    if organ not in stores:
+    stores["insula"] = "interoceptive-state.json"
+    if organ not in stores and organ not in ("acc","pfc"):
         raise ValueError("unknown organ")
+    if organ == "acc" and label != "conflict":
+        raise ValueError("invalid recalled conflict")
+    if organ == "pfc" and not re.fullmatch(r"uncertainty:[A-Za-z0-9_.-]{1,128}",label):
+        raise ValueError("invalid recalled option")
+    if organ == "insula" and label not in INSULA_DELTAS:
+        raise ValueError("invalid interoceptive label")
     if organ == "hippocampus" and label not in ("reinforce","weaken"):
         raise ValueError("invalid importance action")
     if organ == "basal_ganglia" and not re.fullmatch(
             r"(reinforce|weaken):(habit|procedure|suppression):[A-Za-z0-9_.-]{1,128}", label):
         raise ValueError("invalid rehearsal action")
-    path = workspace / "memory" / stores[organ]
-    state = json.loads(path.read_text(encoding="utf-8"))
+    if organ in ("acc","pfc"):
+        path = workspace / "run" / ("mnemonic-"+organ+"-recall.json")
+        from membrane import load
+        state = load(path,{})
+    else:
+        path = workspace / "memory" / stores[organ]
+        state = json.loads(path.read_text(encoding="utf-8"))
     history = state.get("recallResponses", [])
     if not isinstance(history, list):
         raise ValueError("invalid recall history")
@@ -108,7 +138,17 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
             item["status"] = ("chunked" if value >= .7 else "active" if value >= .4
                               else "forming" if value >= .2 else "candidate")
         # Rehearsal must not increment executions or change firing timestamps.
-    else:
+    elif organ == "insula":
+        channels = state["channels"]
+        for channel, delta in INSULA_DELTAS[label].items():
+            if channel in channels:
+                lower = -1. if channel in ("gutSignal","somaticComfort") else 0.
+                old = channels[channel]
+                if isinstance(old,bool) or not isinstance(old,(float,int)) or not lower <= old <= 1:
+                    raise ValueError("invalid channel value")
+                channels[channel] = round(max(lower,min(1.,old+delta*strength)),6)
+        # Do not update predicted channels or firsthand signal counts.
+    elif organ == "hippocampus":
         item = next(m for m in state["memories"] if m["id"] == key)
         old = unit(item["importance"])
         delta = .1 * strength * ((1-old) if label == "reinforce" else -old)
@@ -125,7 +165,7 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--workspace",type=pathlib.Path,required=True)
-    p.add_argument("organ",choices=["amygdala","vta","basal_ganglia","hippocampus"])
+    p.add_argument("organ",choices=["amygdala","vta","basal_ganglia","hippocampus","acc","pfc","insula"])
     p.add_argument("memory_id")
     p.add_argument("label")
     for name in ("intensity","salience","relevance","arousal"):

@@ -114,3 +114,37 @@ class MembraneTests(unittest.TestCase):
             before = index.read_bytes()
             self.assertEqual(apply(root,"hippocampus","m1","reinforce",1,.8,.7,.6,now)["status"],"cooldown")
             self.assertEqual(index.read_bytes(),before)
+
+    def test_conflict_executive_and_insula_recall_are_distinct(self):
+        import datetime as dt
+        import sys
+        sys.path.insert(0, str(ROOT / "skills/mnemonic-membrane/scripts"))
+        from recall_response import apply
+        from recall_bias import read_bias
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "memory").mkdir()
+            (root / ".mnemonic-membrane-enabled").touch()
+            (root / "memory/index.json").write_text(json.dumps({"memories":[{"id":"m1","content":"interpreted"}]}))
+            conflict = root / "memory/conflict-state.json"
+            conflict.write_text(json.dumps({"conflictLoad":.2,"attentionFlags":[]}))
+            original = conflict.read_bytes()
+            insula = root / "memory/interoceptive-state.json"
+            insula.write_text(json.dumps({"channels":{"gutSignal":-.1,"friction":.1},
+                "predictedChannels":{"gutSignal":.2},"stats":{"totalSignalsLogged":4}}))
+            now = dt.datetime.now(dt.timezone.utc)
+            for organ,label in [("acc","conflict"),("pfc","uncertainty:project_work"),("insula","discord")]:
+                self.assertEqual(apply(root,organ,"m1",label,1,.8,.7,.6,now)["status"],"applied")
+            self.assertEqual(conflict.read_bytes(),original)
+            b = read_bias(root,now)
+            self.assertGreater(b["acc"],0)
+            self.assertGreater(b["pfc"]["project_work"],0)
+            self.assertNotIn("idle",b["pfc"])
+            self.assertLess(read_bias(root,now+dt.timedelta(minutes=30))["acc"],b["acc"])
+            self.assertEqual(read_bias(root,now+dt.timedelta(hours=1)),{"acc":0.,"pfc":{}})
+            state = json.loads(insula.read_text())
+            self.assertLess(state["channels"]["gutSignal"],-.1)
+            self.assertGreater(state["channels"]["gutSignal"],-.5)
+            self.assertEqual(state["predictedChannels"]["gutSignal"],.2)
+            self.assertEqual(state["stats"]["totalSignalsLogged"],4)
+            self.assertFalse((root/"memory/brain-signals.jsonl").exists())
