@@ -105,9 +105,33 @@ def plan(workspace):
     return {k:v for k,v in result.items() if k != "baseline"}
 
 
+def active_recall(workspace, organ, now):
+    """Decaying recall-only metadata, never original experience or evidence."""
+    if organ not in ("thalamus","claustrum"):
+        raise ValueError("unknown metadata consumer")
+    if not (workspace / ".mnemonic-membrane-enabled").is_file():
+        return []
+    result = []
+    try:
+        state = load(workspace/"run"/("mnemonic-"+organ+"-recall.json"),{})
+        for row in state.get("recallResponses",[]):
+            if row.get("origin") != "recall" or row.get("new_experience") is not False:
+                continue
+            age = (now-dt.datetime.fromisoformat(row["at"])).total_seconds()
+            if 0 <= age < 3600:
+                result.append({"memory_id":row["memory_id"],"label":row["label"],
+                               "weight":unit(row["intensity"])*(1-age/3600)})
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):
+        return []
+    return result
+
+
 def recall(workspace, key, salience, relevance, arousal, repetitions):
     row = memories(workspace)[key]
+    attention = sum(x["weight"] for x in active_recall(
+        workspace,"thalamus",dt.datetime.now(dt.timezone.utc)) if x["memory_id"] == key)
     return {"origin": "recall", "memory_id": key, "interpretation": row["content"],
+            "recall_attention":round(min(.35,attention),6),
             "gains": gains(salience, relevance, arousal, repetitions),
             "new_experience": False, "persisted": False}
 

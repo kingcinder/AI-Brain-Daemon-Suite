@@ -5,6 +5,16 @@
 # Usage: log-execution.sh --skill "<name>" --quality <0.0-1.0> [--note "..."]
 set -e
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Recall-only pathway; no new interaction, execution or event.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/memory/cerebellum-state.json.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" cerebellum "$@"
+fi
+
 STATE_FILE="$WORKSPACE/memory/cerebellum-state.json"
 exec 200>"$STATE_FILE.lock"
 flock 200

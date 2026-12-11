@@ -104,6 +104,20 @@ def main():
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             pass
         organs["memory-well"] = summary
+    # Recalled integration is a separate, decaying influence, not a fresh
+    # binding inconsistency or a consultation timestamp.
+    if os.path.isfile(os.path.join(WS, ".mnemonic-membrane-enabled")):
+        from pathlib import Path
+        scripts = Path(__file__).resolve().parents[2] / "mnemonic-membrane/scripts"
+        if scripts.is_dir():
+            sys.path.insert(0,str(scripts))
+            from membrane import active_recall
+            recalled = active_recall(Path(WS),"claustrum",datetime.now(timezone.utc))
+            coherence = sum(x["weight"] * (1 if x["label"] == "coherence" else -1)
+                            for x in recalled if x["label"] in ("coherence","discord"))
+            organs["mnemonic-membrane"] = {"status":"recall_context",
+                "recallCoherence":round(max(-.35,min(.35,coherence)),6),
+                "activeRecallCount":len(recalled)}
     median_age = statistics.median(consult_ages) if consult_ages else None
     collective_active = median_age is not None and median_age < 2.0
     if collective_active:

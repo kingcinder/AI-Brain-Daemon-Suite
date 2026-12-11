@@ -72,9 +72,20 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
         raise ValueError("unknown label")
     stores = {"amygdala":"emotional-state.json", "vta":"reward-state.json",
               "basal_ganglia":"habit-state.json", "hippocampus":"index.json"}
-    stores["insula"] = "interoceptive-state.json"
-    if organ not in stores and organ not in ("acc","pfc"):
+    stores.update({"insula":"interoceptive-state.json","social":"social-state.json",
+                   "cerebellum":"cerebellum-state.json"})
+    if organ not in stores and organ not in ("acc","pfc","thalamus","claustrum"):
         raise ValueError("unknown organ")
+    if organ == "thalamus" and label != "attention":
+        raise ValueError("invalid recall attention")
+    if organ == "claustrum" and label not in ("coherence","discord"):
+        raise ValueError("invalid recall binding")
+    if organ == "social" and not re.fullmatch(
+            r"(trust_up|trust_down|affinity_up|affinity_down):[A-Za-z0-9_.-]{1,128}",label):
+        raise ValueError("invalid recalled relationship")
+    if organ == "cerebellum" and not re.fullmatch(
+            r"(ready|caution):[A-Za-z0-9_.-]{1,128}",label):
+        raise ValueError("invalid rehearsal skill")
     if organ == "acc" and label != "conflict":
         raise ValueError("invalid recalled conflict")
     if organ == "pfc" and not re.fullmatch(r"uncertainty:[A-Za-z0-9_.-]{1,128}",label):
@@ -86,7 +97,7 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
     if organ == "basal_ganglia" and not re.fullmatch(
             r"(reinforce|weaken):(habit|procedure|suppression):[A-Za-z0-9_.-]{1,128}", label):
         raise ValueError("invalid rehearsal action")
-    if organ in ("acc","pfc"):
+    if organ in ("acc","pfc","thalamus","claustrum"):
         path = workspace / "run" / ("mnemonic-"+organ+"-recall.json")
         from membrane import load
         state = load(path,{})
@@ -148,6 +159,20 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
                     raise ValueError("invalid channel value")
                 channels[channel] = round(max(lower,min(1.,old+delta*strength)),6)
         # Do not update predicted channels or firsthand signal counts.
+    elif organ == "social":
+        action, rel_id = label.split(":")
+        field, direction = action.split("_")
+        rel = state["relationships"][rel_id]
+        old = unit(rel[field])
+        rel[field] = clamp(old + (.1 if direction=="up" else -.1)*strength)
+        # A recalled interaction is not a contact or new social evidence.
+    elif organ == "cerebellum":
+        action, skill_id = label.split(":")
+        skill = state["skills"][skill_id]
+        old = unit(skill.get("rehearsalReadiness",skill["precision"]))
+        target = 1. if action=="ready" else 0.
+        skill["rehearsalReadiness"] = clamp(old+.3*strength*(target-old))
+        # Preserve empirical precision, smoothness, reps and prediction errors.
     elif organ == "hippocampus":
         item = next(m for m in state["memories"] if m["id"] == key)
         old = unit(item["importance"])
@@ -165,7 +190,7 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--workspace",type=pathlib.Path,required=True)
-    p.add_argument("organ",choices=["amygdala","vta","basal_ganglia","hippocampus","acc","pfc","insula"])
+    p.add_argument("organ",choices=["amygdala","vta","basal_ganglia","hippocampus","acc","pfc","insula","thalamus","social","cerebellum","claustrum"])
     p.add_argument("memory_id")
     p.add_argument("label")
     for name in ("intensity","salience","relevance","arousal"):

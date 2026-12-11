@@ -148,3 +148,51 @@ class MembraneTests(unittest.TestCase):
             self.assertEqual(state["predictedChannels"]["gutSignal"],.2)
             self.assertEqual(state["stats"]["totalSignalsLogged"],4)
             self.assertFalse((root/"memory/brain-signals.jsonl").exists())
+
+    def test_remaining_four_recall_consumers_preserve_observed_counts(self):
+        import datetime as dt
+        import subprocess
+        import os
+        import sys
+        sys.path.insert(0,str(ROOT/"skills/mnemonic-membrane/scripts"))
+        from recall_response import apply
+        from membrane import active_recall, recall
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root/"memory").mkdir()
+            (root/".mnemonic-membrane-enabled").touch()
+            (root/"memory/index.json").write_text(json.dumps({"memories":[{"id":"m1","content":"interpreted"}]}))
+            social = root/"memory/social-state.json"
+            social.write_text(json.dumps({"relationships":{"person":{"trust":.5,"affinity":.5,
+                "interactionCount":7,"lastContact":"earlier","beliefs":{"wants":"old"}}},"recentSPE":[]}))
+            cerebellum = root/"memory/cerebellum-state.json"
+            cerebellum.write_text(json.dumps({"skills":{"skill":{"precision":.5,"smoothness":.6,"reps":8,
+                "predictionError":.2}},"globalCalibration":.5}))
+            now = dt.datetime.now(dt.timezone.utc)
+            for organ,label in [("social","trust_up:person"),("cerebellum","ready:skill"),
+                                ("thalamus","attention"),("claustrum","discord")]:
+                self.assertEqual(apply(root,organ,"m1",label,1,.8,.7,.6,now)["status"],"applied")
+            rel = json.loads(social.read_text())["relationships"]["person"]
+            self.assertGreater(rel["trust"],.5)
+            self.assertLess(rel["trust"],.6)
+            self.assertEqual(rel["affinity"],.5)
+            self.assertEqual(rel["interactionCount"],7)
+            self.assertEqual(rel["lastContact"],"earlier")
+            self.assertEqual(rel["beliefs"],{"wants":"old"})
+            skill = json.loads(cerebellum.read_text())["skills"]["skill"]
+            self.assertGreater(skill["rehearsalReadiness"],.5)
+            self.assertLess(skill["rehearsalReadiness"],.65)
+            self.assertEqual(skill["precision"],.5)
+            self.assertEqual(skill["smoothness"],.6)
+            self.assertEqual(skill["reps"],8)
+            self.assertEqual(skill["predictionError"],.2)
+            self.assertGreater(recall(root,"m1",.8,.7,.6,1)["recall_attention"],0)
+            self.assertEqual(active_recall(root,"thalamus",now+dt.timedelta(hours=1)),[])
+            subprocess.run([sys.executable,str(ROOT/"skills/claustrum-memory/scripts/bind.py")],
+                           env={**os.environ,"WORKSPACE":str(root)},check=True,capture_output=True)
+            binding = json.loads((root/"memory/cortical.json").read_text())["binding"]
+            meta = binding["organs"]["mnemonic-membrane"]
+            self.assertLess(meta["recallCoherence"],0)
+            self.assertEqual(meta["activeRecallCount"],1)
+            self.assertEqual(binding["coherence"]["incoherences"],[])
+            self.assertFalse((root/"memory/brain-signals.jsonl").exists())
