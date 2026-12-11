@@ -108,7 +108,9 @@ def reindex(root: pathlib.Path, *, only_if_stale: bool = False) -> tuple[int, st
         db.execute("PRAGMA journal_mode=DELETE")
         db.close()
         os.replace(tmp, path)
-        # Published indexes are immutable snapshots; WAL sidecars must not\n        # survive an atomic replacement and shadow the new database.\n        return count, head
+        # Published indexes are immutable snapshots; WAL sidecars must not
+        # survive an atomic replacement and shadow the new database.
+        return count, head
 
 
 def _open_index(root: pathlib.Path) -> sqlite3.Connection:
