@@ -211,6 +211,36 @@ class StoreTests(unittest.TestCase):
                 self.assertEqual(well_main(["quote", "fixture", "--json"]), 0)
             self.assertEqual(json.loads(output.getvalue())["count_total"], 1)
 
+    def test_capture_receipt_recovered_without_renewing_timestamp(self):
+        import datetime as dt
+        from memory_well.capture_health import assess
+        turns = self.root / "conversation-wire-sweep-2026-12-08-1200-turns.json"
+        results = self.root / "conversation-wire-sweep-2026-12-08-1200-results.json"
+        turns.write_text(json.dumps({"turns": [{"role": "user",
+            "ts": "2026-12-08T12:00:00Z", "eseq": 1,
+            "text": "fixture"}]}), encoding="utf-8")
+        results.write_text(json.dumps({"results": []}), encoding="utf-8")
+        with patch("memory_well.ingest._publish_capture_status", side_effect=OSError("fixture")):
+            with self.assertRaises(OSError):
+                capture_sweep(self.root, turns, results)
+        before = self.store.head()
+        state = self.root / "state"
+        watermark = state / "capture-watermarks" / "conversation-wire-sweep.json"
+        original = watermark.read_bytes()
+        evidence = json.loads(original)
+        receipt = state / "capture-status.json"
+        self.assertFalse(receipt.exists())
+        self.assertEqual(capture_sweep(self.root, turns, results)["status"], "already_captured")
+        self.assertEqual(self.store.head(), before)
+        self.assertEqual(watermark.read_bytes(), original)
+        status = json.loads(receipt.read_text(encoding="utf-8"))
+        self.assertEqual(status["updated_at"], evidence["updated_at"])
+        self.assertEqual(status["last_seq"], evidence["last_seq"])
+        stamp = dt.datetime.fromisoformat(status["updated_at"].replace("Z", "+00:00"))
+        self.assertTrue(assess(self.root, 120, stamp)["healthy"])
+        self.assertEqual(assess(self.root, 120, stamp + dt.timedelta(seconds=121))["status"],
+                         "missed_capture")
+
     def test_index_hash_mismatch_is_stale_even_with_same_sequence(self):
         import sqlite3
         reindex(self.root)
