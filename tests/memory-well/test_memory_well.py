@@ -315,6 +315,37 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(code, 3)
             self.assertEqual(receipt["signal_delivery"], "failed")
 
+    def test_recovery_preflight_requires_consistent_external_evidence(self):
+        import datetime as dt
+        import sqlite3
+        from memory_well.recovery_preflight import inspect
+        turns = self.root / "conversation-wire-sweep-2026-12-08-1200-turns.json"
+        results = self.root / "conversation-wire-sweep-2026-12-08-1200-results.json"
+        turns.write_text(json.dumps({"turns": [{"role": "user",
+            "ts": "2026-12-08T12:00:00Z", "eseq": 1,
+            "text": "fixture"}]}), encoding="utf-8")
+        results.write_text(json.dumps({"results": []}), encoding="utf-8")
+        capture_sweep(self.root, turns, results)
+        seq, head = reindex(self.root)
+        state = self.root.parent / "external-state"
+        state.mkdir()
+        (state / "anchors.jsonl").write_text("{}\n")
+        (state / "status.json").write_text(json.dumps({
+            "last_status": "PASS", "last_full_status": "PASS",
+            "verified_head_seq": seq, "verified_head_hash": head}))
+        now = dt.datetime.now(dt.timezone.utc)
+        report = inspect(self.root, state, 60, now)
+        self.assertEqual(report["status"], "PASS", report)
+        self.assertEqual(report["ledger_records"], report["index_records"])
+        self.assertEqual(inspect(self.root, self.root / "state", 60, now)["status"], "FAIL")
+        with sqlite3.connect(self.root / "index.sqlite") as db:
+            db.execute("DELETE FROM turns")
+        report = inspect(self.root, state, 60, now)
+        self.assertEqual(report["status"], "FAIL")
+        self.assertFalse(report["checks"]["index_matches"])
+        with whole_run_lock(self.root):
+            self.assertEqual(inspect(self.root, state, 60, now)["status"], "DEFERRED")
+
     def test_whole_run_lock_refuses_second_writer(self):
         with whole_run_lock(self.root):
             with self.assertRaisesRegex(RuntimeError, "another memory-well ingest/reindex"):
