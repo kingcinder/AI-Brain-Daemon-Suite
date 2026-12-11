@@ -539,6 +539,19 @@ def backfill(root: pathlib.Path) -> dict[str, Any]:
                 "head_hash": manifest["hash_range"]["head_hash_after"]}
 
 
+def _publish_capture_status(root: pathlib.Path, watermark: dict[str, Any]) -> None:
+    """Derive the receipt from committed evidence; retries must not refresh its age."""
+    capture_status = root / "state" / "capture-status.json"
+    status_tmp = capture_status.with_suffix(".tmp")
+    with status_tmp.open("w", encoding="utf-8", newline="\n") as target:
+        json.dump({"status": "captured", "source": "wiresweep",
+                   "run": watermark["last_run"], "updated_at": watermark["updated_at"],
+                   "last_seq": watermark["last_seq"]},
+                  target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        target.write("\n"); target.flush(); os.fsync(target.fileno())
+    os.replace(status_tmp, capture_status)
+
+
 def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
                   results_path: pathlib.Path) -> dict[str, Any]:
     """Ingest one completed sweep pair; keep its watermark separate from sweep's."""
@@ -562,6 +575,10 @@ def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
             previous = json.loads(state.read_text(encoding="utf-8"))
             completed = list(previous.get("completed_runs", []))
         if run_key in completed:
+            # Only the latest committed run can repair its receipt. An older
+            # retry must never rewind the watermark or reset the capture clock.
+            if run_key == previous.get("last_run"):
+                _publish_capture_status(root, previous)
             return {"run": run_key, "status": "already_captured"}
 
         stamp = None
@@ -650,22 +667,14 @@ def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
         completed = completed[-5000:]
         state.parent.mkdir(parents=True, exist_ok=True)
         temp = state.with_suffix(".tmp")
+        watermark = {"updated_at": now_utc(), "completed_runs": completed,
+                     "last_run": run_key, "last_seq": manifest["seq_range"]["last"]
+                     if manifest["seq_range"] else WellStore(root).head()[0]}
         with temp.open("w", encoding="utf-8", newline="\n") as target:
-            json.dump({"updated_at": now_utc(), "completed_runs": completed,
-                       "last_run": run_key, "last_seq": manifest["seq_range"]["last"]
-                       if manifest["seq_range"] else WellStore(root).head()[0]},
-                      target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            json.dump(watermark, target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
             target.write("\n"); target.flush(); os.fsync(target.fileno())
         os.replace(temp, state)
-        capture_status = root / "state" / "capture-status.json"
-        status_tmp = capture_status.with_suffix(".tmp")
-        with status_tmp.open("w", encoding="utf-8", newline="\n") as target:
-            json.dump({"status": "captured", "source": "wiresweep",
-                       "run": run_key, "updated_at": now_utc(),
-                       "last_seq": WellStore(root).head()[0]},
-                      target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-            target.write("\n"); target.flush(); os.fsync(target.fileno())
-        os.replace(status_tmp, capture_status)
+        _publish_capture_status(root, watermark)
         return {"run": run_key, "status": "captured", "batch_id": batch_id,
                 "records": len(records), "gaps": len(gaps), "head_seq": WellStore(root).head()[0]}
 
