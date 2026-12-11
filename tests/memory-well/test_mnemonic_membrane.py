@@ -78,3 +78,39 @@ class MembraneTests(unittest.TestCase):
             self.assertEqual(apply(root,"vta","m1","social",1,.8,.7,.6,now)["status"],"cooldown")
             self.assertEqual(reward.read_bytes(),before)
             self.assertFalse((root/"memory/brain-signals.jsonl").exists())
+
+    def test_rehearsal_and_importance_do_not_rewrite_history(self):
+        import datetime as dt
+        import sys
+        sys.path.insert(0, str(ROOT / "skills/mnemonic-membrane/scripts"))
+        from recall_response import apply
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "memory").mkdir()
+            (root / ".mnemonic-membrane-enabled").touch()
+            index = root / "memory/index.json"
+            index.write_text(json.dumps({"memories":[{"id":"m1","content":"interpreted",
+                "importance":.5,"timesReinforced":7,"lastAccessed":"earlier"}]}))
+            habit = root / "memory/habit-state.json"
+            habit.write_text(json.dumps({"habits":[{"id":"habit_001","strength":.5,
+                "status":"active","executions":8,"lastFired":"earlier"}]}))
+            now = dt.datetime.now(dt.timezone.utc)
+            b = apply(root,"basal_ganglia","m1","reinforce:habit:habit_001",1,.8,.7,.6,now)
+            h = apply(root,"hippocampus","m1","weaken",1,.8,.7,.6,now)
+            self.assertEqual(b["status"],"applied")
+            self.assertEqual(h["status"],"applied")
+            item = json.loads(habit.read_text())["habits"][0]
+            row = json.loads(index.read_text())["memories"][0]
+            self.assertGreater(item["strength"],.5)
+            self.assertLess(item["strength"],.56)
+            self.assertEqual(item["executions"],8)
+            self.assertEqual(item["lastFired"],"earlier")
+            self.assertGreater(row["importance"],.45)
+            self.assertLess(row["importance"],.5)
+            self.assertEqual(row["content"],"interpreted")
+            self.assertEqual(row["timesReinforced"],7)
+            self.assertEqual(row["lastAccessed"],"earlier")
+            self.assertFalse((root/"memory/brain-signals.jsonl").exists())
+            before = index.read_bytes()
+            self.assertEqual(apply(root,"hippocampus","m1","reinforce",1,.8,.7,.6,now)["status"],"cooldown")
+            self.assertEqual(index.read_bytes(),before)

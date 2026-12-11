@@ -52,9 +52,16 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
         unit(value)
     if organ == "amygdala" and label not in DELTAS or organ == "vta" and label not in REWARDS:
         raise ValueError("unknown label")
-    if organ not in ("amygdala","vta"):
+    stores = {"amygdala":"emotional-state.json", "vta":"reward-state.json",
+              "basal_ganglia":"habit-state.json", "hippocampus":"index.json"}
+    if organ not in stores:
         raise ValueError("unknown organ")
-    path = workspace / "memory" / ("emotional-state.json" if organ == "amygdala" else "reward-state.json")
+    if organ == "hippocampus" and label not in ("reinforce","weaken"):
+        raise ValueError("invalid importance action")
+    if organ == "basal_ganglia" and not re.fullmatch(
+            r"(reinforce|weaken):(habit|procedure|suppression):[A-Za-z0-9_.-]{1,128}", label):
+        raise ValueError("invalid rehearsal action")
+    path = workspace / "memory" / stores[organ]
     state = json.loads(path.read_text(encoding="utf-8"))
     history = state.get("recallResponses", [])
     if not isinstance(history, list):
@@ -82,10 +89,31 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
         for dim, delta in DELTAS[label].items():
             if dim in dims:
                 dims[dim] = clamp(unit(dims[dim]) + delta*strength)
-    else:
+    elif organ == "vta":
         # Tonic response only: don't train expectedReward or increment
         # rewardHistory, and don't publish a new reward prediction error.
         state["drive"] = clamp(unit(state["drive"]) + .2*strength)
+    elif organ == "basal_ganglia":
+        action, kind, item_id = label.split(":")
+        collection = {"habit":"habits","procedure":"procedures","suppression":"suppressions"}[kind]
+        matches = [item for item in state.get(collection, []) if item["id"] == item_id]
+        if len(matches) != 1:
+            raise ValueError("unknown or ambiguous rehearsal target")
+        item = matches[0]
+        old = unit(item["strength"])
+        delta = .12 * strength * ((1-old) if action == "reinforce" else -old)
+        item["strength"] = clamp(old + delta)
+        if kind == "habit":
+            value = item["strength"]
+            item["status"] = ("chunked" if value >= .7 else "active" if value >= .4
+                              else "forming" if value >= .2 else "candidate")
+        # Rehearsal must not increment executions or change firing timestamps.
+    else:
+        item = next(m for m in state["memories"] if m["id"] == key)
+        old = unit(item["importance"])
+        delta = .1 * strength * ((1-old) if label == "reinforce" else -old)
+        item["importance"] = clamp(old + delta)
+        # No textual rewrite, new experience count, or full reinforcement.
     receipt = {"origin":"recall","new_experience":False,"memory_id":key,
                "label":label,"gain":effective,"intensity":strength,"at":now.isoformat()}
     state["recallResponses"] = [e for _,e in recent] + [receipt]
@@ -97,7 +125,7 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--workspace",type=pathlib.Path,required=True)
-    p.add_argument("organ",choices=["amygdala","vta"])
+    p.add_argument("organ",choices=["amygdala","vta","basal_ganglia","hippocampus"])
     p.add_argument("memory_id")
     p.add_argument("label")
     for name in ("intensity","salience","relevance","arousal"):
