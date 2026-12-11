@@ -82,6 +82,28 @@ def main():
             "lastUpdated": d.get("lastUpdated"),
             "consultAgeH": round(age_h, 2) if age_h is not None else None,
         }
+    # The well is opt-in and its health receipt is not a consultation stamp.
+    # Bind metadata only; never read the ledger or route a health failure
+    # through the ordinary ACC incoherence/affect cascade.
+    if os.path.isfile(os.path.join(WS, ".memory-well-monitor.json")):
+        summary = {"status": "monitor_receipt_unavailable", "healthy": False}
+        try:
+            with open(os.path.join(WS, "run", "memory-well-monitor.json"), encoding="utf-8") as stream:
+                receipt = json.load(stream)
+            stamp = parse_ts(receipt["checked_at"])
+            status = receipt["status"]
+            allowed = {"current", "missed_capture", "inconsistent_capture",
+                       "future_capture_timestamp", "capture_evidence_unavailable",
+                       "monitor_config_invalid"}
+            if stamp is not None and 0 <= EPOCH - stamp <= 3600 and status in allowed \
+                    and type(receipt["healthy"]) is bool and receipt["healthy"] == (status == "current"):
+                summary = {"status": status, "healthy": receipt["healthy"],
+                           "lastUpdated": datetime.fromtimestamp(stamp, timezone.utc).isoformat()}
+            elif stamp is not None and not 0 <= EPOCH - stamp <= 3600:
+                summary["status"] = "monitor_receipt_stale"
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            pass
+        organs["memory-well"] = summary
     median_age = statistics.median(consult_ages) if consult_ages else None
     collective_active = median_age is not None and median_age < 2.0
     if collective_active:

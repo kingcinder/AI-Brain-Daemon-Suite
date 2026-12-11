@@ -346,6 +346,41 @@ class StoreTests(unittest.TestCase):
         with whole_run_lock(self.root):
             self.assertEqual(inspect(self.root, state, 60, now)["status"], "DEFERRED")
 
+    def test_thalamus_and_claustrum_consume_only_current_health_metadata(self):
+        import datetime as dt
+        import importlib.util
+        import subprocess
+        repo = pathlib.Path(__file__).resolve().parents[2]
+        workspace = self.root.parent / "workspace"
+        (workspace / "run").mkdir(parents=True)
+        (workspace / "memory").mkdir()
+        (workspace / ".memory-well-monitor.json").write_text("{}")
+        now = dt.datetime.now(dt.timezone.utc)
+        receipt = workspace / "run/memory-well-monitor.json"
+        receipt.write_text(json.dumps({"status": "current", "healthy": True,
+            "checked_at": now.isoformat(), "secret_extra": "not-for-other-organs"}))
+        route = "memory-well|capture_health|thalamus-memory|scripts/note-memory-well-health.sh|"
+        self.assertIn(route, (repo / "core/signaling/route-signals.sh").read_text().splitlines())
+        path = repo / "skills/thalamus-memory/scripts/note-memory-well-health.py"
+        spec = importlib.util.spec_from_file_location("well_health_receiver", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        result = module.receive(workspace, now)
+        self.assertTrue(result["healthy"])
+        self.assertNotIn("secret_extra", result)
+        self.assertEqual(json.loads((workspace / "run/memory-well-thalamus.json").read_text()), result)
+        stale = module.receive(workspace, now + dt.timedelta(seconds=3601))
+        self.assertFalse(stale["healthy"])
+        self.assertEqual(stale["status"], "monitor_receipt_stale")
+        subprocess.run([sys.executable, str(repo / "skills/claustrum-memory/scripts/bind.py")],
+                       env={**os.environ, "WORKSPACE": str(workspace)}, check=True, capture_output=True)
+        binding = json.loads((workspace / "memory/cortical.json").read_text())["binding"]
+        observed = binding["organs"]["memory-well"]
+        self.assertTrue(observed["healthy"])
+        self.assertNotIn("lastConsultedAt", observed)
+        self.assertNotIn("secret_extra", observed)
+        self.assertEqual(binding["coherence"]["incoherences"], [])
+
     def test_whole_run_lock_refuses_second_writer(self):
         with whole_run_lock(self.root):
             with self.assertRaisesRegex(RuntimeError, "another memory-well ingest/reindex"):

@@ -54,9 +54,16 @@ def run(workspace: pathlib.Path, now: dt.datetime) -> tuple[dict, int]:
             previous = {}
     except (OSError, ValueError):
         pass
+    # Publish the observation before notifying asynchronous consumers.
+    # A crash before final delivery publication remains visible as pending.
+    try:
+        _write_receipt(receipt_path, {**result, "checked_at": now.isoformat(),
+                                     "signal_delivery": "pending"})
+    except OSError:
+        return {**result, "receipt_status": "write_failed"}, 3
     delivery = "not_needed"
     if (not result["healthy"] or previous.get("healthy") is not True
-            or previous.get("signal_delivery") == "failed"):
+            or previous.get("signal_delivery") in ("failed", "pending")):
         delivery = "failed"
         try:
             proc = subprocess.run(

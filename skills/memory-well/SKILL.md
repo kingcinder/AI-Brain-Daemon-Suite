@@ -46,3 +46,7 @@ and sends a typed `capture_health` signal through the existing Thalamus bus.
 It does not ingest, repair, or advance watermarks. Invariant patrol detects
 missing/stale receipts and failed signal publication; the receipt is not
 proof of downstream dispatch. Runtime installation and acceptance are separate.
+
+### Health notification consumers
+
+The registered `capture_health` route wakes a Thalamus receiver which reads the latest monitor observation and writes a metadata-only handling receipt in `run/memory-well-thalamus.json`. Delayed notifications do not replay historical state. Ordinary attention gating can suppress a notification; invariant patrol remains independent. Claustrum binds the monitor observation directly and marks stale/missing evidence unhealthy without treating a health check as historical consultation or routing it into emotional/reward pathways. Neither consumer reads the ledger.

@@ -65,6 +65,7 @@ heartbeat-memory|action_chosen|insula-memory|scripts/update-state.sh|--signal ea
 social-memory|trust_shift|amygdala-memory|scripts/update-state.sh|--emotion connection --intensity {intensity} --trigger "relationship trust shift: {signal}"
 thalamus-memory|attention_shift|insula-memory|scripts/update-state.sh|--signal vigilance --intensity {intensity} --source "attentional shift: {signal}"
 thalamus-memory|gate_suppressed|insula-memory|scripts/update-state.sh|--signal ease --intensity 0.15 --source "signal suppressed by attention gate"
+memory-well|capture_health|thalamus-memory|scripts/note-memory-well-health.sh|
 # ── Verification region (proprioception): manifest-driven test execution ──
 # Inbound: a module's key signals re-trigger that module's own declared tests.
 # {source} resolves to the emitting module, so run-module-tests.sh re-verifies
