@@ -278,6 +278,43 @@ class StoreTests(unittest.TestCase):
         watermark.write_text("{")
         self.assertEqual(assess(self.root, 120, now)["status"], "capture_evidence_unavailable")
 
+    def test_scheduled_capture_monitor_is_opt_in_and_metadata_only(self):
+        import datetime as dt
+        import subprocess
+        from memory_well.scheduled_monitor import run, CONFIG, RECEIPT
+        workspace = self.root.parent / "workspace"
+        workspace.mkdir()
+        now = dt.datetime(2026, 12, 10, 12, tzinfo=dt.timezone.utc)
+        with patch("memory_well.scheduled_monitor.subprocess.run") as publish:
+            self.assertEqual(run(workspace, now)[0]["status"], "not_configured")
+            publish.assert_not_called()
+        (workspace / CONFIG).write_text(json.dumps({"well_home": str(self.root),
+            "sweep_interval_seconds": 60}))
+        state = self.root / "state"
+        water = state / "capture-watermarks"
+        water.mkdir(parents=True, exist_ok=True)
+        stamp = (now - dt.timedelta(seconds=121)).isoformat()
+        (water / "conversation-wire-sweep.json").write_text(json.dumps({
+            "last_run": "private-source-id", "last_seq": 1}))
+        (state / "capture-status.json").write_text(json.dumps({
+            "status": "captured", "run": "private-source-id", "last_seq": 1,
+            "updated_at": stamp}))
+        with patch("memory_well.scheduled_monitor.subprocess.run",
+                   return_value=subprocess.CompletedProcess([], 0, "", "")) as publish:
+            receipt, code = run(workspace, now)
+            self.assertEqual(code, 2)
+            self.assertEqual(receipt["status"], "missed_capture")
+            args = publish.call_args.args[0]
+            payload = json.loads(args[args.index("--payload") + 1])
+            self.assertEqual(set(payload), {"status", "healthy", "age_seconds"})
+            self.assertNotIn("private-source-id", json.dumps(receipt))
+            self.assertEqual(json.loads((workspace / RECEIPT).read_text()), receipt)
+        with patch("memory_well.scheduled_monitor.subprocess.run",
+                   return_value=subprocess.CompletedProcess([], 0, "", "signal dropped")):
+            receipt, code = run(workspace, now)
+            self.assertEqual(code, 3)
+            self.assertEqual(receipt["signal_delivery"], "failed")
+
     def test_whole_run_lock_refuses_second_writer(self):
         with whole_run_lock(self.root):
             with self.assertRaisesRegex(RuntimeError, "another memory-well ingest/reindex"):

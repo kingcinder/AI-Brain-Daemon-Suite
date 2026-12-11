@@ -8,7 +8,8 @@
     "citation_retrieval",
     "integrity_verification",
     "coverage_reporting",
-    "forward_capture"
+    "forward_capture",
+    "independent_capture_monitoring"
   ],
   "inputs": [
     {
@@ -43,6 +44,16 @@
       "name": "capture_watermark",
       "type": "state_write",
       "target": "workspace/memory-well/state/capture-watermarks/"
+    },
+    {
+      "name": "capture_health_signal",
+      "type": "event",
+      "target": "memory/brain-signals.jsonl"
+    },
+    {
+      "name": "monitor_receipt",
+      "type": "state_write",
+      "target": "workspace/run/memory-well-monitor.json"
     }
   ],
   "side_effects": [

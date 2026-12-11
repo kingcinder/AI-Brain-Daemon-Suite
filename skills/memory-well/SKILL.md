@@ -32,3 +32,17 @@ well status
 ```
 
 Consult the well before using summaries in memory files. Those files may help find a topic, but never establish Dither's exact words. The skill tree's memory leaf points here when a past-memory claim is disputed: resolve the dispute with a well lookup and its source citation.
+
+## Scheduled capture-health monitoring
+
+The brain daemon's `memory_well_capture_health` job invokes `bin/well-health`
+at :11 and :41 Pacific each hour, separately from wire-sweep ingestion.
+It is inert until `$WORKSPACE/.memory-well-monitor.json` exists with an
+absolute `well_home` and positive integer `sweep_interval_seconds` measured
+on the runtime. Configure only after confirming the deployed sweep is
+independent of this daemon. The age budget is exactly two sweep intervals.
+The monitor writes only health metadata to `$WORKSPACE/run/memory-well-monitor.json`
+and sends a typed `capture_health` signal through the existing Thalamus bus.
+It does not ingest, repair, or advance watermarks. Invariant patrol detects
+missing/stale receipts and failed signal publication; the receipt is not
+proof of downstream dispatch. Runtime installation and acceptance are separate.
