@@ -196,3 +196,61 @@ class MembraneTests(unittest.TestCase):
             self.assertEqual(meta["activeRecallCount"],1)
             self.assertEqual(binding["coherence"]["incoherences"],[])
             self.assertFalse((root/"memory/brain-signals.jsonl").exists())
+
+    def test_cycle_order_partial_failure_and_no_automatic_replay(self):
+        import sys
+        sys.path.insert(0,str(ROOT/"skills/mnemonic-membrane/scripts"))
+        from recall_cycle import run_cycle
+        from membrane import digest
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp)
+            (root/"memory").mkdir()
+            (root/".mnemonic-membrane-enabled").touch()
+            (root/"memory/index.json").write_text(json.dumps({"memories":[{"id":"m1","content":"interpreted"}]}))
+            req={"cycle_id":"c1","memory_id":"m1","interpretation_hash":digest("interpreted"),
+                 "salience":.8,"relevance":.7,"arousal":.6,
+                 "responses":{"vta":{"label":"social","intensity":1},
+                              "thalamus":{"label":"attention","intensity":1},
+                              "claustrum":{"label":"discord","intensity":1}}}
+            seen=[]
+            def send(workspace,organ,request,spec):
+                seen.append(organ)
+                return {"status":"failed_or_unconfirmed" if organ=="vta" else "applied"}
+            result=run_cycle(root,req,send)
+            self.assertEqual(result["status"],"partial_failure")
+            self.assertEqual(seen,["thalamus","vta"])
+            self.assertTrue(run_cycle(root,req,send)["existing_receipt"])
+            self.assertEqual(seen,["thalamus","vta"])
+            with self.assertRaises(ValueError):
+                run_cycle(root,{**req,"arousal":.1},send)
+            success=run_cycle(root,{**req,"cycle_id":"c2"},lambda *args:{"status":"applied"})
+            self.assertEqual(success["status"],"completed")
+            self.assertEqual(success["organs"]["insula"]["status"],"not_relevant")
+
+    def test_versioned_reconsolidation_preserves_old_interpretation(self):
+        import sys
+        sys.path.insert(0,str(ROOT/"skills/mnemonic-membrane/scripts"))
+        from reconsolidate import reconsolidate
+        from membrane import digest
+        try:
+            import fcntl
+        except ImportError:
+            self.skipTest("requires POSIX state lock")
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp)
+            (root/"memory").mkdir()
+            (root/".mnemonic-membrane-enabled").touch()
+            path=root/"memory/index.json"
+            path.write_text(json.dumps({"memories":[{"id":"m1","content":"old",
+                "importance":.5,"timesReinforced":4,"well_refs":[{"seq":1,"hash":"a"*64}]}]}))
+            request={"memory_id":"m1","expected_hash":digest("old"),"content":"new","reason":"dream review"}
+            result=reconsolidate(root,request)
+            self.assertEqual(result["version"],2)
+            row=json.loads(path.read_text())["memories"][0]
+            self.assertEqual(row["content"],"new")
+            self.assertEqual(row["interpretationHistory"][0]["content"],"old")
+            self.assertEqual(row["timesReinforced"],4)
+            self.assertEqual(row["interpretationEvidenceStatus"],"requires_semantic_revalidation")
+            before=path.read_bytes()
+            self.assertEqual(reconsolidate(root,request)["status"],"stale_interpretation")
+            self.assertEqual(path.read_bytes(),before)
