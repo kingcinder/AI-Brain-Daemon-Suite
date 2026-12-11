@@ -45,3 +45,36 @@ class MembraneTests(unittest.TestCase):
         self.assertNotEqual(high["vta"], high["amygdala"])
         with self.assertRaises(ValueError):
             m.gains(float("nan"),0,0,0)
+
+    def test_recall_consumers_apply_muted_response_without_new_experience(self):
+        import datetime as dt
+        import sys
+        sys.path.insert(0, str(ROOT / "skills/mnemonic-membrane/scripts"))
+        from recall_response import apply
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "memory").mkdir()
+            (root / ".mnemonic-membrane-enabled").touch()
+            (root / "memory/index.json").write_text(json.dumps({"memories":[{"id":"m1","content":"remembered"}]}))
+            emotional = root / "memory/emotional-state.json"
+            reward = root / "memory/reward-state.json"
+            emotional.write_text(json.dumps({"dimensions":{"valence":.5,"arousal":.5},"recentEmotions":[]}))
+            reward.write_text(json.dumps({"drive":.5,"rewardHistory":{"totalRewards":9},"expectedReward":{"social":.8}}))
+            now = dt.datetime.now(dt.timezone.utc)
+            a = apply(root,"amygdala","m1","joy",1,.8,.7,.6,now)
+            v = apply(root,"vta","m1","social",1,.8,.7,.6,now)
+            self.assertEqual(a["status"],"applied")
+            self.assertEqual(v["status"],"applied")
+            e = json.loads(emotional.read_text())
+            r = json.loads(reward.read_text())
+            self.assertGreater(e["dimensions"]["valence"],.5)
+            self.assertLess(e["dimensions"]["valence"],.65)
+            self.assertGreater(r["drive"],.5)
+            self.assertLess(r["drive"],.7)
+            self.assertEqual(e["recentEmotions"],[])
+            self.assertEqual(r["rewardHistory"]["totalRewards"],9)
+            self.assertEqual(r["expectedReward"]["social"],.8)
+            before = reward.read_bytes()
+            self.assertEqual(apply(root,"vta","m1","social",1,.8,.7,.6,now)["status"],"cooldown")
+            self.assertEqual(reward.read_bytes(),before)
+            self.assertFalse((root/"memory/brain-signals.jsonl").exists())
