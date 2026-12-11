@@ -289,6 +289,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--after", type=int, default=2); p.add_argument("--json", action="store_true")
     p = sub.add_parser("verify-cite")
     p.add_argument("seq", type=int); p.add_argument("hashprefix"); p.add_argument("--json", action="store_true")
+    p = sub.add_parser("reference")
+    p.add_argument("seq", type=int); p.add_argument("hash")
     sub.add_parser("status")
     p = sub.add_parser("reindex"); p.add_argument("--full", action="store_true")
     return parser
@@ -298,6 +300,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     root = home()
+    if args.command == "reference":
+        if args.seq <= 0 or not re.fullmatch(r"[0-9a-f]{64}", args.hash):
+            parser.error("reference requires a positive sequence and full lowercase SHA-256")
+        try:
+            result = evidence_reference(root, args.seq, args.hash)
+        except RuntimeError:
+            result = {"status": "deferred", "verified": False}
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            result = {"status": "evidence_unavailable", "verified": False}
+        print(json.dumps(result, sort_keys=True))
+        return 0 if result["verified"] else 4
     if args.command == "reindex":
         count, head = reindex(root)
         print(json.dumps({"record_count": count, "head_hash": head, "index": "rebuilt"}))
@@ -372,19 +385,18 @@ def main(argv: list[str] | None = None) -> int:
             if not target:
                 _output({"error": "record not found", "seq": args.seq}, args.json)
                 return 5
-            db = _open_index(root)
-            index_row = db.execute("SELECT * FROM turns WHERE seq=?", (args.seq,)).fetchone()
-            db.close()
-            if index_row:
-                hit = _hit(index_row, full=True)
-            else:
-                hit = dict(target)
-                hit["cite"] = f"W{hit['seq']}·{hit['hash'][:10]}"
-                hit["sensitive"] = bool(hit.get("sensitive"))
-                if hit["sensitive"]:
-                    hit["text"] = "[REDACTED: sensitive record]"
-                    hit["text_redacted"] = True
+            # Exact sequence retrieval uses the authoritative record, not a
+            # possibly stale or altered derived-index row.
+            hit = dict(target)
+            hit["cite"] = f"W{hit['seq']}·{hit['hash'][:10]}"
+            hit["sensitive"] = bool(hit.get("sensitive"))
+            if hit["sensitive"]:
+                hit["text"] = "[REDACTED: sensitive record]"
+                hit["text_redacted"] = True
             _annotate_verification(root, [hit])
+            if target["hash"] != record_hash(target):
+                hit["verified"] = False
+                hit["verification_note"] = "UNVERIFIED — authoritative record hash mismatch."
             result = {"command": "get", "hit": hit, "errata": _errata_for(root, args.seq)}
         else:
             if not 0 <= args.before <= 25 or not 0 <= args.after <= 25:
@@ -406,6 +418,35 @@ def main(argv: list[str] | None = None) -> int:
         _output(result, args.json)
         return 0
     return 2
+
+
+def evidence_reference(root: pathlib.Path, seq: int, digest: str) -> dict:
+    """Return only an authoritative, metadata-only reference, never claim semantics."""
+    if not (root / "ledger.jsonl").is_file():
+        return {"status": "evidence_unavailable", "verified": False}
+    with whole_run_lock(root):
+        previous = GENESIS
+        target = None
+        with (root / "ledger.jsonl").open("rb") as stream:
+            for line in stream:
+                row = json.loads(line)
+                if row["seq"] == seq:
+                    target = row
+                    break
+                previous = row["hash"]
+        if (target is None or target["hash"] != digest or
+                target["hash"] != record_hash(target) or target["prev_hash"] != previous):
+            return {"status": "citation_mismatch", "verified": False}
+        if target.get("sensitive"):
+            return {"status": "sensitive_record", "verified": False}
+        fidelity = target["fidelity"]
+        if fidelity not in ("verbatim", "transcript", "paraphrase"):
+            return {"status": "unknown_fidelity", "verified": False}
+        if not _verification_gate(root, seq):
+            return {"status": "verification_not_current", "verified": False}
+        return {"status": "reference_verified", "verified": True,
+                "reference": {"seq": seq, "hash": digest, "fidelity": fidelity},
+                "semantic_support": "not_evaluated"}
 
 
 def _previous_hash(root: pathlib.Path, seq: int) -> str | None:

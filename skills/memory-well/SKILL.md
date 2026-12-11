@@ -50,3 +50,7 @@ proof of downstream dispatch. Runtime installation and acceptance are separate.
 ### Health notification consumers
 
 The registered `capture_health` route wakes a Thalamus receiver which reads the latest monitor observation and writes a metadata-only handling receipt in `run/memory-well-thalamus.json`. Delayed notifications do not replay historical state. Ordinary attention gating can suppress a notification; invariant patrol remains independent. Claustrum binds the monitor observation directly and marks stale/missing evidence unhealthy without treating a health check as historical consultation or routing it into emotional/reward pathways. Neither consumer reads the ledger.
+
+### Citation handoff to Hippocampus
+
+`well reference <seq> <full-hash>` returns a structured reference only if its authoritative ledger record, local linkage and current verification status agree and the record is not sensitive. It returns no turn text, and explicitly does not evaluate semantic support. Store only the returned `reference` in a summary's optional `well_refs` list; revalidate and inspect the original evidence before consequential use. `well get` retrieves the ledger record directly rather than a derived index row. Search still requires index freshness and source-level validation.

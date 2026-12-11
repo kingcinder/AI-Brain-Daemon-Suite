@@ -381,6 +381,36 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn("secret_extra", observed)
         self.assertEqual(binding["coherence"]["incoherences"], [])
 
+    def test_structured_reference_reads_authoritative_record_and_never_text(self):
+        import sqlite3
+        from memory_well.cli import evidence_reference
+        batch = "b20261208T120000Z-corpus-001"
+        record = make_record(ts_raw="2026-12-08T12:00:00Z", chat_id="main",
+            chat_kind="main", speaker="dither", speaker_raw="user", text="fixture evidence",
+            fidelity="transcript", source="corpus", source_id=None, source_seq=1,
+            source_locator="corpus.jsonl:1", batch_id=batch)
+        self.store.append_batch(batch_id=batch, source="corpus", records=[record])
+        seq, head = reindex(self.root)
+        state = self.root / "state"
+        state.mkdir(exist_ok=True)
+        with patch.dict(os.environ, {"WELL_HOME": str(self.root), "WELL_STATE": str(state)}):
+            self.assertEqual(evidence_reference(self.root, seq, head)["status"],
+                             "verification_not_current")
+            (state / "status.json").write_text(json.dumps({"last_status": "PASS",
+                "verified_head_seq": seq, "verified_head_hash": head}))
+            result = evidence_reference(self.root, seq, head)
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["semantic_support"], "not_evaluated")
+            self.assertEqual(result["reference"], {"seq": seq, "hash": head, "fidelity": "transcript"})
+            self.assertNotIn("fixture evidence", json.dumps(result))
+            self.assertEqual(evidence_reference(self.root, seq, "f" * 64)["status"], "citation_mismatch")
+            with sqlite3.connect(self.root / "index.sqlite") as db:
+                db.execute("UPDATE turns SET text='altered derived text' WHERE seq=?", (seq,))
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(well_main(["get", str(seq), "--json"]), 0)
+            self.assertEqual(json.loads(output.getvalue())["hit"]["text"], "fixture evidence")
+
     def test_whole_run_lock_refuses_second_writer(self):
         with whole_run_lock(self.root):
             with self.assertRaisesRegex(RuntimeError, "another memory-well ingest/reindex"):

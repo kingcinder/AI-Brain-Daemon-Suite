@@ -130,6 +130,7 @@ RULES:
 3. Start with "User..." for user facts, "Agent..." for agent facts
 4. Skip routine chatter, code output, questions without answers
 5. Be SELECTIVE: 3-10 good memories per batch is normal
+6. For historical claims, use Memory Well and attach optional well_refs only from successful well reference results for evidence you have actually read and judged relevant. Never invent a reference or attach sensitive material. The summary remains a summary, regardless of source fidelity.
 
 MEMORY FORMAT:
 {

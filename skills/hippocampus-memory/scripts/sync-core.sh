@@ -67,6 +67,18 @@ for domain in domain_order:
         lines.append("")
         for m in by_domain[domain]:
             lines.append(f"- **[{m['importance']:.2f}]** {m['content']}")
+            # Show candidate locators only; do not treat persisted references
+            # as currently verified or transform summaries into quotations.
+            refs = m.get("well_refs", [])
+            if isinstance(refs, list):
+                import re
+                for ref in refs:
+                    if (isinstance(ref, dict) and type(ref.get("seq")) is int
+                            and ref["seq"] > 0 and isinstance(ref.get("hash"), str)
+                            and re.fullmatch("[0-9a-f]{64}", ref["hash"])
+                            and ref.get("fidelity") in ("verbatim", "transcript", "paraphrase")):
+                        lines.append(f"  - Source locator W{ref['seq']}·{ref['hash'][:10]} "
+                                     f"({ref['fidelity']}; revalidate before use)")
         lines.append("")
 
 # CLS replay consolidation: cortical theme weights (memory/cortical.json) —
