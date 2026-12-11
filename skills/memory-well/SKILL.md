@@ -54,3 +54,6 @@ The registered `capture_health` route wakes a Thalamus receiver which reads the 
 ### Citation handoff to Hippocampus
 
 `well reference <seq> <full-hash>` returns a structured reference only if its authoritative ledger record, local linkage and current verification status agree and the record is not sensitive. It returns no turn text, and explicitly does not evaluate semantic support. Store only the returned `reference` in a summary's optional `well_refs` list; revalidate and inspect the original evidence before consequential use. `well get` retrieves the ledger record directly rather than a derived index row. Search still requires index freshness and source-level validation.
+
+### Interpreted memory separation (experimental)
+The [Mnemonic Membrane](../mnemonic-membrane/SKILL.md) uses interpreted memories for ordinary recall. The existing ledger remains the evidence archive; the new dream review path surfaces only selected verified verbatim references. No existing evidence is deleted.

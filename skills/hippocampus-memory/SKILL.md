@@ -294,3 +294,6 @@ See `BRAIN_SUITE.md` for the complete cross-module signal map and cron stagger s
 ### Structured evidence references
 
 For a consolidated summary, optionally retain `well_refs`: a list of objects with `seq`, full `hash`, and original `fidelity`. Obtain each object from `well reference <seq> <full-hash>` only after reading the relevant source and determining it supports the summary. A verified reference authenticates the record under the current verification status; it does not validate the summary's interpretation. Never copy sensitive references, invent links, or label a summary verbatim. If evidence is absent, omit the reference and keep the summary explicitly interpretive. Revalidate the reference on consequential reuse, especially after an erratum. Historical lookup is not a new experience or a reason to reinforce a memory automatically.
+
+### Mnemonic Membrane (experimental)
+Ordinary interpreted recall may use the [Mnemonic Membrane](../mnemonic-membrane/SKILL.md). Dream consolidation stages a drift-ranked review when explicitly enabled. Historical exact-evidence lookup is distinct from ordinary recall.

@@ -1,0 +1,16 @@
+---
+name: mnemonic-membrane
+description: Bidirectional interpreted memory interface with attenuated recall and selective dream evidence review.
+---
+
+# Mnemonic Membrane
+
+Interpreted experience is the active memory layer; the Hippocampus index is its initial backing store. The existing Memory Well verbatim ledger is retained separately as an evidence archive. Ordinary recall never reads that archive. Exact historical evidence requests remain available through the existing audited well CLI; no original records are deleted.
+
+Enable the experimental interface only with an authorized local `.mnemonic-membrane-enabled` marker in WORKSPACE. The existing Hippocampus consolidation pass invokes the planner once when enabled. It compares interpreted text against an initial interpreted baseline, ranks positive drift, and selects at most ceil(5% of the previously observed population). New memories establish their baseline; no change means no selection. This is a textual drift proxy, not calibrated semantic drift. Small sets round upward. The plan is local private state and contains interpreted baselines; never upload it. No verbatim is copied into it.
+
+Use `python3 skills/mnemonic-membrane/scripts/membrane.py --workspace "$WORKSPACE" recall ID --salience 0.8 --relevance 0.7 --arousal 0.4 --repetitions 2` to obtain an interpreted recall envelope. Gains vary per organ and are bounded 0.05–0.35 of an equivalent original response. These are experimental defaults, not measured biological quantities. Consumers must apply the gains to the original response, keep origin=recall, and never count recall as new firsthand experience. This first implementation computes gains; the existing organ consumers are not yet modified to apply them.
+
+During an authorized dream review, run the same command with `surface ID --archive ABSOLUTE_WELL_ROOT` for a selected memory only. This checks the current interpretation hash, plan freshness, ledger verification, full hash, linkage, sensitivity and verbatim fidelity. It emits evidence only to the local reviewer, never to the shared signal bus or scheduler logs. No automatic correction is made; human/agent semantic review and a versioned reconsolidation writer are still required. Missing references remain unresolved. A selected interpretation may drift without being wrong.
+
+No scheduler is added. Do not enable live until acceptance and organ consumer wiring are complete. The old exact-quote acceptance battery is separate from the new interpreted-memory evaluation.
