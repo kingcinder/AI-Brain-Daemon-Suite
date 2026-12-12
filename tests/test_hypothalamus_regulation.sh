@@ -16,7 +16,8 @@ FAILS=0
 ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS+1)); }
 
-mkdir -p "$FIX/core/gate" "$FIX/memory"
+mkdir -p "$FIX/core/gate" "$FIX/core/signaling" "$FIX/memory"
+cp "$ROOT/core/signaling/signal_bus.py" "$FIX/core/signaling/"
 cp "$ROOT/core/gate/envelope.py" "$FIX/core/gate/"
 cp "$ROOT/core/gate/flows.json" "$FIX/core/gate/" 2>/dev/null || echo '{"flows": [], "internal_stores": []}' > "$FIX/core/gate/flows.json"
 cat > "$FIX/vars.json" <<'EOF'

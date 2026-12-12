@@ -470,20 +470,10 @@ _process() {
         done <<< "$retry_raws"
     fi
 
-    local start_line=0
-    [[ -f "$GATE_CHECKPOINT" ]] && start_line=$(head -1 "$GATE_CHECKPOINT" 2>/dev/null || echo 0)
-
-    if [[ ! -f "$SIGNAL_LOG" ]]; then
-        return 0
-    fi
-
-    local total_lines
-    total_lines=$(wc -l < "$SIGNAL_LOG" 2>/dev/null || echo 0)
-    if [[ "$start_line" -ge "$total_lines" ]]; then
-        return 0
-    fi
-
-    head -n "$total_lines" "$SIGNAL_LOG" | tail -n +$((start_line + 1)) | while IFS= read -r line; do
+    local bus="$CORE_DIR/signaling/signal_bus.py"
+    local next_cursor="$GATE_CHECKPOINT.next"
+    # Register every matching delivery before committing this snapshot.
+    python3 "$bus" scan "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor" | while IFS= read -r line; do
         [[ -z "$line" ]] && continue
 
         local scored action source signal_name intensity
@@ -499,7 +489,8 @@ _process() {
         _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$line"
     done
 
-    echo "$total_lines" > "$GATE_CHECKPOINT"
+    python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor"
+    rm -f -- "$next_cursor"
 
     # Update last run timestamp
     local tmp="$STATE_FILE.tmp.$$"

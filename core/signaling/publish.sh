@@ -81,8 +81,9 @@ if ! mkdir -p "$SIGNAL_DIR" 2>/dev/null; then
     exit 0
 fi
 
-if ! echo "$ENVELOPE" >> "$SIGNAL_LOG" 2>/dev/null; then
-    echo "publish.sh: WARNING: cannot write to $SIGNAL_LOG — signal dropped" >&2
+BUS="$(dirname "$(readlink -f "$0")")/signal_bus.py"
+if ! printf '%s\n' "$ENVELOPE" | python3 "$BUS" append "$SIGNAL_LOG"; then
+    echo "publish.sh: WARNING: cannot confirm signal append — check pending intent" >&2
     exit 0
 fi
 
