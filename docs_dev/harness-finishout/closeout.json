@@ -200,7 +200,7 @@
     {
       "id": "T04",
       "title": "Index writers",
-      "status": "OPEN"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "T05",
@@ -284,5 +284,17 @@
     "passed": 28,
     "exit_code": 0,
     "log": "memory-linux.txt"
+  },
+  "recovery_remote_checks": {
+    "source": "8f38aa07d50426ba3f507eafc580a54ca324e278",
+    "ci_success": 49013895780,
+    "verification_gate_success": 49013895776
+  },
+  "index_tests": {
+    "source": "c84d16d2495e3bddf67f4a4edcf279e8b2a4a925",
+    "passed": 36,
+    "load_core_exit": 0,
+    "exit_code": 0,
+    "log": "index-linux.txt"
   }
 }
