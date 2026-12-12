@@ -44,11 +44,17 @@ if [ "${1:-}" = "--recall" ]; then
     MEMBRANE="$(cd "$(dirname "$0")/.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
     mkdir -p "$WORKSPACE/run"
     exec 201>"$WORKSPACE/run/mnemonic-basal_ganglia-recall.lock"
-    flock 201
+    flock -w 10 201 || exit 3
     exec python3 "$MEMBRANE" --workspace "$WORKSPACE" basal_ganglia "$@"
 fi
 
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
+BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../core/runtime" && pwd)" || exit 1
+export BRAIN_STATE_IO
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-basal_ganglia-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 # reinforce-habit.sh lives at the skill root (alongside log-event.sh),
 # with the pipeline internals one level down in scripts/.
 SKILL_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -290,8 +296,10 @@ state["suppressions"] = suppressions
 state["lastUpdated"] = NOW
 
 if "error" not in output:
-    with open(STATE_FILE, "w") as f:
-        json.dump(state, f, indent=2)
+    import os, sys
+    sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+    from atomic_state import publish
+    publish(STATE_FILE, state)
 
 print(json.dumps(output))
 PYTHON

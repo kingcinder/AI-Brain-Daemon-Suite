@@ -16,6 +16,8 @@ if [ "${1:-}" = "--recall" ]; then
 fi
 
 STATE_FILE="$WORKSPACE/memory/cerebellum-state.json"
+BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../../core/runtime" && pwd)" || exit 1
+export BRAIN_STATE_IO
 exec 200>"$STATE_FILE.lock"
 flock 200
 [ ! -f "$STATE_FILE" ] && { echo "❌ No cerebellum state found"; exit 1; }
@@ -55,8 +57,10 @@ pe = round(abs(actual - predicted), 3)
 skill['predictionError'] = pe
 skill['recentPredictions'] = [{'predicted': predicted, 'actual': actual, 'error': pe, 'timestamp': os.environ['NOW']}]
 state['skills'][os.environ['SKILL']] = skill
-with open(os.environ['STATE_FILE'], 'w') as f:
-    json.dump(state, f, indent=2)
+import os, sys
+sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+from atomic_state import publish
+publish(os.environ['STATE_FILE'], state)
 "
     fi
 else
@@ -101,8 +105,10 @@ skill['reps'] = skill.get('reps', 0) + 1
 skill['lastRefined'] = os.environ['NOW']
 state['skills'][os.environ['SKILL']] = skill
 state['lastUpdated'] = os.environ['NOW']
-with open(os.environ['STATE_FILE'], 'w') as f:
-    json.dump(state, f, indent=2)
+import os, sys
+sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+from atomic_state import publish
+publish(os.environ['STATE_FILE'], state)
 "
 fi
 

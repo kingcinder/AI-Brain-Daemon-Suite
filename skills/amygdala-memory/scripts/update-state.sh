@@ -14,11 +14,15 @@ if [ "${1:-}" = "--recall" ]; then
     MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
     mkdir -p "$WORKSPACE/run"
     exec 201>"$WORKSPACE/run/mnemonic-amygdala-recall.lock"
-    flock 201
+    flock -w 10 201 || exit 3
     exec python3 "$MEMBRANE" --workspace "$WORKSPACE" amygdala "$@"
 fi
 
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-amygdala-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 LOG_FILE="$WORKSPACE/memory/emotional-log.jsonl"
 
 # Check if state file exists
@@ -138,6 +142,8 @@ if [ -n "$EMOTION" ]; then
     echo "🔖 Salience tag: $EMOTION ($SALIENCE ≥ 0.6)"
   fi
 
+  # Recursive dimension updates acquire the same lock independently.
+  exec 200>&-
   # Map emotion to dimension changes
   SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
   case $EMOTION in

@@ -13,11 +13,15 @@ if [ "${1:-}" = "--recall" ]; then
     MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
     mkdir -p "$WORKSPACE/run"
     exec 201>"$WORKSPACE/run/mnemonic-vta-recall.lock"
-    flock 201
+    flock -w 10 201 || exit 3
     exec python3 "$MEMBRANE" --workspace "$WORKSPACE" vta "$@"
 fi
 
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-vta-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 
 if [ ! -f "$STATE_FILE" ]; then
   echo "❌ No reward state found at $STATE_FILE"

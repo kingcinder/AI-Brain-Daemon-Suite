@@ -8,6 +8,10 @@ set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-vta-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 
 if [ ! -f "$STATE_FILE" ]; then
   echo "❌ No reward state found"

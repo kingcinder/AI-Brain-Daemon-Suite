@@ -10,6 +10,10 @@ command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bi
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-amygdala-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 
 if [ ! -f "$STATE_FILE" ]; then
   echo "No emotional state found."

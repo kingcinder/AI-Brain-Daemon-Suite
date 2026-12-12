@@ -3,6 +3,10 @@
 set -euo pipefail
 WORKSPACE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-insula-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 [ ! -f "$STATE_FILE" ] && echo "🌡️ Insula: not installed" && exit 0
 python3 - "$STATE_FILE" << 'PYTHON'
 import json, sys

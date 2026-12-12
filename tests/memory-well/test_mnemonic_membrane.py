@@ -298,6 +298,38 @@ class MembraneTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cycle_status(root, "first")
 
+    @unittest.skipUnless(os.name == "posix", "requires flock")
+    def test_parallel_reward_and_recall_keep_both_effects(self):
+        import concurrent.futures
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "memory").mkdir()
+            (root / ".mnemonic-membrane-enabled").touch()
+            (root / "memory/index.json").write_text(json.dumps({
+                "memories": [{"id": "m1", "content": "fixture"}]}))
+            path = root / "memory/reward-state.json"
+            path.write_text(json.dumps({"drive": .1, "recentRewards": [],
+                                        "rewardHistory": {"totalRewards": 0, "byType": {}}}))
+            script = ROOT / "skills/vta-memory/scripts/log-reward.sh"
+            env = {"PATH": os.environ["PATH"], "WORKSPACE": tmp, "OPENCLAW_WORKSPACE": tmp,
+                   "BRAIN_WORKSPACE": tmp, "HOME": tmp}
+            def invoke(args):
+                return subprocess.run(["bash", str(script), *args], env=env,
+                                      text=True, capture_output=True, timeout=20, check=True)
+            reward = ["--type", "social", "--source", "synthetic", "--intensity", "0.5"]
+            recall = ["--recall", "m1", "social", "--intensity", ".5", "--salience", ".6",
+                      "--relevance", ".7", "--arousal", ".5"]
+            with concurrent.futures.ThreadPoolExecutor(6) as pool:
+                results = list(pool.map(invoke, [reward, recall] * 3))
+            statuses = [json.loads(r.stdout)["status"] for r in results[1::2]]
+            self.assertCountEqual(statuses, ["applied", "cooldown", "cooldown"])
+            state = json.loads(path.read_text())
+            self.assertEqual(state["rewardHistory"]["totalRewards"], 3)
+            self.assertEqual(len(state["recentRPE"]), 3)
+            self.assertEqual(len(state["recallResponses"]), 1)
+            self.assertEqual(state["expectedReward"]["social"], .5)
+
     def test_versioned_reconsolidation_preserves_old_interpretation(self):
         import sys
         sys.path.insert(0,str(ROOT/"skills/mnemonic-membrane/scripts"))
