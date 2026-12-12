@@ -3,6 +3,8 @@ import datetime as dt
 import json
 import os
 import pathlib
+import subprocess
+import sys
 import tempfile
 
 STATUSES = {"current", "missed_capture", "inconsistent_capture",
@@ -50,6 +52,11 @@ def receive(workspace, now):
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temp, path)
+        directory = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
@@ -58,4 +65,9 @@ def receive(workspace, now):
 
 if __name__ == "__main__":
     workspace = pathlib.Path(os.environ["WORKSPACE"])
-    receive(workspace, dt.datetime.now(dt.timezone.utc))
+    observation_receipt = receive(workspace, dt.datetime.now(dt.timezone.utc))
+    if os.environ.get("THALAMUS_RECEIPT_ID"):
+        expected = {k: observation_receipt[k] for k in ("status", "healthy", "handled_at")}
+        subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("delivery-receipts.py")),
+                        "ack", os.environ["THALAMUS_RECEIPT_DIR"], os.environ["THALAMUS_RECEIPT_ID"],
+                        "thalamus-memory", json.dumps(expected)], check=True)

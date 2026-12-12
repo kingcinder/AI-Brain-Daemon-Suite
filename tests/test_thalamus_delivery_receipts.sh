@@ -12,6 +12,46 @@ spec = importlib.util.spec_from_file_location("receipts", Path(sys.argv[1]) / "s
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 class ReceiptTests(unittest.TestCase):
+    def test_health_receiver_reads_current_observation_and_acks(self):
+        import datetime as dt
+        import os
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "run").mkdir()
+            (root / ".memory-well-monitor.json").write_text("{}")
+            receipts = root / "memory/thalamus-delivery-receipts"
+            handler = Path(sys.argv[1]) / "skills/thalamus-memory/scripts/note-memory-well-health.sh"
+            raw = '{"signal_id":"wake","payload":{"status":"missed_capture"}}'
+            receipt = m.prepare(receipts, "memory-well", "capture_health", "thalamus-memory",
+                                "scripts/note-memory-well-health.sh", raw)
+            observation = {"status": "current", "healthy": True, "private": "excluded",
+                           "checked_at": dt.datetime.now(dt.timezone.utc).isoformat()}
+            (root / "run/memory-well-monitor.json").write_text(json.dumps(observation))
+            with patch.dict(os.environ, {"WORKSPACE": d}):
+                self.assertEqual(m.run(receipts, receipt, handler, []), 0)
+            result = json.loads((receipts / (receipt + ".json")).read_text())
+            self.assertEqual(result["status"], "application_acknowledged")
+            self.assertEqual(result["application"]["expected"]["status"], "current")
+            self.assertNotIn("excluded", json.dumps(result))
+
+    def test_reject_stale_ack_and_bad_identity(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for raw in ('{"signal_id":false}', '{"signal_id":""}', '[]', 'not-json',
+                        '{"signal_id":"a","envelope":{"signal_id":"b"}}'):
+                with self.assertRaises(ValueError):
+                    m.prepare(root, "source", "event", "target", "script", raw)
+            receipt = m.prepare(root, "source", "event", "target", "script", '{}')
+            (root / (receipt + ".ack")).write_text("{}")
+            effect = root / "effect"
+            handler = root / "handler.sh"
+            handler.write_text('#!/bin/bash\ntouch "$1"\n')
+            handler.chmod(0o700)
+            self.assertEqual(m.run(root, receipt, handler, [str(effect)]), 1)
+            self.assertFalse(effect.exists())
+            self.assertEqual(m.summarize(root)["counts"], {"application_unconfirmed": 1})
+
     def test_delivery_outcomes(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -128,6 +168,8 @@ class ReceiptTests(unittest.TestCase):
             self.assertNotEqual(prepare('{}'), prepare('{}'))
             with self.assertRaises(ValueError):
                 prepare('{"signal_id":"event-1","value":2}')
+            with self.assertRaises(ValueError):
+                prepare('{"signal_id":"event-1","value":2}', "other-target")
             handler = root / "handler.sh"
             handler.write_text('#!/bin/bash\nprintf x >> "$1"\n')
             handler.chmod(0o700)

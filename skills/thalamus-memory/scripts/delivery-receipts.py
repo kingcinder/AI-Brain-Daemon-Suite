@@ -2,6 +2,7 @@
 """Durable per-recipient dispatch receipts. No automatic replay of uncertain effects."""
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -14,6 +15,7 @@ import uuid
 ACK_TARGETS = {
     ('prefrontal-cortex-memory', 'scripts/note-uncertainty.sh'): 'pfc-uncertainty.json',
     ('hippocampus-memory', 'scripts/note-salience.sh'): 'salience-hints.json',
+    ('thalamus-memory', 'scripts/note-memory-well-health.sh'): 'memory-well-thalamus.json',
 }
 
 def write(path, row):
@@ -34,19 +36,46 @@ def write(path, row):
         if os.path.exists(name):
             os.unlink(name)
 
+def bind_event(root, event_id, source, signal, digest):
+    """Bind one producer identity before fan-out. Store no payload or raw ID."""
+    events = root / "events"
+    events.mkdir(exist_ok=True)
+    key = hashlib.sha256(event_id.encode()).hexdigest()
+    entry = events / (key + ".json")
+    binding = {"source": source, "signal": signal, "signal_sha256": digest}
+    fd, name = tempfile.mkstemp(prefix=".event-", dir=events)
+    os.close(fd)
+    try:
+        write(Path(name), binding)
+        try:
+            os.link(name, entry)
+        except FileExistsError:
+            if json.loads(entry.read_text()) != binding:
+                raise ValueError("event identity reused with different content")
+        directory = os.open(events, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        os.unlink(name)
+
+
 def prepare(directory, source, signal, target, script, raw):
     root = Path(directory)
     root.mkdir(parents=True, exist_ok=True)
-    try:
-        event = json.loads(raw)
-        envelope = event.get("envelope")
-        event_id = (envelope.get("signal_id") if isinstance(envelope, dict)
-                    else event.get("signal_id"))
-    except (ValueError, AttributeError):
-        event_id = None
-        event = raw
-    digest = hashlib.sha256(json.dumps(event, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    event = json.loads(raw)
+    if not isinstance(event, dict) or not isinstance(event.get("envelope", event), dict):
+        raise ValueError("invalid signal envelope")
+    envelope = event.get("envelope", event)
+    event_id = envelope.get("signal_id", event.get("signal_id"))
+    if ("signal_id" in envelope or "signal_id" in event) and (
+            not isinstance(event_id, str) or not event_id.strip() or len(event_id) > 256
+            or event.get("signal_id", event_id) != event_id):
+        raise ValueError("invalid signal identity")
+    digest = hashlib.sha256(json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
     if isinstance(event_id, str) and event_id:
+        bind_event(root, event_id, source, signal, digest)
         identity = json.dumps([event_id, source, signal, target, script], separators=(",", ":"))
         receipt = uuid.uuid5(uuid.NAMESPACE_URL, "thalamus-delivery:" + identity).hex
     else:
@@ -55,6 +84,7 @@ def prepare(directory, source, signal, target, script, raw):
         event_id = None
     entry = root / (receipt + ".json")
     row = {"id": receipt, "source": source, "signal": signal, "target": target,
+           "identity": "producer" if event_id else "legacy_unidentified",
            "script": script, "event_id": event_id, "signal_sha256": digest,
            "status": "pending", "prepared_at": time.time()}
     # Link a completely written record into place, never overwrite an existing
@@ -84,16 +114,21 @@ def acknowledge(directory, receipt, target, expected_json):
         raise ValueError("invalid receipt")
     entry = root / (receipt + ".json")
     row = json.loads(entry.read_text())
-    if row["status"] != "running" or row["target"] != target:
+    if row["id"] != receipt or row["status"] != "running" or row["target"] != target:
         raise ValueError("acknowledgement target or state mismatch")
     state_name = ACK_TARGETS.get((target, row["script"]))
     if state_name is None:
         raise ValueError("route does not support application acknowledgement")
-    state_path = root.parent / state_name
+    state_path = (root.parent.parent / "run" if target == "thalamus-memory" else root.parent) / state_name
     raw = state_path.read_bytes()
     state = json.loads(raw)
     expected = json.loads(expected_json)
-    if target == "prefrontal-cortex-memory":
+    if target == "thalamus-memory":
+        valid = (set(expected) == {"status", "healthy", "handled_at"}
+                 and type(expected["healthy"]) is bool
+                 and state.get("healthy") is expected["healthy"]
+                 and all(state.get(k) == v for k, v in expected.items()))
+    elif target == "prefrontal-cortex-memory":
         valid = (set(expected) == {"interoceptiveDiscrepancy"}
                  and state.get("interoceptiveDiscrepancy") == expected["interoceptiveDiscrepancy"])
     else:
@@ -105,6 +140,7 @@ def acknowledge(directory, receipt, target, expected_json):
     # Called by recipient while its own state lock is still held.
     write(root / (receipt + ".ack"), {
         "id": receipt, "target": target, "state": state_name,
+        "signal_sha256": row["signal_sha256"],
         "state_sha256": hashlib.sha256(raw).hexdigest(),
         "expected": expected, "acknowledged_at": time.time(),
     })
@@ -132,8 +168,12 @@ def run(directory, receipt, path, args):
     finally:
         os.close(directory_fd)
     row = json.loads(entry.read_text())
-    if row["status"] != "pending":
+    if row["id"] != receipt or row["status"] != "pending":
         return 3
+    if (root / (receipt + ".ack")).exists():
+        row.update(status="application_unconfirmed", exit_code=None)
+        write(entry, row)
+        return 1
     row.update(status="running", started_at=time.time())
     write(entry, row)
     if not os.path.isfile(path) or not os.access(path, os.X_OK):
@@ -156,7 +196,11 @@ def run(directory, receipt, path, args):
                 ack_path = root / (receipt + ".ack")
                 try:
                     ack = json.loads(ack_path.read_text())
-                    if ack["id"] != receipt or ack["target"] != row["target"]:
+                    if (ack["id"] != receipt or ack["target"] != row["target"]
+                            or ack["state"] != ACK_TARGETS[row["target"], row["script"]]
+                            or ack["signal_sha256"] != row["signal_sha256"]
+                            or len(bytes.fromhex(ack["state_sha256"])) != 32
+                            or not row["started_at"] <= ack["acknowledged_at"] <= time.time()):
                         raise ValueError("acknowledgement mismatch")
                     row.update(status="application_acknowledged", application=ack)
                 except (OSError, ValueError, KeyError, TypeError):
@@ -178,10 +222,14 @@ def summarize(directory, stale_seconds=300):
         try:
             row = json.loads(entry.read_text())
             status = row["status"]
-            if not isinstance(status, str):
+            if (status not in {"pending", "running", "handler_failed", "launch_failed", "unavailable",
+                               "handler_exited_ok", "application_acknowledged", "application_unconfirmed"}
+                    or row["id"] != entry.stem or uuid.UUID(hex=row["id"]).hex != row["id"]):
                 raise ValueError("invalid status")
-            counts[status] = counts.get(status, 0) + 1
             age = now - float(row.get("started_at", row["prepared_at"]))
+            if not math.isfinite(age) or age < 0:
+                raise ValueError("invalid timestamp")
+            counts[status] = counts.get(status, 0) + 1
             if status in {"handler_failed", "launch_failed", "unavailable", "application_unconfirmed"} or (
                     status in {"pending", "running"} and age >= stale_seconds):
                 unresolved.append({"id": row["id"], "target": row["target"], "status": status,

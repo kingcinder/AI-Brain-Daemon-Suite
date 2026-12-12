@@ -1,0 +1,323 @@
+{
+  "scope": "Static handler registration only. No downstream or live acceptance.",
+  "routes": 39,
+  "handlers": 12,
+  "receiver_ack_configured": 3,
+  "exit_only": 36,
+  "registry_flows": 77,
+  "missing_handlers": 0,
+  "entries": [
+    {
+      "source": "amygdala-memory",
+      "signal": "positive_state",
+      "handler": "vta-memory/scripts/log-reward.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "e70684e2597a93a5839b07ad9dd815df80c19b3a2014c6e0fe73398b2ae2a3c7"
+    },
+    {
+      "source": "amygdala-memory",
+      "signal": "fatigue",
+      "handler": "vta-memory/scripts/decay-drive.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "discord",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "77453465021b82005ddcf520d6fb1924e10b348a1107cd385ae063f7000fa52a"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "resonance",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "44228d8aa455482feba051177d65c401448907331ac9e59d320c487cd82f9932"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "flow",
+      "handler": "vta-memory/scripts/log-reward.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "ea530dc71630939a5b7eaad5bc412b5d199a134292e3e03dd47ac7f232d17364"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "depletion",
+      "handler": "vta-memory/scripts/decay-drive.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "overwhelm",
+      "handler": "vta-memory/scripts/decay-drive.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "anterior-cingulate-memory",
+      "signal": "conflict_logged",
+      "handler": "insula-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "534b07374780e0db3f5f35abca6650ecc83349f4a16200abaf13c7ed35540700"
+    },
+    {
+      "source": "anterior-cingulate-memory",
+      "signal": "conflict_resolved",
+      "handler": "insula-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "32b060317a6c2a31070a1a68bdd7ba2ebcb705c031b083f5124381dc2779d33d"
+    },
+    {
+      "source": "anterior-cingulate-memory",
+      "signal": "critical_load",
+      "handler": "vta-memory/scripts/decay-drive.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "critical_pattern",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "f82727044c353a87c63b2f5941e3ff49b6b681db3247549b2a9627d231acffba"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "pattern_resolved",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "48cae3d9998b81fddb192cc865d23c606153e5a8823a8f60b2af4666210e95cc"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "recurring_pattern",
+      "handler": "basal-ganglia-memory/reinforce-habit.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "605856299fb9f78e64fa716898afc2c4e2ca95b889dfbd9934f1ba18e357eab9"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "critical_pattern",
+      "handler": "insula-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "f2ab5c9f67467cbadd5bee93cd4f6f03a6a51104f8566e11fa89c2e37e3015ca"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "clean_analysis",
+      "handler": "vta-memory/scripts/log-reward.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "7f972d54d3f479b3f31dcdae69dccc407c2e558b196eb36c251ffe14b0feb500"
+    },
+    {
+      "source": "vta-memory",
+      "signal": "reward_received",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "3b2676351ac568be9ecc3399b05565c5e6ecb050438a2f2b2f55643a772eb2e9"
+    },
+    {
+      "source": "basal-ganglia-memory",
+      "signal": "habit_fired",
+      "handler": "vta-memory/scripts/log-reward.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "391b644727e197233b96f058f0b8f45e13eec46bde175afd859009c385414692"
+    },
+    {
+      "source": "basal-ganglia-memory",
+      "signal": "habit_success",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "2926299c6c04a4123a98b71bac079bef8b4349b2b184f75bb97735c9d41a067a"
+    },
+    {
+      "source": "prefrontal-cortex-memory",
+      "signal": "goal_promoted",
+      "handler": "thalamus-memory/scripts/gate.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "42c38a424e5acf163fef3700ce5e5530da498ed9b38e55175f368f79fe9e657c"
+    },
+    {
+      "source": "prefrontal-cortex-memory",
+      "signal": "goal_achieved",
+      "handler": "vta-memory/scripts/log-reward.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "1a9fca1606f4a624917b59f250a5bac82a8fede9eef852dabfcf51af10ba222f"
+    },
+    {
+      "source": "prefrontal-cortex-memory",
+      "signal": "goal_achieved",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "4a95a8e4a3d55bbf41425a4502080fbbccec0cdcaa42bbfae26cf886887af186"
+    },
+    {
+      "source": "hippocampus-memory",
+      "signal": "significant_memory",
+      "handler": "insula-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "c5dd956a84407e528519fd6fdbb454ae8556a26467f7298936e91cfa5e1c8217"
+    },
+    {
+      "source": "vta-memory",
+      "signal": "rpe_logged",
+      "handler": "anterior-cingulate-memory/scripts/flag-attention.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "e107f80d83a5e5e1f701e36db1dcf3d0effff6e8b6554cc838f08bcd6ca6ff23"
+    },
+    {
+      "source": "amygdala-memory",
+      "signal": "salience_tag",
+      "handler": "hippocampus-memory/scripts/note-salience.sh",
+      "handler_present": true,
+      "receipt_state": "salience-hints.json",
+      "argument_template_sha256": "d44d9adde44f37f09473f671822828a8abd12aabe0f846045dbf054499c452f5"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "interoceptive_discrepancy",
+      "handler": "prefrontal-cortex-memory/scripts/note-uncertainty.sh",
+      "handler_present": true,
+      "receipt_state": "pfc-uncertainty.json",
+      "argument_template_sha256": "13148750cb6963f8e3afaf422f6c52a52beaf7e0fab46c1dcd57534b98a2c623"
+    },
+    {
+      "source": "cerebellum-memory",
+      "signal": "calibration_drift",
+      "handler": "insula-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "73dd1e5b7ced95fdc34e6c5acc4dbb3886a1a837988c96e574d7c2fe16e7412e"
+    },
+    {
+      "source": "heartbeat-memory",
+      "signal": "action_chosen",
+      "handler": "insula-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "b9ec190c3464aa2ad151084ae944f9009138d054f7f0530edacbc4c2ef936d2e"
+    },
+    {
+      "source": "social-memory",
+      "signal": "trust_shift",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "271e054f9b836705600bf387c0cedbaee28a4940b6cd461b889960d1ad0a0d12"
+    },
+    {
+      "source": "thalamus-memory",
+      "signal": "attention_shift",
+      "handler": "insula-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "b24c647c9b726fd1d6d5a743a6ddb452434516fd8dccce05d64c05aeca67a28f"
+    },
+    {
+      "source": "thalamus-memory",
+      "signal": "gate_suppressed",
+      "handler": "insula-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "3265efdbc3057cd23625d633cac714a3047dbf7e46a2850aac8f6c8b1bb5bc94"
+    },
+    {
+      "source": "memory-well",
+      "signal": "capture_health",
+      "handler": "thalamus-memory/scripts/note-memory-well-health.sh",
+      "handler_present": true,
+      "receipt_state": "memory-well-thalamus.json",
+      "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "prefrontal-cortex-memory",
+      "signal": "goal_promoted",
+      "handler": "verification-memory/scripts/run-module-tests.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
+    },
+    {
+      "source": "cerebellum-memory",
+      "signal": "calibration_drift",
+      "handler": "verification-memory/scripts/run-module-tests.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
+    },
+    {
+      "source": "hippocampus-memory",
+      "signal": "significant_memory",
+      "handler": "verification-memory/scripts/run-module-tests.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
+    },
+    {
+      "source": "heartbeat-memory",
+      "signal": "action_chosen",
+      "handler": "verification-memory/scripts/run-module-tests.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "pattern_resolved",
+      "handler": "verification-memory/scripts/run-module-tests.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
+    },
+    {
+      "source": "verification-memory",
+      "signal": "tests_passed",
+      "handler": "vta-memory/scripts/log-reward.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "3dde063edb530e0f03c53cab7369d0672c26ae36ff014f41da0b791d96fed4b9"
+    },
+    {
+      "source": "verification-memory",
+      "signal": "test_failure",
+      "handler": "acc-error-memory/scripts/log-error.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "8b907db6ebb0c76df3e2da35cb93236764afb434191e733ffe040278497484ac"
+    },
+    {
+      "source": "verification-memory",
+      "signal": "test_failure",
+      "handler": "amygdala-memory/scripts/update-state.sh",
+      "handler_present": true,
+      "receipt_state": null,
+      "argument_template_sha256": "48961e24af4f56ff21d84061444b2d5a44617fad606a37f9e79d2f7f1d1ff473"
+    }
+  ]
+}
