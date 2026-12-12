@@ -15,7 +15,13 @@ def assess(root: pathlib.Path, max_age_seconds: int, now: dt.datetime) -> dict:
         watermark = json.loads((root / "state/capture-watermarks/conversation-wire-sweep.json").read_text(encoding="utf-8"))
         stamp = dt.datetime.fromisoformat(status["updated_at"].replace("Z", "+00:00"))
         age = (now - stamp).total_seconds()
-        if status["status"] != "captured" or status["run"] != watermark["last_run"] or status["last_seq"] != watermark["last_seq"]:
+        if (status["status"] != "captured"
+                or not isinstance(status["run"], str) or not status["run"].strip()
+                or status["run"] != watermark["last_run"]
+                or type(status["last_seq"]) is not int or status["last_seq"] < 0
+                or type(watermark["last_seq"]) is not int
+                or status["last_seq"] != watermark["last_seq"]
+                or status["updated_at"] != watermark["updated_at"]):
             return {"status": "inconsistent_capture", "healthy": False}
         if age < 0:
             return {"status": "future_capture_timestamp", "healthy": False}

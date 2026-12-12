@@ -269,12 +269,16 @@ class StoreTests(unittest.TestCase):
                   "updated_at": now.isoformat()}
         (state / "capture-status.json").write_text(json.dumps(status))
         watermark = water / "conversation-wire-sweep.json"
-        watermark.write_text(json.dumps({"last_run": "fixture", "last_seq": 1}))
+        current = {"last_run": "fixture", "last_seq": 1, "updated_at": now.isoformat()}
+        watermark.write_text(json.dumps(current))
         self.assertTrue(assess(self.root, 120, now)["healthy"])
+        self.assertTrue(assess(self.root, 120, now + dt.timedelta(seconds=120))["healthy"])
         self.assertEqual(assess(self.root, 120, now + dt.timedelta(seconds=121))["status"], "missed_capture")
         self.assertEqual(assess(self.root, 120, now - dt.timedelta(seconds=1))["status"], "future_capture_timestamp")
-        watermark.write_text(json.dumps({"last_run": "other", "last_seq": 1}))
-        self.assertEqual(assess(self.root, 120, now)["status"], "inconsistent_capture")
+        for change in ({"last_run": "other"}, {"last_seq": True},
+                       {"updated_at": (now - dt.timedelta(days=1)).isoformat()}):
+            watermark.write_text(json.dumps({**current, **change}))
+            self.assertEqual(assess(self.root, 120, now)["status"], "inconsistent_capture")
         watermark.write_text("{")
         self.assertEqual(assess(self.root, 120, now)["status"], "capture_evidence_unavailable")
 
@@ -288,6 +292,14 @@ class StoreTests(unittest.TestCase):
         with patch("memory_well.scheduled_monitor.subprocess.run") as publish:
             self.assertEqual(run(workspace, now)[0]["status"], "not_configured")
             publish.assert_not_called()
+        for interval in (0, -1, True, 1.5, "60", None):
+            (workspace / CONFIG).write_text(json.dumps({
+                "well_home": str(self.root), "sweep_interval_seconds": interval}))
+            with patch("memory_well.scheduled_monitor.subprocess.run",
+                       return_value=subprocess.CompletedProcess([], 0, "", "")):
+                receipt, code = run(workspace, now)
+            self.assertEqual((receipt["status"], code), ("monitor_config_invalid", 2))
+            self.assertNotIn(str(self.root), json.dumps(receipt))
         (workspace / CONFIG).write_text(json.dumps({"well_home": str(self.root),
             "sweep_interval_seconds": 60}))
         state = self.root / "state"
@@ -295,7 +307,7 @@ class StoreTests(unittest.TestCase):
         water.mkdir(parents=True, exist_ok=True)
         stamp = (now - dt.timedelta(seconds=121)).isoformat()
         (water / "conversation-wire-sweep.json").write_text(json.dumps({
-            "last_run": "private-source-id", "last_seq": 1}))
+            "last_run": "private-source-id", "last_seq": 1, "updated_at": stamp}))
         (state / "capture-status.json").write_text(json.dumps({
             "status": "captured", "run": "private-source-id", "last_seq": 1,
             "updated_at": stamp}))
@@ -321,23 +333,51 @@ class StoreTests(unittest.TestCase):
         from memory_well.recovery_preflight import inspect
         turns = self.root / "conversation-wire-sweep-2026-12-08-1200-turns.json"
         results = self.root / "conversation-wire-sweep-2026-12-08-1200-results.json"
+        # Supply the full independent verifier's minimum fidelity sample.
         turns.write_text(json.dumps({"turns": [{"role": "user",
-            "ts": "2026-12-08T12:00:00Z", "eseq": 1,
-            "text": "fixture"}]}), encoding="utf-8")
+            "ts": "2026-12-08T12:00:00Z", "eseq": i,
+            "text": f"fixture {i}"} for i in range(1, 101)]}), encoding="utf-8")
         results.write_text(json.dumps({"results": []}), encoding="utf-8")
         capture_sweep(self.root, turns, results)
-        seq, head = reindex(self.root)
+        reindex(self.root)
         state = self.root.parent / "external-state"
         state.mkdir()
-        (state / "anchors.jsonl").write_text("{}\n")
-        (state / "status.json").write_text(json.dumps({
-            "last_status": "PASS", "last_full_status": "PASS",
-            "verified_head_seq": seq, "verified_head_hash": head}))
+        with patch.dict(os.environ, {"WELL_HOME": str(self.root), "WELL_STATE": str(state)}), \
+                contextlib.redirect_stdout(io.StringIO()) as verification:
+            code = verify_main()
+            self.assertEqual(code, 0, verification.getvalue())
         now = dt.datetime.now(dt.timezone.utc)
         report = inspect(self.root, state, 60, now)
         self.assertEqual(report["status"], "PASS", report)
         self.assertEqual(report["ledger_records"], report["index_records"])
         self.assertEqual(inspect(self.root, self.root / "state", 60, now)["status"], "FAIL")
+        for name in ("status.json", "anchors.jsonl"):
+            path = state / name
+            saved = path.read_bytes()
+            path.unlink()
+            self.assertEqual(inspect(self.root, state, 60, now)["status"], "FAIL")
+            path.write_bytes(b"{}\n")
+            self.assertEqual(inspect(self.root, state, 60, now)["status"], "FAIL")
+            path.write_bytes(saved)
+        anchor = state / "anchors.jsonl"
+        saved = anchor.read_bytes()
+        altered = json.loads(saved)
+        altered["anchor_hash"] = "0" * 64
+        anchor.write_text(json.dumps(altered) + "\n")
+        self.assertFalse(inspect(self.root, state, 60, now)["checks"]["anchor_matches"])
+        anchor.write_bytes(saved.rstrip())
+        self.assertEqual(inspect(self.root, state, 60, now)["status"], "FAIL")
+        anchor.write_bytes(saved)
+        pending = self.root / "manifests/staging/test.pending.json"
+        pending.parent.mkdir(exist_ok=True)
+        pending.touch()
+        self.assertFalse(inspect(self.root, state, 60, now)["checks"]["no_pending_batch"])
+        pending.unlink()
+        self.assertFalse(inspect(self.root, state, 60, now + dt.timedelta(days=1))["checks"]["capture_current"])
+        self.assertEqual(inspect(self.root, state, 60, now)["status"], "PASS")
+        with sqlite3.connect(self.root / "index.sqlite") as db:
+            db.execute("UPDATE turns SET hash = ?", ("0" * 64,))
+        self.assertFalse(inspect(self.root, state, 60, now)["checks"]["index_matches"])
         with sqlite3.connect(self.root / "index.sqlite") as db:
             db.execute("DELETE FROM turns")
         report = inspect(self.root, state, 60, now)
