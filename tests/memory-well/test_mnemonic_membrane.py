@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import pathlib
 import tempfile
 import unittest
@@ -227,6 +228,76 @@ class MembraneTests(unittest.TestCase):
             self.assertEqual(success["status"],"completed")
             self.assertEqual(success["organs"]["insula"]["status"],"not_relevant")
 
+    @unittest.skipUnless(os.name == "posix", "requires flock")
+    def test_real_cycle_and_read_only_reconciliation(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "skills/mnemonic-membrane/scripts"))
+        from recall_cycle import ORDER, cycle_status, run_cycle
+        from membrane import digest
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "memory").mkdir()
+            (root / ".mnemonic-membrane-enabled").touch()
+            (root / "memory/index.json").write_text(json.dumps({"memories": [
+                {"id": "m1", "content": "private fixture", "importance": .6}]}))
+            fixtures = {
+                "emotional-state": {"dimensions": {"valence": .5, "arousal": .5}},
+                "interoceptive-state": {"channels": {"gutSignal": -.1, "friction": .1}},
+                "reward-state": {"drive": .5, "rewardHistory": {"totalRewards": 9}},
+                "habit-state": {"habits": [{"id": "h", "strength": .5, "executions": 8}]},
+                "social-state": {"relationships": {"person": {"trust": .5, "interactionCount": 7}}},
+                "cerebellum-state": {"skills": {"skill": {"precision": .5, "reps": 8}}},
+            }
+            for name, value in fixtures.items():
+                (root / "memory" / (name + ".json")).write_text(json.dumps(value))
+            labels = {"thalamus": "attention", "hippocampus": "reinforce", "amygdala": "joy",
+                      "insula": "discord", "vta": "social", "basal_ganglia": "reinforce:habit:h",
+                      "social": "trust_up:person", "cerebellum": "ready:skill", "acc": "conflict",
+                      "pfc": "uncertainty:project_work", "claustrum": "coherence"}
+            request = {"cycle_id": "first", "memory_id": "m1",
+                       "interpretation_hash": digest("private fixture"),
+                       "salience": .8, "relevance": .7, "arousal": .6,
+                       "responses": {k: {"label": v, "intensity": .8} for k, v in reversed(labels.items())}}
+            self.assertEqual(cycle_status(root, "first")["status"], "not_found")
+            self.assertFalse((root / "run").exists())
+            result = run_cycle(root, request)
+            self.assertEqual(result["status"], "completed", result)
+            status = cycle_status(root, "first")
+            self.assertFalse(status["requires_reconciliation"])
+            self.assertEqual(tuple(result["organs"]), ORDER)
+            self.assertEqual(status["organs"], dict.fromkeys(ORDER, "applied"))
+            self.assertNotIn("private fixture", json.dumps(status))
+            second = run_cycle(root, {**request, "cycle_id": "second"})
+            self.assertEqual(second["status"], "completed", second)
+            self.assertEqual(cycle_status(root, "second")["organs"], dict.fromkeys(ORDER, "cooldown"))
+            for name in [*fixtures, "index"]:
+                state = json.loads((root / "memory" / (name + ".json")).read_text())
+                self.assertEqual([e["cycle_id"] for e in state["recallResponses"]], ["first"])
+            self.assertFalse((root / "memory/brain-signals.jsonl").exists())
+            directory = root / "run/mnemonic-recall-cycles/interrupted"
+            directory.mkdir()
+            self.assertEqual(cycle_status(root, "interrupted")["status"], "claimed_unconfirmed")
+            self.assertEqual(list(directory.iterdir()), [])
+            def interrupt(*args):
+                raise InterruptedError("fixture")
+            interrupted = {**request, "cycle_id": "dispatch"}
+            with self.assertRaises(InterruptedError):
+                run_cycle(root, interrupted, interrupt)
+            before = (directory.parent / "dispatch/receipt.json").read_bytes()
+            audit = cycle_status(root, "dispatch")
+            self.assertTrue(audit["requires_reconciliation"])
+            self.assertEqual(audit["organs"], {"thalamus": "dispatching"})
+            self.assertFalse(run_cycle(root, interrupted, interrupt)["replayed"])
+            self.assertEqual((directory.parent / "dispatch/receipt.json").read_bytes(), before)
+            with self.assertRaises(ValueError):
+                cycle_status(root, "../first")
+            path = directory.parent / "first/receipt.json"
+            receipt = json.loads(path.read_text())
+            del receipt["organs"]["thalamus"]
+            path.write_text(json.dumps(receipt))
+            with self.assertRaises(ValueError):
+                cycle_status(root, "first")
+
     def test_versioned_reconsolidation_preserves_old_interpretation(self):
         import sys
         sys.path.insert(0,str(ROOT/"skills/mnemonic-membrane/scripts"))
@@ -254,3 +325,11 @@ class MembraneTests(unittest.TestCase):
             before=path.read_bytes()
             self.assertEqual(reconsolidate(root,request)["status"],"stale_interpretation")
             self.assertEqual(path.read_bytes(),before)
+            current = {**request, "expected_hash": digest("new")}
+            self.assertEqual(reconsolidate(root, current)["status"], "unchanged")
+            self.assertEqual(path.read_bytes(), before)
+            reverted = reconsolidate(root, {**current, "content": "old", "reason": "reviewed reversion"})
+            self.assertEqual(reverted["version"], 3)
+            history = json.loads(path.read_text())["memories"][0]["interpretationHistory"]
+            self.assertEqual([(r["hash"], r["replacement_hash"]) for r in history],
+                             [(digest("old"), digest("new")), (digest("new"), digest("old"))])

@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 
-from membrane import atomic, digest, load, memories, unit
+from membrane import atomic, digest, load, memories, sync_directory, unit
 from recall_response import DELTAS, INSULA_DELTAS, REWARDS
 
 ORDER = ("thalamus","hippocampus","amygdala","insula","vta","basal_ganglia",
@@ -72,6 +72,8 @@ def dispatch(workspace, organ, request, spec):
     if organ!="claustrum":
         command.append("--recall")
     command.extend([request["memory_id"],spec["label"],"--intensity",str(spec["intensity"])])
+    command.extend(["--cycle-id="+request["cycle_id"],
+                    "--interpretation-hash="+request["interpretation_hash"]])
     for field in ("salience","relevance","arousal"):
         command.extend(["--"+field,str(request[field])])
     try:
@@ -80,16 +82,49 @@ def dispatch(workspace, organ, request, spec):
         value=json.loads(completed.stdout)
         if completed.returncode or value.get("origin")!="recall" or value.get("status") not in ("applied","cooldown","window_budget"):
             return {"status":"failed_or_unconfirmed"}
+        if (value.get("organ") != organ or value.get("memory_id") != request["memory_id"]
+                or value.get("cycle_id") != request["cycle_id"] or value.get("new_experience") is not False):
+            return {"status":"failed_or_unconfirmed"}
         if value["status"]=="applied":
-            if value.get("organ")!=organ or value.get("memory_id")!=request["memory_id"] or value.get("new_experience") is not False:
-                return {"status":"failed_or_unconfirmed"}
             gain=unit(value["gain"])
-            if not .05 <= gain <= .35:
+            if (not .05 <= gain <= .35 or value.get("label") != spec["label"]
+                    or unit(value["intensity"]) != gain * spec["intensity"]):
                 return {"status":"failed_or_unconfirmed"}
             return {"status":"applied","gain":gain,"intensity":unit(value["intensity"])}
         return {"status":value["status"]}
     except (OSError,subprocess.TimeoutExpired,ValueError,TypeError,KeyError,AttributeError):
         return {"status":"failed_or_unconfirmed"}
+
+
+def cycle_status(workspace, key):
+    """Return only whitelisted receipt metadata. Never dispatch or infer a retry."""
+    if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}", key):
+        raise ValueError("invalid cycle id")
+    directory = workspace / "run/mnemonic-recall-cycles" / key
+    path = directory / "receipt.json"
+    if directory.parent.is_symlink() or directory.is_symlink() or path.is_symlink():
+        raise ValueError("unexpected link")
+    if not directory.exists():
+        return {"cycle_id": key, "status": "not_found"}
+    if not path.exists():
+        return {"cycle_id": key, "status": "claimed_unconfirmed", "requires_reconciliation": True}
+    receipt = load(path, None)
+    status = receipt["status"]
+    organs = receipt["organs"]
+    if (receipt["cycle_id"] != key or receipt["origin"] != "recall"
+            or receipt["new_experience"] is not False or not isinstance(organs, dict)
+            or set(organs) - set(ORDER) or not re.fullmatch("[0-9a-f]{64}", receipt["request_hash"])
+            or status not in ("completed", "in_progress", "partial_failure", "partial_interpretation_changed")):
+        raise ValueError("invalid receipt")
+    states = {organ: organs[organ]["status"] for organ in ORDER if organ in organs}
+    final = {"applied", "cooldown", "window_budget", "not_relevant"}
+    if set(states.values()) - (final | {"failed_or_unconfirmed", "dispatching"}):
+        raise ValueError("invalid organ status")
+    if status == "completed" and (len(states) != len(ORDER) or set(states.values()) - final
+                                  or all(value == "not_relevant" for value in states.values())):
+        raise ValueError("incomplete receipt")
+    return {"cycle_id": key, "status": status, "organs": states,
+            "requires_reconciliation": status != "completed"}
 
 
 def run_cycle(workspace, request, sender=dispatch):
@@ -103,10 +138,13 @@ def run_cycle(workspace, request, sender=dispatch):
     fingerprint=hashlib.sha256(json.dumps(request,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
     directory=workspace/"run/mnemonic-recall-cycles"/key
     path=directory/"receipt.json"
+    if directory.parent.is_symlink() or directory.is_symlink() or path.is_symlink():
+        raise ValueError("unexpected link")
     if directory.exists():
         existing=load(path,None)
         if existing is None:
             return {"status":"claimed_unconfirmed","cycle_id":key}
+        cycle_status(workspace, key)
         if existing["request_hash"]!=fingerprint:
             raise ValueError("cycle id reused for different request")
         return {**existing,"replayed":False,"existing_receipt":True}
@@ -116,6 +154,8 @@ def run_cycle(workspace, request, sender=dispatch):
         directory.mkdir(mode=0o700)
     except FileExistsError:
         return {"status":"claimed_unconfirmed","cycle_id":key}
+    sync_directory(directory.parent)
+    sync_directory(directory.parent.parent)
     receipt={"status":"in_progress","cycle_id":key,"request_hash":fingerprint,
              "origin":"recall","new_experience":False,"organs":{}}
     atomic(path,receipt)
@@ -144,8 +184,13 @@ def run_cycle(workspace, request, sender=dispatch):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--workspace",type=pathlib.Path,required=True)
+    p.add_argument("--status", metavar="CYCLE_ID")
     a=p.parse_args()
     try:
+        if a.status is not None:
+            result = cycle_status(a.workspace, a.status)
+            print(json.dumps(result, sort_keys=True))
+            return 0 if result["status"] == "completed" else 2
         result=run_cycle(a.workspace,json.load(sys.stdin))
         print(json.dumps(result,sort_keys=True))
         return 0 if result["status"]=="completed" else 2

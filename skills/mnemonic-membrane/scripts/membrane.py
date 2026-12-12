@@ -57,6 +57,15 @@ def load(path, default):
         return default
 
 
+def sync_directory(path):
+    if os.name == "posix":
+        fd = os.open(path, os.O_DIRECTORY | os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 def atomic(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = None
@@ -64,11 +73,12 @@ def atomic(path, value):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                          delete=False) as f:
             temp = pathlib.Path(f.name)
-            json.dump(value, f, ensure_ascii=False, sort_keys=True)
+            json.dump(value, f, ensure_ascii=False, sort_keys=True, allow_nan=False)
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
         os.replace(temp, path)
+        sync_directory(path.parent)
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)

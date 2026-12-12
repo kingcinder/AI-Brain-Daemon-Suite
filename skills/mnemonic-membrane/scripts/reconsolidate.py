@@ -48,7 +48,7 @@ def reconsolidate(workspace, request):
         if type(version) is not int or version<1:
             raise ValueError("invalid version")
         now=dt.datetime.now(dt.timezone.utc).isoformat()
-        versions.append({"version":version,"content":old,"hash":digest(old),
+        versions.append({"version":version,"content":old,"hash":digest(old),"replacement_hash":digest(content),
                          "superseded_at":now,"reason":reason})
         row["content"]=content
         row["interpretationVersion"]=version+1

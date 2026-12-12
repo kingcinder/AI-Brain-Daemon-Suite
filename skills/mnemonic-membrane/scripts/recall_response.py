@@ -11,7 +11,7 @@ import pathlib
 import re
 import sys
 
-from membrane import atomic, gains, memories, unit
+from membrane import atomic, digest, gains, memories, unit
 
 # Match the existing Amygdala dimension cascade, but scale every delta.
 DELTAS = {}
@@ -60,11 +60,20 @@ WINDOW = 3600
 WINDOW_BUDGET = .35
 
 
-def apply(workspace, organ, key, label, intensity, salience, relevance, arousal, now):
+def apply(workspace, organ, key, label, intensity, salience, relevance, arousal, now,
+          *, cycle_id=None, interpretation_hash=None):
     if not (workspace / ".mnemonic-membrane-enabled").is_file():
         raise ValueError("not enabled")
-    if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", key) or key not in memories(workspace):
+    rows = memories(workspace)
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", key) or key not in rows:
         raise ValueError("invalid memory id")
+    identity = {"organ": organ, "memory_id": key, "origin": "recall", "new_experience": False}
+    if cycle_id is not None or interpretation_hash is not None:
+        if (not isinstance(cycle_id, str)
+                or not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}", cycle_id)
+                or interpretation_hash != digest(rows[key]["content"])):
+            raise ValueError("invalid cycle or stale interpretation")
+        identity["cycle_id"] = cycle_id
     unit(intensity)
     for value in (salience, relevance, arousal):
         unit(value)
@@ -115,13 +124,13 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
         if age < WINDOW:
             recent.append((age, entry))
     if any(age < COOLDOWN and e["memory_id"] == key for age,e in recent):
-        return {"status":"cooldown", "origin":"recall", "new_experience":False}
+        return {"status":"cooldown", **identity}
     count = sum(e["memory_id"] == key for _,e in recent)
     gain = gains(salience,relevance,arousal,count)[organ]
     remaining = max(0., WINDOW_BUDGET-sum(unit(e["gain"]) for _,e in recent))
     effective = min(gain,remaining)
     if effective < .05:
-        return {"status":"window_budget", "origin":"recall", "new_experience":False}
+        return {"status":"window_budget", **identity}
     def clamp(value):
         return round(max(0.,min(1.,value)),6)
     strength = effective*intensity
@@ -179,12 +188,12 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
         delta = .1 * strength * ((1-old) if label == "reinforce" else -old)
         item["importance"] = clamp(old + delta)
         # No textual rewrite, new experience count, or full reinforcement.
-    receipt = {"origin":"recall","new_experience":False,"memory_id":key,
+    receipt = {**identity,
                "label":label,"gain":effective,"intensity":strength,"at":now.isoformat()}
     state["recallResponses"] = [e for _,e in recent] + [receipt]
     state["lastUpdated"] = now.isoformat()
     atomic(path,state)
-    return {"status":"applied","organ":organ,**receipt}
+    return {"status":"applied",**receipt}
 
 
 def main():
@@ -193,12 +202,15 @@ def main():
     p.add_argument("organ",choices=["amygdala","vta","basal_ganglia","hippocampus","acc","pfc","insula","thalamus","social","cerebellum","claustrum"])
     p.add_argument("memory_id")
     p.add_argument("label")
+    p.add_argument("--cycle-id")
+    p.add_argument("--interpretation-hash")
     for name in ("intensity","salience","relevance","arousal"):
         p.add_argument("--"+name,type=float,required=True)
     a = p.parse_args()
     try:
         result = apply(a.workspace,a.organ,a.memory_id,a.label,a.intensity,
-                       a.salience,a.relevance,a.arousal,dt.datetime.now(dt.timezone.utc))
+                       a.salience,a.relevance,a.arousal,dt.datetime.now(dt.timezone.utc),
+                       cycle_id=a.cycle_id, interpretation_hash=a.interpretation_hash)
     except (OSError,ValueError,KeyError,TypeError,AttributeError):
         print(json.dumps({"status":"invalid_or_unavailable","origin":"recall"}))
         return 2
