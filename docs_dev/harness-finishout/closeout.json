@@ -205,7 +205,7 @@
     {
       "id": "T05",
       "title": "Recall cycle",
-      "status": "OPEN"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "T06",
@@ -215,7 +215,7 @@
     {
       "id": "T07",
       "title": "Organ contracts",
-      "status": "OPEN"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "T08",
@@ -296,5 +296,16 @@
     "load_core_exit": 0,
     "exit_code": 0,
     "log": "index-linux.txt"
+  },
+  "index_remote_checks": {
+    "source": "0aef2d4731d936d8b57a6441f64d3b32a2057dcf",
+    "ci_success": 49014533194,
+    "verification_gate_success": 49014533222
+  },
+  "recall_tests": {
+    "source": "bcf3d8d2f2cc37e22716129eb5a7eec4516bb90b",
+    "passed": 37,
+    "exit_code": 0,
+    "log": "recall-linux.txt"
   }
 }

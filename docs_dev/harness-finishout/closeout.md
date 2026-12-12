@@ -1,8 +1,8 @@
-# Rev6 local evidence â€” 2026-12-12
+# Rev6 local evidence — 2026-12-12
 
 ## Source recovery
 
-Fresh clone of kingcinder/AI-Brain-Daemon-Suite. Git fetch, status, worktree list and ancestry checks succeeded. PR #7 at 693756b contains #5 and #4 as its first and second parents. Main has no unique commits relative to this head. Diffs against each parent retain the ACC and PFC recall paths, ACC state locking, PFC receipts and both Thalamus capabilities. PRs #1â€“3 remain separate. The [baseline CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/48723908274) passed and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/48723908270) failed.
+Fresh clone of kingcinder/AI-Brain-Daemon-Suite. Git fetch, status, worktree list and ancestry checks succeeded. PR #7 at 693756b contains #5 and #4 as its first and second parents. Main has no unique commits relative to this head. Diffs against each parent retain the ACC and PFC recall paths, ACC state locking, PFC receipts and both Thalamus capabilities. PRs #1–3 remain separate. The [baseline CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/48723908274) passed and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/48723908270) failed.
 
 All 16 surviving stream directories refer to one missing Git directory. A read-only comparison against similarly named origin branches allowed CRLF normalization. Git blob hashes differed for 52 tracked files. Nine paths were absent and 139 additional paths were present, including possible generated files. No recovered files were imported. Original indexes, stashes, modes and unpublished history remain unknown. Review differences before recovery. See closeout.json for branch identities and per-folder counts.
 
@@ -28,6 +28,18 @@ GitHub [CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/490
 ## Recovery
 
 At 496ea3b, bash tests/memory-well/run-tests.sh passed all 28 tests in a separate guest. See [serial output](memory-linux.txt). The initial image omitted recall interfaces. The original one-turn fixture also failed the real verifier's minimum sample. The corrected fixture supplies 100 synthetic turns and obtains its status and anchor from the independent verifier. Preflight compares ordered index keys and hashes, validates the latest external anchor against the verification receipt, and checks capture timestamps against the watermark. It does not verify the entire historical chain or certify restore performance on production data.
+
+GitHub [CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49013895780) and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49013895776) passed at 8f38aa0.
+
+## Index transactions
+
+At c84d16d the isolated Linux guest passed bash tests/test_hippocampus_load_core.sh and 36 tests in bash tests/memory-well/run-tests.sh. The [output](index-linux.txt) covers competing commits, a simulated acknowledgement failure, denied replacement, stale adjustments, citation rejection, preservation across concurrent reconsolidation, decay and consultation, and an encoder appending to a claimed backlog. GitHub [CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49014533194) and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49014533222) passed at 0aef2d4.
+
+The restricted run_suite_script interface caps output and has no standard input channel for commits. An incomplete batch remains pending for an operator. Its permissions were not expanded. Existing external jobs and installed prompts still require inventory before live enablement.
+
+## Recall
+
+At bcf3d8d the [Linux guest](recall-linux.txt) passed all 37 tests in bash tests/memory-well/run-tests.sh and the load-core shell test. A synthetic cycle dispatched through all eleven shell entrypoints in order. All returned applied, followed by cooldown on a second cycle. Another test interrupted the first dispatch and verified that a status check and duplicate request did not replay it. These tests establish neither classifier quality nor live acceptance.
 
 ## Open work
 
