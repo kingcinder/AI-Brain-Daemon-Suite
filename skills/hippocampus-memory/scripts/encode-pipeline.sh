@@ -34,9 +34,13 @@ echo ""
 
 # ═══════════════════════════════════════════════════════════════
 # STEP 1: Run preprocess
+mkdir -p "$WORKSPACE/run"
+exec 201>"$WORKSPACE/run/mnemonic-hippocampus-recall.lock"
+flock -w 10 201 || { echo "Hippocampus index busy" >&2; exit 3; }
+
 # ═══════════════════════════════════════════════════════════════
 echo "📥 Step 1: Preprocessing..."
-WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/preprocess.sh"
+WORKSPACE="$WORKSPACE" bash "$SKILL_DIR/scripts/preprocess.sh"
 echo ""
 
 # ═══════════════════════════════════════════════════════════════
@@ -61,7 +65,10 @@ fi
 echo ""
 echo "🔄 Step 3: Scoring signals..."
 
-python3 << 'PYTHON'
+WORKSPACE="$WORKSPACE" python3 - "$SKILL_DIR/scripts" << 'PYTHON'
+import sys
+sys.path.insert(0, sys.argv[1])
+from index_store import atomic, by_id
 import json
 import os
 import re
@@ -126,13 +133,13 @@ for m in memories:
 # (2026-11-20: a plain overwrite here silently discarded ~3,578 unsummarized
 # signals from a 3,947-signal backlog; the corpus still holds the sources,
 # but the backlog accounting was destroyed.)
-existing_pending = []
+backlog = {"pending": []}
 if os.path.exists(PENDING_FILE):
-    try:
-        with open(PENDING_FILE, 'r') as f:
-            existing_pending = json.load(f).get('pending', []) or []
-    except Exception:
-        existing_pending = []
+    with open(PENDING_FILE, encoding="utf-8") as f:
+        backlog = json.load(f)
+existing_pending = backlog["pending"]
+by_id(existing_pending)
+by_id(memories)
 existing_texts = set()
 for _p in existing_pending:
     try:
@@ -297,13 +304,12 @@ if signals:
 # Save reinforced memories
 index['lastUpdated'] = datetime.now().isoformat()
 index['memories'] = memories
-with open(INDEX_FILE, 'w') as f:
-    json.dump(index, f, indent=2)
-
-# Save pending for Juno — merged: carried-over backlog first, then new.
+# Save pending for Juno before advancing the index watermark. A retry
+# sees the existing backlog and keeps any outstanding claim intact.
 pending = existing_pending + pending
-with open(PENDING_FILE, 'w') as f:
-    json.dump({"pending": pending, "created": today}, f, indent=2)
+by_id(pending)
+atomic(PENDING_FILE, {**backlog, "pending": pending, "created": today})
+atomic(INDEX_FILE, index)
 
 # Report
 print(f"   Carried over from backlog: {carried_over}")
@@ -315,6 +321,7 @@ print(f"   Skipped: {skipped}")
 print(f"   Total existing: {len(memories)}")
 PYTHON
 
+exec 201>&-
 # Check if we have pending memories
 PENDING_COUNT=$(python3 -c "import json; d=json.load(open('$PENDING_FILE')); print(len(d.get('pending',[])))" 2>/dev/null || echo "0")
 
@@ -322,8 +329,8 @@ if [ "$PENDING_COUNT" -eq 0 ]; then
     echo ""
     echo "✅ No new memories to summarize. Done."
     # Sync core anyway
-    WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/sync-core.sh"
-    "$SKILL_DIR/scripts/log-event.sh" encoding signals_pending=0 2>/dev/null || true
+    WORKSPACE="$WORKSPACE" bash "$SKILL_DIR/scripts/sync-core.sh"
+    bash "$SKILL_DIR/scripts/log-event.sh" encoding signals_pending=0 2>/dev/null || true
     exit 0
 fi
 
@@ -331,7 +338,7 @@ echo ""
 echo "📝 $PENDING_COUNT memories pending summarization"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-"$SCRIPT_DIR/log-event.sh" encoding signals_pending="$PENDING_COUNT" 2>/dev/null || true
+bash "$SCRIPT_DIR/log-event.sh" encoding signals_pending="$PENDING_COUNT" 2>/dev/null || true
 
 if [ "$NO_SPAWN" = "--no-spawn" ]; then
     echo "⏭️  Skipping spawn (--no-spawn flag)"

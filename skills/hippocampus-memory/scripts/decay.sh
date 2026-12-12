@@ -20,6 +20,9 @@ if [ ! -f "$INDEX" ]; then
     exit 1
 fi
 
+mkdir -p "$WORKSPACE/run"
+exec 201>"$WORKSPACE/run/mnemonic-hippocampus-recall.lock"
+flock -w 10 201 || { echo "Hippocampus index busy" >&2; exit 3; }
 # Backup before modifying
 cp "$INDEX" "$BACKUP"
 
@@ -39,12 +42,14 @@ fi
 # Process each memory
 echo "Processing memories..."
 
-python3 << PYTHON
+python3 - "$(dirname "$0")" "$INDEX" << 'PYTHON'
 import json
 import sys
 from datetime import datetime, date
 
-INDEX_PATH = "$INDEX"
+sys.path.insert(0, sys.argv[1])
+from index_store import atomic
+INDEX_PATH = sys.argv[2]
 DECAY_RATE = 0.99
 ARCHIVE_THRESHOLD = 0.2
 TODAY = date.today()
@@ -90,8 +95,7 @@ data['decayLastRun'] = str(TODAY)
 data['lastUpdated'] = datetime.now().isoformat()
 
 # Write back
-with open(INDEX_PATH, 'w') as f:
-    json.dump(data, f, indent=2)
+atomic(INDEX_PATH, data)
 
 print(f"\n✅ Decayed {decayed} memories")
 if archived_candidates:
@@ -104,6 +108,7 @@ PYTHON
 echo ""
 echo "Done. Backup saved to: $BACKUP"
 
+exec 201>&-
 # Sync core memories to markdown for OpenClaw indexing
 SYNC_SCRIPT="$SKILL_DIR/scripts/sync-core.sh"
 if [ -x "$SYNC_SCRIPT" ]; then

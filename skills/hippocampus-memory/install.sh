@@ -84,21 +84,8 @@ mkdir -p "$WORKSPACE/memory/world"
 echo "   ✅ Created memory/user/, memory/self/, memory/relationship/, memory/world/"
 
 # 2. Initialize index.json if not exists
-if [ ! -f "$WORKSPACE/memory/index.json" ]; then
-    echo "📄 Initializing index.json..."
-    cat > "$WORKSPACE/memory/index.json" << 'EOF'
-{
-  "version": 1,
-  "lastUpdated": null,
-  "lastProcessedMessageId": null,
-  "decayLastRun": null,
-  "memories": []
-}
-EOF
-    echo "   ✅ Created memory/index.json"
-else
-    echo "   ⏭️  memory/index.json already exists"
-fi
+WORKSPACE="$WORKSPACE" python3 "$SKILL_DIR/scripts/index_store.py" init
+
 
 # 3. Store signal limit preference
 echo "$SIGNAL_LIMIT" > "$WORKSPACE/memory/.signal-limit"
@@ -137,7 +124,7 @@ if [ "$WITH_CRON" = true ]; then
         openclaw cron add --name hippocampus-encoding \
             --cron '0 0,3,6,9,12,15,18,21 * * *' \
             --session isolated \
-            --agent-turn "Run hippocampus encoding with Juno summarization:\n\n1. Run the encoding pipeline:\n\`\`\`bash\nWORKSPACE=\"\$HOME/.openclaw/workspace\" ~/.openclaw/workspace/skills/hippocampus-memory/scripts/encode-pipeline.sh --no-spawn\n\`\`\`\n\n2. Check pending memories:\n\`\`\`bash\ncat ~/.openclaw/workspace/memory/pending-memories.json 2>/dev/null | head -20\n\`\`\`\n\n3. If pending exist, summarize each to ~100 chars\n4. Update index.json with summaries\n5. Delete pending-memories.json\n6. Sync core: ~/.openclaw/workspace/skills/hippocampus-memory/scripts/sync-core.sh\n7. Report results" 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
+            --agent-turn "Run hippocampus encoding with Juno summarization:\n\n1. Run the encoding pipeline:\n\`\`\`bash\nWORKSPACE=\"\$HOME/.openclaw/workspace\" ~/.openclaw/workspace/skills/hippocampus-memory/scripts/encode-pipeline.sh --no-spawn\n\`\`\`\n\n2. Check pending memories:\n\`\`\`bash\ncat ~/.openclaw/workspace/memory/pending-memories.json 2>/dev/null | head -20\n\`\`\`\n\n3. Run skills/hippocampus-memory/scripts/summarize-pending.sh and follow its claim and commit protocol until empty. Never edit or delete the pending file or index.\n6. Sync core: ~/.openclaw/workspace/skills/hippocampus-memory/scripts/sync-core.sh\n7. Report results" 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
     fi
     echo ""
 fi

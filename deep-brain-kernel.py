@@ -1055,9 +1055,10 @@ JOBS: list[Job] = [
     Job("hippocampus_decay", "direct", "3", "2", "hippocampus-memory/scripts/decay.sh"),
     Job("hippocampus_encoding", "spawn", "0,3,6,9,12,15,18,21", "0",
         "Run hippocampus encoding with Juno summarization: 1. Run the encoding pipeline: "
-        "encode-pipeline.sh --no-spawn 2. Check pending memories 3. If pending exist, "
-        "summarize each to ~100 chars 4. Update index.json 5. Delete pending-memories.json "
-        "6. Sync core 7. Report results",
+        "encode-pipeline.sh --no-spawn 2. Run summarize-pending.sh --batch-size 1. "
+        "Use its claim and commit protocol only with complete output and stdin support. "
+        "Otherwise leave the claim pending and report it. Never edit the index or delete "
+        "the queue. Sync core after confirmed commits and report results.",
         spawn_max_steps=12, direct_reply=True),
     # NEW: weekly consolidation and self-reflection. consolidate.sh, reflect.sh, and
     # their prompt files (prompts/consolidation-guide.md, prompts/self-reflect.md,
