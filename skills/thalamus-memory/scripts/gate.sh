@@ -629,10 +629,15 @@ _feedback() {
 # ── Boost a goal's attention weight ─────────────────────────────────────
 _boost() {
     _init_state
+    [[ -n "$BOOST_GOAL" ]] || return 1
     local tmp="$STATE_FILE.tmp.$$"
     jq --arg goal "$BOOST_GOAL" \
     'if (.attentionFocus | index($goal)) then . else .attentionFocus += [$goal] end' \
-    "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
+    "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE" || return 1
+    if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+        python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" thalamus-memory \
+            "$(jq -nc --arg goal "$BOOST_GOAL" '{goal:$goal}')" || return 1
+    fi
     echo "🚦 Boosted attention for goal: $BOOST_GOAL"
 }
 

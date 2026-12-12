@@ -49,6 +49,12 @@ fi
 
 acc_lock_state || exit 1
 
+ack_flag() {
+    [[ -n "${THALAMUS_RECEIPT_ID:-}" ]] || return 0
+    python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" anterior-cingulate-memory \
+      "$(jq -nc --arg topic "$TOPIC_ESCAPED" --arg outcome "$1" '{topic:$topic,outcome:$outcome}')"
+}
+
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 case "$ACTION" in
@@ -71,6 +77,7 @@ case "$ACTION" in
     # Check if already flagged
     EXISTS=$(jq --arg t "$TOPIC_ESCAPED" '.attentionFlags[] | select(.topic == $t) // empty' "$STATE_FILE")
     if [[ -n "$EXISTS" ]]; then
+      ack_flag already_present || exit 1
       echo "⚡ '$TOPIC' is already flagged for attention."
       exit 0
     fi
@@ -86,6 +93,7 @@ case "$ACTION" in
       ' "$STATE_FILE")
 
     acc_replace_state "$UPDATED" || exit 1
+    ack_flag added || exit 1
     acc_unlock_state
     "$SKILL_DIR/scripts/sync-state.sh" --quiet
     echo "⚡ Flagged for attention: $TOPIC"

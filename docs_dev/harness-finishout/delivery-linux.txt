@@ -1,0 +1,126 @@
+qemu-system-x86_64.exe: warning: Ignoring request for interrupt vector 0
+Linux (none) 6.12.121-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-12-07 21:12:50 x86_64 GNU/Linux
+GNU bash, version 5.2.37(1)-release (x86_64-alpine-linux-musl)
+jq-1.8.2
+PASS: hippocampus load-core
+loadcore=0
+test_adjustment_rejects_stale_snapshot (test_index_store.IndexTransactions.test_adjustment_rejects_stale_snapshot) ... ok
+test_concurrent_and_replayed_commits (test_index_store.IndexTransactions.test_concurrent_and_replayed_commits) ... ok
+test_encoding_preserves_claim_and_allocates_after_backlog (test_index_store.IndexTransactions.test_encoding_preserves_claim_and_allocates_after_backlog) ... ok
+test_failed_commit_and_bad_input (test_index_store.IndexTransactions.test_failed_commit_and_bad_input) ... ok
+test_interrupted_ack (test_index_store.IndexTransactions.test_interrupted_ack) ... ok
+test_reconsolidation_and_summary_preserve_both_effects (test_index_store.IndexTransactions.test_reconsolidation_and_summary_preserve_both_effects) ... ok
+test_shell_claim_survives_decay_and_consult (test_index_store.IndexTransactions.test_shell_claim_survives_decay_and_consult) ... ok
+test_unverified_citation_cannot_acknowledge (test_index_store.IndexTransactions.test_unverified_citation_cannot_acknowledge) ... ok
+test_float_rejected (test_memory_well.CanonicalTests.test_float_rejected) ... ok
+test_sha256_v1_exact_escapes_and_unicode (test_memory_well.CanonicalTests.test_sha256_v1_exact_escapes_and_unicode) ... ok
+test_append_chain_gap_first_and_reindex (test_memory_well.StoreTests.test_append_chain_gap_first_and_reindex) ... ok
+test_capture_health_reports_missing_stale_and_inconsistent_evidence (test_memory_well.StoreTests.test_capture_health_reports_missing_stale_and_inconsistent_evidence) ... ok
+test_capture_receipt_recovered_without_renewing_timestamp (test_memory_well.StoreTests.test_capture_receipt_recovered_without_renewing_timestamp) ... ok
+test_capture_sweep_preserves_nontext_turn_type (test_memory_well.StoreTests.test_capture_sweep_preserves_nontext_turn_type) ... ok
+test_default_verification_state_matches (test_memory_well.StoreTests.test_default_verification_state_matches) ... ok
+test_index_hash_mismatch_is_stale_even_with_same_sequence (test_memory_well.StoreTests.test_index_hash_mismatch_is_stale_even_with_same_sequence) ... ok
+test_missing_source_role_stays_raw_none_and_repair_rehashes_chain (test_memory_well.StoreTests.test_missing_source_role_stays_raw_none_and_repair_rehashes_chain) ... ok
+test_partial_batch_resume_proves_prefix_and_finishes (test_memory_well.StoreTests.test_partial_batch_resume_proves_prefix_and_finishes) ... ok
+test_recovery_preflight_requires_consistent_external_evidence (test_memory_well.StoreTests.test_recovery_preflight_requires_consistent_external_evidence) ... ok
+test_scheduled_capture_monitor_is_opt_in_and_metadata_only (test_memory_well.StoreTests.test_scheduled_capture_monitor_is_opt_in_and_metadata_only) ... ok
+test_sensitive_quote_never_returns_credential_text (test_memory_well.StoreTests.test_sensitive_quote_never_returns_credential_text) ... ok
+test_structured_reference_reads_authoritative_record_and_never_text (test_memory_well.StoreTests.test_structured_reference_reads_authoritative_record_and_never_text) ... ok
+test_sweep_aggregate_gap_uses_single_eseq_as_bound (test_memory_well.StoreTests.test_sweep_aggregate_gap_uses_single_eseq_as_bound) ... ok
+test_sweep_cli_recovers_index_after_committed_capture (test_memory_well.StoreTests.test_sweep_cli_recovers_index_after_committed_capture) ... ok
+test_thalamus_and_claustrum_consume_only_current_health_metadata (test_memory_well.StoreTests.test_thalamus_and_claustrum_consume_only_current_health_metadata) ... ok
+test_verifier_defers_without_touching_status_during_ingest (test_memory_well.StoreTests.test_verifier_defers_without_touching_status_during_ingest) ... ok
+test_whitespace_tamper_fails_verifier (test_memory_well.StoreTests.test_whitespace_tamper_fails_verifier) ... ok
+test_whole_run_lock_refuses_second_writer (test_memory_well.StoreTests.test_whole_run_lock_refuses_second_writer) ... ok
+test_conflict_executive_and_insula_recall_are_distinct (test_mnemonic_membrane.MembraneTests.test_conflict_executive_and_insula_recall_are_distinct) ... ok
+test_cycle_order_partial_failure_and_no_automatic_replay (test_mnemonic_membrane.MembraneTests.test_cycle_order_partial_failure_and_no_automatic_replay) ... ok
+test_dynamic_gain_bounds (test_mnemonic_membrane.MembraneTests.test_dynamic_gain_bounds) ... ok
+test_parallel_reward_and_recall_keep_both_effects (test_mnemonic_membrane.MembraneTests.test_parallel_reward_and_recall_keep_both_effects) ... ok
+test_rank_and_budget (test_mnemonic_membrane.MembraneTests.test_rank_and_budget) ... ok
+test_real_cycle_and_read_only_reconciliation (test_mnemonic_membrane.MembraneTests.test_real_cycle_and_read_only_reconciliation) ... ok
+test_recall_consumers_apply_muted_response_without_new_experience (test_mnemonic_membrane.MembraneTests.test_recall_consumers_apply_muted_response_without_new_experience) ... ok
+test_rehearsal_and_importance_do_not_rewrite_history (test_mnemonic_membrane.MembraneTests.test_rehearsal_and_importance_do_not_rewrite_history) ... ok
+test_remaining_four_recall_consumers_preserve_observed_counts (test_mnemonic_membrane.MembraneTests.test_remaining_four_recall_consumers_preserve_observed_counts) ... ok
+test_versioned_reconsolidation_preserves_old_interpretation (test_mnemonic_membrane.MembraneTests.test_versioned_reconsolidation_preserves_old_interpretation) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 2.611s
+
+OK
+memory=0
+PASS: amygdala get-state
+tests/test_amygdala_get_state.sh=0
+PASS: amygdala salience tagging
+tests/test_amygdala_salience.sh=0
+PASS: basal-ganglia get-habits
+tests/test_basal_ganglia_habits.sh=0
+PASS: cerebellum get-calibration skill-specific
+tests/test_cerebellum_calibration.sh=0
+PASS: cerebellum forward-model prediction error
+tests/test_cerebellum_prediction.sh=0
+PASS: social list-relationships skill-specific
+tests/test_social_relationships.sh=0
+PASS: social prediction-error trust updating
+tests/test_social_spe.sh=0
+PASS: insula interoceptive prediction error
+tests/test_insula_discrepancy.sh=0
+PASS: insula get-state skill-specific
+tests/test_insula_state.sh=0
+PASS: vta get-drive
+tests/test_vta_get_drive.sh=0
+PASS: vta TD reward-prediction-error
+tests/test_vta_rpe.sh=0
+test_claim_durability_and_recovery_classification (__main__.ReceiptTests.test_claim_durability_and_recovery_classification) ... ok
+test_delivery_outcomes (__main__.ReceiptTests.test_delivery_outcomes) ... ok
+test_health_receiver_reads_current_observation_and_acks (__main__.ReceiptTests.test_health_receiver_reads_current_observation_and_acks) ... ok
+test_recipient_acknowledgement (__main__.ReceiptTests.test_recipient_acknowledgement) ... ok
+test_reject_stale_ack_and_bad_identity (__main__.ReceiptTests.test_reject_stale_ack_and_bad_identity) ... ok
+test_stable_event_identity (__main__.ReceiptTests.test_stable_event_identity) ... ok
+test_state_writing_routes (__main__.ReceiptTests.test_state_writing_routes) ... ok
+test_unresolved_summary (__main__.ReceiptTests.test_unresolved_summary) ... ok
+test_verification_routes_distinguish_tests_from_cooldown (__main__.ReceiptTests.test_verification_routes_distinguish_tests_from_cooldown) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 5.020s
+
+OK
+delivery=0
+Test 1: --list discovers declared tests from manifests
+  ✅ list shows all three declared tests
+Test 2: full sweep aggregates results and fails on red
+  ✅ sweep exits 1 when a declared test fails
+  ✅ state totals count failures (2: fake-b + missing exec test)
+Test 3: test_failure signal lands on the bus
+  ✅ test_failure published with verification-memory source
+Test 4: --module runs only that module's tests
+  ✅ --module fake-a passes (its single test exits 0)
+Test 5: run-module-tests.sh enforces cooldown
+  ✅ second immediate run within cooldown is skipped
+Test 6: --force bypasses cooldown
+  ✅ --force re-runs immediately
+Test 7: report ledger and human-readable state written
+  ✅ verification-report.jsonl has entries
+  ✅ VERIFICATION_STATE.md generated
+Test 8: sweep with no declared tests is a no-op success
+  ✅ no-manifest suite exits 0
+Test 9: ledger records per-module results
+  ✅ full-sweep entry attributes failures per module (fake-b failed=1)
+Test 10: query-history.sh per-module pass-rate history
+  ✅ query aggregates 3 runs into 2 modules
+  ✅ fake-a pass rate 100% over 3 runs
+  ✅ fake-b pass rate 1/3 over 3 runs
+  ✅ healthiest=fake-a, unhealthiest=fake-b
+Test 11: query-history.sh filters
+  ✅ --module fake-b returns only fake-b
+  ✅ --limit 1 truncates history to 1 point per module
+  ✅ --text renders a trend table with sparkline glyphs
+  ✅ empty ledger → empty answer (exit 0)
+Test 12: 🩺 dashboard fragment includes long-term health
+  ✅ fragment data carries history + modules + healthiest
+
+─────────────────────────────────────────
+Verification Region Tests: 20 passed, 0 failed
+─────────────────────────────────────────
+region=0
+GUEST_DONE
+[   12.099173] reboot: Power down

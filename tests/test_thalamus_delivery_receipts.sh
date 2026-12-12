@@ -12,7 +12,40 @@ spec = importlib.util.spec_from_file_location("receipts", Path(sys.argv[1]) / "s
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 class ReceiptTests(unittest.TestCase):
-    def test_all_reward_decay_affect_and_interoception_routes(self):
+    def test_verification_routes_distinguish_tests_from_cooldown(self):
+        import os
+        from unittest.mock import patch
+        repo = Path(sys.argv[1])
+        table = (repo / "core/signaling/route-signals.sh").read_text().split("cat <<'TABLE'\n")[1].split("\nTABLE")[0]
+        routes = [line.split("|", 4) for line in table.splitlines()
+                  if "|verification-memory|scripts/run-module-tests.sh|" in line]
+        self.assertEqual(len(routes), 5)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            receipts = root / "memory/thalamus-delivery-receipts"
+            suite = root / "suite"
+            (suite / "tests").mkdir(parents=True)
+            test = suite / "tests/check.sh"
+            test.write_text('#!/bin/bash\n[[ -z "${THALAMUS_RECEIPT_ID:-}" && -z "${VERIFICATION_DELIVERY_ID:-}" ]]\n')
+            test.chmod(0o700)
+            with patch.dict(os.environ, {"SUITE_ROOT": str(suite), "HOME": d}):
+                for source, signal, target, script, template in routes:
+                    folder = suite / "skills" / source
+                    folder.mkdir(parents=True)
+                    (folder / "capability-manifest.json").write_text(json.dumps({
+                        "module": source, "tests": [{"path": "tests/check.sh", "kind": "unit"}]}))
+                    for outcome in ("application_acknowledged", "cooldown_skipped"):
+                        event = json.dumps({"signal_id": source + outcome})
+                        receipt = m.prepare(receipts, source, signal, target, script, event)
+                        rc = m.run(receipts, receipt, repo / "skills" / target / script,
+                                   template.format(source=source).split())
+                        row = json.loads((receipts / (receipt + ".json")).read_text())
+                        self.assertEqual(row["status"], outcome, row)
+                        self.assertEqual(rc, 0)
+                self.assertEqual(m.summarize(receipts)["counts"],
+                                 {"application_acknowledged": 5, "cooldown_skipped": 5})
+
+    def test_state_writing_routes(self):
         import os
         import shlex
         from unittest.mock import patch
@@ -28,15 +61,19 @@ class ReceiptTests(unittest.TestCase):
                 "rewardHistory": {"totalRewards": 0, "byType": {}}}))
             (memory / "interoceptive-state.json").write_text('{"channels":{}}')
             (memory / "emotional-state.json").write_text('{"dimensions":{"arousal":0.5},"recentEmotions":[]}')
+            (memory / "conflict-state.json").write_text('{"attentionFlags":[],"conflictLoad":0.1,"stats":{}}')
+            (memory / "habit-state.json").write_text('{"habits":[],"suppressions":[],"procedures":[]}')
             routes = 0
             for line in table.splitlines():
                 if not line or line.startswith("#"):
                     continue
                 source, signal, target, script, template = line.split("|", 4)
-                if target not in ("vta-memory", "insula-memory", "amygdala-memory"):
+                if target not in ("vta-memory", "insula-memory", "amygdala-memory", "acc-error-memory",
+                                  "basal-ganglia-memory", "anterior-cingulate-memory") and script != "scripts/gate.sh":
                     continue
                 routes += 1
-                args = shlex.split(template.format(intensity=".4", energy=".4", signal=signal,
+                args = shlex.split(template.format(intensity="0.4", energy="0.4", signal=signal,
+                                                    payload_pattern="private-fixture", payload_mitigation="fixture",
                                                     payload_description="private-fixture", payload_type="synthetic"))
                 raw = json.dumps({"signal_id": str(routes), "source": source, "signal": signal})
                 receipt = m.prepare(receipts, source, signal, target, script, raw)
@@ -48,7 +85,11 @@ class ReceiptTests(unittest.TestCase):
                 self.assertEqual(result["status"], "application_acknowledged")
                 self.assertNotIn("private-fixture", json.dumps(result))
                 self.assertEqual(m.run(receipts, receipt, handler, args), 3)
-            self.assertEqual(routes, 27)
+            self.assertEqual(routes, 31)
+            self.assertEqual(json.loads((memory / "thalamus-state.json").read_text())["attentionFocus"], ["private-fixture"])
+            self.assertEqual(len(json.loads((memory / "conflict-state.json").read_text())["attentionFlags"]), 1)
+            self.assertEqual(len(json.loads((memory / "habit-state.json").read_text())["suppressions"]), 1)
+            self.assertEqual(json.loads((memory / "acc-state.json").read_text())["stats"]["totalErrorsLogged"], 1)
             self.assertEqual(len(json.loads((memory / "emotional-state.json").read_text())["recentEmotions"]), 9)
             self.assertFalse((root / "wrong").exists())
             self.assertEqual(json.loads((memory / "reward-state.json").read_text())["rewardHistory"]["totalRewards"], 6)

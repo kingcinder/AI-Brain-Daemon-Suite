@@ -31,6 +31,11 @@ SUITE_ROOT="${SUITE_ROOT:-$(cd "$SKILL_DIR/../.." && pwd)}"
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/verification-state.json"
 REPORT_LOG="$WORKSPACE/memory/verification-report.jsonl"
+delivery_id="${VERIFICATION_DELIVERY_ID:-}"
+receipt_helper="${THALAMUS_RECEIPT_HELPER:-}"
+receipt_dir="${THALAMUS_RECEIPT_DIR:-}"
+# Test children never inherit the caller's recipient authority.
+unset VERIFICATION_DELIVERY_ID THALAMUS_RECEIPT_HELPER THALAMUS_RECEIPT_DIR THALAMUS_RECEIPT_ID
 PUBLISH_SH="$SUITE_ROOT/core/signaling/publish.sh"
 
 MODULE_FILTER=""
@@ -214,14 +219,24 @@ if [ "${#FAILED_PATHS[@]}" -gt 0 ]; then
 else
     FAILURES_JSON="null"
 fi
+exec 202>"$STATE_FILE.lock" || exit 1
+flock -w 10 202 || exit 1
 jq -n \
-    --arg lastRun "$NOW" \
+    --arg delivery "$delivery_id" --arg lastRun "$NOW" \
     --arg moduleFilter "${MODULE_FILTER:-all}" \
     --argjson tests "$TOTAL" --argjson passed "$PASSED" --argjson failed "$FAILED" \
     --argjson failures "$FAILURES_JSON" \
-    '{schema: 1, lastRun: $lastRun, moduleFilter: $moduleFilter, totals: {tests: $tests, passed: $passed, failed: $failed, skipped: 0}, lastFailure: $failures}' \
-    > "$STATE_FILE.tmp"
-mv "$STATE_FILE.tmp" "$STATE_FILE"
+    '{schema: 1, lastRun: $lastRun, moduleFilter: $moduleFilter, totals: {tests: $tests, passed: $passed, failed: $failed, skipped: 0}, lastFailure: $failures}
+      | if $delivery != "" then .lastDeliveryId = $delivery else . end' \
+    > "$STATE_FILE.tmp" || exit 1
+mv "$STATE_FILE.tmp" "$STATE_FILE" || exit 1
+ack_failed=0
+if [[ -n "$delivery_id" && "$FAILED" -eq 0 && "$TOTAL" -gt 0 ]]; then
+    python3 "$receipt_helper" ack "$receipt_dir" "$delivery_id" verification-memory \
+        "$(jq -nc --arg module "$MODULE_FILTER" --argjson total "$TOTAL" \
+            '{module:$module,outcome:"tests_passed",tests:$total}')" || ack_failed=1
+fi
+exec 202>&-
 
 # Per-module breakdown (owner -> {tests, passed, failed}) so history queries
 # can compute per-region pass-rate trends from the append-only ledger.
@@ -252,4 +267,4 @@ jq -nc --arg ts "$NOW" --arg filter "${MODULE_FILTER:-all}" \
 if [ "$FAILED" -gt 0 ]; then
     exit 1
 fi
-exit 0
+exit "$ack_failed"

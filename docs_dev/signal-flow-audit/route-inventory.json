@@ -2,8 +2,8 @@
   "scope": "Static handler registration only. No downstream or live acceptance.",
   "routes": 39,
   "handlers": 12,
-  "receiver_ack_configured": 30,
-  "exit_only": 9,
+  "receiver_ack_configured": 39,
+  "exit_only": 0,
   "registry_flows": 77,
   "missing_handlers": 0,
   "entries": [
@@ -108,7 +108,7 @@
       "signal": "recurring_pattern",
       "handler": "basal-ganglia-memory/reinforce-habit.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "habit-state.json",
       "argument_template_sha256": "605856299fb9f78e64fa716898afc2c4e2ca95b889dfbd9934f1ba18e357eab9"
     },
     {
@@ -156,7 +156,7 @@
       "signal": "goal_promoted",
       "handler": "thalamus-memory/scripts/gate.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "thalamus-state.json",
       "argument_template_sha256": "42c38a424e5acf163fef3700ce5e5530da498ed9b38e55175f368f79fe9e657c"
     },
     {
@@ -188,7 +188,7 @@
       "signal": "rpe_logged",
       "handler": "anterior-cingulate-memory/scripts/flag-attention.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "conflict-state.json",
       "argument_template_sha256": "e107f80d83a5e5e1f701e36db1dcf3d0effff6e8b6554cc838f08bcd6ca6ff23"
     },
     {
@@ -260,7 +260,7 @@
       "signal": "goal_promoted",
       "handler": "verification-memory/scripts/run-module-tests.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "verification-state.json",
       "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
     },
     {
@@ -268,7 +268,7 @@
       "signal": "calibration_drift",
       "handler": "verification-memory/scripts/run-module-tests.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "verification-state.json",
       "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
     },
     {
@@ -276,7 +276,7 @@
       "signal": "significant_memory",
       "handler": "verification-memory/scripts/run-module-tests.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "verification-state.json",
       "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
     },
     {
@@ -284,7 +284,7 @@
       "signal": "action_chosen",
       "handler": "verification-memory/scripts/run-module-tests.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "verification-state.json",
       "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
     },
     {
@@ -292,7 +292,7 @@
       "signal": "pattern_resolved",
       "handler": "verification-memory/scripts/run-module-tests.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "verification-state.json",
       "argument_template_sha256": "f34ff66e1f35d74fdeb37788dd7e2c27596ec52d3238e46e4c37ee9b72bf2a7b"
     },
     {
@@ -308,7 +308,7 @@
       "signal": "test_failure",
       "handler": "acc-error-memory/scripts/log-error.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "acc-state.json",
       "argument_template_sha256": "8b907db6ebb0c76df3e2da35cb93236764afb434191e733ffe040278497484ac"
     },
     {

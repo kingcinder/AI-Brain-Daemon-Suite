@@ -28,14 +28,7 @@ of cognitive efficacy. Retain existing safety controls.
 
 ## Recipient acknowledgement pilot
 
-Thirty routes now require a state check under the recipient lock. These cover
-PFC uncertainty, Hippocampus salience, Memory Well health, VTA reward and
-decay, Amygdala emotion updates and Insula signal updates. VTA, Amygdala and
-Insula include the delivery ID in the same replacement as the state update.
-A successful exit without a matching acknowledgement on these paths is
-classified application_unconfirmed. Other routes remain handler-exit-only, not proven
-application delivery. The recorded state proves the immediate write, not that
-a later reasoning or consolidation pass used the information.
+All 39 explicit routes require recipient-owned checks. The [route inventory](route-inventory.json) identifies the state for each handler. A successful exit without a matching acknowledgement yields application_unconfirmed. Verification reports cooldown_skipped separately from executed tests. Existing attention flags and goals can satisfy a presence check without changing state. Confirmation does not establish later use or transactional exactly-once effects.
 
 Read-only health inspection: run the receipt helper with status and the
 workspace memory/thalamus-delivery-receipts directory. It reports per-status
@@ -43,7 +36,7 @@ counts and stale or failed receipts, with nonzero status for unresolved entries.
 The default stale threshold is 300 seconds, configurable at invocation. This is
 an inspection command, not a scheduled alert, retry loop, or repair authority.
 No existing safeguards are relaxed. Stable source identity, transactional
-outbox, remaining recipient contracts, bounded retention and live validation
+outbox, bounded retention and live validation
 are still outstanding. Do not deploy on the strength of this pilot alone.
 
 ## Identified event deduplication and diagnostics
@@ -62,7 +55,7 @@ The thalamus state face now shows unresolved and per-status receipt counts.
 This is diagnostic visibility, not a new immune repair or safety policy.
 A receipt can remain pending or running after a crash; this is intentional.
 Transactional application idempotency, safe recovery and retention, publisher
-write durability, remaining nine application-level route contracts, and
+write durability, downstream consumption, and
 runtime performance measurements are not established by this change.
 
 The first prepare of a producer ID binds its source, signal and canonical event digest under events/. Subsequent delivery to a different recipient must match that binding. ID-less legacy rows get unique receipts. A stale acknowledgement blocks launch and remains available for review. This mechanism covers dispatch only. Retain bindings while deduplication is required. It does not establish exactly-once scoring, broadcasting or cursor recovery.

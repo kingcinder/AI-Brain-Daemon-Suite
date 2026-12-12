@@ -20,6 +20,11 @@ ACK_TARGETS = {
     ('vta-memory', 'scripts/decay-drive.sh'): 'reward-state.json',
     ('insula-memory', 'scripts/update-state.sh'): 'interoceptive-state.json',
     ('amygdala-memory', 'scripts/update-state.sh'): 'emotional-state.json',
+    ('anterior-cingulate-memory', 'scripts/flag-attention.sh'): 'conflict-state.json',
+    ('thalamus-memory', 'scripts/gate.sh'): 'thalamus-state.json',
+    ('acc-error-memory', 'scripts/log-error.sh'): 'acc-state.json',
+    ('basal-ganglia-memory', 'reinforce-habit.sh'): 'habit-state.json',
+    ('verification-memory', 'scripts/run-module-tests.sh'): 'verification-state.json',
 }
 
 def write(path, row):
@@ -123,11 +128,48 @@ def acknowledge(directory, receipt, target, expected_json):
     state_name = ACK_TARGETS.get((target, row["script"]))
     if state_name is None:
         raise ValueError("route does not support application acknowledgement")
-    state_path = (root.parent.parent / "run" if target == "thalamus-memory" else root.parent) / state_name
-    raw = state_path.read_bytes()
-    state = json.loads(raw)
+    state_path = (root.parent.parent / "run" if state_name == "memory-well-thalamus.json" else root.parent) / state_name
     expected = json.loads(expected_json)
-    if target == "amygdala-memory":
+    cooldown = target == "verification-memory" and expected.get("outcome") == "cooldown_skip"
+    if cooldown:
+        state_path = root.parent / ".verification-cooldowns"
+    raw = state_path.read_bytes()
+    state = None if cooldown else json.loads(raw)
+    if cooldown:
+        latest = [fields[1] for fields in (line.split() for line in raw.decode().splitlines())
+                  if len(fields) == 2 and fields[0] == row["source"]]
+        valid = (set(expected) == {"outcome", "module", "last", "seconds"}
+                 and expected["module"] == row["source"] and latest
+                 and str(expected["last"]) == latest[-1]
+                 and 0 <= int(time.time()) - expected["last"] < expected["seconds"])
+    elif target == "verification-memory":
+        valid = (set(expected) == {"outcome", "module", "tests"}
+                 and expected["outcome"] == "tests_passed"
+                 and expected["module"] == row["source"] == state["moduleFilter"]
+                 and state.get("lastDeliveryId") == receipt
+                 and type(expected["tests"]) is int and expected["tests"] > 0
+                 and state["totals"] == {"tests": expected["tests"], "passed": expected["tests"],
+                                         "failed": 0, "skipped": 0})
+    elif target == "anterior-cingulate-memory":
+        valid = (set(expected) == {"topic", "outcome"} and expected["topic"]
+                 and expected["outcome"] in ("added", "already_present")
+                 and any(item["topic"] == expected["topic"] for item in state["attentionFlags"]))
+        expected = {"outcome": expected["outcome"]}
+    elif state_name == "thalamus-state.json":
+        valid = (set(expected) == {"goal"} and bool(expected["goal"])
+                 and expected["goal"] in state["attentionFocus"])
+        expected = {"outcome": "goal_present"}
+    elif target == "acc-error-memory":
+        valid = (set(expected) == {"count"} and state.get("lastDeliveryId") == receipt
+                 and type(expected["count"]) is int and expected["count"] > 0
+                 and state["stats"]["totalErrorsLogged"] == expected["count"])
+    elif target == "basal-ganglia-memory":
+        valid = (set(expected) == {"id", "strength"} and state.get("lastDeliveryId") == receipt
+                 and 0 <= expected["strength"] <= 1
+                 and any(item["id"] == expected["id"] and item["strength"] == expected["strength"]
+                         for item in state["suppressions"]))
+        expected = {"outcome": "suppression_recorded"}
+    elif target == "amygdala-memory":
         valid = (state.get("lastDeliveryId") == receipt and set(expected) == {"label", "intensity"}
                  and type(expected["intensity"]) in (int, float) and 0 <= expected["intensity"] <= 1
                  and all(state["recentEmotions"][0].get(k) == v for k, v in expected.items()))
@@ -171,7 +213,7 @@ def acknowledge(directory, receipt, target, expected_json):
         os.close(parent_fd)
     # Called by recipient while its own state lock is still held.
     write(root / (receipt + ".ack"), {
-        "id": receipt, "target": target, "state": state_name,
+        "id": receipt, "target": target, "state": state_path.name,
         "signal_sha256": row["signal_sha256"],
         "state_sha256": hashlib.sha256(raw).hexdigest(),
         "expected": expected, "acknowledged_at": time.time(),
@@ -231,13 +273,16 @@ def run(directory, receipt, path, args):
                 ack_path = root / (receipt + ".ack")
                 try:
                     ack = json.loads(ack_path.read_text())
+                    skipped = (row["target"] == "verification-memory"
+                               and ack["expected"]["outcome"] == "cooldown_skip")
+                    expected_state = ".verification-cooldowns" if skipped else ACK_TARGETS[row["target"], row["script"]]
                     if (ack["id"] != receipt or ack["target"] != row["target"]
-                            or ack["state"] != ACK_TARGETS[row["target"], row["script"]]
+                            or ack["state"] != expected_state
                             or ack["signal_sha256"] != row["signal_sha256"]
                             or len(bytes.fromhex(ack["state_sha256"])) != 32
                             or not row["started_at"] <= ack["acknowledged_at"] <= time.time()):
                         raise ValueError("acknowledgement mismatch")
-                    row.update(status="application_acknowledged", application=ack)
+                    row.update(status="cooldown_skipped" if skipped else "application_acknowledged", application=ack)
                 except (OSError, ValueError, KeyError, TypeError):
                     row["status"] = "application_unconfirmed"
         except OSError:
@@ -245,7 +290,7 @@ def run(directory, receipt, path, args):
     row["finished_at"] = time.time()
     row["elapsed_seconds"] = row["finished_at"] - row["started_at"]
     write(entry, row)
-    return 0 if row["status"] in {"handler_exited_ok", "application_acknowledged"} else 1
+    return 0 if row["status"] in {"handler_exited_ok", "application_acknowledged", "cooldown_skipped"} else 1
 
 def summarize(directory, stale_seconds=300):
     """Read-only health summary; does not replay or change any recipient."""
@@ -258,7 +303,8 @@ def summarize(directory, stale_seconds=300):
             row = json.loads(entry.read_text())
             status = row["status"]
             if (status not in {"pending", "running", "handler_failed", "launch_failed", "unavailable",
-                               "handler_exited_ok", "application_acknowledged", "application_unconfirmed"}
+                               "handler_exited_ok", "application_acknowledged", "application_unconfirmed",
+                               "cooldown_skipped"}
                     or row["id"] != entry.stem or uuid.UUID(hex=row["id"]).hex != row["id"]):
                 raise ValueError("invalid status")
             age = now - float(row.get("started_at", row["prepared_at"]))

@@ -299,7 +299,16 @@ if "error" not in output:
     import os, sys
     sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
     from atomic_state import publish
+    receipt = os.environ.get("THALAMUS_RECEIPT_ID")
+    if receipt and MODE == "suppress":
+        state["lastDeliveryId"] = receipt
     publish(STATE_FILE, state)
+    if receipt and MODE == "suppress":
+        import subprocess
+        expected = {"id": output["id"], "strength": output.get("new_strength", output.get("strength"))}
+        subprocess.run([sys.executable, os.environ["THALAMUS_RECEIPT_HELPER"], "ack",
+                        os.environ["THALAMUS_RECEIPT_DIR"], receipt, "basal-ganglia-memory",
+                        json.dumps(expected)], check=True)
 
 print(json.dumps(output))
 PYTHON
@@ -368,14 +377,14 @@ for s in d['suppressions']:
         ID=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
         STRENGTH_OUT=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['strength'])")
         echo "🚫 Created new suppression $ID (strength $STRENGTH_OUT)"
-        "$SKILL_DIR/log-event.sh" new_suppression id="$ID" strength="$STRENGTH_OUT" >/dev/null
+        bash "$SKILL_DIR/log-event.sh" new_suppression id="$ID" strength="$STRENGTH_OUT" >/dev/null
         ;;
     reinforce_suppression)
         ID=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
         OLD=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['old_strength'])")
         NEW=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['new_strength'])")
         echo "🚫 Reinforced suppression $ID: $OLD → $NEW"
-        "$SKILL_DIR/log-event.sh" reinforce_suppression id="$ID" old_strength="$OLD" new_strength="$NEW" >/dev/null
+        bash "$SKILL_DIR/log-event.sh" reinforce_suppression id="$ID" old_strength="$OLD" new_strength="$NEW" >/dev/null
         ;;
 esac
 

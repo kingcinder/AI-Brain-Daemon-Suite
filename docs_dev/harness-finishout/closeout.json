@@ -220,7 +220,7 @@
     {
       "id": "T08",
       "title": "Signal delivery",
-      "status": "OPEN"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "T09",
@@ -307,5 +307,15 @@
     "passed": 37,
     "exit_code": 0,
     "log": "recall-linux.txt"
+  },
+  "delivery_tests": {
+    "tree": "4dac041d9ad0e418934be58b3b565a51128c0526",
+    "explicit_routes": 39,
+    "registered_handlers": 12,
+    "guest_log": "delivery-linux.txt",
+    "verification_cases": 20,
+    "delivery_cases": 9,
+    "organ_shell_tests": 12,
+    "python_tests": 38
   }
 }

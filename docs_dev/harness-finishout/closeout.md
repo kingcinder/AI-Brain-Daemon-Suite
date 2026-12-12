@@ -41,6 +41,12 @@ The restricted run_suite_script interface caps output and has no standard input 
 
 At bcf3d8d the [Linux guest](recall-linux.txt) passed all 37 tests in bash tests/memory-well/run-tests.sh and the load-core shell test. A synthetic cycle dispatched through all eleven shell entrypoints in order. All returned applied, followed by cooldown on a second cycle. Another test interrupted the first dispatch and verified that a status check and duplicate request did not replay it. These tests establish neither classifier quality nor live acceptance.
 
+## Shared state and delivery
+
+GitHub CI and Verification Gate passed at [509c4cb](https://github.com/kingcinder/AI-Brain-Daemon-Suite/commit/509c4cb21cc3d3e460a702136a4330a59b4f70a4). The gate at 64055a5 was cancelled on the next push. Both checks passed on its successors [c8135ce](https://github.com/kingcinder/AI-Brain-Daemon-Suite/commit/c8135ce82c54b157a19862470a6ea30807ce4a5c) and [d6b0888](https://github.com/kingcinder/AI-Brain-Daemon-Suite/commit/d6b0888274021f4a4fe0970de54eeeb29dd4280f).
+
+The isolated guest [test log](delivery-linux.txt) covers 38 Python tests, 12 organ shell tests, nine delivery tests and the 20 verification-region assertions. The first verification-region attempt lacked /dev/fd in the guest, preventing Bash process substitution. The corrected guest links it to /proc/self/fd. The route fixture invokes recipient handlers with synthetic arguments and test manifests. It does not exercise every producer or the full dispatch path. No claim of exactly-once effects, downstream consumption or live migration is made.
+
 ## Open work
 
 Source recovery remains partial. The remaining writer, recall, routing, custody and integration requirements need separate evidence. No live queue, model or deployment was exercised. No live acceptance is claimed.
