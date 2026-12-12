@@ -28,12 +28,12 @@ of cognitive efficacy. Retain existing safety controls.
 
 ## Recipient acknowledgement pilot
 
-Three explicit signal paths now record an application acknowledgement after the
-recipient's state write, while its state lock is held: insula to prefrontal
-cortex (uncertainty), amygdala to hippocampus (salience), and Memory Well to Thalamus (health observation). The receipt helper
-reads the expected recipient state and stores a hash and the confirmed values.
-Successful exit without an acknowledgement on these three paths is classified
-application_unconfirmed. Other routes remain handler-exit-only, not proven
+Thirty routes now require a state check under the recipient lock. These cover
+PFC uncertainty, Hippocampus salience, Memory Well health, VTA reward and
+decay, Amygdala emotion updates and Insula signal updates. VTA, Amygdala and
+Insula include the delivery ID in the same replacement as the state update.
+A successful exit without a matching acknowledgement on these paths is
+classified application_unconfirmed. Other routes remain handler-exit-only, not proven
 application delivery. The recorded state proves the immediate write, not that
 a later reasoning or consolidation pass used the information.
 
@@ -62,7 +62,7 @@ The thalamus state face now shows unresolved and per-status receipt counts.
 This is diagnostic visibility, not a new immune repair or safety policy.
 A receipt can remain pending or running after a crash; this is intentional.
 Transactional application idempotency, safe recovery and retention, publisher
-write durability, remaining 36 application-level route contracts, and
+write durability, remaining nine application-level route contracts, and
 runtime performance measurements are not established by this change.
 
 The first prepare of a producer ID binds its source, signal and canonical event digest under events/. Subsequent delivery to a different recipient must match that binding. ID-less legacy rows get unique receipts. A stale acknowledgement blocks launch and remains available for review. This mechanism covers dispatch only. Retain bindings while deduplication is required. It does not establish exactly-once scoring, broadcasting or cursor recovery.

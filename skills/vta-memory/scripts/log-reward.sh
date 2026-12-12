@@ -105,12 +105,14 @@ RPE_ENTRY=$(echo "$REWARD_ENTRY" | jq '{type, rpe, expectedBefore, expectedAfter
 
 # Update state file
 jq --argjson reward "$REWARD_ENTRY" \
+   --arg receipt "${THALAMUS_RECEIPT_ID:-}" \
    --argjson rpeEntry "$RPE_ENTRY" \
    --argjson newDrive "$NEW_DRIVE" \
    --argjson newExpected "$NEW_EXPECTED" \
    --arg now "$NOW" \
    --arg type "$TYPE" \
    '
+   (if $receipt != "" then .lastDeliveryId = $receipt else . end) |
    .drive = $newDrive |
    .lastUpdated = $now |
    .recentRewards = ([$reward] + .recentRewards | .[0:10]) |
@@ -120,6 +122,11 @@ jq --argjson reward "$REWARD_ENTRY" \
    .recentRPE = ([$rpeEntry] + (.recentRPE // []) | .[0:10])
    ' "$STATE_FILE" > "$STATE_FILE.tmp"
 mv "$STATE_FILE.tmp" "$STATE_FILE"
+if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+    expected=$(jq -nc --argjson drive "$NEW_DRIVE" --arg type "$TYPE" --argjson after "$NEW_EXPECTED" \
+        '{drive:$drive,type:$type,expectedAfter:$after}')
+    python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" vta-memory "$expected"
+fi
 
 # Append to persistent reward log
 LOG_FILE="$WORKSPACE/memory/reward-log.jsonl"

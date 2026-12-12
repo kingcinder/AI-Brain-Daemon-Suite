@@ -48,7 +48,9 @@ if [ "$DRY_RUN" = true ]; then
 else
   # Update drive and prune stale anticipations (if they have timestamps)
   jq --argjson drive "$NEW_DRIVE" --arg now "$NOW" --arg cutoff "$STALE_CUTOFF" \
+     --arg receipt "${THALAMUS_RECEIPT_ID:-}" \
      '
+     (if $receipt != "" then .lastDeliveryId = $receipt else . end) |
      .drive = $drive | 
      .lastUpdated = $now |
      # Prune anticipations older than cutoff (if they have addedAt field)
@@ -61,6 +63,10 @@ else
      else .anticipating end)
      ' "$STATE_FILE" > "$STATE_FILE.tmp"
   mv "$STATE_FILE.tmp" "$STATE_FILE"
+  if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+    python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" vta-memory \
+        "$(jq -nc --argjson drive "$NEW_DRIVE" '{drive:$drive}')"
+  fi
   
   echo ""
   echo "✅ Drive decayed"
@@ -68,6 +74,6 @@ else
   # Sync to VTA_STATE.md
   SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
   if [ -f "$SCRIPT_DIR/sync-motivation.sh" ]; then
-    "$SCRIPT_DIR/sync-motivation.sh"
+    bash "$SCRIPT_DIR/sync-motivation.sh"
   fi
 fi

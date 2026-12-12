@@ -16,6 +16,10 @@ ACK_TARGETS = {
     ('prefrontal-cortex-memory', 'scripts/note-uncertainty.sh'): 'pfc-uncertainty.json',
     ('hippocampus-memory', 'scripts/note-salience.sh'): 'salience-hints.json',
     ('thalamus-memory', 'scripts/note-memory-well-health.sh'): 'memory-well-thalamus.json',
+    ('vta-memory', 'scripts/log-reward.sh'): 'reward-state.json',
+    ('vta-memory', 'scripts/decay-drive.sh'): 'reward-state.json',
+    ('insula-memory', 'scripts/update-state.sh'): 'interoceptive-state.json',
+    ('amygdala-memory', 'scripts/update-state.sh'): 'emotional-state.json',
 }
 
 def write(path, row):
@@ -123,7 +127,27 @@ def acknowledge(directory, receipt, target, expected_json):
     raw = state_path.read_bytes()
     state = json.loads(raw)
     expected = json.loads(expected_json)
-    if target == "thalamus-memory":
+    if target == "amygdala-memory":
+        valid = (state.get("lastDeliveryId") == receipt and set(expected) == {"label", "intensity"}
+                 and type(expected["intensity"]) in (int, float) and 0 <= expected["intensity"] <= 1
+                 and all(state["recentEmotions"][0].get(k) == v for k, v in expected.items()))
+    elif target == "vta-memory":
+        valid = (state.get("lastDeliveryId") == receipt
+                 and type(expected.get("drive")) in (int, float)
+                 and 0 <= expected["drive"] <= 1 and state.get("drive") == expected["drive"])
+        if row["script"] == "scripts/log-reward.sh":
+            valid = (valid and set(expected) == {"drive", "type", "expectedAfter"}
+                     and state["recentRewards"][0]["type"] == expected["type"]
+                     and state["expectedReward"][expected["type"]] == expected["expectedAfter"]
+                     and state["recentRPE"][0]["expectedAfter"] == expected["expectedAfter"])
+        else:
+            valid = valid and set(expected) == {"drive"}
+    elif target == "insula-memory":
+        valid = (state.get("lastDeliveryId") == receipt and set(expected) == {"label", "count"}
+                 and state["recentSignals"][-1]["label"] == expected["label"]
+                 and type(expected["count"]) is int and expected["count"] > 0
+                 and state["stats"]["totalSignalsLogged"] == expected["count"])
+    elif target == "thalamus-memory":
         valid = (set(expected) == {"status", "healthy", "handled_at"}
                  and type(expected["healthy"]) is bool
                  and state.get("healthy") is expected["healthy"]
@@ -137,6 +161,14 @@ def acknowledge(directory, receipt, target, expected_json):
                  and all(state["hints"][0].get(k) == v for k, v in expected.items()))
     if not valid:
         raise ValueError("recipient state does not match expected application")
+    # Acknowledge only after the recipient's replaced snapshot is durable.
+    with state_path.open("rb") as stream:
+        os.fsync(stream.fileno())
+    parent_fd = os.open(state_path.parent, os.O_RDONLY)
+    try:
+        os.fsync(parent_fd)
+    finally:
+        os.close(parent_fd)
     # Called by recipient while its own state lock is still held.
     write(root / (receipt + ".ack"), {
         "id": receipt, "target": target, "state": state_name,
@@ -185,6 +217,9 @@ def run(directory, receipt, path, args):
                 env.pop(key, None)
             expected_ack = (row["target"], row["script"]) in ACK_TARGETS
             if expected_ack:
+                if root.parent.name == "memory" and root.name == "thalamus-delivery-receipts":
+                    for alias in ("WORKSPACE", "OPENCLAW_WORKSPACE", "BRAIN_WORKSPACE"):
+                        env[alias] = str(root.resolve().parent.parent)
                 env.update(THALAMUS_RECEIPT_DIR=str(root.resolve()),
                            THALAMUS_RECEIPT_ID=receipt,
                            THALAMUS_RECEIPT_HELPER=str(Path(__file__).resolve()))

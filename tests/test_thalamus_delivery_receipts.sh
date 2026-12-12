@@ -12,6 +12,48 @@ spec = importlib.util.spec_from_file_location("receipts", Path(sys.argv[1]) / "s
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 class ReceiptTests(unittest.TestCase):
+    def test_all_reward_decay_affect_and_interoception_routes(self):
+        import os
+        import shlex
+        from unittest.mock import patch
+        repo = Path(sys.argv[1])
+        table = (repo / "core/signaling/route-signals.sh").read_text().split("cat <<'TABLE'\n")[1].split("\nTABLE")[0]
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            memory = root / "memory"
+            memory.mkdir()
+            receipts = memory / "thalamus-delivery-receipts"
+            (memory / "reward-state.json").write_text(json.dumps({
+                "drive": .3, "baseline": {"drive": .4}, "anticipating": [], "recentRewards": [],
+                "rewardHistory": {"totalRewards": 0, "byType": {}}}))
+            (memory / "interoceptive-state.json").write_text('{"channels":{}}')
+            (memory / "emotional-state.json").write_text('{"dimensions":{"arousal":0.5},"recentEmotions":[]}')
+            routes = 0
+            for line in table.splitlines():
+                if not line or line.startswith("#"):
+                    continue
+                source, signal, target, script, template = line.split("|", 4)
+                if target not in ("vta-memory", "insula-memory", "amygdala-memory"):
+                    continue
+                routes += 1
+                args = shlex.split(template.format(intensity=".4", energy=".4", signal=signal,
+                                                    payload_description="private-fixture", payload_type="synthetic"))
+                raw = json.dumps({"signal_id": str(routes), "source": source, "signal": signal})
+                receipt = m.prepare(receipts, source, signal, target, script, raw)
+                handler = repo / "skills" / target / script
+                with patch.dict(os.environ, {"WORKSPACE": d, "OPENCLAW_WORKSPACE": str(root / "wrong")}):
+                    code = m.run(receipts, receipt, handler, args)
+                result = json.loads((receipts / (receipt + ".json")).read_text())
+                self.assertEqual(code, 0, (line, result))
+                self.assertEqual(result["status"], "application_acknowledged")
+                self.assertNotIn("private-fixture", json.dumps(result))
+                self.assertEqual(m.run(receipts, receipt, handler, args), 3)
+            self.assertEqual(routes, 27)
+            self.assertEqual(len(json.loads((memory / "emotional-state.json").read_text())["recentEmotions"]), 9)
+            self.assertFalse((root / "wrong").exists())
+            self.assertEqual(json.loads((memory / "reward-state.json").read_text())["rewardHistory"]["totalRewards"], 6)
+            self.assertEqual(json.loads((memory / "interoceptive-state.json").read_text())["stats"]["totalSignalsLogged"], 8)
+
     def test_health_receiver_reads_current_observation_and_acks(self):
         import datetime as dt
         import os

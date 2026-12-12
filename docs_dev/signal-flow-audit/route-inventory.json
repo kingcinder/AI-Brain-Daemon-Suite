@@ -2,8 +2,8 @@
   "scope": "Static handler registration only. No downstream or live acceptance.",
   "routes": 39,
   "handlers": 12,
-  "receiver_ack_configured": 3,
-  "exit_only": 36,
+  "receiver_ack_configured": 30,
+  "exit_only": 9,
   "registry_flows": 77,
   "missing_handlers": 0,
   "entries": [
@@ -12,7 +12,7 @@
       "signal": "positive_state",
       "handler": "vta-memory/scripts/log-reward.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "e70684e2597a93a5839b07ad9dd815df80c19b3a2014c6e0fe73398b2ae2a3c7"
     },
     {
@@ -20,7 +20,7 @@
       "signal": "fatigue",
       "handler": "vta-memory/scripts/decay-drive.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -28,7 +28,7 @@
       "signal": "discord",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "77453465021b82005ddcf520d6fb1924e10b348a1107cd385ae063f7000fa52a"
     },
     {
@@ -36,7 +36,7 @@
       "signal": "resonance",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "44228d8aa455482feba051177d65c401448907331ac9e59d320c487cd82f9932"
     },
     {
@@ -44,7 +44,7 @@
       "signal": "flow",
       "handler": "vta-memory/scripts/log-reward.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "ea530dc71630939a5b7eaad5bc412b5d199a134292e3e03dd47ac7f232d17364"
     },
     {
@@ -52,7 +52,7 @@
       "signal": "depletion",
       "handler": "vta-memory/scripts/decay-drive.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -60,7 +60,7 @@
       "signal": "overwhelm",
       "handler": "vta-memory/scripts/decay-drive.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -68,7 +68,7 @@
       "signal": "conflict_logged",
       "handler": "insula-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "interoceptive-state.json",
       "argument_template_sha256": "534b07374780e0db3f5f35abca6650ecc83349f4a16200abaf13c7ed35540700"
     },
     {
@@ -76,7 +76,7 @@
       "signal": "conflict_resolved",
       "handler": "insula-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "interoceptive-state.json",
       "argument_template_sha256": "32b060317a6c2a31070a1a68bdd7ba2ebcb705c031b083f5124381dc2779d33d"
     },
     {
@@ -84,7 +84,7 @@
       "signal": "critical_load",
       "handler": "vta-memory/scripts/decay-drive.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
@@ -92,7 +92,7 @@
       "signal": "critical_pattern",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "f82727044c353a87c63b2f5941e3ff49b6b681db3247549b2a9627d231acffba"
     },
     {
@@ -100,7 +100,7 @@
       "signal": "pattern_resolved",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "48cae3d9998b81fddb192cc865d23c606153e5a8823a8f60b2af4666210e95cc"
     },
     {
@@ -116,7 +116,7 @@
       "signal": "critical_pattern",
       "handler": "insula-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "interoceptive-state.json",
       "argument_template_sha256": "f2ab5c9f67467cbadd5bee93cd4f6f03a6a51104f8566e11fa89c2e37e3015ca"
     },
     {
@@ -124,7 +124,7 @@
       "signal": "clean_analysis",
       "handler": "vta-memory/scripts/log-reward.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "7f972d54d3f479b3f31dcdae69dccc407c2e558b196eb36c251ffe14b0feb500"
     },
     {
@@ -132,7 +132,7 @@
       "signal": "reward_received",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "3b2676351ac568be9ecc3399b05565c5e6ecb050438a2f2b2f55643a772eb2e9"
     },
     {
@@ -140,7 +140,7 @@
       "signal": "habit_fired",
       "handler": "vta-memory/scripts/log-reward.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "391b644727e197233b96f058f0b8f45e13eec46bde175afd859009c385414692"
     },
     {
@@ -148,7 +148,7 @@
       "signal": "habit_success",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "2926299c6c04a4123a98b71bac079bef8b4349b2b184f75bb97735c9d41a067a"
     },
     {
@@ -164,7 +164,7 @@
       "signal": "goal_achieved",
       "handler": "vta-memory/scripts/log-reward.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "1a9fca1606f4a624917b59f250a5bac82a8fede9eef852dabfcf51af10ba222f"
     },
     {
@@ -172,7 +172,7 @@
       "signal": "goal_achieved",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "4a95a8e4a3d55bbf41425a4502080fbbccec0cdcaa42bbfae26cf886887af186"
     },
     {
@@ -180,7 +180,7 @@
       "signal": "significant_memory",
       "handler": "insula-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "interoceptive-state.json",
       "argument_template_sha256": "c5dd956a84407e528519fd6fdbb454ae8556a26467f7298936e91cfa5e1c8217"
     },
     {
@@ -212,7 +212,7 @@
       "signal": "calibration_drift",
       "handler": "insula-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "interoceptive-state.json",
       "argument_template_sha256": "73dd1e5b7ced95fdc34e6c5acc4dbb3886a1a837988c96e574d7c2fe16e7412e"
     },
     {
@@ -220,7 +220,7 @@
       "signal": "action_chosen",
       "handler": "insula-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "interoceptive-state.json",
       "argument_template_sha256": "b9ec190c3464aa2ad151084ae944f9009138d054f7f0530edacbc4c2ef936d2e"
     },
     {
@@ -228,7 +228,7 @@
       "signal": "trust_shift",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "271e054f9b836705600bf387c0cedbaee28a4940b6cd461b889960d1ad0a0d12"
     },
     {
@@ -236,7 +236,7 @@
       "signal": "attention_shift",
       "handler": "insula-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "interoceptive-state.json",
       "argument_template_sha256": "b24c647c9b726fd1d6d5a743a6ddb452434516fd8dccce05d64c05aeca67a28f"
     },
     {
@@ -244,7 +244,7 @@
       "signal": "gate_suppressed",
       "handler": "insula-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "interoceptive-state.json",
       "argument_template_sha256": "3265efdbc3057cd23625d633cac714a3047dbf7e46a2850aac8f6c8b1bb5bc94"
     },
     {
@@ -300,7 +300,7 @@
       "signal": "tests_passed",
       "handler": "vta-memory/scripts/log-reward.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "reward-state.json",
       "argument_template_sha256": "3dde063edb530e0f03c53cab7369d0672c26ae36ff014f41da0b791d96fed4b9"
     },
     {
@@ -316,7 +316,7 @@
       "signal": "test_failure",
       "handler": "amygdala-memory/scripts/update-state.sh",
       "handler_present": true,
-      "receipt_state": null,
+      "receipt_state": "emotional-state.json",
       "argument_template_sha256": "48961e24af4f56ff21d84061444b2d5a44617fad606a37f9e79d2f7f1d1ff473"
     }
   ]

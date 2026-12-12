@@ -154,7 +154,15 @@ state['lastUpdated'] = datetime.now(timezone.utc).isoformat()
 import os, sys
 sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
 from atomic_state import publish
+if os.environ.get("THALAMUS_RECEIPT_ID"):
+    state["lastDeliveryId"] = os.environ["THALAMUS_RECEIPT_ID"]
 publish(state_path, state)
+if os.environ.get("THALAMUS_RECEIPT_ID"):
+    import subprocess
+    expected = {"label": signal, "count": state["stats"]["totalSignalsLogged"]}
+    subprocess.run([sys.executable, os.environ["THALAMUS_RECEIPT_HELPER"], "ack",
+                    os.environ["THALAMUS_RECEIPT_DIR"], os.environ["THALAMUS_RECEIPT_ID"],
+                    "insula-memory", json.dumps(expected)], check=True)
 PYTHON
 
 # ── Publish the interoceptive prediction error to the signal bus ───────────
