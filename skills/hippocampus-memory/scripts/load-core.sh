@@ -9,6 +9,16 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Explicit recall response; no firsthand execution or ordinary event.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-hippocampus-recall.lock"
+    flock -w 10 201 || exit 3
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" hippocampus "$@"
+fi
+
 INDEX="$WORKSPACE/memory/index.json"
 THRESHOLD="${THRESHOLD:-0.7}"
 
@@ -53,14 +63,5 @@ else:
             print("")
 PYTHON
 
-# Best-effort staleness tracking: record that this state was actually read,
-# separate from lastUpdated (write path). Never blocks or fails the output above.
-{ jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$INDEX" > "$INDEX.tmp.$$" && mv "$INDEX.tmp.$$" "$INDEX"; } 2>/dev/null || true
-
-# Best-effort staleness tracking: record that this state was actually read,
-# separate from lastUpdated (write path). Never blocks or fails the output above.
-{ jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$INDEX" > "$INDEX.tmp.$$" && mv "$INDEX.tmp.$$" "$INDEX"; } 2>/dev/null || true
-
-# Best-effort staleness tracking: record that this state was actually read,
-# separate from lastUpdated (write path). Never blocks or fails the output above.
-{ jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$INDEX" > "$INDEX.tmp.$$" && mv "$INDEX.tmp.$$" "$INDEX"; } 2>/dev/null || true
+# Best-effort staleness tracking uses a fresh snapshot under the shared lock.
+WORKSPACE="$WORKSPACE" python3 "$(dirname "$0")/index_store.py" consult >/dev/null || true

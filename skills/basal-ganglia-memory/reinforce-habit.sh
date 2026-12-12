@@ -38,7 +38,23 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Explicit recall response; no firsthand execution or ordinary event.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-basal_ganglia-recall.lock"
+    flock -w 10 201 || exit 3
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" basal_ganglia "$@"
+fi
+
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
+BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../core/runtime" && pwd)" || exit 1
+export BRAIN_STATE_IO
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-basal_ganglia-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 # reinforce-habit.sh lives at the skill root (alongside log-event.sh),
 # with the pipeline internals one level down in scripts/.
 SKILL_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -280,8 +296,19 @@ state["suppressions"] = suppressions
 state["lastUpdated"] = NOW
 
 if "error" not in output:
-    with open(STATE_FILE, "w") as f:
-        json.dump(state, f, indent=2)
+    import os, sys
+    sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+    from atomic_state import publish
+    receipt = os.environ.get("THALAMUS_RECEIPT_ID")
+    if receipt and MODE == "suppress":
+        state["lastDeliveryId"] = receipt
+    publish(STATE_FILE, state)
+    if receipt and MODE == "suppress":
+        import subprocess
+        expected = {"id": output["id"], "strength": output.get("new_strength", output.get("strength"))}
+        subprocess.run([sys.executable, os.environ["THALAMUS_RECEIPT_HELPER"], "ack",
+                        os.environ["THALAMUS_RECEIPT_DIR"], receipt, "basal-ganglia-memory",
+                        json.dumps(expected)], check=True)
 
 print(json.dumps(output))
 PYTHON
@@ -350,14 +377,14 @@ for s in d['suppressions']:
         ID=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
         STRENGTH_OUT=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['strength'])")
         echo "🚫 Created new suppression $ID (strength $STRENGTH_OUT)"
-        "$SKILL_DIR/log-event.sh" new_suppression id="$ID" strength="$STRENGTH_OUT" >/dev/null
+        bash "$SKILL_DIR/log-event.sh" new_suppression id="$ID" strength="$STRENGTH_OUT" >/dev/null
         ;;
     reinforce_suppression)
         ID=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
         OLD=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['old_strength'])")
         NEW=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['new_strength'])")
         echo "🚫 Reinforced suppression $ID: $OLD → $NEW"
-        "$SKILL_DIR/log-event.sh" reinforce_suppression id="$ID" old_strength="$OLD" new_strength="$NEW" >/dev/null
+        bash "$SKILL_DIR/log-event.sh" reinforce_suppression id="$ID" old_strength="$OLD" new_strength="$NEW" >/dev/null
         ;;
 esac
 

@@ -46,42 +46,6 @@ fi
 mkdir -p "$CHECKPOINT_DIR"
 CHECKPOINT_FILE="$CHECKPOINT_DIR/$SUBSCRIBER"
 
-# Resolve the starting point
-START_LINE=0
-if [[ -z "$SINCE" ]] && [[ -f "$CHECKPOINT_FILE" ]]; then
-    START_LINE=$(head -1 "$CHECKPOINT_FILE" 2>/dev/null || echo 0)
-fi
-
-if [[ ! -f "$SIGNAL_LOG" ]]; then
-    # No signals yet — still advance the watermark so we start from now
-    if [[ "$ADVANCE" = true ]]; then
-        wc -l < /dev/null > "$CHECKPOINT_FILE" 2>/dev/null || true
-    fi
-    exit 0
-fi
-
-TOTAL_LINES=$(wc -l < "$SIGNAL_LOG" 2>/dev/null || echo 0)
-if [[ "$START_LINE" -ge "$TOTAL_LINES" ]]; then
-    exit 0
-fi
-
-# Build jq filter
-JQ_FILTER="."
-if [[ -n "$FILTER_TYPE" ]]; then
-    JQ_FILTER="$JQ_FILTER | select(.type == \"$FILTER_TYPE\")"
-fi
-if [[ -n "$FILTER_SIGNAL" ]]; then
-    JQ_FILTER="$JQ_FILTER | select(.signal == \"$FILTER_SIGNAL\")"
-fi
-
-# Read new lines, filter, output
-tail -n +$((START_LINE + 1)) "$SIGNAL_LOG" 2>/dev/null | \
-    head -n "$MAX" | \
-    jq -c "$JQ_FILTER" 2>/dev/null || true
-
-# Advance watermark
-if [[ "$ADVANCE" = true ]]; then
-    echo "$TOTAL_LINES" > "$CHECKPOINT_FILE"
-fi
-
-exit 0
+[[ "$SUBSCRIBER" =~ ^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$ ]] || exit 2
+BUS="$(dirname "$(readlink -f "$0")")/signal_bus.py"
+exec python3 "$BUS" subscribe "$SIGNAL_LOG" "$CHECKPOINT_FILE" "$MAX" "$FILTER_TYPE" "$FILTER_SIGNAL" "$SINCE" "$ADVANCE"

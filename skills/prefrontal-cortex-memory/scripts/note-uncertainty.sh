@@ -13,6 +13,16 @@
 set -euo pipefail
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Recall-only pathway; does not count as a new observation.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-pfc-recall.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" pfc "$@"
+fi
+
 STATE_FILE="$WORKSPACE/memory/pfc-uncertainty.json"
 
 VALUE="0.0"
@@ -41,5 +51,10 @@ flock 200
 tmp="$STATE_FILE.tmp.$$"
 jq -n --argjson discrepancy "$VALUE" --arg now "$NOW" \
   '{interoceptiveDiscrepancy: $discrepancy, lastUpdated: $now}' > "$tmp" && mv "$tmp" "$STATE_FILE"
+
+# Explicit receipt after the state write, while the recipient lock is held.
+if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+    python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" "prefrontal-cortex-memory" "$(jq -nc --argjson value "$VALUE" '{interoceptiveDiscrepancy:$value}')"
+fi
 
 echo "🧭 PFC uncertainty noted: interoceptive discrepancy $VALUE — decision scores will be dampened."

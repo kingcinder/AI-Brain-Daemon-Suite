@@ -120,6 +120,13 @@ if [ "${PFC_SEMANTIC_MATCHING:-auto}" != "off" ] && [ -x "$SCRIPT_DIR/semantic-m
   rm -f "$TMP_WORK/pfc_semantic_err"
 fi
 
+# Read decaying historical concerns separately from new conflict evidence.
+RECALL_BIAS="$SCRIPT_DIR/../../mnemonic-membrane/scripts/recall_bias.py"
+if [ -f "$RECALL_BIAS" ] && [ -f "$WORKSPACE/.mnemonic-membrane-enabled" ]; then
+  python3 "$RECALL_BIAS" "$WORKSPACE" > "$TMP_WORK/pfc_recall_bias" || echo '{"acc":0,"pfc":{}}' > "$TMP_WORK/pfc_recall_bias"
+else
+  echo '{"acc":0,"pfc":{}}' > "$TMP_WORK/pfc_recall_bias"
+fi
 echo "$OPTIONS_JSON" > "$TMP_WORK/pfc_options"
 echo "$GOALS" > "$TMP_WORK/pfc_goals"
 echo "$INHIBITIONS" > "$TMP_WORK/pfc_inhibitions"
@@ -130,6 +137,7 @@ RESULT=$(python3 -c "
 import json, random
 
 options = json.load(open('$TMP_WORK/pfc_options'))
+recall_bias = json.load(open('$TMP_WORK/pfc_recall_bias'))
 goals = json.load(open('$TMP_WORK/pfc_goals'))
 inhibitions = json.load(open('$TMP_WORK/pfc_inhibitions'))
 semantic_goal_matches = json.load(open('$TMP_WORK/pfc_semantic_goals'))
@@ -319,6 +327,14 @@ for opt in options:
         except Exception:
             pass
 
+    # Recalled concern nudges deliberation, not a veto or a fresh conflict.
+    if oid == 'dreaming' and recall_bias.get('acc',0) > 0:
+        score *= 1 + 0.4 * recall_bias['acc']
+        notes.append('recalled conflict gently favors consolidation')
+    historical_uncertainty = recall_bias.get('pfc',{}).get(oid,0)
+    if historical_uncertainty > 0:
+        score *= 1 - 0.3 * historical_uncertainty
+        notes.append('recalled uncertainty modestly dampens ' + oid)
     scores[oid] = round(score, 3)
 
 if not scores:

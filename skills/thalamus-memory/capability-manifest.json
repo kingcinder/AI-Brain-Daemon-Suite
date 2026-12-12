@@ -11,7 +11,8 @@
     "global_neuromodulation",
     "global_workspace_broadcast",
     "bidirectional_relay",
-    "cortico_thalamic_feedback"
+    "cortico_thalamic_feedback",
+    "durable_dispatch_receipts"
   ],
   "inputs": [
     {
@@ -36,6 +37,12 @@
       "type": "state_file",
       "source": "memory/thalamus-state.json",
       "required": false
+    },
+    {
+      "name": "memory_well_health_observation",
+      "type": "state_file",
+      "source": "workspace/run/memory-well-monitor.json",
+      "required": false
     }
   ],
   "outputs": [
@@ -48,6 +55,16 @@
       "name": "dispatched_signals",
       "type": "event",
       "target": "target skill scripts (via route-signals.sh)"
+    },
+    {
+      "name": "memory_well_health_receipt",
+      "type": "state_write",
+      "target": "workspace/run/memory-well-thalamus.json"
+    },
+    {
+      "name": "dispatch_receipts",
+      "type": "state_write",
+      "target": "memory/thalamus-delivery-receipts/*.json"
     }
   ],
   "side_effects": [
@@ -83,6 +100,10 @@
     },
     {
       "path": "tests/test_gate_neuromod.sh",
+      "kind": "unit"
+    },
+    {
+      "path": "tests/test_thalamus_delivery_receipts.sh",
       "kind": "unit"
     }
   ],

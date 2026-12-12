@@ -407,23 +407,24 @@ _dispatch() {
             resolved_args="${resolved_args//\{payload_description\}/$payload_description}"
 
             local target_path="$WORKSPACE/skills/$tgt/$script"
-            if [[ -x "$target_path" ]]; then
-                # Split the arg template on whitespace while honoring the quoted
-                # values route-signals.sh emits (e.g. --trigger "gut discord")
-                # instead of word-splitting them into broken fragments.
-                local -a dispatch_args=()
-                if [ -n "$resolved_args" ]; then
-                    # xargs -n 1 emits one token per line so mapfile builds a
-                    # real array (plain `xargs` would join every token onto one
-                    # line → a single mangled argument).
-                    mapfile -t dispatch_args < <(printf '%s\n' "$resolved_args" | xargs -n 1)
-                fi
-                # Drop the inherited gate lock in the background child so the
-                # flock never outlives this gate run (children holding the
-                # inherited fd would otherwise delay decay.sh / gate.sh).
-                ( exec 200>&- 2>/dev/null || true
-                  bash "$target_path" "${dispatch_args[@]}" 2>/dev/null ) &
+            # Persist a delivery intent before the bus cursor can advance.
+            # The async worker records its exit status independently of the gate.
+            local receipt_dir="$WORKSPACE/memory/thalamus-delivery-receipts"
+            local receipt_helper="$SCRIPT_DIR/delivery-receipts.py"
+            local receipt_id
+            if ! receipt_id=$(python3 "$receipt_helper" prepare "$receipt_dir" "$source" "$signal_name" "$tgt" "$script" "$raw_signal"); then
+                echo "thalamus: delivery receipt registration failed for $tgt/$script" >&2
+                return 1
             fi
+            # A claimed delivery is never automatically replayed.
+            [[ -e "$receipt_dir/$receipt_id.claim" ]] && continue
+            local -a dispatch_args=()
+            if [ -n "$resolved_args" ]; then
+                mapfile -t dispatch_args < <(printf '%s\n' "$resolved_args" | xargs -n 1)
+            fi
+            # Keep the gate lock out of the worker: some handlers call the gate.
+            ( exec 200>&-
+              python3 "$receipt_helper" run "$receipt_dir" "$receipt_id" "$target_path" "${dispatch_args[@]}" ) &
         done
     fi
 }
@@ -469,20 +470,10 @@ _process() {
         done <<< "$retry_raws"
     fi
 
-    local start_line=0
-    [[ -f "$GATE_CHECKPOINT" ]] && start_line=$(head -1 "$GATE_CHECKPOINT" 2>/dev/null || echo 0)
-
-    if [[ ! -f "$SIGNAL_LOG" ]]; then
-        return 0
-    fi
-
-    local total_lines
-    total_lines=$(wc -l < "$SIGNAL_LOG" 2>/dev/null || echo 0)
-    if [[ "$start_line" -ge "$total_lines" ]]; then
-        return 0
-    fi
-
-    tail -n +$((start_line + 1)) "$SIGNAL_LOG" 2>/dev/null | while IFS= read -r line; do
+    local bus="$CORE_DIR/signaling/signal_bus.py"
+    local next_cursor="$GATE_CHECKPOINT.next"
+    # Register every matching delivery before committing this snapshot.
+    python3 "$bus" scan "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor" | while IFS= read -r line; do
         [[ -z "$line" ]] && continue
 
         local scored action source signal_name intensity
@@ -498,7 +489,8 @@ _process() {
         _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$line"
     done
 
-    echo "$total_lines" > "$GATE_CHECKPOINT"
+    python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor"
+    rm -f -- "$next_cursor"
 
     # Update last run timestamp
     local tmp="$STATE_FILE.tmp.$$"
@@ -628,10 +620,15 @@ _feedback() {
 # ── Boost a goal's attention weight ─────────────────────────────────────
 _boost() {
     _init_state
+    [[ -n "$BOOST_GOAL" ]] || return 1
     local tmp="$STATE_FILE.tmp.$$"
     jq --arg goal "$BOOST_GOAL" \
     'if (.attentionFocus | index($goal)) then . else .attentionFocus += [$goal] end' \
-    "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
+    "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE" || return 1
+    if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+        python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" thalamus-memory \
+            "$(jq -nc --arg goal "$BOOST_GOAL" '{goal:$goal}')" || return 1
+    fi
     echo "🚦 Boosted attention for goal: $BOOST_GOAL"
 }
 
@@ -665,25 +662,19 @@ _envelope() {
         rm -f "$tmp_env"
         exit 3
     fi
-    local source_id etype urgency intensity
-    source_id=$(jq -r '.source_id' "$tmp_env")
-    etype=$(jq -r '.type' "$tmp_env")
-    urgency=$(jq -r '.urgency' "$tmp_env")
-    case "$urgency" in
-        critical) intensity="0.95" ;;
-        elevated) intensity="0.7" ;;
-        *)        intensity="0.4" ;;
-    esac
-    local legacy
-    legacy=$(jq -c --arg src "$source_id" --arg sig "$etype" --argjson inten "$intensity" \
-        '{source:$src, signal:$sig, intensity:$inten, type:"envelope", payload:{}}' "$tmp_env")
+    # Use the identical envelope shape that ingress wrote to the bus. The
+    # direct and later scan paths now share event identity and receipt content.
+    local raw scored action gate_score source_id etype intensity
+    raw=$(jq -c '{envelope:.}' "$tmp_env")
     rm -f "$tmp_env"
-    local scored action gate_score
-    scored=$(_score_signal "$legacy")
+    scored=$(_score_signal "$raw")
     action=$(echo "$scored" | jq -r '.action' 2>/dev/null || echo "suppress")
     gate_score=$(echo "$scored" | jq -r '.gateScore' 2>/dev/null || echo "0")
+    source_id=$(echo "$scored" | jq -r '.source')
+    etype=$(echo "$scored" | jq -r '.signal')
+    intensity=$(echo "$scored" | jq -r '.intensity')
     _update_stats "$action"
-    _dispatch "$source_id" "$etype" "$action" "$intensity" "$gate_score" "$legacy"
+    _dispatch "$source_id" "$etype" "$action" "$intensity" "$gate_score" "$raw"
     echo "$scored" | jq -c --argjson receipt "$receipt" '. + {ingress: $receipt}'
 }
 

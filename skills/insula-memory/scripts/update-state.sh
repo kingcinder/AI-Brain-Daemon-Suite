@@ -5,7 +5,23 @@
 #   ./scripts/update-state.sh --channel <name> --set <value>
 set -euo pipefail
 WORKSPACE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}"
+# Recall-only pathway; does not count as a new observation.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-insula-recall.lock"
+    flock -w 10 201 || exit 3
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" insula "$@"
+fi
+
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
+BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../../core/runtime" && pwd)" || exit 1
+export BRAIN_STATE_IO
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-insula-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 [ ! -f "$STATE_FILE" ] && echo "No state file. Run: ./install.sh" && exit 1
@@ -50,8 +66,10 @@ if channel and set_val != '':
     c[channel] = float(set_val)
     print(f"✅ {channel}: {old:.2f} → {float(set_val):.2f}")
     state['lastUpdated'] = datetime.now(timezone.utc).isoformat()
-    with open(state_path, 'w') as f:
-        json.dump(state, f, indent=2)
+    import os, sys
+    sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+    from atomic_state import publish
+    publish(state_path, state)
     sys.exit(0)
 
 # Signal → delta map (normalized to intensity)
@@ -133,8 +151,18 @@ state.setdefault('stats', {})
 state['stats']['totalSignalsLogged'] = state['stats'].get('totalSignalsLogged', 0) + 1
 state['lastUpdated'] = datetime.now(timezone.utc).isoformat()
 
-with open(state_path, 'w') as f:
-    json.dump(state, f, indent=2)
+import os, sys
+sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+from atomic_state import publish
+if os.environ.get("THALAMUS_RECEIPT_ID"):
+    state["lastDeliveryId"] = os.environ["THALAMUS_RECEIPT_ID"]
+publish(state_path, state)
+if os.environ.get("THALAMUS_RECEIPT_ID"):
+    import subprocess
+    expected = {"label": signal, "count": state["stats"]["totalSignalsLogged"]}
+    subprocess.run([sys.executable, os.environ["THALAMUS_RECEIPT_HELPER"], "ack",
+                    os.environ["THALAMUS_RECEIPT_DIR"], os.environ["THALAMUS_RECEIPT_ID"],
+                    "insula-memory", json.dumps(expected)], check=True)
 PYTHON
 
 # ── Publish the interoceptive prediction error to the signal bus ───────────

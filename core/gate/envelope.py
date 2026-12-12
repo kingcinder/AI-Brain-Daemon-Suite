@@ -36,6 +36,7 @@ $WORKSPACE, else $OPENCLAW_WORKSPACE, else ~/.juno-brain/workspace.
 """
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 
@@ -135,10 +136,15 @@ def cmd_ingress(argv):
 
     # Route 1: the signal bus (gate --process consumes from its checkpoint).
     bus = os.path.join(ws, "memory", "brain-signals.jsonl")
-    with open(bus, "a") as f:
-        f.write(json.dumps({"envelope": env}, sort_keys=True) + "\n")
-        f.flush()
-        os.fsync(f.fileno())
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "signaling"))
+    try:
+        from signal_bus import append
+        append(Path(bus), {"envelope": env})
+    except (OSError, ValueError, ImportError):
+        print(json.dumps({"rejected": True, "reasons": ["signal append unconfirmed"]}), file=sys.stderr)
+        return 4
+    finally:
+        sys.path.pop(0)
     receipt["routed"].append("brain-signals")
 
     # Route 2 (I5): critical units bound for Juno's decision queue go to
