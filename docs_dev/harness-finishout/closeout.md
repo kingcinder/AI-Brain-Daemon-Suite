@@ -1,8 +1,8 @@
-# Rev6 local evidence — 2026-12-12
+# Rev6 local evidence â€” 2026-12-12
 
 ## Source recovery
 
-Fresh clone of kingcinder/AI-Brain-Daemon-Suite. Git fetch, status, worktree list and ancestry checks succeeded. PR #7 at 693756b contains #5 and #4 as its first and second parents. Main has no unique commits relative to this head. Diffs against each parent retain the ACC and PFC recall paths, ACC state locking, PFC receipts and both Thalamus capabilities. PRs #1–3 remain separate. The [baseline CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/48723908274) passed and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/48723908270) failed.
+Fresh clone of kingcinder/AI-Brain-Daemon-Suite. Git fetch, status, worktree list and ancestry checks succeeded. PR #7 at 693756b contains #5 and #4 as its first and second parents. Main has no unique commits relative to this head. Diffs against each parent retain the ACC and PFC recall paths, ACC state locking, PFC receipts and both Thalamus capabilities. PRs #1â€“3 remain separate. The [baseline CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/48723908274) passed and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/48723908270) failed.
 
 All 16 surviving stream directories refer to one missing Git directory. A read-only comparison against similarly named origin branches allowed CRLF normalization. Git blob hashes differed for 52 tracked files. Nine paths were absent and 139 additional paths were present, including possible generated files. No recovered files were imported. Original indexes, stashes, modes and unpublished history remain unknown. Review differences before recovery. See closeout.json for branch identities and per-folder counts.
 
@@ -19,6 +19,16 @@ Unsigned Appendix A patch SHA-256 c1aafded0f5a40137e638730aba528908c7d691997441c
 
 The tests extract the embedded fixture scripts and use synthetic temporary files. They cover visibility during first write and replay, rename failure, completed-ID skip, workspace refusal and response validation. These tests do not establish the historical CI interleaving. Empty or malformed content can still be published. The harness rejects it during validation. Last rename wins with two writers. SIGKILL may leave a temporary file.
 
+## Linux verification
+
+The disposable QEMU guest used Alpine Linux 3.22 with Python 3.12.16, Bash 5.2.37 and jq 1.8.2. It had no network, host filesystems, persistent disks or credentials. Git archives supplied only the code needed by each test. Each Phase 6 invocation created a fresh workspace. The first image omitted core/runtime and failed five checks on import. After including that dependency, the focused tests and ten consecutive invocations of bash tests/run_phase6_harness.sh passed at acf665c. See [serial output](phase6-linux.txt). These repetitions share a VM and do not establish a reliability bound.
+
+GitHub [CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49013105731) and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49013105749) passed at acf665c. Later commits require fresh checks.
+
+## Recovery
+
+At 496ea3b, bash tests/memory-well/run-tests.sh passed all 28 tests in a separate guest. See [serial output](memory-linux.txt). The initial image omitted recall interfaces. The original one-turn fixture also failed the real verifier's minimum sample. The corrected fixture supplies 100 synthetic turns and obtains its status and anchor from the independent verifier. Preflight compares ordered index keys and hashes, validates the latest external anchor against the verification receipt, and checks capture timestamps against the watermark. It does not verify the entire historical chain or certify restore performance on production data.
+
 ## Open work
 
-Run ten complete Phase 6 harness repetitions and the declared suites in isolated Linux with CI dependencies. MSYS2 lacks that isolation. No full harness, live queue, model or deployment was exercised. Remote publication requires owner approval. Recheck both workflows against any published SHA. Remaining implementation, recovery and research tasks are unverified.
+Source recovery remains partial. The remaining writer, recall, routing, custody and integration requirements need separate evidence. No live queue, model or deployment was exercised. No live acceptance is claimed.

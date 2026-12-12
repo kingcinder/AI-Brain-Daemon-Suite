@@ -190,7 +190,7 @@
     {
       "id": "T02",
       "title": "Memory Well",
-      "status": "OPEN"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "T03",
@@ -240,7 +240,7 @@
     {
       "id": "T12",
       "title": "Publication",
-      "status": "BLOCKED"
+      "status": "IN_PROGRESS"
     }
   ],
   "baseline_runs": {
@@ -252,8 +252,37 @@
   "focused_runs_before_final_line_ending_fix": 10,
   "focused_tests_per_run": 5,
   "final_focused_exit": 0,
-  "full_phase6": null,
+  "full_phase6": {
+    "source": "acf665c0518b553161a6ffc335b806bb60ebf70a",
+    "passed_per_run": 15,
+    "completed_runs": 10,
+    "exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "log": "phase6-linux.txt",
+    "environment": "Alpine Linux 3.22, Python 3.12.16, Bash 5.2.37, jq 1.8.2, QEMU with no network or host mounts"
+  },
   "final_ci": null,
   "final_verification_gate": null,
-  "live_acceptance": null
+  "live_acceptance": null,
+  "fixture_remote_checks": {
+    "source": "acf665c0518b553161a6ffc335b806bb60ebf70a",
+    "ci_success": 49013105731,
+    "verification_gate_success": 49013105749
+  },
+  "memory_tests": {
+    "source": "496ea3b5564e5b714669a13134c911e2cc3cc19e",
+    "passed": 28,
+    "exit_code": 0,
+    "log": "memory-linux.txt"
+  }
 }
