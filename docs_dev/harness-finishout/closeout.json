@@ -1,0 +1,259 @@
+{
+  "date": "2026-12-12",
+  "base": "693756b03b5d36956589b976bc82b4f0b9b74444",
+  "tested_source_sha": "acf665c0518b553161a6ffc335b806bb60ebf70a",
+  "remote_prs": [
+    [
+      1,
+      "stream/2026-12-08-s21-birth-guards",
+      "f631c423c31503719bea08a86168527eae33ed55",
+      "open"
+    ],
+    [
+      2,
+      "stream/2026-12-08-il1-turn-boundary",
+      "887b40521a3300c726eb8440b636d0bab6675542",
+      "open"
+    ],
+    [
+      3,
+      "review/womb-post-birth-custody",
+      "72fffaef607ead78e8a31b03215d7c6c2e6bf7fd",
+      "open"
+    ],
+    [
+      4,
+      "review/signal-flow-audit",
+      "ed3aa9fdb256047db35f621d76519506a3afbd40",
+      "open"
+    ],
+    [
+      5,
+      "review/memory-well-runtime-integration",
+      "32169a65e19e112e88fe20845ea240b840f99058",
+      "open"
+    ],
+    [
+      6,
+      "review/signal-flow-audit",
+      "ed3aa9fdb256047db35f621d76519506a3afbd40",
+      "closed"
+    ],
+    [
+      7,
+      "integration/memory-well-organ-harness-2026-12-10",
+      "693756b03b5d36956589b976bc82b4f0b9b74444",
+      "open"
+    ]
+  ],
+  "stream_comparison": [
+    {
+      "folder": "il1-turn-boundary",
+      "reference": "origin/stream/2026-12-08-il1-turn-boundary",
+      "sha": "887b40521a3300c726eb8440b636d0bab6675542",
+      "changed": 2,
+      "missing": 0,
+      "additional": 3
+    },
+    {
+      "folder": "s1-memory-well",
+      "reference": "origin/stream/2026-12-08-s1-memory-well",
+      "sha": "4eb682a6123c47de6c35361e20f2b3a588d72627",
+      "changed": 5,
+      "missing": 0,
+      "additional": 8
+    },
+    {
+      "folder": "s2-e1-sync",
+      "reference": "origin/stream/2026-12-08-s2-e1-sync",
+      "sha": "7802e9cc6ccdb441e92cba3f0c456dd8dd999070",
+      "changed": 8,
+      "missing": 0,
+      "additional": 25
+    },
+    {
+      "folder": "s21-birth-guards",
+      "reference": "origin/stream/2026-12-08-s21-birth-guards",
+      "sha": "f631c423c31503719bea08a86168527eae33ed55",
+      "changed": 0,
+      "missing": 0,
+      "additional": 3
+    },
+    {
+      "folder": "s23-conformance",
+      "reference": "origin/stream/2026-12-08-s23-conformance",
+      "sha": "b0615a158b433a9749f83006d166ebceba05dce2",
+      "changed": 0,
+      "missing": 0,
+      "additional": 0
+    },
+    {
+      "folder": "s3-a5-runner",
+      "reference": "origin/stream/2026-12-08-s3-a5-runner",
+      "sha": "b9157fdf132e158cf7163554152be37b10bf61d4",
+      "changed": 9,
+      "missing": 0,
+      "additional": 19
+    },
+    {
+      "folder": "s4-traverse-guard",
+      "reference": "origin/stream/2026-12-08-s4-traverse-guard",
+      "sha": "13d4df0f9d003bdabd82df99e2a1b6234e7baa68",
+      "changed": 0,
+      "missing": 0,
+      "additional": 0
+    },
+    {
+      "folder": "s56-t7-bundles",
+      "reference": "origin/stream/2026-12-08-s56-t7-bundles",
+      "sha": "1203e796fd42d43d8fd30cccfa6b0bbb066cf0b5",
+      "changed": 2,
+      "missing": 5,
+      "additional": 12
+    },
+    {
+      "folder": "s60-a5-live-read",
+      "reference": "origin/stream/2026-12-08-s60-a5-live-read",
+      "sha": "ac340ae754deabc862d1cbebcafc182af9a470b1",
+      "changed": 0,
+      "missing": 0,
+      "additional": 0
+    },
+    {
+      "folder": "s61-t7-gate-path",
+      "reference": "origin/stream/2026-12-08-s61-t7-gate-path",
+      "sha": "8fc6e56c18f74974193649a6bc0973b8172005e8",
+      "changed": 0,
+      "missing": 0,
+      "additional": 0
+    },
+    {
+      "folder": "s7-placenta",
+      "reference": "origin/stream/2026-12-08-s7-placenta",
+      "sha": "020cfed4fa07e795a6eb47585cc58677015946fc",
+      "changed": 4,
+      "missing": 0,
+      "additional": 67
+    },
+    {
+      "folder": "s78-a5-vta",
+      "reference": "origin/stream/2026-12-08-s78-a5-vta",
+      "sha": "fe8e73f31a7397f67d5f20d85e5900c1008cc500",
+      "changed": 8,
+      "missing": 3,
+      "additional": 0
+    },
+    {
+      "folder": "s8-eval-trap",
+      "reference": "origin/stream/2026-12-08-s8-eval-trap",
+      "sha": "efb7f0564ed955adb93b833591ab31200532ab01",
+      "changed": 2,
+      "missing": 0,
+      "additional": 1
+    },
+    {
+      "folder": "s83-g1-tier-rule",
+      "reference": "origin/stream/2026-12-08-s83-g1-tier-rule",
+      "sha": "8c14d83bbb95c32b5c8b722ae6159ef51e01f00c",
+      "changed": 7,
+      "missing": 0,
+      "additional": 1
+    },
+    {
+      "folder": "s88-a5-verify",
+      "reference": "origin/stream/2026-12-08-s88-a5-verify",
+      "sha": "ea698f34d8399dfca59dd1d3b517f39c21b59f1e",
+      "changed": 4,
+      "missing": 1,
+      "additional": 0
+    },
+    {
+      "folder": "s9-keepalive-acl",
+      "reference": "origin/stream/2026-12-08-s9-keepalive-acl",
+      "sha": "a737cd6985e68d7baacfbb21c4f88fc7f3b1acae",
+      "changed": 1,
+      "missing": 0,
+      "additional": 0
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T00",
+      "title": "Source recovery",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "T01",
+      "title": "Phase 6 fixture",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "T02",
+      "title": "Memory Well",
+      "status": "OPEN"
+    },
+    {
+      "id": "T03",
+      "title": "Live acceptance",
+      "status": "NOT_AUTHORIZED"
+    },
+    {
+      "id": "T04",
+      "title": "Index writers",
+      "status": "OPEN"
+    },
+    {
+      "id": "T05",
+      "title": "Recall cycle",
+      "status": "OPEN"
+    },
+    {
+      "id": "T06",
+      "title": "Turn classification",
+      "status": "OPEN"
+    },
+    {
+      "id": "T07",
+      "title": "Organ contracts",
+      "status": "OPEN"
+    },
+    {
+      "id": "T08",
+      "title": "Signal delivery",
+      "status": "OPEN"
+    },
+    {
+      "id": "T09",
+      "title": "Turn boundary",
+      "status": "OPEN"
+    },
+    {
+      "id": "T10",
+      "title": "Custody",
+      "status": "OPEN"
+    },
+    {
+      "id": "T11",
+      "title": "Integration tests",
+      "status": "OPEN"
+    },
+    {
+      "id": "T12",
+      "title": "Publication",
+      "status": "BLOCKED"
+    }
+  ],
+  "baseline_runs": {
+    "CI": 48723908274,
+    "Verification Gate": 48723908270
+  },
+  "fixture_environment": "MSYS2, Python 3.15.2, jq 1.8.2",
+  "baseline_visibility_exit": 1,
+  "focused_runs_before_final_line_ending_fix": 10,
+  "focused_tests_per_run": 5,
+  "final_focused_exit": 0,
+  "full_phase6": null,
+  "final_ci": null,
+  "final_verification_gate": null,
+  "live_acceptance": null
+}
