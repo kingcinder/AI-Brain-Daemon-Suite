@@ -71,6 +71,10 @@
     {
       "path": "tests/test_hippocampus_replay.sh",
       "kind": "unit"
+    },
+    {
+      "path": "skills/hippocampus-memory/tests/test_agent_storage_protocol.sh",
+      "kind": "unit"
     }
   ],
   "immutable": false

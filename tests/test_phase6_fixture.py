@@ -9,7 +9,10 @@ import unittest
 
 
 HARNESS = Path(__file__).with_name("run_phase6_harness.sh").read_text(encoding="utf8")
+REPO = Path(__file__).resolve().parents[1]
+JUNO_ASK = REPO / "skills/prefrontal-cortex-memory/scripts/juno-ask.sh"
 ANSWER = b'{"answer":"FAKE_JUNO_OK"}'
+ASK_DEADLINE = 2.0  # Outer guard leaves bounded signal/scheduling margin past --timeout 1.
 
 
 def until(condition):
@@ -54,6 +57,68 @@ class Fixture(unittest.TestCase):
             proc.stdin.close()
         self.addCleanup(finish)
         return proc
+
+    def stub_openclaw(self, body):
+        self.shim.write_text(
+            "#!/bin/bash\nset -u\n"
+            'printf "%s\\n" "$$" > "$WORKSPACE/openclaw.$$.pgid"\n'
+            + body + "\n")
+
+    def stub_groups(self):
+        groups = set()
+        for marker in self.ws.glob("openclaw.*.pgid"):
+            try:
+                groups.add(int(marker.read_text().strip()))
+            except (OSError, ValueError):
+                continue
+        return groups
+
+    @staticmethod
+    def group_is_alive(pgid):
+        try:
+            os.killpg(pgid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+
+    @staticmethod
+    def kill_group(pgid):
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+    def kill_stub_groups(self, groups=None):
+        for pgid in self.stub_groups() if groups is None else groups:
+            self.kill_group(pgid)
+
+    def run_ask(self, timeout, retries=0, *, date_stub=None):
+        env = dict(self.env, PATH=str(self.ws / "bin") + ":/usr/bin:/bin")
+        if date_stub is not None:
+            fake_date = self.ws / "bin/date"
+            fake_date.write_text("#!/bin/bash\n" + date_stub + "\n")
+            fake_date.chmod(0o700)
+        proc = subprocess.Popen(
+            ["/bin/bash", str(JUNO_ASK), "--user", "synthetic", "--timeout", str(timeout),
+             "--retries", str(retries)],
+            cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=True)
+        try:
+            out, err = proc.communicate(timeout=ASK_DEADLINE)
+            leaked = sorted(pgid for pgid in self.stub_groups() if self.group_is_alive(pgid))
+            return {"timed_out": False, "returncode": proc.returncode,
+                    "stdout": out, "stderr": err, "leaked_groups": leaked}
+        except subprocess.TimeoutExpired:
+            leaked = sorted(pgid for pgid in self.stub_groups() if self.group_is_alive(pgid))
+            self.kill_stub_groups()
+            self.kill_group(proc.pid)
+            out, err = proc.communicate(timeout=5)
+            return {"timed_out": True, "returncode": proc.returncode,
+                    "stdout": out, "stderr": err, "leaked_groups": leaked}
+        finally:
+            self.kill_stub_groups()
 
     def test_visibility(self):
         for old in (None, b'{"answer":"previous"}'):
@@ -116,6 +181,206 @@ class Fixture(unittest.TestCase):
                                      "WS=$WORKSPACE; previous=0; check_request() {" + function +
                                      "\n}\ncheck_request"], env=self.env, capture_output=True, timeout=5)
             self.assertEqual(result.returncode == 0, valid, result.stderr)
+
+    def test_stalled_enqueue_is_bounded(self):
+        self.stub_openclaw('case "$1" in\n  juno:enqueue) sleep 10;;\n  *) exit 4;;\nesac')
+        result = self.run_ask(1)
+        self.assertFalse(result["timed_out"], "juno:enqueue outlived the --timeout bound")
+        self.assertEqual(result["leaked_groups"], [], "stalled enqueue left a process group alive")
+        self.assertNotEqual(result["returncode"], 0)
+
+    def test_uncertain_enqueue_timeout_is_not_retried(self):
+        calls = self.ws / "enqueue.calls"
+        self.stub_openclaw(
+            f'case "$1" in\n'
+            f'  juno:enqueue) echo accepted >> "{calls}"; sleep 10;;\n'
+            '  *) exit 4;;\n'
+            'esac')
+        result = self.run_ask(1, retries=2)
+        self.assertEqual(calls.read_text().splitlines(), ["accepted"],
+                         "uncertain enqueue was automatically retried")
+        self.assertFalse(result["timed_out"], "uncertain enqueue exceeded the hard outer deadline")
+        self.assertEqual(result["leaked_groups"], [], "uncertain enqueue left a process group alive")
+        self.assertNotEqual(result["returncode"], 0, "stalled enqueue incorrectly succeeded")
+        self.assertIn(b"UNCERTAIN", result["stderr"], "enqueue ambiguity was hidden from the caller")
+
+    def test_accepted_enqueue_nonzero_without_id_is_uncertain(self):
+        calls = self.ws / "enqueue.calls"
+        self.stub_openclaw(
+            f'case "$1" in\n'
+            f'  juno:enqueue) echo accepted >> "{calls}"; exit 7;;\n'
+            '  *) exit 4;;\n'
+            'esac')
+        result = self.run_ask(1, retries=2)
+        self.assertEqual(calls.read_text().splitlines(), ["accepted"],
+                         "accepted enqueue without an ID was automatically retried")
+        self.assertFalse(result["timed_out"], "nonzero enqueue exceeded the hard outer deadline")
+        self.assertEqual(result["leaked_groups"], [], "nonzero enqueue left a process group alive")
+        self.assertNotEqual(result["returncode"], 0, "enqueue without an ID incorrectly succeeded")
+        self.assertIn(b"UNCERTAIN", result["stderr"],
+                      "caller diagnostic did not report ambiguous enqueue acceptance")
+
+    def test_stalled_result_is_bounded(self):
+        self.stub_openclaw('case "$1" in\n  juno:enqueue) printf fixture-1-1;;\n  juno:result) sleep 10;;\n  *) exit 4;;\nesac')
+        result = self.run_ask(1)
+        self.assertFalse(result["timed_out"], "juno:result outlived the --timeout bound")
+        self.assertEqual(result["leaked_groups"], [], "stalled result left a process group alive")
+        self.assertNotEqual(result["returncode"], 0)
+
+    def test_empty_success_result_is_not_reported_as_answer(self):
+        calls = self.ws / "result.calls"
+        self.stub_openclaw(
+            f'case "$1" in\n'
+            '  juno:enqueue) printf fixture-1-1;;\n'
+            f'  juno:result) n=0; [ ! -f "{calls}" ] || n=$(cat "{calls}"); '
+            f'n=$((n+1)); printf "%s" "$n" > "{calls}"; '
+            'if [ "$n" -eq 1 ]; then exit 0; else printf READY; exit 0; fi;;\n'
+            '  *) exit 4;;\n'
+            'esac')
+        result = self.run_ask(1)
+        self.assertFalse(result["timed_out"], "empty result fixture exceeded hard deadline")
+        self.assertEqual(result["returncode"], 0, result["stderr"])
+        self.assertEqual(result["stdout"], b"READY",
+                         "empty successful read was reported instead of polling for answer")
+
+    def test_term_stops_wrapper_and_stalled_shim_group(self):
+        self.stub_openclaw('case "$1" in\n  juno:enqueue) sleep 10;;\n  *) exit 4;;\nesac')
+        env = dict(self.env, PATH=str(self.ws / "bin") + ":/usr/bin:/bin")
+        proc = subprocess.Popen(
+            ["/bin/bash", str(JUNO_ASK), "--user", "synthetic", "--timeout", "10"],
+            cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=True)
+        shim_group = None
+        try:
+            deadline = time.monotonic() + 1
+            markers = []
+            while time.monotonic() < deadline:
+                markers = list(self.ws.glob("openclaw.*.pgid"))
+                if markers:
+                    break
+                time.sleep(.01)
+            self.assertTrue(markers, "stalled shim never published its process-group marker")
+            shim_group = int(markers[0].read_text().strip())
+            self.assertTrue(self.group_is_alive(shim_group), "shim exited before TERM was sent")
+
+            signaled_at = time.monotonic()
+            os.killpg(proc.pid, signal.SIGTERM)
+            proc.communicate(timeout=1)
+            self.assertLess(time.monotonic() - signaled_at, 1,
+                            "juno-ask did not stop promptly after TERM")
+            self.assertNotEqual(proc.returncode, 0, "TERM was reported as successful")
+            group_deadline = time.monotonic() + .25
+            while self.group_is_alive(shim_group) and time.monotonic() < group_deadline:
+                time.sleep(.01)
+            self.assertFalse(self.group_is_alive(shim_group),
+                             "TERM left the stalled shim process group running")
+        finally:
+            if shim_group is not None:
+                self.kill_group(shim_group)
+            self.kill_group(proc.pid)
+            try:
+                proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.kill_group(proc.pid)
+                proc.communicate(timeout=5)
+
+    def test_backward_clock_does_not_defeat_timeout(self):
+        self.stub_openclaw('case "$1" in\n  juno:enqueue) printf fixture-1-1;;\n  juno:result) exit 4;;\n  *) exit 4;;\nesac')
+        clock_file = self.ws / "clock-count"
+        date_stub = (f"n=0; [ ! -f '{clock_file}' ] || n=$(cat '{clock_file}'); "
+                     f"n=$((n+1)); printf '%s' \"$n\" > '{clock_file}'; "
+                     "if [ \"$n\" -eq 1 ]; then echo 1000; else echo 900; fi")
+        result = self.run_ask(1, date_stub=date_stub)
+        self.assertFalse(result["timed_out"], "backward wall-clock jump made the queue wait unbounded")
+        self.assertNotEqual(result["returncode"], 0)
+
+    def test_invalid_timeout_is_rejected_before_enqueue(self):
+        marker = self.ws / "enqueue-called"
+        self.stub_openclaw(f'touch "{marker}"; exit 4')
+        result = self.run_ask("not-a-number")
+        self.assertFalse(result["timed_out"], "invalid timeout left juno-ask polling indefinitely")
+        self.assertNotEqual(result["returncode"], 0)
+        self.assertFalse(marker.exists(), "invalid timeout reached the queue shim")
+
+    def test_zero_timeout_fails_without_waiting(self):
+        self.stub_openclaw('case "$1" in\n  juno:enqueue) printf fixture-1-1;;\n  juno:result) exit 4;;\n  *) exit 4;;\nesac')
+        result = self.run_ask(0)
+        self.assertFalse(result["timed_out"], "expired timeout exceeded outer deadline")
+        self.assertNotEqual(result["returncode"], 0)
+
+    def test_stopped_drainer_cleanup_is_bounded(self):
+        openclaw = self.ws / "bin/openclaw"
+        openclaw.write_text(
+            '#!/bin/bash\n'
+            'WS="${0%/bin/openclaw}"\n'
+            'sleep 10 & child=$!\n'
+            'printf "%s\\n" "$child" > "$WS/child.pid"\n'
+            'wait "$child"\n')
+        openclaw.chmod(0o700)
+        drainer = self.ws / "bin/fake-drainer.sh"
+        drainer.write_text(
+            '#!/bin/bash\n'
+            'WS="$1"\n'
+            'while [ -f "$WS/drainer.on" ]; do\n'
+            '  "$WS/bin/openclaw" drain:next\n'
+            'done\n')
+        drainer.chmod(0o700)
+        start_body = HARNESS.split("start_drainer() {", 1)[1].split("\n}", 1)[0]
+        stop_body = HARNESS.split("stop_drainer() {", 1)[1].split("\n}", 1)[0]
+        script = (
+            f'WS="{self.ws}"; DRAINER_PID="";\n'
+            'start_drainer() {' + start_body + '\n}\n'
+            'stop_drainer() {' + stop_body + '\n}\n'
+            'start_drainer\n'
+            'printf "%s\\n" "$DRAINER_PID" > "$WS/worker.pid"\n'
+            'for _ in $(seq 1 50); do [ -s "$WS/child.pid" ] && break; sleep 0.02; done\n'
+            '[ -s "$WS/child.pid" ] || exit 31\n'
+            'worker=$DRAINER_PID\n'
+            'stop_drainer\n'
+            'stop_rc=$?\n'
+            'if kill -0 "$worker" 2>/dev/null; then worker_alive=1; else worker_alive=0; fi\n'
+            'wait "$worker" 2>/dev/null\n'
+            'second_wait_rc=$?\n'
+            'printf "%s %s %s\\n" "$stop_rc" "$second_wait_rc" "$worker_alive" > "$WS/stop.result"\n')
+        proc = subprocess.Popen(["/bin/bash", "-c", script], env=self.env,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                start_new_session=True)
+        try:
+            proc.communicate(timeout=ASK_DEADLINE)
+            self.assertEqual(proc.returncode, 0)
+            stop_rc, second_wait_rc, worker_alive = map(
+                int, (self.ws / "stop.result").read_text().split())
+            self.assertEqual(stop_rc, 0, "stop_drainer reported cleanup failure")
+            self.assertIn(second_wait_rc, (127, 143), "worker wait returned an unexpected status")
+            self.assertEqual(worker_alive, 0, "stop_drainer left its worker unreaped")
+            child = int((self.ws / "child.pid").read_text())
+            self.assertFalse(self.pid_is_alive(child), "stop_drainer left the blocked child running")
+        except subprocess.TimeoutExpired:
+            self.fail("stop_drainer waited beyond the hard outer deadline")
+        finally:
+            if (self.ws / "worker.pid").exists():
+                try:
+                    self.kill_group(int((self.ws / "worker.pid").read_text()))
+                except ValueError:
+                    pass
+            if proc.poll() is None:
+                self.kill_group(proc.pid)
+            try:
+                proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.kill_group(proc.pid)
+                proc.communicate(timeout=5)
+
+    @staticmethod
+    def pid_is_alive(pid):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        stat = Path(f"/proc/{pid}/stat")
+        if stat.exists():
+            return stat.read_text().split()[2] != "Z"
+        return True
 
 
 if __name__ == "__main__":

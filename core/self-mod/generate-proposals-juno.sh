@@ -311,10 +311,10 @@ API_FILE="$OUT_DIR/api_${TS}.json"
 # exits non-zero below and run-pipeline records the failure honestly.
 JUNO_ASK=""
 for c in \
-    "$ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh" \
     "$ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh" \
-    "$SUITE_ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh" \
-    "$SUITE_ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh"; do
+    "$SUITE_ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh" \
+    "$ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh" \
+    "$SUITE_ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh"; do
   if [ -x "$c" ]; then JUNO_ASK="$c"; break; fi
 done
 

@@ -162,32 +162,10 @@ decayed_score = score * (0.99 ^ days_since_access)
 ### Agent Prompt (core logic)
 
 ```
-You are the agent's hippocampus — her memory encoding system.
-
-Your job:
-1. Read recent conversation from main session
-2. Identify what's worth remembering
-3. Check if it's already in memory (reinforce) or new (create)
-4. Update memory/index.json with proper scores
-
-What to capture:
-- Facts about the user (preferences, context, history)
-- Facts about the agent (opinions, growth, identity)
-- Relationship moments (trust, vulnerability, shared context)
-- Important world knowledge (projects, people, decisions)
-
-What to skip:
-- Routine task execution details
-- Redundant information (already captured)
-- Trivial exchanges with no lasting value
-
-For each memory, assign:
-- domain: user | self | relationship | world
-- category: specific subcategory
-- importance: 0.0-1.0 based on signal strength
-- keywords: for future matching
-
-Output: Updated index.json
+Use the maintained workflow in `agents/hippocampus-agent.md`.
+The encoding pipeline and `summarize-pending.sh` own the claim/commit
+transaction. Never write `memory/index.json`, its watermark, or the pending
+queue directly. Treat this section as a pointer, not a separate writer prompt.
 ```
 
 ---

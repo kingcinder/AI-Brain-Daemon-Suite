@@ -91,3 +91,21 @@ The first run exposed exit 126 after a habit write because the event helper lack
 ## Open work
 
 Preserve the recovered streams until the original Git metadata can be reconciled. Audit installed writers and prompts, review installed lock compatibility and set storage and latency budgets. The [live runbook](../womb/evidence/memory-well-live-acceptance-runbook.md) starts with host identity and read-only inventory. The original private probes and an authorized 24-hour observation including a real replacement are outstanding. No private records, credentials, deployment, live activation or custody transfer are part of this evidence.
+
+## Post-merge branch reconciliation — 2026-12-12 PST
+
+PR [#8](https://github.com/kingcinder/AI-Brain-Daemon-Suite/pull/8) merged into `main` at `9e247f0996cb6fae5fa61f7f5f61effae9873954` (2026-12-12 21:18:08 PST). The reviewed head was `7556886d7911ff7511177ba8695478c62151550f`. All 25 remote project branch refs were ancestors of that head; PRs #1–#8 are merged, no remote project branch remains unmerged from `main`, and no PR is open. Branch refs were retained.
+
+Checks passed on the reviewed head:
+
+- [Push CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49070529009): 64 shell tests passed; Phases 1–7 passed, including Phase 6 at 15/15 and Phase 7 at 15/15.
+- [Pull-request CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49070533474): same full regression suite passed.
+- [Manifest-driven Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49070533436): 53 declared tests passed, zero failed; capability/job validation and ShellCheck passed.
+
+The reconciliation also restored executable modes for five tracked scripts lost in the upstream mode-only merge and added a current `created_at` to the Phase 8 proposal fixture. No live service, private source, model, deployment, or custody transfer was used. Post-merge [CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49070944203) passed at merge SHA `9e247f0996cb6fae5fa61f7f5f61effae9873954` (64 shell tests, Phase 6 15/15, Phase 7 15/15). The PR Verification Gate passed on the reviewed head. The merge closes T12; other open, blocked, or authorization-gated tasks remain listed in `status.json`.
+
+## Remaining charter gates
+
+The green merge gates establish declared fixture behavior on the reviewed source. They do not close every charter item. T00 remains blocked because the original worktree Git metadata was not recovered. T02 still needs an authorized source inventory and independent 100-record fidelity sample; T03 live acceptance remains `NOT_AUTHORIZED`. The T04 source agent prompt and upgrade/architecture guidance now use the claim/commit API in the review branch; installed prompts, scheduled entrypoints and legacy migrations still need read-only inventory. T05 semantic citation review remains with the evidence owner. T06 automatic classification stays off without independent held-out evidence and an approved threshold. T08 still lacks a bounded retention/throughput budget and complete downstream application-ack evidence. T10 still needs a current authorized host identity check and review of skipped parent-hash/birth-gate coverage. No live memory, model, deployment, birth or custody action is included.
+
+The current review branch also adds bounded Phase 6 stall/clock/timeout/worker fixtures and ten fresh-workspace CI repetitions, plus a Turn Boundary pytest gate step; these additions still need green checks on their exact review head. A timed-out enqueue with no returned ID is reported as `UNCERTAIN` and is not retried, because the queue may already have accepted it; queue-side idempotency/correlation remains unsupported. The previously passing organ suite covers eleven offline consumers, including selective and disabled paths, invalid labels, cooldown and interrupted replacement. It samples concurrency and does not prove every schedule or installed deployment. The earlier cohesion and compatibility evidence uses a multi-revision fixture overlay and same-revision structural comparison; it is not a complete frozen current-main 8A/8B matrix or model-level inheritance evidence.

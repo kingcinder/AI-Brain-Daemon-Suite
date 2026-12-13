@@ -40,7 +40,9 @@ case "${1:-}" in
     [ ! -f "$MEM/spawn-queue.jsonl" ] || jq -c 'select(.type == "juno")' "$MEM/spawn-queue.jsonl"
     ;;
   drain:respond)
-    cat > "$MEM/juno-results/$2.txt"
+    tmp="$MEM/juno-results/$2.tmp.$$"
+    cat > "$tmp"
+    mv "$tmp" "$MEM/juno-results/$2.txt"
     ;;
   *) echo "unsupported fixture openclaw verb: ${1:-}" >&2; exit 2 ;;
 esac
@@ -52,6 +54,14 @@ PASS=0; FAIL=0
 pass() { echo "  ✅ $1"; PASS=$((PASS+1)); }
 fail() { echo "  ❌ $1"; FAIL=$((FAIL+1)); }
 GEN="$ROOT/core/self-mod/generate-proposals-juno.sh"
+CANONICAL_ASK="$ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh"
+COMPAT_ASK="$ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh"
+
+if cmp -s "$CANONICAL_ASK" "$COMPAT_ASK"; then
+    pass "anterior-cingulate compatibility copy matches canonical queue client"
+else
+    fail "anterior-cingulate compatibility copy drifted from canonical queue client"
+fi
 
 # ── 1. --emit-target resolves outcome-driven target ────────────────────────
 echo "Test 1: --emit-target resolves target module"
