@@ -70,6 +70,29 @@ class IndexTransactions(unittest.TestCase):
         self.assertEqual(self.index.read_bytes(), saved)
         self.assertEqual(json.loads(self.queue.read_text())["pending"], self.items[1:])
 
+    def test_batch_accounting_commits_skips_and_retains_filtered_sources(self):
+        pending = json.loads(self.queue.read_text())
+        filtered = dict(id="mem_005", score=.9, raw_text="HEARTBEAT_OK", domain="user",
+                        category="facts", created="2026-12-10")
+        pending["pending"].append(filtered)
+        store.atomic(self.queue, pending)
+
+        claim = self.command("claim")
+        self.assertEqual([row["id"] for row in claim["signals"]], ["mem_003", "mem_004"])
+        request = {"token": claim["token"], "skipped": ["mem_004"], "summaries": [
+            dict(id="mem_003", content="User prefers local storage", importance=.75, keywords=[])]}
+        result = self.command("commit", request)
+        self.assertEqual(result, {"status": "committed", "added": 1, "skipped": 1})
+
+        saved_index = json.loads(self.index.read_text())
+        self.assertEqual([row["id"] for row in saved_index["memories"]], ["mem_002", "mem_003"])
+        self.assertEqual(saved_index["lastSummaryCommit"]["added"], 1)
+        self.assertEqual(saved_index["lastSummaryCommit"]["skipped"], 1)
+        saved_queue = json.loads(self.queue.read_text())
+        self.assertEqual(saved_queue["pending"], [filtered])
+        self.assertNotIn("summary_claim", saved_queue)
+        self.assertEqual(saved_queue["extra"], "keep")
+
     def test_failed_commit_and_bad_input(self):
         request = self.request()
         before = self.index.read_bytes(), self.queue.read_bytes()
@@ -152,3 +175,110 @@ class IndexTransactions(unittest.TestCase):
                          ["mem_003", "mem_004", "mem_005"], result.stdout)
         self.assertEqual(state["extra"], "keep")
         self.assertEqual(self.command("snapshot")["index"]["lastProcessedTimestamp"], row["timestamp"])
+
+    def test_encoding_recovers_after_pending_publish_before_index_watermark(self):
+        import shlex
+        import shutil
+
+        claim = self.command("claim")
+        index_before = self.index.read_bytes()
+        corpus = self.root / "corpus"
+        corpus.mkdir()
+        row = {"type": "message", "id": "recover", "timestamp": "2026-12-11T09:30:00Z",
+               "message": {"role": "user", "content": "I prefer recovering interrupted fixture batches."}}
+        (corpus / "fixture.jsonl").write_text(json.dumps(row) + "\n")
+
+        fault_dir = self.root / "fault-site"
+        fault_dir.mkdir()
+        pending_published = fault_dir / "pending-published"
+        crash_injected = fault_dir / "crash-injected"
+        (fault_dir / "sitecustomize.py").write_text("""
+import os
+from pathlib import Path
+import index_store
+
+if os.environ.get("HIPPO_FIXTURE_CRASH") == "after_pending_publish":
+    pending = Path(os.environ["HIPPO_FIXTURE_PENDING_PATH"]).resolve()
+    index = Path(os.environ["HIPPO_FIXTURE_INDEX_PATH"]).resolve()
+    published = Path(os.environ["HIPPO_FIXTURE_PENDING_MARKER"])
+    crashed = Path(os.environ["HIPPO_FIXTURE_CRASH_MARKER"])
+    real_atomic = index_store.atomic
+
+    def atomic(path, value):
+        path = Path(path).resolve()
+        if path == pending:
+            result = real_atomic(path, value)
+            published.touch()
+            return result
+        if path == index and published.exists() and not crashed.exists():
+            crashed.touch()
+            os._exit(79)
+        return real_atomic(path, value)
+
+    index_store.atomic = atomic
+""", encoding="utf-8")
+
+        python3 = shutil.which("python3")
+        self.assertIsNotNone(python3)
+        wrapper_dir = self.root / "bin"
+        wrapper_dir.mkdir()
+        temp_dir = self.root / "tmp"
+        temp_dir.mkdir()
+        wrapper = wrapper_dir / "python3"
+        wrapper.write_text(
+            "#!/bin/sh\n"
+            f"if [ \"$1\" = \"-\" ] && [ \"$2\" = {shlex.quote(str(SCRIPTS))} ]; then\n"
+            "  export HIPPO_FIXTURE_CRASH=after_pending_publish\n"
+            "fi\n"
+            f"exec {shlex.quote(python3)} \"$@\"\n",
+            encoding="utf-8")
+        wrapper.chmod(0o755)
+        env = {
+            key: value for key, value in self.env.items()
+            if not any(secret in key.upper()
+                       for secret in ("API_KEY", "TOKEN", "SECRET", "CREDENTIAL", "PASSWORD"))
+        }
+        env.update({
+            "HOME": str(self.root),
+            "WORKSPACE": str(self.root),
+            "BRAIN_WORKSPACE": str(self.root),
+            "OPENCLAW_WORKSPACE": str(self.root),
+            "TMPDIR": str(temp_dir),
+            "XDG_CONFIG_HOME": str(self.root / "xdg-config"),
+            "XDG_CACHE_HOME": str(self.root / "xdg-cache"),
+            "XDG_DATA_HOME": str(self.root / "xdg-data"),
+            "PATH": str(wrapper_dir) + os.pathsep + self.env["PATH"],
+            "PYTHONPATH": str(fault_dir) + os.pathsep + str(SCRIPTS),
+            "TRANSCRIPT_DIR": str(corpus),
+            "HIPPO_FIXTURE_PENDING_PATH": str(self.queue),
+            "HIPPO_FIXTURE_INDEX_PATH": str(self.index),
+            "HIPPO_FIXTURE_PENDING_MARKER": str(pending_published),
+            "HIPPO_FIXTURE_CRASH_MARKER": str(crash_injected),
+        })
+
+        interrupted = subprocess.run(["bash", str(SCRIPTS / "encode-pipeline.sh"), "--no-spawn"],
+                                     env=env, capture_output=True, text=True, timeout=20)
+        self.assertEqual(interrupted.returncode, 79, interrupted.stdout + interrupted.stderr)
+        self.assertTrue(pending_published.exists())
+        self.assertTrue(crash_injected.exists())
+        self.assertEqual(self.index.read_bytes(), index_before)
+        after_interruption = json.loads(self.queue.read_text())
+        self.assertEqual([item["id"] for item in after_interruption["pending"]],
+                         ["mem_003", "mem_004", "mem_005"])
+        self.assertEqual(after_interruption["pending"][-1]["raw_text"], row["message"]["content"])
+        self.assertEqual(after_interruption["summary_claim"]["token"], claim["token"])
+        self.assertEqual(list(self.index.parent.glob(".pending-memories.json.*")), [])
+        self.assertEqual(list(self.index.parent.glob(".index.json.*")), [])
+
+        resumed = subprocess.run(["bash", str(SCRIPTS / "encode-pipeline.sh"), "--no-spawn"],
+                                 env={**env, "PATH": self.env["PATH"],
+                                      "PYTHONPATH": "", "TRANSCRIPT_DIR": str(corpus)},
+                                 capture_output=True, text=True, timeout=20)
+        self.assertEqual(resumed.returncode, 0, resumed.stdout + resumed.stderr)
+        recovered = json.loads(self.queue.read_text())
+        self.assertEqual([item["id"] for item in recovered["pending"]],
+                         ["mem_003", "mem_004", "mem_005"])
+        self.assertEqual(len({item["id"] for item in recovered["pending"]}), 3)
+        self.assertEqual(self.command("claim"), claim)
+        self.assertEqual(self.command("snapshot")["index"]["lastProcessedTimestamp"], row["timestamp"])
+        self.assertEqual(list(self.index.parent.glob(".pending-memories.json.*")), [])

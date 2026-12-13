@@ -26,6 +26,7 @@ def until(condition):
 class Fixture(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
+        self.temp = temp
         self.addCleanup(temp.cleanup)
         self.ws = Path(temp.name)
         self.env = dict(PATH="/usr/bin:/bin", HOME=temp.name, WORKSPACE=temp.name,
@@ -94,7 +95,7 @@ class Fixture(unittest.TestCase):
         for pgid in self.stub_groups() if groups is None else groups:
             self.kill_group(pgid)
 
-    def run_ask(self, timeout, retries=0, *, date_stub=None):
+    def run_ask(self, timeout, retries=0, *, date_stub=None, outer_deadline=ASK_DEADLINE):
         env = dict(self.env, PATH=str(self.ws / "bin") + ":/usr/bin:/bin")
         if date_stub is not None:
             fake_date = self.ws / "bin/date"
@@ -106,7 +107,7 @@ class Fixture(unittest.TestCase):
             cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             start_new_session=True)
         try:
-            out, err = proc.communicate(timeout=ASK_DEADLINE)
+            out, err = proc.communicate(timeout=outer_deadline)
             leaked = sorted(pgid for pgid in self.stub_groups() if self.group_is_alive(pgid))
             return {"timed_out": False, "returncode": proc.returncode,
                     "stdout": out, "stderr": err, "leaked_groups": leaked}
@@ -138,6 +139,55 @@ class Fixture(unittest.TestCase):
             self.assertEqual(writer.wait(timeout=5), 0)
             self.assertEqual(self.call("juno:result", self.id).stdout, ANSWER)
             self.assertEqual(list(self.results.iterdir()), [self.target])
+
+    def test_killed_partial_writer_never_publishes_and_root_cleanup_follows_worker_exit(self):
+        writer = self.worker(self.shim, "drain:respond", self.id)
+        partial = b'{"answer":"INCOMPLETE'
+        writer.stdin.write(partial)
+        writer.stdin.flush()
+        until(lambda: any(path.read_bytes() == partial for path in self.results.glob("*.tmp.*")))
+
+        os.killpg(writer.pid, signal.SIGKILL)
+        self.assertEqual(writer.wait(timeout=5), -signal.SIGKILL)
+        until(lambda: not self.group_is_alive(writer.pid))
+        self.assertFalse(self.group_is_alive(writer.pid), "writer descendants survived SIGKILL")
+        self.assertFalse(self.target.exists(), "partial response became visible")
+        result = self.call("juno:result", self.id)
+        self.assertEqual((result.returncode, result.stdout), (1, b""),
+                         "incomplete response was accepted as a valid result")
+
+        # The temporary root is removed only after the process group is dead.
+        self.assertTrue(self.ws.exists())
+        self.temp.cleanup()
+        self.assertFalse(self.ws.exists())
+
+    def test_single_drainer_terminal_skip_contract(self):
+        import json
+
+        queue = self.ws / "memory/spawn-queue.jsonl"
+        request = json.loads(queue.read_text().splitlines()[0])
+        queue.write_text(json.dumps(request) + "\n" + json.dumps(request) + "\n")
+        # Instrument the fixture shim so duplicate queue delivery can prove
+        # terminal skip by one drainer; this does not model concurrent claims.
+        source = self.shim.read_text()
+        source = source.replace(
+            "  drain:next)\n",
+            '  drain:next)\n    echo poll >> "$WS/drain-polls"\n')
+        source = source.replace(
+            "  drain:respond)\n",
+            '  drain:respond)\n    echo "$2" >> "$WS/respond-attempts"\n')
+        self.shim.write_text(source)
+
+        flag = self.ws / "drainer.on"
+        flag.touch()
+        proc = self.worker(self.ws / "bin/fake-drainer.sh", self.ws)
+        until(lambda: self.target.exists() and
+              (self.ws / "drain-polls").exists() and
+              len((self.ws / "drain-polls").read_text().splitlines()) >= 2)
+        flag.unlink()
+        self.assertEqual(proc.wait(timeout=5), 0)
+        self.assertEqual((self.ws / "respond-attempts").read_text().splitlines(), [self.id])
+        self.assertEqual(self.target.read_bytes(), ANSWER)
 
     def test_rename_failure(self):
         self.target.write_bytes(ANSWER)
@@ -226,6 +276,45 @@ class Fixture(unittest.TestCase):
         self.assertFalse(result["timed_out"], "juno:result outlived the --timeout bound")
         self.assertEqual(result["leaked_groups"], [], "stalled result left a process group alive")
         self.assertNotEqual(result["returncode"], 0)
+
+    def test_known_id_retry_gets_a_fresh_per_attempt_budget(self):
+        calls = self.ws / "enqueue.calls"
+        self.stub_openclaw(
+            f'case "$1" in\n'
+            f'  juno:enqueue) n=0; [ ! -f "{calls}" ] || n=$(tail -n 1 "{calls}"); '
+            f'n=$((n+1)); printf "%s\\n" "$n" >> "{calls}"; '
+            'if [ "$n" -eq 1 ]; then sleep 1.0; else sleep 2.0; fi; '
+            'printf "fixture-1-%s" "$n";;\n'
+            '  juno:result) if [ "$2" = fixture-1-1 ]; then exit 4; fi; printf READY;;\n'
+            '  *) exit 4;;\n'
+            'esac')
+        # The second enqueue lasts longer than the first attempt's remaining
+        # time but fits within its documented fresh per-attempt budget. Keep a
+        # full second of budget margin; the separate outer test deadline bounds
+        # the complete retry sequence under a loaded CI runner.
+        result = self.run_ask(3, retries=1, outer_deadline=7)
+        self.assertFalse(result["timed_out"], "outer fixture deadline expired")
+        self.assertEqual(result["returncode"], 0, result["stderr"])
+        self.assertEqual(result["stdout"], b"READY")
+        self.assertEqual(calls.read_text().splitlines(), ["1", "2"])
+        self.assertEqual(result["leaked_groups"], [])
+
+    def test_known_id_retry_count_is_capped(self):
+        calls = self.ws / "enqueue.calls"
+        results = self.ws / "result.ids"
+        self.stub_openclaw(
+            f'case "$1" in\n'
+            f'  juno:enqueue) n=0; [ ! -f "{calls}" ] || n=$(tail -n 1 "{calls}"); '
+            f'n=$((n+1)); printf "%s\\n" "$n" >> "{calls}"; printf "fixture-1-%s" "$n";;\n'
+            f'  juno:result) echo "$2" >> "{results}"; exit 4;;\n'
+            '  *) exit 4;;\n'
+            'esac')
+        result = self.run_ask(1, retries=1)
+        self.assertFalse(result["timed_out"], "known-ID retry cap exceeded outer deadline")
+        self.assertNotEqual(result["returncode"], 0)
+        self.assertEqual(calls.read_text().splitlines(), ["1", "2"])
+        self.assertEqual(results.read_text().splitlines(), ["fixture-1-1", "fixture-1-2"])
+        self.assertEqual(result["leaked_groups"], [])
 
     def test_empty_success_result_is_not_reported_as_answer(self):
         calls = self.ws / "result.calls"

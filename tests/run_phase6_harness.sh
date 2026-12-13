@@ -98,6 +98,8 @@ chmod +x "$WS/bin/openclaw"
 # ── Fixture: fake Juno drainer (helm queue contract) ───────────────────────
 # Stands in for Juno's drain: polls the temp workspace queue via the real
 # openclaw shim and answers "juno" tasks with a loop-protocol answer JSON.
+# Contract: this fixture starts one drainer only. It does not test concurrent
+# claims or establish multi-drainer/exactly-once behavior.
 section "fixture"
 cat > "$WS/bin/fake-drainer.sh" << 'EOF'
 #!/bin/bash
