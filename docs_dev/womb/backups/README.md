@@ -31,7 +31,7 @@ directory. Identical filenames in different task directories are usually
    `except …: pass` silent-swallow sites (heartbeat-check, certify.py,
    consolidate.py — including the patched consolidate), 16/19 shell files
    without `set -e`, hardcoded machine paths (`C:\Users\cody\…`,
-   `~/.juno-brain/…`), and most shebang files lack the executable bit.
+   `~/.atlas-brain/…`), and most shebang files lack the executable bit.
    Review before reviving any backup script as live code.
 
 ## Restore procedure

@@ -26,9 +26,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.runtime.adapters import JunoRuntime  # noqa: E402
+from core.runtime.adapters import AtlasRuntime  # noqa: E402
 from core.runtime.self_mod import (  # noqa: E402
-    GateRefused, ImmutableTargetError, JunoSelfMod, Pipeline, Proposal,
+    GateRefused, ImmutableTargetError, AtlasSelfMod, Pipeline, Proposal,
     StatusTransitionError, Tier, assert_mutable_target, classify,
     is_immutable_target,
 )
@@ -60,8 +60,8 @@ class SelfModTest(unittest.TestCase):
         (base / "skills" / "demo").mkdir()
         (base / "skills" / "demo" / "SKILL.md").write_text(
             "# Demo skill\n", encoding="utf-8")
-        self.rt = JunoRuntime(root=str(base / "rt"))
-        self.cap = JunoSelfMod(
+        self.rt = AtlasRuntime(root=str(base / "rt"))
+        self.cap = AtlasSelfMod(
             self.rt,
             skills_root=str(base / "skills"),
             memory_root=str(base / "memory"),
@@ -655,9 +655,9 @@ class SelfModTest(unittest.TestCase):
 
     # -- heartbeat ---------------------------------------------------------------------------
     def _live_runtime(self, tmp):
-        from core.runtime.juno_main import get_pipeline, get_store
-        from core.runtime.adapters.juno import JunoRuntime
-        rt = JunoRuntime(root=Path(tmp) / "rt",
+        from core.runtime.atlas_main import get_pipeline, get_store
+        from core.runtime.adapters.atlas import AtlasRuntime
+        rt = AtlasRuntime(root=Path(tmp) / "rt",
                          skills_root=Path(tmp) / "skills",
                          memory_root=Path(tmp) / "memory")
         (Path(tmp) / "memory").mkdir(parents=True, exist_ok=True)
@@ -688,7 +688,7 @@ class SelfModTest(unittest.TestCase):
         self.assertEqual([x.id for x in store.all()], ["p-store"])
 
     def test_heartbeat_advances_and_needs_agent_for_approval(self):
-        from core.runtime.juno_main import heartbeat
+        from core.runtime.atlas_main import heartbeat
         with tempfile.TemporaryDirectory() as tmp:
             rt, pipe, store = self._live_runtime(tmp)
             p = make_proposal(
@@ -708,7 +708,7 @@ class SelfModTest(unittest.TestCase):
             self.assertIn("streak", report)
 
     def test_heartbeat_full_cycle_across_beats(self):
-        from core.runtime.juno_main import heartbeat
+        from core.runtime.atlas_main import heartbeat
         with tempfile.TemporaryDirectory() as tmp:
             rt, pipe, store = self._live_runtime(tmp)
             p = make_proposal(
@@ -739,7 +739,7 @@ class SelfModTest(unittest.TestCase):
             self.assertEqual(draft.prompt_source, "scheduled")
 
     def test_heartbeat_journals_itself(self):
-        from core.runtime.juno_main import heartbeat
+        from core.runtime.atlas_main import heartbeat
         with tempfile.TemporaryDirectory() as tmp:
             rt, pipe, store = self._live_runtime(tmp)
             heartbeat(rt)

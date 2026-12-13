@@ -50,7 +50,7 @@ class Pipeline:
     def __init__(self, runtime, capability):
         """
         runtime: a Runtime (memory + provenance for the audit trail).
-        capability: JunoSelfMod — target resolution, plan emission, backups.
+        capability: AtlasSelfMod — target resolution, plan emission, backups.
         """
         self.runtime = runtime
         self.capability = capability

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""envelope.py — Gated ingress for Juno's brain harness (Gated-Ingress
+"""envelope.py — Gated ingress for Atlas's brain harness (Gated-Ingress
 Refactor, Phase B, 2026-11-20).
 
-Every information unit that enters Juno's substrate — external stimulus,
-organ output, Juno's own reasoning products, scheduled-job output, and
+Every information unit that enters Atlas's substrate — external stimulus,
+organ output, Atlas's own reasoning products, scheduled-job output, and
 outputs of gates above the substrate (approvals, refusals, tool results)
 at the moment they land here — enters as a signal ENVELOPE through the
 thalamic gate. No side channels.
 
 Mandatory envelope fields (gate rejects any unit missing one):
   signal_id   unique id for this unit
-  origin      external | organ | atlas | juno | job | supra
-              ("juno" kept for legacy producers; new work is "atlas")
+  origin      external | organ | atlas | job | supra
+              (producers emit "atlas"; pre-rename queued envelopes
+              must be rewritten to "atlas" before ingress)
   source_id   who/what produced it (skill name, job name, "atlas", ...)
   ts          ISO-8601 UTC timestamp
   type        unit type (e.g. "signal", "proposal.defect-fix", "ask")
@@ -29,7 +30,7 @@ Subcommands:
               - append the envelope to memory/brain-signals.jsonl
               - if urgency == critical and destination == helm-queue:
                 also enqueue a decision task into the helm queue via
-                the openclaw shim (juno:enqueue)
+                the openclaw shim (atlas:enqueue)
             Prints a receipt JSON. Exit 3 on rejection (nothing routed).
 
 Workspace resolution mirrors the openclaw shim: $BRAIN_WORKSPACE, else
@@ -43,7 +44,7 @@ import sys
 
 MANDATORY = ["signal_id", "origin", "source_id", "ts", "type",
              "urgency", "destination", "provenance", "payload_ref"]
-ORIGINS = {"external", "organ", "atlas", "juno", "job", "supra"}
+ORIGINS = {"external", "organ", "atlas", "job", "supra"}
 URGENCIES = {"routine", "elevated", "critical"}
 BUILTIN_DESTINATIONS = {"helm-queue", "brain-signals"}
 
@@ -161,7 +162,7 @@ def cmd_ingress(argv):
         sys.path.pop(0)
     receipt["routed"].append("brain-signals")
 
-    # Route 2 (I5): critical units bound for Juno's decision queue go to
+    # Route 2 (I5): critical units bound for Atlas's decision queue go to
     # the helm queue NOW (15-min rhythm), never to a weekly batch.
     if env["urgency"] == "critical" and env["destination"] == "helm-queue":
         req = {
@@ -176,7 +177,7 @@ def cmd_ingress(argv):
         shim = os.path.expanduser("~/.local/bin/openclaw")
         env_vars = dict(os.environ, BRAIN_WORKSPACE=ws)
         try:
-            out = subprocess.run([shim, "juno:enqueue"], input=json.dumps(req),
+            out = subprocess.run([shim, "atlas:enqueue"], input=json.dumps(req),
                                  capture_output=True, text=True, env=env_vars,
                                  timeout=30)
         except subprocess.TimeoutExpired:

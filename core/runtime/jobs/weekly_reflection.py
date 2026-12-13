@@ -8,7 +8,7 @@ Vertical slice: the suite's ``hippocampus_weekly_reflection`` job
 Flow:
   * separate-mind runtimes (codypc): ``run()`` → build_prompt → mind.invoke
     → complete (persistence by the adapter, deterministically).
-  * embedded-mind runtimes (juno): the agent's scheduled-task dispatch calls
+  * embedded-mind runtimes (atlas): the agent's scheduled-task dispatch calls
     ``build_prompt()``, performs the reflection itself, then calls
     ``complete()`` with the text.
 

@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from core.runtime.adapters import (  # noqa: E402
-    CodypcMemoryStore, CodypcRuntime, CodypcScheduler, JunoRuntime,
-    JunoScheduler,
+    CodypcMemoryStore, CodypcRuntime, CodypcScheduler, AtlasRuntime,
+    AtlasScheduler,
 )
 from core.runtime.contract import (  # noqa: E402
     ContractError, JobSpec, MemoryViolation, Runtime, ScriptResult,
@@ -46,7 +46,7 @@ class JobSpecTest(unittest.TestCase):
 class WeeklyReflectionJobTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="rt-test-")
-        self.rt = JunoRuntime(root=self.tmp.name, suite_root=ROOT)
+        self.rt = AtlasRuntime(root=self.tmp.name, suite_root=ROOT)
         self.job = WeeklyReflectionJob()
 
     def tearDown(self):
@@ -94,7 +94,7 @@ class WeeklyReflectionJobTest(unittest.TestCase):
         self.assertIn("becoming Y", self.rt.memory.read("memory/self/identity.md"))
 
     def test_run_with_embedded_mind_raises(self):
-        # Juno runtime has mind=None: run() must direct to build_prompt/complete.
+        # Atlas runtime has mind=None: run() must direct to build_prompt/complete.
         with self.assertRaises(ContractError):
             self.job.run(self.rt)
 
@@ -144,10 +144,10 @@ class CodypcStoreTest(unittest.TestCase):
         self.assertIn('days="6"', rendered)
 
 
-class JunoAdapterTest(unittest.TestCase):
+class AtlasAdapterTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="rt-test-")
-        self.rt = JunoRuntime(root=self.tmp.name, suite_root=ROOT)
+        self.rt = AtlasRuntime(root=self.tmp.name, suite_root=ROOT)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -170,7 +170,7 @@ class JunoAdapterTest(unittest.TestCase):
             self.rt.memory.write("../../evil", "x")
 
     def test_scheduler_emits_request_doc(self):
-        sched = JunoScheduler(self.tmp.name)
+        sched = AtlasScheduler(self.tmp.name)
         spec = JobSpec(id="hippocampus_weekly_reflection", kind="spawn",
                        days="6", hours="2", minutes="44", task="reflect")
         sched.schedule(spec)
@@ -214,7 +214,7 @@ class SafetyKernelTest(unittest.TestCase):
             self.assertTrue(self.rt.check_immutable(p), p)
         for p in ("skills/hippocampus-memory/scripts/reflect.sh",
                   "core/runtime/jobs/weekly_reflection.py",
-                  "core/runtime/adapters/juno.py",
+                  "core/runtime/adapters/atlas.py",
                   "deep-brain-kernel.py"):
             self.assertFalse(self.rt.check_immutable(p), p)
 
@@ -263,7 +263,7 @@ class DirectJobTest(unittest.TestCase):
 
     def _runtime_with(self, script_result=None, exc=None):
         tmp = tempfile.TemporaryDirectory(prefix="rt-direct-")
-        rt = JunoRuntime(root=tmp.name, suite_root=ROOT)
+        rt = AtlasRuntime(root=tmp.name, suite_root=ROOT)
         if exc is not None:
             def _raise(relpath, args=None, timeout_s=300):
                 raise exc
@@ -363,28 +363,28 @@ class RunScriptAdapterTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0)
         self.assertIn("ws=", res.output)
 
-    def test_juno_runs_real_script(self):
+    def test_atlas_runs_real_script(self):
         suite = Path(self.tmp.name) / "suite"
         suite.mkdir()
         rel = self._make_script(suite, "hello.sh",
-                                "#!/bin/bash\necho hello-juno\n")
-        rt = JunoRuntime(root=self.tmp.name, suite_root=suite)
+                                "#!/bin/bash\necho hello-atlas\n")
+        rt = AtlasRuntime(root=self.tmp.name, suite_root=suite)
         res = rt.run_script(rel)
         self.assertEqual(res.returncode, 0)
-        self.assertIn("hello-juno", res.output)
+        self.assertIn("hello-atlas", res.output)
 
-    def test_juno_reports_nonzero(self):
+    def test_atlas_reports_nonzero(self):
         suite = Path(self.tmp.name) / "suite"
         suite.mkdir()
         rel = self._make_script(suite, "fail.sh",
                                 "#!/bin/bash\necho oops >&2\nexit 3\n")
-        rt = JunoRuntime(root=self.tmp.name, suite_root=suite)
+        rt = AtlasRuntime(root=self.tmp.name, suite_root=suite)
         res = rt.run_script(rel)
         self.assertEqual(res.returncode, 3)
         self.assertIn("oops", res.output)
 
     def test_run_script_rejects_escape(self):
-        rt = JunoRuntime(root=self.tmp.name, suite_root=ROOT)
+        rt = AtlasRuntime(root=self.tmp.name, suite_root=ROOT)
         with self.assertRaises(ContractError):
             rt.run_script("../../etc/passwd")
 

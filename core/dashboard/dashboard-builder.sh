@@ -277,7 +277,7 @@ else
 fi
 
 
-# ── Juno link indicator: DATA-PLANE probe, never control-plane status ──────
+# ── Atlas link indicator: DATA-PLANE probe, never control-plane status ──────
 # The link state baked into the status bar below comes ONLY from the
 # heartbeat card's cached probe artifact (heartbeat-check-latest.json):
 # its dashboard_tunnel check verifies the path end-to-end FROM codypc
@@ -286,15 +286,15 @@ fi
 # The builder never probes and never SSHes — it reads the cached result
 # and its timestamp. Fresh (<=35m) pass = UP/green, fresh fail =
 # DOWN/red, anything older or unreadable = UNKNOWN/amber, never green.
-# JUNO_LINK_PROBE_FILE overrides the artifact path (fixture testing).
-JUNO_LINK_PROBE_FILE="${JUNO_LINK_PROBE_FILE:-$HOME/workspace/memory-backups/heartbeat-check-latest.json}"
-read -r LINK_STATE LINK_DOT LINK_TIME <<< "$(JUNO_LINK_PROBE_FILE="$JUNO_LINK_PROBE_FILE" python3 - <<'PYEOF'
+# ATLAS_LINK_PROBE_FILE overrides the artifact path (fixture testing).
+ATLAS_LINK_PROBE_FILE="${ATLAS_LINK_PROBE_FILE:-$HOME/workspace/memory-backups/heartbeat-check-latest.json}"
+read -r LINK_STATE LINK_DOT LINK_TIME <<< "$(ATLAS_LINK_PROBE_FILE="$ATLAS_LINK_PROBE_FILE" python3 - <<'PYEOF'
 import json, os, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 PT = ZoneInfo("America/Los_Angeles")
 try:
-    d = json.load(open(os.environ["JUNO_LINK_PROBE_FILE"]))
+    d = json.load(open(os.environ["ATLAS_LINK_PROBE_FILE"]))
     raw = d.get("ran_at", "")
     naive = datetime.strptime(raw.rsplit(" ", 1)[0], "%Y-%m-%d %H:%M:%S")
     when = naive.replace(tzinfo=PT)
@@ -313,9 +313,9 @@ except Exception:
 PYEOF
 )"
 case "$LINK_STATE" in
-  up)   LINK_TEXT="🔗 Juno link UP · probe $LINK_TIME" ;;
-  down) LINK_TEXT="🔗 Juno link DOWN · probe $LINK_TIME" ;;
-  *)    LINK_TEXT="🔗 Juno link unknown — last probe $LINK_TIME" ;;
+  up)   LINK_TEXT="🔗 Atlas link UP · probe $LINK_TIME" ;;
+  down) LINK_TEXT="🔗 Atlas link DOWN · probe $LINK_TIME" ;;
+  *)    LINK_TEXT="🔗 Atlas link unknown — last probe $LINK_TIME" ;;
 esac
 
 cat >> "$OUTPUT_FILE" << HEADER
@@ -335,7 +335,7 @@ cat >> "$OUTPUT_FILE" << HEADER
         <div class="statusbar-item"><span id="statusHealth">✅ —</span></div>
         <div class="statusbar-item" id="statusAutoWrap" title="autonomy contract mode (deep-brain-kernel.py --autonomy)"><span id="statusAuto"><span class="autonomy-pill steward">🛡 steward</span></span></div>
         <div class="statusbar-item" id="statusDeferWrap" title="weekly self-mod cycle deferral"><span id="statusDefer">⏸ cycle —</span></div>
-        <div class="statusbar-item" id="statusLinkWrap" title="Juno link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT</span></div>
+        <div class="statusbar-item" id="statusLinkWrap" title="Atlas link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT</span></div>
         <button class="regen-btn" id="regenBtn" title="Run every skill's sync-state.sh, then rebuild the dashboard">🔄 Regenerate</button>
     </div>
 

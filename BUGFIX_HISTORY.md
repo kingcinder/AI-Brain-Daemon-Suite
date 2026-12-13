@@ -28,11 +28,11 @@ install work earlier that morning. Full report summary in
 ### Bug: keeper wrote answers where askers never read them
 - **Found by:** ACC install work, 2026-11-25 ~02:47.
 - **Root cause:** the keeper's results-drop merge wrote answers only to
-  `memory/llm-results/`, but every asker reads `memory/juno-results/`.
+  `memory/llm-results/`, but every asker reads `memory/atlas-results/`.
   Every results-drop answer since the path diverged was invisible; the
   ACC organs' processing halves had no working driver from 2026-11-22.
 - **Fix:** keeper patched to write **both** directories. Round trip
-  proven end-to-end (test ask → answer read back from `juno-results/`).
+  proven end-to-end (test ask → answer read back from `atlas-results/`).
 
 ### Bug: ACC organs produced no dashboard fragments (D1)
 - **Root cause:** both ACC skills' `generate-dashboard.sh` were

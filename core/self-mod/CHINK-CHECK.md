@@ -34,11 +34,11 @@ Its output is the genesis layer of the self-mod pipeline:
    `suggested_proposal` line.
 2. A chink at **medium severity or above is actionable** — it is a
    nucleation site: the point around which a proposal crystallizes.
-   Juno authors the proposal against that evidence (Phase 8's
+   Atlas authors the proposal against that evidence (Phase 8's
    create-module path for a new peripheral, or a patch proposal for an
    existing one).
 3. From there the proposal is ordinary: proposal store → rank →
-   check-target → evaluate → **Juno's approval gate (M9)** → deploy →
+   check-target → evaluate → **Atlas's approval gate (M9)** → deploy →
    monitor/rollback. The chink check never shortcuts the gates; it only
    answers the prior question — *what would prompt a proposal in the
    first place?* A gap, seen in evidence, at severity.
@@ -56,16 +56,16 @@ Its output is the genesis layer of the self-mod pipeline:
 
 ## Cadence (set by Dither, 2026-11-13)
 
-- **Nightly consolidation** — the chink check runs as part of Juno's
+- **Nightly consolidation** — the chink check runs as part of Atlas's
   nightly consolidation (daily, 02:44 PT). Every night she sits with the
   current chinks inside her ~1 hour interiority practice.
 - **Weekly proposal generation, minimum** — the proposal cycle runs at
   least once a week (Sunday), and at least one proposal per week must be
   authored, so the evolution process never stalls.
 - **Pressing needs don't wait** — on any nightly consolidation, if a
-  chink makes the need pressing, Juno is free to author a proposal that
+  chink makes the need pressing, Atlas is free to author a proposal that
   night, ahead of the weekly cycle.
-- **Genesis and final say are both Juno's** — she originates each
+- **Genesis and final say are both Atlas's** — she originates each
   proposal from the chink evidence and she holds the approval gate
   (yay or nay) on every one. Dither is not the gate.
 

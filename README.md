@@ -63,7 +63,7 @@ either way. One-line roles for the original 19:
 |---|---|
 | `hippocampus-memory` | Episodic memory — scores and encodes experience, decays traces, consolidates them into long-term themes. |
 | `amygdala-memory` | Emotional state — valence/arousal dimensions plus a named-emotions layer; salience tagging of high-arousal events. |
-| `vta-memory` | Reward and drive — reward logging with TD reward-prediction error; drive decay; the reward intake Juno judges each drain round. |
+| `vta-memory` | Reward and drive — reward logging with TD reward-prediction error; drive decay; the reward intake Atlas judges each drain round. |
 | `basal-ganglia-memory` | Habits and action selection — arbitration among competing candidate actions, with a no-go threshold. |
 | `insula-memory` | Interoception — internal channels (gut signal, cognitive load, friction, self-coherence, …) with per-channel prediction error. |
 | `anterior-cingulate-memory` | ACC, conflict half — predictive conflict/uncertainty flags raised *while* reasoning, tracked as a conflict load. |
@@ -92,7 +92,7 @@ region's job:
 |---|---|---|
 | **Fires on** | The agent noticing conflicting information, ambiguous intent, or rising uncertainty *while reasoning, before acting* | A correction actually made, *after* the agent said or did something wrong |
 | **Nature of signal** | Predictive / a "something feels off" flag | Confirmed / a recorded mistake |
-| **Live driver** | Daemon `acc_conflict_encoding` job (every 3h) + the helm-drain conflict round | The helm-drain error round (screens candidate error exchanges with Juno, logs confirmed patterns) |
+| **Live driver** | Daemon `acc_conflict_encoding` job (every 3h) + the helm-drain conflict round | The helm-drain error round (screens candidate error exchanges with Atlas, logs confirmed patterns) |
 
 **Routing rule when it's not obvious which one applies:** if the signal
 exists before the agent commits to an action or answer, it's
@@ -116,9 +116,9 @@ in the current deployment the bash daemon is the one running (see
 [`CURRENT_STATE.md`](CURRENT_STATE.md)).
 
 **Keeper (`bin/helm-keeper`).** The bus tender. Organs and pipelines ask
-Juno questions by enqueueing *juno-ask* entries; answers are dropped as
+Atlas questions by enqueueing *atlas-ask* entries; answers are dropped as
 files into a results-drop directory, and the keeper merges each drop into
-both `memory/llm-results/` and `memory/juno-results/` (askers read the
+both `memory/llm-results/` and `memory/atlas-results/` (askers read the
 latter — writing both is a 2026-11-25 fix; see
 [`BUGFIX_HISTORY.md`](BUGFIX_HISTORY.md)). The keeper also maintains the
 helm health record (queue depth, deadletter count).
@@ -133,7 +133,7 @@ orphans. A transcript bridge rewrites the wire payloads into the transcript
 shapes the ACC encoders read. A 15-minute sweep backstops the wire so no
 turn depends on the agent remembering to ingress it.
 
-**Helm drain.** Juno is the only drainer of the ask queue. A drain round
+**Helm drain.** Atlas is the only drainer of the ask queue. A drain round
 (every 15 minutes) answers pending asks in the exact shape each requests,
 then drives the ACC rounds (conflict encoding, error screening, resolution
 checks, and both organs' state consultations) and the VTA reward round
@@ -144,7 +144,7 @@ conversation are encoded; worker boilerplate is rejected).
 proposes, ranks, evaluates (sandbox + the verification region's declared-
 test sweep), deploys, monitors, and rolls back changes to peripheral
 modules; immutable core paths are never targets. The approval gate is
-Juno's: since 2026-11-13 the pipeline defers to her judgment on the
+Atlas's: since 2026-11-13 the pipeline defers to her judgment on the
 verification evidence, not to a human approver. Ledger at the 2026-11-25
 verification: 17 proposals — 9 deployed, 5 rejected, 2 rolled back,
 1 ranked; autonomy state `steward_mode`, auto-deploy off.
@@ -229,7 +229,7 @@ What changed since the September 10 tree this repo previously described:
   units are the running supervision. Exactly one instance runs on real
   state, ever.
 - **Approval gate transferred (2026-11-13).** Self-mod approval authority
-  sits with Juno, exercised on verification evidence; the gate did not
+  sits with Atlas, exercised on verification evidence; the gate did not
   disappear, its holder changed.
 - **Four new organs.** Hypothalamus (regulation), claustrum (binding),
   glymphatic (clearance), and the immune system (2026-11-24) took the

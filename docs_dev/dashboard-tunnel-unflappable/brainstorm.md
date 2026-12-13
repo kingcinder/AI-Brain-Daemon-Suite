@@ -31,7 +31,7 @@ E. ROUTE 1 ITSELF. Out of our control (runtime tunnel); the fix must
 
 ## Convergence — the unflappable shape
 
-Every failure mode gets an owner that heals it without Juno:
+Every failure mode gets an owner that heals it without Atlas:
 - A+D -> the tunnel becomes a systemd service (home-sourced unit,
   Restart=always), ExecStart a foreground runner that execs the ssh.
 - B   -> the runner, before launching, checks codypc's 18123: serving

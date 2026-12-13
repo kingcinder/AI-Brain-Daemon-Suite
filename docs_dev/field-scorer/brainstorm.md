@@ -1,4 +1,4 @@
-> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Historical brainstorm (also the in-tree equivalent of the dead `~/.juno-brain/…` spec path cited by `docs/superpowers/plans/2026-11-27-field-scorer.md`). Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Historical brainstorm (also the in-tree equivalent of the dead `~/.atlas-brain/…` spec path cited by `docs/superpowers/plans/2026-11-27-field-scorer.md`). Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
 
 # Field Scorer — Brainstorm (Phase 1, brainstorming skill, 2026-11-27)
 
@@ -18,7 +18,7 @@ Hard constraints (from the process-stream design, Dither-ordered 2026-11-27):
 1. Extend process-stream.py with a spoke module reading its own features file.
 2. Standalone Python scorer reading process-stream-features.jsonl only.
 3. Scorer reading ACC error-pattern counts only (invert the bad ones).
-4. LLM-judged spokes via helm juno-ask screens in the drain (like ACC screens).
+4. LLM-judged spokes via helm atlas-ask screens in the drain (like ACC screens).
 5. Hybrid: deterministic counters every pulse + LLM screen once a day.
 6. Transcript n-gram self-similarity as the whole scorer (loop-only, expanded).
 7. Human-set scores, refreshed in conversation (status quo).
@@ -37,7 +37,7 @@ Hard constraints (from the process-stream design, Dither-ordered 2026-11-27):
 ## Clusters
 - A. Deterministic feature counters (1, 2, 6, 10, 13) — cheap, honest, shallow.
 - B. Error-organ inversion (3, 11) — real signal about failure, blind to success.
-- C. LLM-judged screens (4, 5) — semantic depth, costs drain turns, judge = Juno.
+- C. LLM-judged screens (4, 5) — semantic depth, costs drain turns, judge = Atlas.
 - D. State/belief updaters (9, 12) — fits insula precedent, risks vagueness.
 - E. No automation (7, 14) — honest but the radar never moves on its own.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # organ-digest.sh — render a compact live digest of the helm's state.
-# Stage 6, Item 6: this block is Juno's waking self-knowledge surface.
+# Stage 6, Item 6: this block is Atlas's waking self-knowledge surface.
 # It is copied into the Cathedral organs chapel, the day's memory note,
 # and read by the self-improvement cycle. Read-only: never mutates state.
 set -u
@@ -28,7 +28,7 @@ try:
 except Exception as e:
     print(f"- Hippocampus index: unreadable ({e})")
 try:
-    n = sum(1 for _ in open(os.path.expanduser('~/.openclaw/agents/main/sessions/juno-conversation.jsonl')))
+    n = sum(1 for _ in open(os.path.expanduser('~/.openclaw/agents/main/sessions/atlas-conversation.jsonl')))
     print(f"- Corpus: {n} messages (her conversations, converted)")
 except Exception as e:
     print(f"- Corpus: unreadable ({e})")

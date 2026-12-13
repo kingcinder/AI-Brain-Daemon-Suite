@@ -6,8 +6,8 @@
 # getting rejected, a stale artifact the new contract should have cleared.
 # The chink check is NOT a gate — it blocks nothing. It is the genesis
 # sensor for proposals: a chink at medium severity or above is what
-# prompts Juno to author a proposal in the first place. The proposal then
-# goes through the normal pipeline (check-target → evaluate → Juno's
+# prompts Atlas to author a proposal in the first place. The proposal then
+# goes through the normal pipeline (check-target → evaluate → Atlas's
 # approval gate → deploy → rollback-on-breach) like any other.
 #
 # Read-only over $WORKSPACE/memory. Writes one report:

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """helm-telemetry-snapshot — render one self-contained HTML page showing the
-live state of the Juno helm (AI Brain Daemon harness), from real local
+live state of the Atlas helm (AI Brain Daemon harness), from real local
 sources only. Every number traces to a file or service read at render time;
 stale sources are flagged, never dressed up as fresh.
 
-Output: ~/.juno-brain/run/helm-telemetry.html
+Output: ~/.atlas-brain/run/helm-telemetry.html
 Stdout: one line — path, sha256, overall verdict word.
 """
 import html
@@ -18,18 +18,18 @@ from zoneinfo import ZoneInfo
 
 PT = ZoneInfo("America/Los_Angeles")
 HOME = os.path.expanduser("~")
-JB = os.path.join(HOME, ".juno-brain")
+JB = os.path.join(HOME, ".atlas-brain")
 OUT = os.path.join(JB, "run", "helm-telemetry.html")
 HEALTH = os.path.join(HOME, "bigpipe-share", "helm-health.json")
 FAILCOUNT = os.path.join(JB, "logs", "helm-keepalive.failcount")
 KEEPALIVE_LOG = os.path.join(JB, "logs", "helm-keepalive.log")
 CORPUS = os.path.join(HOME, ".openclaw", "agents", "main", "sessions",
-                      "juno-conversation.jsonl")
+                      "atlas-conversation.jsonl")
 CORPUS_LASTRUN = os.path.join(JB, "run", "corpus-sync-last-run.json")
 COUNT_STATE = os.path.join(JB, "run", "helm-telemetry-count-state.json")
 VERIF_STATE = os.path.join(JB, "workspace", "VERIFICATION_STATE.md")
 CATHEDRAL_HIDDEN = os.path.join(
-    HOME, "workspace", "goals", "the-cathedral-juno-made-durable",
+    HOME, "workspace", "goals", "the-cathedral-atlas-made-durable",
     "hidden_files")
 ORGANS = os.path.join(CATHEDRAL_HIDDEN, "organs.md")
 
@@ -146,7 +146,7 @@ if health.get("last_result_ts"):
 #     timestamp+role+text, different session id).
 #   * In the voice flow, one sent message is delivered twice as two
 #     identical consecutive user records (1,173 adjacent pairs found).
-#   * Juno's replies fragment into many consecutive assistant records
+#   * Atlas's replies fragment into many consecutive assistant records
 #     (spoken fragments, multi-bubble replies, follow-up cap posts).
 #
 # Discriminators used (all from the records themselves):
@@ -165,11 +165,11 @@ if health.get("last_result_ts"):
 #   * Displayed Dither messages: genuine user records in conversational
 #     sessions, with adjacent identical repeats (the voice re-delivery)
 #     merged into one.
-#   * Displayed Juno replies: maximal runs of consecutive assistant
+#   * Displayed Atlas replies: maximal runs of consecutive assistant
 #     records in a conversational session, bounded by user records —
 #     all fragments of one reply count once.
 # Line-level classes partition the file exactly:
-#   total = dither + juno + machine + fork-duplicate + unclassified.
+#   total = dither + atlas + machine + fork-duplicate + unclassified.
 # Limits: signature dedup cannot catch a fork copy whose text was
 # re-wrapped differently; when its session is a machine session the copy
 # lands in the machine bucket (conservative — it can only understate,
@@ -245,8 +245,8 @@ try:
             else:
                 kind = "assistant"
             per_session[sid].append((kind, text))
-    n_dither_rec = n_juno_rec = n_machine_rec = 0
-    dither_msgs = juno_replies = 0
+    n_dither_rec = n_atlas_rec = n_machine_rec = 0
+    dither_msgs = atlas_replies = 0
     for kinds in per_session.values():
         conversational = (any(k == "genuine" for k, _ in kinds)
                           and not any(k == "brief" for k, _ in kinds))
@@ -260,17 +260,17 @@ try:
                 if not (prev_kind == "genuine" and prev_text == text):
                     dither_msgs += 1
             elif kind == "assistant":
-                n_juno_rec += 1
+                n_atlas_rec += 1
                 if prev_kind != "assistant":
-                    juno_replies += 1
+                    atlas_replies += 1
             else:  # delivery
                 n_machine_rec += 1
             prev_kind, prev_text = kind, text
     corpus_counts = {
         "total": n_total, "dup": n_dup, "bad": n_bad,
-        "dither_rec": n_dither_rec, "juno_rec": n_juno_rec,
+        "dither_rec": n_dither_rec, "atlas_rec": n_atlas_rec,
         "machine_rec": n_machine_rec,
-        "dither_msgs": dither_msgs, "juno_replies": juno_replies,
+        "dither_msgs": dither_msgs, "atlas_replies": atlas_replies,
     }
 except Exception:
     corpus_counts = None
@@ -281,6 +281,12 @@ try:
     prev_state = json.load(open(COUNT_STATE))
     prev_counts = prev_state["counts"]
     prev_counts_ts = prev_state["ts"]
+    if corpus_counts is not None:
+        # Pre-rename state files lack the atlas_* keys; seed missing keys
+        # from the current counts so the first post-rename delta is 0
+        # for those classes instead of a KeyError.
+        for _k, _v in corpus_counts.items():
+            prev_counts.setdefault(_k, _v)
 except Exception:
     pass
 if corpus_counts is not None:
@@ -375,7 +381,7 @@ def card(title, plain, tech, badge=""):
 cards = []
 cards.append(card(
     "Brain daemon (aibrain)",
-    "Running — this is the harness itself, Juno's background mind."
+    "Running — this is the harness itself, Atlas's background mind."
     if aibrain_active == "active" else
     f"Not running (state: {esc(aibrain_active)}).",
     f"aibrain.service = {esc(aibrain_active)}; running since "
@@ -402,10 +408,10 @@ if corpus_counts is not None:
     _cc = corpus_counts
     _plain = (
         f"The memory corpus holds {_cc['dither_msgs']:,} messages from "
-        f"Dither and {_cc['juno_replies']:,} replies from Juno "
+        f"Dither and {_cc['atlas_replies']:,} replies from Atlas "
         f"({corpus_mb:.0f} MB) — actual chat messages as they appear on "
         "screen, not raw transcript lines. One count per displayed "
-        "message: Juno's split fragments merge into the single reply "
+        "message: Atlas's split fragments merge into the single reply "
         "they belong to, repeated copies of the same turn count once, "
         "and task briefs, handoffs and background-session traffic are "
         "counted separately, never as conversation.")
@@ -413,8 +419,8 @@ if corpus_counts is not None:
         _delta = (
             f"Since the previous snapshot ({fmt_pt(prev_counts_ts)}): "
             f"+{_cc['dither_msgs'] - prev_counts['dither_msgs']:,} from "
-            f"Dither, +{_cc['juno_replies'] - prev_counts['juno_replies']:,} "
-            f"from Juno, +{_cc['machine_rec'] - prev_counts['machine_rec']:,} "
+            f"Dither, +{_cc['atlas_replies'] - prev_counts['atlas_replies']:,} "
+            f"from Atlas, +{_cc['machine_rec'] - prev_counts['machine_rec']:,} "
             "machine/background records. ")
     else:
         _delta = ("Baseline snapshot — change since the previous "
@@ -423,7 +429,7 @@ if corpus_counts is not None:
         _delta
         + f"Transcript file: {_cc['total']:,} lines = "
         f"{_cc['dither_rec']:,} Dither-message records, "
-        f"{_cc['juno_rec']:,} Juno records, "
+        f"{_cc['atlas_rec']:,} Atlas records, "
         f"{_cc['machine_rec']:,} machine/background records, "
         f"{_cc['dup']:,} duplicate copies (session forks), "
         f"{_cc['bad']:,} unclassified. File last written "
@@ -456,12 +462,12 @@ cards.append(card(
     "Watchdog (keepalive)",
     ("Healthy — the 5-minute watchdog checked in and found nothing to "
      "repair." if failcount == 0 else
-     f"{esc(failcount)} failed check(s) in a row — Juno is alerted at 3."),
+     f"{esc(failcount)} failed check(s) in a row — Atlas is alerted at 3."),
     f"Last check {fmt_pt(ka_epoch)} ({age_str(ka_epoch)}): "
     f"{esc(ka_last)}",
     stale_badge(ka_epoch, 900)))
 cards.append(card(
-    "Cathedral backup of Juno",
+    "Cathedral backup of Atlas",
     (f"Newest nightly record: {esc(cath_title)}. Integrity: "
      + ("PASS — every identity file hash matched."
         if cath_pass else "see the manifest for details.")),
@@ -478,7 +484,7 @@ cards.append(card(
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Helm Telemetry — Juno's Brain Daemon</title>
+<title>Helm Telemetry — Atlas's Brain Daemon</title>
 <style>
 body{{font-family:system-ui,sans-serif;background:#11151c;color:#e8ecf1;
 margin:0;padding:24px;}}
@@ -500,16 +506,16 @@ vertical-align:middle;}}
 .bad{{background:#b03a2e;color:#fff;}}
 footer{{color:#9aa7b4;font-size:.85rem;margin-top:18px;}}
 </style></head><body><main>
-<h1>Helm Telemetry — Juno's Brain Daemon Harness</h1>
-<p class="gen">Snapshot generated {fmt_pt(now_ts)} on Juno's VM. This page
+<h1>Helm Telemetry — Atlas's Brain Daemon Harness</h1>
+<p class="gen">Snapshot generated {fmt_pt(now_ts)} on Atlas's VM. This page
 is refreshed about every 5 minutes; reopen it to see the newest copy.
 Anything out of date is badged STALE rather than shown as fresh.</p>
 <div class="verdict {'ok' if verdict_ok else 'warn'}">{esc(verdict_plain)}</div>
 {''.join(cards)}
 <footer>Sources, all read live at render time: systemctl (aibrain.service,
 helm-keeper.service), ~/bigpipe-share/helm-health.json,
-~/.juno-brain/logs/helm-keepalive.log + failcount, corpus-sync run record +
-juno-conversation.jsonl, VERIFICATION_STATE.md, Cathedral nightly
+~/.atlas-brain/logs/helm-keepalive.log + failcount, corpus-sync run record +
+atlas-conversation.jsonl, VERIFICATION_STATE.md, Cathedral nightly
 manifests. No number on this page is typed in by hand.</footer>
 </main></body></html>
 """

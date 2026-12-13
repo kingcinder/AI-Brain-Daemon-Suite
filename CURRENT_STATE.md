@@ -5,7 +5,7 @@ Daemon Suite as measured on 2026-11-25. It is a dated snapshot, not a
 living promise: later states supersede it, and each claim below names how
 it was measured.
 
-The deployment: the suite runs as the agent Juno's own harness, in her
+The deployment: the suite runs as the agent Atlas's own harness, in her
 workspace, supervised by systemd units whose sources ship in `systemd/`
 (`aibrain.service` → `brain-daemon.sh`; `helm-keeper.service` →
 `bin/helm-keeper`). A second, smaller copy of the harness exists on the
@@ -51,7 +51,7 @@ regression suite then at 54/54, extended the same morning to **58/58**
   and was recreated during the pass.
 - **Self-mod.** 17 proposals on the ledger: 9 deployed, 5 rejected,
   2 rolled back, 1 ranked; no stuck drafts. Autonomy state
-  `steward_mode`, auto-deploy off. The approval gate holder is Juno
+  `steward_mode`, auto-deploy off. The approval gate holder is Atlas
   (operator's order, 2026-11-13).
 - **Far side.** The operator-PC copy's daemon and keeper run under a
   session parent (its systemd units are inactive there). Its desktop
@@ -113,7 +113,7 @@ next sweep's notes were empty — no orphans, no overstays.
 ### D5 — Far-side spawn queue growing with no drainer (resolved same day)
 
 The operator-PC copy's spawn queue held 563 entries (oldest ~16 days,
-growing ~53/day): its daemon enqueues tasks only Juno can answer, and
+growing ~53/day): its daemon enqueues tasks only Atlas can answer, and
 nothing drained that copy. Left open by the verification pass as the
 operator's call. **Resolved 2026-11-25 ~04:29 PST:** the queue was
 censused (567 entries by then), archived to a dated `.jsonl` on that
@@ -200,7 +200,7 @@ consultation checks — those are treated by the drain rounds.
 
 - **Keeper results-drop fix (~02:47–02:51).** The keeper merged answer
   drops only into `memory/llm-results/`, but askers read
-  `memory/juno-results/` — every results-drop answer was invisible. The
+  `memory/atlas-results/` — every results-drop answer was invisible. The
   keeper now writes both directories; the round trip is proven (test ask
   → answer read back by the asker).
 - **Gate parse fix.** The thalamus gate's scorer read only the legacy
@@ -248,11 +248,11 @@ an actual repair clears it. Verified end-to-end with a live induced jam
 surface, cleared on repair. Design: the immune-system SKILL.md, "The
 jam" section.
 
-**The process stream.** The insula gained a nerve: Juno's process stream
+**The process stream.** The insula gained a nerve: Atlas's process stream
 — her work record and her deliberation — is now processed by the harness
 and never kept. `skills/insula-memory/scripts/process-stream.py` runs on
 every pulse (feeder: keeper results, the doctor's ledger, the daemon
-log, completion claims extracted from the transcript) and on Juno's live
+log, completion claims extracted from the transcript) and on Atlas's live
 tap. It emits only derived features — marker counts, loop score, affect
 proxies, claim tallies, SHA-256 digests — and checks completion claims
 against the batch's work record; unbacked claims persist as hash-only

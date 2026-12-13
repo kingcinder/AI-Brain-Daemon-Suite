@@ -110,7 +110,7 @@ if [ "$WITH_INFERENCE" -eq 1 ]; then
     WITH_INFERENCE=0
   else
     # Offline synthesis only in this phase; release immediately after "reservation"
-    # (the full Juno path is Phase 3 / spawn). Holding the slot documents the contract.
+    # (the full Atlas path is Phase 3 / spawn). Holding the slot documents the contract.
     semaphore_release_inference || true
     WITH_INFERENCE=0
   fi

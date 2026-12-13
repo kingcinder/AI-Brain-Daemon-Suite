@@ -1,21 +1,21 @@
 #!/bin/bash
-# shadow-supervise.sh — Stage 2 shadow-run supervisor (AI Brain Daemon → Juno
+# shadow-supervise.sh — Stage 2 shadow-run supervisor (AI Brain Daemon → Atlas
 # integration). This VM has no user-systemd bus (systemctl --user cannot
 # connect), so this script provides the equivalent supervision systemd gives
 # codypc's aibrain.service / helm-keeper.service (Restart=always):
 #   - detached launch via setsid (survives shell/session exit)
-#   - PID files under ~/.juno-brain/run/
-#   - stdout/stderr to ~/.juno-brain/logs/
+#   - PID files under ~/.atlas-brain/run/
+#   - stdout/stderr to ~/.atlas-brain/logs/
 #   - restart-on-death is driven by shadow-watchdog.sh (cron, ~10 min),
 #     which calls this script's start-* subcommands.
-# SHADOW ONLY: everything is pinned to ~/.juno-brain/workspace-shadow.
-# The pristine transplant (~/.juno-brain/workspace) and codypc's live
+# SHADOW ONLY: everything is pinned to ~/.atlas-brain/workspace-shadow.
+# The pristine transplant (~/.atlas-brain/workspace) and codypc's live
 # suite are never touched by this script.
 set -u
 
-SHADOW="$HOME/.juno-brain/workspace-shadow"
-RUN_DIR="$HOME/.juno-brain/run"
-LOG_DIR="$HOME/.juno-brain/logs"
+SHADOW="$HOME/.atlas-brain/workspace-shadow"
+RUN_DIR="$HOME/.atlas-brain/run"
+LOG_DIR="$HOME/.atlas-brain/logs"
 DAEMON_PID_FILE="$RUN_DIR/aibrain-shadow.pid"
 KEEPER_PID_FILE="$RUN_DIR/helm-keeper-shadow.pid"
 DAEMON_LOG="$LOG_DIR/aibrain-shadow.log"
@@ -103,7 +103,7 @@ start_keeper() {
     return 0
   fi
   setsid env WORKSPACE="$SHADOW" BRAIN_WORKSPACE="$SHADOW" OPENCLAW_WORKSPACE="$SHADOW" \
-    python3 "$HOME/.juno-brain/bin/helm-keeper-shadow" >> "$KEEPER_LOG" 2>&1 < /dev/null &
+    python3 "$HOME/.atlas-brain/bin/helm-keeper-shadow" >> "$KEEPER_LOG" 2>&1 < /dev/null &
   sleep 2
   pid=$(pgrep -u "$(id -u)" -f "helm-keeper-shadow" | head -1 || true)
   if [ -n "$pid" ]; then

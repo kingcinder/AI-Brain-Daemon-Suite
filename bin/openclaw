@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""openclaw — Juno helm shim (the spawn/juno seat of the AI Brain Daemon Suite).
+"""openclaw — Atlas helm shim (the spawn/atlas seat of the AI Brain Daemon Suite).
 
-Dyther's decision 2026-11-08: openclaw's role is reassigned to Juno. This
+Dyther's decision 2026-11-08: openclaw's role is reassigned to Atlas. This
 shim implements the exact CLI surface the suite already calls, backed by a
-durable on-disk queue that Juno drains as real agent turns:
+durable on-disk queue that Atlas drains as real agent turns:
 
   openclaw sessions:spawn --task "<text>" [--label <name>]
       -> append one task record to the queue (atomic, fsynced), print
@@ -13,21 +13,21 @@ durable on-disk queue that Juno drains as real agent turns:
   openclaw cron add --agent-turn "<text>"
       -> same queue, type "agent-turn" (surface named in the daemon header).
 
-  openclaw juno:enqueue            (internal verb, used by juno-ask.sh)
+  openclaw atlas:enqueue            (internal verb, used by atlas-ask.sh)
       reads a JSON request {"system":..., "user":..., "json":bool} on stdin,
-      enqueues type "juno", prints the task id on stdout.
-  openclaw juno:result <id>
-      prints the response text if Juno has responded (exit 0), exit 3 while
+      enqueues type "atlas", prints the task id on stdout.
+  openclaw atlas:result <id>
+      prints the response text if Atlas has responded (exit 0), exit 3 while
       pending, exit 4 if the task is unknown/dead-lettered.
 
-  openclaw drain:next [--limit N]     (Juno's drain surface)
+  openclaw drain:next [--limit N]     (Atlas's drain surface)
       prints unacked task records (oldest first) as JSON lines. Does NOT
       advance anything — delivery is at-least-once; ack is explicit.
   openclaw drain:ack <id> ok|failed [--note "<text>"]
       records the outcome in the results log (fsynced). A "failed" ack
       requeues the task with attempts+1; at 3 attempts it is dead-lettered.
-  openclaw drain:respond <id>         (answer a juno task; response on stdin)
-      writes the juno result file and records the outcome.
+  openclaw drain:respond <id>         (answer an atlas task; response on stdin)
+      writes the atlas result file and records the outcome.
 
   openclaw health | --health
       one JSON object: queue depth, oldest unacked age, dead-letter count,
@@ -73,7 +73,7 @@ def paths():
         "lock": os.path.join(mem, ".helm.lock"),
         "watermark": os.path.join(mem, "spawn-queue.watermark"),
         "health": os.path.join(mem, "helm-health.json"),
-        "juno_results": os.path.join(mem, "juno-results"),
+        "atlas_results": os.path.join(mem, "atlas-results"),
     }
 
 
@@ -236,21 +236,21 @@ def cmd_cron(p, argv):
     return 0
 
 
-def cmd_juno_enqueue(p):
+def cmd_atlas_enqueue(p):
     try:
         req = json.loads(sys.stdin.read() or "{}")
     except ValueError:
-        sys.stderr.write("openclaw(shim): juno:enqueue needs a JSON request on stdin\n")
+        sys.stderr.write("openclaw(shim): atlas:enqueue needs a JSON request on stdin\n")
         return 2
     if not req.get("user"):
-        sys.stderr.write("openclaw(shim): juno request missing 'user'\n")
+        sys.stderr.write("openclaw(shim): atlas request missing 'user'\n")
         return 2
     rec = {
         "id": new_id(),
         "ts": now_iso(),
         "epoch": time.time(),
-        "type": "juno",
-        "label": req.get("label", "juno-ask"),
+        "type": "atlas",
+        "label": req.get("label", "atlas-ask"),
         "system": req.get("system", ""),
         "user": req["user"],
         "json": bool(req.get("json")),
@@ -261,11 +261,11 @@ def cmd_juno_enqueue(p):
     return 0
 
 
-def cmd_juno_result(p, argv):
+def cmd_atlas_result(p, argv):
     if not argv:
         return 2
     tid = argv[0]
-    result_file = os.path.join(p["juno_results"], tid + ".txt")
+    result_file = os.path.join(p["atlas_results"], tid + ".txt")
     if os.path.exists(result_file):
         with open(result_file, "r", encoding="utf-8") as fh:
             sys.stdout.write(fh.read())
@@ -351,15 +351,15 @@ def cmd_drain_respond(p, argv):
         if target is None:
             sys.stderr.write("openclaw(shim): unknown task id %s\n" % tid)
             return 4
-        os.makedirs(p["juno_results"], exist_ok=True)
-        tmp = os.path.join(p["juno_results"], tid + ".tmp")
-        final = os.path.join(p["juno_results"], tid + ".txt")
+        os.makedirs(p["atlas_results"], exist_ok=True)
+        tmp = os.path.join(p["atlas_results"], tid + ".tmp")
+        final = os.path.join(p["atlas_results"], tid + ".txt")
         with open(tmp, "w", encoding="utf-8") as fh:
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
         os.rename(tmp, final)
-        _record_result(p, target, "responded", "juno response %d chars" % len(text))
+        _record_result(p, target, "responded", "atlas response %d chars" % len(text))
         print("responded %s" % tid)
         return 0
 
@@ -402,10 +402,10 @@ def main(argv):
         return cmd_spawn(p, rest)
     if verb == "cron":
         return cmd_cron(p, rest)
-    if verb == "juno:enqueue":
-        return cmd_juno_enqueue(p)
-    if verb == "juno:result":
-        return cmd_juno_result(p, rest)
+    if verb == "atlas:enqueue":
+        return cmd_atlas_enqueue(p)
+    if verb == "atlas:result":
+        return cmd_atlas_result(p, rest)
     if verb == "drain:next":
         return cmd_drain_next(p, rest)
     if verb == "drain:ack":
@@ -415,7 +415,7 @@ def main(argv):
     if verb in ("health", "--health"):
         return cmd_health(p)
     if verb in ("--version", "version"):
-        print("openclaw helm-shim 1.0 (Juno queue seat)")
+        print("openclaw helm-shim 1.0 (Atlas queue seat)")
         return 0
     sys.stderr.write("openclaw(shim): unknown verb %r\n" % verb)
     return 2

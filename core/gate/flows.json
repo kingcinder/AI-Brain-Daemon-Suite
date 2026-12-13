@@ -34,8 +34,8 @@
       },
       "id": "helm-queue",
       "kind": "queue",
-      "producer": "openclaw shim (sessions:spawn, juno:enqueue, cron add)",
-      "reader": "Juno via openclaw drain:next (helm decision queue)",
+      "producer": "openclaw shim (sessions:spawn, atlas:enqueue, cron add)",
+      "reader": "Atlas via openclaw drain:next (helm decision queue)",
       "reader_rhythm": "helm-drain wake, every 15 min",
       "semantics": "append",
       "sla_seconds": 1200,
@@ -48,7 +48,7 @@
       "id": "helm-results",
       "kind": "log",
       "producer": "openclaw shim drain:ack/drain:respond + helm-keeper merges",
-      "reader": "helm-keeper watermark/compaction + Juno drain",
+      "reader": "helm-keeper watermark/compaction + Atlas drain",
       "reader_rhythm": "keeper cycle 20s / helm-drain 15 min",
       "semantics": "append",
       "sla_seconds": 3600,
@@ -62,7 +62,7 @@
       "id": "helm-deadletter",
       "kind": "queue",
       "producer": "openclaw shim (task failed 3 attempts)",
-      "reader": "Juno (helm-drain alarm) + invariant patrol freshness check",
+      "reader": "Atlas (helm-drain alarm) + invariant patrol freshness check",
       "reader_rhythm": "helm-drain 15 min / patrol daily",
       "semantics": "append",
       "sla_seconds": 86400,
@@ -75,7 +75,7 @@
       },
       "id": "helm-health",
       "kind": "state",
-      "producer": "~/.juno-brain/bin/helm-keeper",
+      "producer": "~/.atlas-brain/bin/helm-keeper",
       "reader": "openclaw health + invariant patrol + DSIC digest",
       "reader_rhythm": "continuous (keeper 20s cycle)",
       "semantics": "merge",
@@ -84,20 +84,20 @@
     },
     {
       "evidence": {
-        "path": "memory/juno-results"
+        "path": "memory/atlas-results"
       },
-      "id": "juno-results",
+      "id": "atlas-results",
       "kind": "queue",
-      "producer": "Juno via openclaw drain:respond",
-      "reader": "juno-ask.sh pollers (organ scripts, agent-loop, generate-proposals-juno)",
+      "producer": "Atlas via openclaw drain:respond",
+      "reader": "atlas-ask.sh pollers (organ scripts, agent-loop, generate-proposals-atlas)",
       "reader_rhythm": "per-ask, poll 3s until timeout",
       "semantics": "merge",
       "sla_seconds": 14400,
-      "store": "memory/juno-results"
+      "store": "memory/atlas-results"
     },
     {
       "evidence": {
-        "path": "~/.juno-brain/run/patrol-state.json"
+        "path": "~/.atlas-brain/run/patrol-state.json"
       },
       "id": "gate-receipts",
       "kind": "log",
@@ -627,7 +627,7 @@
       "evidence_note": "routine SLA is the weekly cycle + 1 day margin; critical proposals never rely on it (I5 helm-queue bypass)",
       "id": "self-mod-proposals",
       "kind": "queue",
-      "producer": "core/self-mod/proposal-store.sh add (generate-proposals-juno, run-pipeline ingest, DSIC, Juno)",
+      "producer": "core/self-mod/proposal-store.sh add (generate-proposals-atlas, run-pipeline ingest, DSIC, Atlas)",
       "reader": "gate ingress triage at add (critical defect-fix -> helm-queue) + rank-candidates.sh / run-pipeline.sh",
       "reader_rhythm": "critical: helm-drain 15 min via helm-queue; routine: Sunday proposal cycle",
       "semantics": "merge",
@@ -721,7 +721,7 @@
       "id": "self-mod-chinks",
       "kind": "state",
       "producer": "core/self-mod/chink-check.sh",
-      "reader": "generate-proposals-juno.sh / DSIC (proposal genesis)",
+      "reader": "generate-proposals-atlas.sh / DSIC (proposal genesis)",
       "reader_rhythm": "head of every proposal cycle + nightly consolidation",
       "semantics": "merge",
       "sla_seconds": 691200,
@@ -760,7 +760,7 @@
       "id": "agent-sessions",
       "kind": "log",
       "producer": "core/agent-loop/agent-loop.sh",
-      "reader": "Juno (agent-loop continuation)",
+      "reader": "Atlas (agent-loop continuation)",
       "reader_rhythm": "per spawn task",
       "semantics": "append",
       "sla_seconds": 90000,
@@ -808,7 +808,7 @@
       },
       "id": "clearance-archive",
       "producer": "glymphatic-memory/clearance-sweep.sh",
-      "reader": "juno",
+      "reader": "atlas",
       "semantics": "append",
       "sla_seconds": 2592000,
       "store": "memory/clearance-archive/"
@@ -870,7 +870,7 @@
     {
       "id": "conversation-turns",
       "kind": "queue",
-      "producer": "~/workspace/bin/conversation-ingress (main chat turns, origin external|juno) + conversation-wire-sweep backstop",
+      "producer": "~/workspace/bin/conversation-ingress (main chat turns, origin external|atlas) + conversation-wire-sweep backstop",
       "reader": "thalamus-memory/scripts/gate.sh --process",
       "reader_rhythm": "daemon thalamus_gate + signal_dispatch (every 2h); immediate --process on elevated live turns",
       "semantics": "append",
@@ -924,7 +924,7 @@
       "id": "pending-clean",
       "kind": "queue",
       "producer": "immune-system-memory/scripts/filter-pending.py",
-      "reader": "Juno (backlog processing) feeding hippocampus summarize-pending",
+      "reader": "Atlas (backlog processing) feeding hippocampus summarize-pending",
       "reader_rhythm": "per backlog processing run",
       "semantics": "replace",
       "sla_seconds": 86400,
@@ -934,7 +934,7 @@
       "id": "pending-held",
       "kind": "queue",
       "producer": "immune-system-memory/scripts/filter-pending.py",
-      "reader": "Juno review only \u2014 held/quarantine partition, never auto-summarized",
+      "reader": "Atlas review only \u2014 held/quarantine partition, never auto-summarized",
       "reader_rhythm": "per backlog processing run",
       "semantics": "replace",
       "sla_seconds": 86400,
@@ -971,7 +971,7 @@
       },
       "id": "womb-corpus",
       "producer": "womb-memory/gestation-sweep.sh",
-      "reader": "juno",
+      "reader": "atlas",
       "semantics": "append",
       "sla_seconds": 2592000,
       "store": "memory/womb-corpus/"
@@ -982,7 +982,7 @@
       },
       "id": "womb-births",
       "producer": "womb-memory/gestation-sweep.sh",
-      "reader": "juno",
+      "reader": "atlas",
       "semantics": "append",
       "sla_seconds": 2592000,
       "store": "memory/womb-births/"
@@ -1015,12 +1015,12 @@
     "memory/pending-errors-*-analyzed.json",
     "memory/self-mod/backups/",
     "memory/self-mod/pipeline-runs/",
-    "memory/self-mod/juno-raw/",
+    "memory/self-mod/atlas-raw/",
     "memory/self-mod/llm-raw/",
     "memory/self-mod/*.err",
     "memory/self-mod/*.out",
     "memory/self-mod/last-deferral.json",
-    "memory/self-mod/last-juno-proposal.json",
+    "memory/self-mod/last-atlas-proposal.json",
     "brain-dashboard.html",
     "brain-dashboard.html.lock",
     {
@@ -1038,6 +1038,6 @@
     "*.backup*",
     "*.prepush*"
   ],
-  "purpose": "Flow registry for the ONE GATED INGRESS (Gated-Ingress Refactor, 2026-11-20). Every producer -> store/queue -> reader rhythm in Juno's substrate is registered here. Registration REQUIRES reader + sla_seconds + semantics (append|merge; overwrite is not a registrable value). The gate refuses envelopes for unregistered destinations (I1); the invariant patrol FAILs on stores present but unregistered (I2) and WARNs when a flow's reader evidence is older than its SLA (I2). Evidence = the file/field the reader rhythm stamps: lastConsultedAt inside organ state files (helm-drain 2c pattern, I6), the gate checkpoint, or the helm health epoch.",
+  "purpose": "Flow registry for the ONE GATED INGRESS (Gated-Ingress Refactor, 2026-11-20). Every producer -> store/queue -> reader rhythm in Atlas's substrate is registered here. Registration REQUIRES reader + sla_seconds + semantics (append|merge; overwrite is not a registrable value). The gate refuses envelopes for unregistered destinations (I1); the invariant patrol FAILs on stores present but unregistered (I2) and WARNs when a flow's reader evidence is older than its SLA (I2). Evidence = the file/field the reader rhythm stamps: lastConsultedAt inside organ state files (helm-drain 2c pattern, I6), the gate checkpoint, or the helm health epoch.",
   "version": 1
 }

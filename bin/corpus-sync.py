@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""corpus-sync — Stage 4 corpus wiring for the Juno helm.
+"""corpus-sync — Stage 4 corpus wiring for the Atlas helm.
 
-Converts Juno's own runtime session transcripts (the agent lineages
+Converts Atlas's own runtime session transcripts (the agent lineages
 under ~/agents/) into the OpenClaw transcript shape the organ encode
 pipelines read from ~/.openclaw/agents/main/sessions/.
 
@@ -28,7 +28,7 @@ the corpus is conversation, not task boilerplate. Filtering semantics
 are unchanged from v1.
 
 Per-run detail (per-lineage added counts, skips) is written to
-~/.juno-brain/run/corpus-sync-last-run.json.
+~/.atlas-brain/run/corpus-sync-last-run.json.
 
 Usage: corpus-sync.py [--full]   (--full ignores the watermark state)
 """
@@ -66,9 +66,9 @@ def source_dirs() -> list[str]:
 
 
 OUT_DIR = os.path.join(HOME, ".openclaw", "agents", "main", "sessions")
-OUT_FILE = os.path.join(OUT_DIR, "juno-conversation.jsonl")
-STATE_FILE = os.path.join(HOME, ".juno-brain", "run", "corpus-sync-state.json")
-RUN_REPORT_FILE = os.path.join(HOME, ".juno-brain", "run",
+OUT_FILE = os.path.join(OUT_DIR, "atlas-conversation.jsonl")
+STATE_FILE = os.path.join(HOME, ".atlas-brain", "run", "corpus-sync-state.json")
+RUN_REPORT_FILE = os.path.join(HOME, ".atlas-brain", "run",
                                "corpus-sync-last-run.json")
 
 MACHINE_PREFIXES = (

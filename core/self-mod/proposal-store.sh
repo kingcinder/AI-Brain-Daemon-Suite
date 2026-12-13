@@ -115,16 +115,16 @@ PY
         *) _urgency="routine"; _dest="self-mod-proposals" ;;
       esac
       # Origin/source preserve the proposer: .origin if it is a valid
-      # envelope origin, else derived from .source ("atlas"/"juno"/
+      # envelope origin, else derived from .source ("atlas"/
       # "organ" pass through; any other named source is an organ-side
-      # producer, kept verbatim as source_id). Never hardcode juno.
+      # producer, kept verbatim as source_id). Never hardcode atlas.
       _src=$(jq -r '.source // "proposal-store"' "$_pfile")
       _origin=$(jq -r '.origin // ""' "$_pfile")
       case "$_origin" in
-        external|organ|atlas|juno|job|supra) ;;
+        external|organ|atlas|job|supra) ;;
         *)
           case "$_src" in
-            atlas|juno|external|job|supra) _origin="$_src" ;;
+            atlas|external|job|supra) _origin="$_src" ;;
             *) _origin="organ" ;;
           esac
           ;;

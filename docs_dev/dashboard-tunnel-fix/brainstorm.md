@@ -16,7 +16,7 @@ A. **VM server dead** — the dashboard's systemd unit was eaten by a
    VM replacement again, so nothing serves 8123 and tunnel-up's
    loopback verification cannot pass. MEASURED TRUE: unit not-found
    in /etc/systemd/system, inactive, 8123=000; home source copy
-   present (~/.juno-brain/systemd/, 03:42).
+   present (~/.atlas-brain/systemd/, 03:42).
 B. **codypc bind conflict** — a stale sshd session holds 18123 (the
    03:41 shape). PARTIALLY EVIDENCED: tunnel log carries older
    "remote port forwarding failed for listen port 18123" lines;

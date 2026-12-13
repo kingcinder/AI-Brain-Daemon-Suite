@@ -152,7 +152,7 @@ POST_ID=$(echo "$POST" | jq -r .snapshot_id)
 # Deploy record for monitor
 mkdir -p "$WORKSPACE/memory/self-mod/deploys"
 TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-# Baseline metrics for the monitor (fix 2026-11-19, Juno): embed the measured
+# Baseline metrics for the monitor (fix 2026-11-19, Atlas): embed the measured
 # pre-deploy baseline in the record. Without it, monitor.sh falls back to a
 # default task_success baseline of 1.0 and rolls the deploy back against
 # whatever the live sweep happens to read — that artifact killed

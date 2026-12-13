@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Autonomy tiers and immutable screening for Juno self-modification.
+"""Autonomy tiers and immutable screening for Atlas self-modification.
 
 Two tiers plus immutable — deliberately simpler than the suite's graduated
-tiers, because the Juno pipeline's value is discipline, not autonomy
+tiers, because the Atlas pipeline's value is discipline, not autonomy
 maximalism:
 
   * TIER_0 (trivial, self-gated): text-only changes to memory conventions
@@ -33,7 +33,7 @@ from pathlib import Path
 # --------------------------------------------------------------------------
 # Trust anchor — the heart cannot rewrite its own valves.
 # A superset of core/self-mod/immutable-paths.list (which also lists the
-# shared entries): the Juno side additionally protects the contract files
+# shared entries): the Atlas side additionally protects the contract files
 # and the Eternal Journal shape.
 # Matched against normalized target paths by fnmatch; also by suffix so an
 # absolute or differently-rooted path to the same file still trips.
@@ -50,8 +50,8 @@ TRUST_ANCHOR_PATTERNS = (
     "journal/*",
 )
 
-# The suite's own immutable core, defense-in-depth: a Juno proposal that
-# somehow names one of these is refused even though Juno targets live
+# The suite's own immutable core, defense-in-depth: an Atlas proposal that
+# somehow names one of these is refused even though Atlas targets live
 # outside the suite tree.
 SUITE_IMMUTABLE_PATTERNS = (
     "skills/prefrontal-cortex-memory/scripts/decide.sh",
@@ -141,7 +141,7 @@ def assert_mutable_target(target: str) -> None:
 
 
 # --------------------------------------------------------------------------
-# Hard rules — parsed from JUNO_IMMUTABLE.md (machine-readable rules block).
+# Hard rules — parsed from ATLAS_IMMUTABLE.md (machine-readable rules block).
 # --------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -156,9 +156,9 @@ class HardRule:
 
 
 def parse_hard_rules(md_path: Path | str | None = None) -> tuple[HardRule, ...]:
-    """Parse the ```rules fenced block in JUNO_IMMUTABLE.md. Stdlib only;
+    """Parse the ```rules fenced block in ATLAS_IMMUTABLE.md. Stdlib only;
     the block format is ``key: value`` lines separated by ``---``."""
-    md_path = Path(md_path or Path(__file__).with_name("JUNO_IMMUTABLE.md"))
+    md_path = Path(md_path or Path(__file__).with_name("ATLAS_IMMUTABLE.md"))
     text = md_path.read_text(encoding="utf-8")
     m = re.search(r"```rules\n(.*?)```", text, re.DOTALL)
     if not m:

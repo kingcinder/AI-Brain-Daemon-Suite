@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Proposal data model for Juno self-modification.
+"""Proposal data model for Atlas self-modification.
 
 A proposal is an explicit, reviewable unit of intended change. The embedded
 mind (the agent) authors proposals; this module provides the structure and

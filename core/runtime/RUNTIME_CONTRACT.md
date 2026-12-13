@@ -6,8 +6,8 @@ Version `0.1.0`. Status: **proposal** (branch `refactor/runtime-contract`).
 
 The suite's cognitive architecture (scheduled jobs, memory encode/decay/
 consolidate/reflect cycles, bounded self-modification) is currently welded to
-one substrate: a Linux host with systemd --user, Juno's helm queue as the
-reasoning seat, and a `$HOME/.juno-brain` workspace layout (see `REFACTOR_SURVEY.md`). This contract
+one substrate: a Linux host with systemd --user, Atlas's helm queue as the
+reasoning seat, and a `$HOME/.atlas-brain` workspace layout (see `REFACTOR_SURVEY.md`). This contract
 extracts the *architecture* from the *substrate* so the same patterns run on
 heterogeneous runtimes — the groundwork for multi-node operation (Stage 2).
 
@@ -142,22 +142,22 @@ requirements. Adapters and job logic must satisfy all of them.
 | Adapter | Substrate | `mind` | Notes |
 |---|---|---|---|
 | `adapters/codypc.py` | codypc Linux host | subprocess → `core/spawn/spawn-provider.sh` | Preserves the existing path exactly; kernel untouched |
-| `adapters/juno.py` | AI-assistant agent runtime | `null` (embedded-mind) | File-backed memory w/ Juno markdown conventions; scheduler emits schedule-request docs installed agent-side via the cron tool |
+| `adapters/atlas.py` | AI-assistant agent runtime | `null` (embedded-mind) | File-backed memory w/ Atlas markdown conventions; scheduler emits schedule-request docs installed agent-side via the cron tool |
 
-### Juno adapter — honest capability mapping
+### Atlas adapter — honest capability mapping
 
 The agent runtime exposes: file read/write, shell exec, cron-job
 management (via the agent's cron tool — **not** callable from adapter code),
 and markdown memory files (`~/memory/YYYY-MM-DD.md` daily logs). The adapter
 therefore:
 
-- `JunoMemoryStore`: file-backed, rooted at a configurable dir, 1:1
+- `AtlasMemoryStore`: file-backed, rooted at a configurable dir, 1:1
   suite-relative mapping with atomic writes and traversal rejection. Content
   stays markdown with dated `##` sections (the job logic formats entries that
   way), consumable by the runtime's memory indexer. Production wiring (real
   `~/memory` daily log) is performed by the agent's scheduled-task body,
   documented here, not hidden in the adapter.
-- `JunoScheduler.schedule(spec)`: writes a **schedule-request document**
+- `AtlasScheduler.schedule(spec)`: writes a **schedule-request document**
   (`{action, id, schedule{kind,dow,time,timezone}, title, body}`) under
   `{root}/schedule-requests/`. Installing it is agent-mediated (the cron
   tool), because adapter code cannot call agent tools. `unschedule()` writes
@@ -192,13 +192,13 @@ therefore:
    `memory/self/{growth,opinions,identity}.md` via `runtime.memory` for
    continuity, renders the six weekly questions ("How have I changed this
    week? … Be honest, not performative.").
-2. Mind (codypc) or agent (juno) produces the reflection text.
+2. Mind (codypc) or agent (atlas) produces the reflection text.
 3. `complete()`: appends the dated reflection to the growth record,
    applies `opinions_update` / `identity_update` when the mind supplies them,
    emits the `job.completed` provenance event, returns artifacts.
 
 Demo (no live mind required):
-`python3 -m core.runtime.demo --adapter {codypc|juno} --workspace /tmp/x`
+`python3 -m core.runtime.demo --adapter {codypc|atlas} --workspace /tmp/x`
 runs `build_prompt` → feeds a sample reflection (or `--reflection-file`) →
 `complete` → prints the `JobResult` and the artifacts written. The codypc
 mind path is exercised separately by `--exercise-mind` (expects failure

@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""helm-keeper — durability keeper for the Juno helm queue.
+"""helm-keeper — durability keeper for the Atlas helm queue.
 
 Runs as a system systemd service (helm-keeper.service, Restart=always,
 RestartSec=10 — settled 2026-11-28; the unit is installed from
-~/.juno-brain/systemd/ into /etc/systemd/system/ by helm-keepalive) so the
+~/.atlas-brain/systemd/ into /etc/systemd/system/ by helm-keepalive) so the
 queue endpoint survives shell-session crashes and reboots. Every cycle it:
 
   1. Ensures the queue files exist.
   2. Advances the byte watermark over the fully-acked queue prefix and
      compacts that prefix away when it is large (under the same .helm.lock
      the shim appends with, so no append can be lost to a rename).
-  3. Merges result drops: files Juno leaves in ~/bigpipe-share/results-drop/
+  3. Merges result drops: files Atlas leaves in ~/bigpipe-share/results-drop/
      (*.jsonl — {"id","outcome","note"} acks and {"id","response"} llm
      answers; *.json and extensionless bare-id files get the same guarded
      merge) are applied to the results log with the same semantics as
      `openclaw drain:ack` / `drain:respond`, then deleted.
   4. Refreshes helm-health.json in the workspace and mirrors it to
-     ~/bigpipe-share/helm-health.json, where Juno's VM-side wake watcher
+     ~/bigpipe-share/helm-health.json, where Atlas's VM-side wake watcher
      reads it through the bigpipe.
 
 The keeper never executes tasks and never deletes an unacked task.
@@ -59,11 +59,11 @@ LOCK = os.path.join(MEM, ".helm.lock")
 WATERMARK = os.path.join(MEM, "spawn-queue.watermark")
 HEALTH = os.path.join(MEM, "helm-health.json")
 LLM_RESULTS = os.path.join(MEM, "llm-results")
-# The shim's juno:result reads memory/juno-results/<id>.txt (the drain:respond
+# The shim's atlas:result reads memory/atlas-results/<id>.txt (the drain:respond
 # path). This keeper's drop-merge originally wrote only llm-results/, so every
-# results-drop answer was invisible to askers and every juno-ask timed out
+# results-drop answer was invisible to askers and every atlas-ask timed out
 # (found 2026-11-25 during the ACC install). Write both, always.
-JUNO_RESULTS = os.path.join(MEM, "juno-results")
+ATLAS_RESULTS = os.path.join(MEM, "atlas-results")
 SHARE = os.path.expanduser("~/bigpipe-share")
 DROPS = os.path.join(SHARE, "results-drop")
 HEALTH_MIRROR = os.path.join(SHARE, "helm-health.json")
@@ -224,8 +224,8 @@ def apply_result(rec):
         os.makedirs(LLM_RESULTS, exist_ok=True)
         atomic_write(os.path.join(LLM_RESULTS, tid + ".txt"),
                      str(rec["response"]).encode("utf-8"))
-        os.makedirs(JUNO_RESULTS, exist_ok=True)
-        atomic_write(os.path.join(JUNO_RESULTS, tid + ".txt"),
+        os.makedirs(ATLAS_RESULTS, exist_ok=True)
+        atomic_write(os.path.join(ATLAS_RESULTS, tid + ".txt"),
                      str(rec["response"]).encode("utf-8"))
         append_line(RESULTS, {
             "id": tid, "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

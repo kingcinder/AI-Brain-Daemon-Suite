@@ -2,7 +2,7 @@
 # tools.sh — Allowlisted tool registry for the internal agentic loop.
 #
 # The agent loop (agent-loop.sh) can ONLY execute tools declared here. This
-# is a fixed, curated allowlist of suite operations — Juno proposes a
+# is a fixed, curated allowlist of suite operations — Atlas proposes a
 # tool name + JSON args, the registry maps name → a fixed command with
 # jq-extracted arguments. Nothing is ever eval'd; an unknown tool name is a
 # rejected call, never an arbitrary command.
