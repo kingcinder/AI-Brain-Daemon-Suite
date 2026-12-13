@@ -1,0 +1,18 @@
+S52 conformance re-audit — 2026-12-08
+
+Worktree: C:\Users\cody\AppData\Local\Temp\biometronic-streams\s23-conformance
+Branch: stream/2026-12-08-s23-conformance
+Criteria file size: 122,785 bytes; required size matched.
+S23 receipt: branch-ref content matched by LF-normalized SHA-256 f7f684340be70fb0bec3f13d71a893443315a8aaef46d1d0f60b6e1d0872ef4e. Raw Git blob SHA 7a258a7bc07c20196770f893933ae4d0ae7a3836 kept distinct. S51's c1c9d4b4 figure did not reproduce.
+Receipts read in full: S23, S44, S45, S47, S46, S43, plus current acceptance map.
+No birth step, test run, training, corpus acquisition, tokenizer retraining, signing, live ledger read/write, or live replica read/write.
+
+Local commits: 1ee5cb96f1c2ae8fce669dbe6f4edfc99e9be18c; 1adfcb266d9f8c2774f4bd19656178460719d225.
+GitHub MCP publication: first S52 commit 48b6c825ac2712017ea8f08ff684d2e01ed2173b; receipt-finalization commit 56934302ca08d4190e6c854236a9cb27fe4060d4. Branch-ref readback head 56934302ca08d4190e6c854236a9cb27fe4060d4. Map and receipt normalized local/readback SHA-256 match; returned blob SHAs match created blobs. force=false; no git push; no SSH Git remote.
+
+Summary: §1.4 decisions 0 conforming / 0 diverging / 28 unverified.
+Open items: A5 input-gated; T7 child drills blocked pending S48 artifact search; Memory Well battery/fresh-session/keepalive pending S49; live child/lineage evidence absent. E1 is verified at S47's 737-record point-in-time snapshot. Correction 3 is closed by S44.
+Receipt: docs_dev/womb/evidence/conformance-audit-2-2026-12-08.md
+Acceptance map: docs_dev/womb/evidence/t1-t21-acceptance-map.md
+Local commits: 1ee5cb96f1c2ae8fce669dbe6f4edfc99e9be18c; 1adfcb266d9f8c2774f4bd19656178460719d225
+Remote head: 56934302ca08d4190e6c854236a9cb27fe4060d4

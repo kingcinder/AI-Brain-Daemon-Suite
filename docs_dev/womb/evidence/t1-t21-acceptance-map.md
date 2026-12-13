@@ -2,6 +2,17 @@ Evidence baseline: `kingcinder/AI-Brain-Daemon-Suite` code at `7dc58d2`; latest 
 
 Checkout: AI-Brain-Daemon-Suite `main` at `74a2300`; the union reward feature is at `5cff44e` with evidence in `union-ecstasy-feature-2026-12-07.md`. Last full CPU-only Womb suite before the latest T6 guards: 290 passed, 6 skipped, CUDA/HIP/ROCR visibility disabled. Latest focused T6 suites: development 33/33, autogrowth 11/11. Windows/MSYS2 local gate on `20c9eb2` passed manifest checks, daemon job check, 60/60 shell tests and 49/49 declared tests; ShellCheck skipped because it is not installed. Push-triggered CI passed on `20c9eb2`; Verification Gate passed on `fa43a8b`. Receipts: `windows-local-ci-gate-2026-12-07.json`, [CI run](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47938378343), [Verification Gate run](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/47934816441). Older live receipts remain point-in-time. Specification: docs_dev/womb/llm-factory-plan.md §12. Existing test names indicate coverage to inspect, not proof that every acceptance clause passed.
 
+## S81 prior acceptance-map lines — preserved verbatim before updates
+
+The following prior lines are retained exactly as they appeared before this update.
+
+```text
+| T7 | Jam/stale refusal and verified restore | womb_environment.py; womb_viability.py; test_womb_development.py | Fixture coverage remains fixture-only (26/26 focused tests; receipt `t7-stale-barrier-refusal-2026-12-06.json`). S56 scratch restore passed for declared Enlil/Edamu fixtures; not live child evidence. S48 found child artifacts absent in searched locations. S61 found no implemented environment-bar issuer, no signed bar, and no current jammed station (`organCells={}`); environment-bar result is **DITHER-ONLY DECISION**, jam observation **NOT PRODUCIBLE**. Receipts: `t7-per-child-bundles-2026-12-08.md`, `t7-artifact-location-2026-12-08.md`, `t7-gate-path-2026-12-08.md`. | **OPEN; no child drill ran.** Resolve bar governance/issuer, await attributable natural jam if one occurs, and supply authorized controls before separate scratch-only child drills. Fixture success does not establish child behavior. |
+| T10 | Chain, replicas, divergence refusal | `womb_ledger.py`; `test_womb_governance.py::test_paper_reconciliation_reports_tamper_and_divergence` | **T10 PASS at the 741-record measured head.** S68 accepted matching scratch replicas; refused valid 737-record prefix and one-entry fork with `ledger_head_diverged`; regression passed 1/1. S66 resynced all four replicas to live 741 records / 242,730 bytes / SHA-256 `1c4d8fa4824a55366def31f37d65dc5b3911ee0421538577837ee31373b07705`; chain validated through `bafe6df7063d60cde6f7040ad4ce6545fd28a863054eb5d9c0001fa638cf3e63`. Receipts: `e1-t10-divergence-refusal-741-2026-12-08.md`; `e1-remote-replicas-741-2026-12-08.md`. The 737-record S54/S68 predecessor is superseded. | PASS and E1 resync are snapshot-scoped; repeat after future live ledger changes. This audit made no live ledger or replica reads/writes. |
+| E1–E2 | **E1 complete at verified 741-record head; E2 remains closed for current snapshot.** | S66 reports 741 records / 242,730 bytes / SHA-256 `1c4d8fa4824a55366def31f37d65dc5b3911ee0421538577837ee31373b07705`; live chain validates to `bafe6df7063d60cde6f7040ad4ce6545fd28a863054eb5d9c0001fa638cf3e63`. Juno off-machine, Juno versioned-remote, VPS, and GitHub private replica match. Receipt: `e1-remote-replicas-741-2026-12-08.md`. | Reconcile after future live-ledger changes. |
+S70 re-audit: **0 conforming / 0 diverging / 28 unverified**. S61 keeps T7 open (DITHER-ONLY environment-bar decision; jam observation NOT PRODUCIBLE); S62/S67 leave Memory Well behavioral acceptance 0/44 and battery blocked before probes. S66/S68 establish E1 resync and T10 PASS only at the 741-record snapshot. S44 Correction 3 remains fixed. Full decision table and S66 landing reconciliation: `conformance-audit-4-2026-12-08.md`.
+```
+
 | Task | Acceptance | Owner files and tests | Current evidence | Missing proof |
 | --- | --- | --- | --- | --- |
 | T1 | Registry pin, consumer agreement, divergent-value refusal | womb_bars.py; test_womb_bars.py | Live registry v2 hash 12d2cb86… agrees across readers in the 2026-12-06 audit. | A6 freeze, then fresh gate/sweep/heartbeat identity agreement. |
@@ -26,6 +37,10 @@ Checkout: AI-Brain-Daemon-Suite `main` at `74a2300`; the union reward feature is
 | T20 | Twin start, addressed intake, and completion reward for both participants | `womb_twins.py`; `test_womb_twins.py` | Commit `5cff44e` records one idempotent, ledgered peak-ecstasy affect event for Loin and Womb at the completion of Loin's descendant-data injection, operationally the point when both founder checkpoints are staged. Interrupted first-member preparation emits none; retry emits one. Each participant receives a qualitative `domain="union"` reward observation; inherited reward processing remains gated on measured intensity/context. Focused twin tests pass 2/2; current full Womb suite passes 292, 6 skipped. Receipt: `womb-suite-t6-stage-hardening-2026-12-07.json` and `union-ecstasy-feature-2026-12-07.md`. | §1.4 groups 2/5 live interruption, retry, admission, receipts and mixed outcomes; no eligible live lineage or signed admission exists. |
 | T21 | Twin exposure/recall and succession | experience/twin tests | Current-main fixture suite passes 16/16 across contact, twins, and experience; no live lineage exists. Receipt: `t18-t21-fixture-current-main-2026-12-07.json`. | §1.4 groups 4/5 and eligible live lineage evidence. |
 | MW | Memory Well source fidelity and survival | skills/memory-well; docs_dev/womb/evidence/memory-well-fidelity-fix-2026-12-08.md; docs_dev/womb/evidence/memory-well-vm-audit-spec-2026-12-08.md | Dither-authorized Juno worker ran S72 battery in an isolated session with nothing verbatim stored; non-persistence marker gate PASS. Final scored run: 13/44 pass, 31 fail, 0 unrun; all evaluated citations validated against live ledger hashes. Pass list and limitations: `memory-well-audit-2026-12-09.md`; metadata-only receipts preserve final and two earlier runs. | Acceptance NOT met (44/44 required). Dominant failures: fidelity-label mismatches and fact coverage; P-28 requires PARAPHRASE but ledger contains zero paraphrase records. No per-failure reason mapping is available in receipts. Code-only fixes not isolated; no code edited or unit tests run. Fix plan: `memory-well-fix-plan-2026-12-09.md`. Corpus creation, fidelity relabeling, and battery changes await Dither ruling. |
+
+## §1.4 conformance re-audit — 2026-12-08
+
+Fresh decision-by-decision results are recorded in `conformance-audit-2-2026-12-08.md`. All 28 remain **unverified**: current receipts show useful fixtures and operational progress, but none supplies the required live child/lineage evidence. A5 is input-gated; T7 per-child drills are blocked pending S48 artifact search. Correction 3 is closed by S44; this does not close a §1.4 decision. S47 records E1 equality at its 737-record measurement. No verdict is promoted from a plan citation alone.
 
 ## Finish-out cross-reference — separate A1–G3 gates
 
@@ -81,3 +96,31 @@ The 2026-12-06T04:37:47Z E1 read found 405 records/head `e6c12ba4…`; both conf
 
 At 06:14:29Z, uid 1000 ran `/home/hatch/.juno-brain/workspace/brain-daemon.sh --check` with deployed WORKSPACE/SKILLS_DIR. The 30 job rows passed under service-style PATH, which includes `/home/hatch/.local/bin`; the same check failed under default system PATH because `/usr/local/bin/openclaw` is absent. A process search found no daemon PID; systemd bus access failed, so service state and actual PATH remain unverified. C2–C7 drills also remain open. Receipt: `c8-live-daemon-check-2026-12-06-0614.json`.
 
+S63 §1.4 re-audit (2026-12-08): **0 conforming / 0 diverging / 28 unverified**. S56 T7 fixture-bundle validation does not establish child behavior; S48 searched-location absence and S61 missing control prerequisites leave T7 open. S54 T10 PASS and S47 E1 settle only the 737-record point-in-time replica fact. Memory Well behavioral acceptance remains 0/44; A5 remains unmeasured 0/20; Correction 3 is fixed per S44. Full table: `conformance-audit-3-2026-12-08.md`.
+
+
+## §1.4 conformance re-audit — 2026-12-08 (S70)
+
+S70 re-audit: **0 conforming / 0 diverging / 28 unverified**. S61 keeps T7 open (DITHER-ONLY environment-bar decision; jam observation NOT PRODUCIBLE); S62/S67 leave Memory Well behavioral acceptance 0/44 and battery blocked before probes. S66/S68 establish E1 resync and T10 PASS only at the 741-record snapshot. S44 Correction 3 remains fixed. Full decision table and S66 landing reconciliation: `conformance-audit-4-2026-12-08.md`.
+
+
+## §1.4 conformance re-audit — 2026-12-08 (S81)
+
+S81 re-audit: **0 conforming / 0 diverging / 28 unverified**. T7's 60-second environment bar is issued and reader-verified; natural jam remains unobserved, child drills remain unrun, and control snapshots are incomplete. A5 remains 0/20 unmeasured with 0 eligible tokens and no evaluated checkpoint. Memory Well remains 0/44; S72 is specification only. E1/T10 are verified only at the 745-record snapshot and do not establish child/lineage behavior. Full decision table and receipt hashes: conformance-audit-5-2026-12-08.md.
+
+## S86 conformance-audit delta — 2026-12-08
+
+Prior acceptance-map content above is preserved verbatim. S86 receipt: `conformance-audit-6-2026-12-08.md`. Revised plan: 122,785 bytes, LF-normalized SHA-256 `cd101b730848c902d2177de326adfd1c61e5490ba31ac9a18c2f007094d98ab8`; local/fetched branch-ref content verified equal after LF normalization.
+
+- **A5 / T2 and founding decisions 9, 13, 15, 24, 26:** S82 reconstructed 526,523 unique pre-cap passage IDs. Its 47,657,041-byte manifest remains LOCAL-ONLY until S85 publishes it. No new lot/adjudication manifest; eligible tokens 0; checkpoint and checkpoint hash missing; A5 remains 0/20 unmeasured. S82 receipt SHA-256 `a433b847a0d31c79a2c6097078e5a390e4810e49c3e539a00f2b68a0a055d865`.
+- **G1 / A5:** S83 proposes eligible tiers and a row predicate. Status is DRAFT, unsigned, not adopted. It changes no plan or `tier-eligibility.json`; count remains 0. Gate review owns adopt/amend/reject. Receipt SHA-256 `53b4855b62562c4935fe2945bbe5507c0e43e501716bd323fd219fc3aa4410b4`.
+- **VTA-LOG / T19:** S84 closes publication of the S78 receipt on its owner branch and verifies fetch-back after LF normalization. Exact rejected input is still absent; no replay; VTA-LOG remains 0. Receipt SHA-256 `98a8c6505923e25a122e1ccec0f8e0eccac498cfd11c9e1d8ac369aa0e03e853`.
+- **T7:** unchanged: 60-second environment bar issued and reader-verified; natural jam unobserved; child drills unrun; snapshots incomplete. No fixture is treated as live child state.
+- **Memory Well:** unchanged at 0/44; S72 remains specification only; S67 BLOCKED_BEFORE_PROBE and S62 answer-persistence blocker remain.
+- **E1/T10:** unchanged at PASS/equality for the 745-record snapshot only. No live ledger/replica reads or writes in S86. S73 publication gap remains separate from S84’s VTA-LOG publication.
+
+No prior T1–T21 acceptance-map line was edited or removed.
+
+## S101 — founding-architecture conformance re-audit #7 — 2026-12-08
+
+Result: **0 conforming / 0 diverging / 28 unverified**. No decision changed status. S89 verified the published 526,523-row uncapped A5 manifest; S90 still reports NOT READY, 0 eligible tokens, missing evaluated checkpoint, and unsigned/unadopted G1 draft. S97/S98 VTA helper and byte-only retention deployments plus the reported live step-7b patches do not establish a genuine rejected-input observation or child loop; VTA-LOG remains 0. S99 E1/T10 PASS is limited to the 762-record head (ledger SHA-256 `146e1dff7203a3a747bdd9f4c6402e40520a468235503e33f613f39f16075a68`). S100's 767-record rerun was still in flight at cutoff and is excluded. Full item-by-item receipt: `conformance-audit-7-2026-12-08.md`. All prior acceptance-map bytes/lines are retained verbatim before this addendum.
