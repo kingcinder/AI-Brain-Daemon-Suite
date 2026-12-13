@@ -1,49 +1,61 @@
 {
   "date": "2026-12-12",
   "base": "693756b03b5d36956589b976bc82b4f0b9b74444",
-  "tested_source_sha": "acf665c0518b553161a6ffc335b806bb60ebf70a",
+  "tested_source_sha": "6d272997a55422027764bab8fd6c2f9694f55afd",
   "remote_prs": [
     [
       1,
       "stream/2026-12-08-s21-birth-guards",
       "f631c423c31503719bea08a86168527eae33ed55",
-      "open"
+      "merged"
     ],
     [
       2,
       "stream/2026-12-08-il1-turn-boundary",
-      "887b40521a3300c726eb8440b636d0bab6675542",
-      "open"
+      "dd63588a8067afc21c8813a3cb11a0bbcc4e6e1b",
+      "merged"
     ],
     [
       3,
       "review/womb-post-birth-custody",
-      "72fffaef607ead78e8a31b03215d7c6c2e6bf7fd",
-      "open"
+      "0a49dd8a64d73887e05c1819607abd23ab45cd1e",
+      "merged"
     ],
     [
       4,
       "review/signal-flow-audit",
       "ed3aa9fdb256047db35f621d76519506a3afbd40",
-      "open"
+      "merged"
     ],
     [
       5,
       "review/memory-well-runtime-integration",
       "32169a65e19e112e88fe20845ea240b840f99058",
-      "open"
-    ],
-    [
-      6,
-      "review/signal-flow-audit",
-      "ed3aa9fdb256047db35f621d76519506a3afbd40",
-      "closed"
+      "merged"
     ],
     [
       7,
       "integration/memory-well-organ-harness-2026-12-10",
-      "693756b03b5d36956589b976bc82b4f0b9b74444",
-      "open"
+      "67c36478b72fdfddba378e4e863c378aa0455cbf",
+      "merged"
+    ],
+    [
+      8,
+      "integration/rev6-stream-reconciliation",
+      "7556886d7911ff7511177ba8695478c62151550f",
+      "merged"
+    ],
+    [
+      9,
+      "integration/rev6-closeout-hardening",
+      "16e57fe4d18af6342975cdfd434b4e3eefe46fb4",
+      "merged"
+    ],
+    [
+      10,
+      "fix/rev6-offline-integration-gaps",
+      "6d272997a55422027764bab8fd6c2f9694f55afd",
+      "merged"
     ]
   ],
   "stream_comparison": [
@@ -180,12 +192,12 @@
     {
       "id": "T00",
       "title": "Source recovery",
-      "status": "IN_PROGRESS"
+      "status": "BLOCKED"
     },
     {
       "id": "T01",
       "title": "Phase 6 fixture",
-      "status": "IN_PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "T02",
@@ -210,12 +222,12 @@
     {
       "id": "T06",
       "title": "Turn classification",
-      "status": "OPEN"
+      "status": "BLOCKED"
     },
     {
       "id": "T07",
       "title": "Organ contracts",
-      "status": "IN_PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "T08",
@@ -225,22 +237,22 @@
     {
       "id": "T09",
       "title": "Turn boundary",
-      "status": "OPEN"
+      "status": "PASS"
     },
     {
       "id": "T10",
       "title": "Custody",
-      "status": "OPEN"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "T11",
       "title": "Integration tests",
-      "status": "OPEN"
+      "status": "PASS"
     },
     {
       "id": "T12",
       "title": "Publication",
-      "status": "IN_PROGRESS"
+      "status": "PASS"
     }
   ],
   "baseline_runs": {
@@ -271,8 +283,8 @@
     "log": "phase6-linux.txt",
     "environment": "Alpine Linux 3.22, Python 3.12.16, Bash 5.2.37, jq 1.8.2, QEMU with no network or host mounts"
   },
-  "final_ci": null,
-  "final_verification_gate": null,
+  "final_ci": 49078939066,
+  "final_verification_gate": 49078103324,
   "live_acceptance": null,
   "fixture_remote_checks": {
     "source": "acf665c0518b553161a6ffc335b806bb60ebf70a",
@@ -343,5 +355,22 @@
     "linux_parent_hash": "skipped_missing_torch",
     "rider_timeout_diagnostic": "missing_at_887b405",
     "merged": false
+  },
+  "current_main_sha": "3b64869b6535fe267c26bdabf9041aa281756842",
+  "latest_checkpoint": {
+    "pr": 10,
+    "merge_commit_sha": "3b64869b6535fe267c26bdabf9041aa281756842",
+    "status": "MERGED",
+    "checks": [
+      49078088575,
+      49078103325,
+      49078103324,
+      49078939066
+    ]
+  },
+  "offline_gate_limits": {
+    "womb_birth_fixture": "54 passed, including parent hash controls 13-15",
+    "t08_inventory": "static registration only; no live downstream acknowledgement",
+    "organ_concurrency": "11 membrane consumers; does not establish all 20 organ lifecycle behavior"
   }
 }

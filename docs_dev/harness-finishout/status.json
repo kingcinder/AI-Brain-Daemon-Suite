@@ -1,7 +1,7 @@
 {
   "repository": "kingcinder/AI-Brain-Daemon-Suite",
-  "main_sha": "dfd042c88c33f37bb96a2c76dd38402705709a3b",
-  "integration_sha": "16e57fe4d18af6342975cdfd434b4e3eefe46fb4",
+  "main_sha": "3b64869b6535fe267c26bdabf9041aa281756842",
+  "integration_sha": "6d272997a55422027764bab8fd6c2f9694f55afd",
   "tasks": [
     {
       "id": "T00",
@@ -73,12 +73,14 @@
       "scope": "Index transactions",
       "evidence": [
         "index-linux.txt",
-        "tests/memory-well/test_index_store.py"
+        "tests/memory-well/test_index_store.py",
+        "../../skills/hippocampus-memory/tests/test_agent_storage_protocol.sh: installed schedule prompt follows claim/commit API; passed in PR 10"
       ],
       "blockers": [
-        "Installed writers and prompts not inventoried"
+        "Installed host schedules not inventoried",
+        "Dedicated crash-boundary recovery fixture between pending and index atomic writes is absent"
       ],
-      "next_action": "Audit installed paths and legacy migration without changing permissions",
+      "next_action": "Inventory installed callers and legacy migrations; add bounded two-write recovery fixture",
       "owner": "operator",
       "independent_review": "not attested",
       "live_authorization": false
@@ -121,7 +123,9 @@
       "scope": "Eleven offline membrane-consumer contracts; VTA reward/recall overlap uses a synchronized start",
       "evidence": [
         "combined-linux.txt",
-        "../../tests/memory-well/test_mnemonic_membrane.py"
+        "../../tests/memory-well/test_mnemonic_membrane.py",
+        "PR 10 synchronized VTA reward/recall start; exact-head verification passed",
+        "Windows 3.12 membrane pytest: 7 passed, 3 POSIX-only skips"
       ],
       "blockers": [],
       "next_action": "",
@@ -132,13 +136,15 @@
     {
       "id": "T08",
       "status": "IN_PROGRESS",
-      "scope": "Signal routes and recovery",
+      "scope": "Static inventory: 39 routes, 12 handlers, 77 registry flows, 39 configured ACK targets; no missing handlers or exit-only routes. No live downstream acknowledgement claim.",
       "evidence": [
         "../signal-flow-audit/delivery-receipts.md",
-        "../signal-flow-audit/route-inventory.json"
+        "../signal-flow-audit/route-inventory.json",
+        "../signal-flow-audit/route_inventory.py --check: 39 routes, 12 handlers, 77 flows, 39 ACK targets, 0 missing handlers, 0 exit-only"
       ],
       "blockers": [
-        "Broadcast delivery remains asynchronous and minimal identity storage grows"
+        "Broadcast delivery remains asynchronous; live downstream application acknowledgements are unverified",
+        "Operator has not set retention and throughput budgets"
       ],
       "next_action": "Define retention and throughput budgets before operational rollout",
       "owner": "operator",
@@ -167,7 +173,8 @@
       "evidence": [
         "closeout.md",
         "overlay-linux.txt",
-        "skills/womb-memory/tests/test_womb_birth_gates.sh: 54 checks passed on Windows Python 3.12; parent-hash cases 13-15 passed"
+        "skills/womb-memory/tests/test_womb_birth_gates.sh: 54 checks passed on Windows Python 3.12; parent-hash cases 13-15 passed",
+        "PR 10 Verification Gate and merged-main CI passed; offline parent-hash cases 13-15 passed on Windows Python 3.12"
       ],
       "blockers": [
         "No current authorized host inventory or live custody evidence"
@@ -187,7 +194,9 @@
         "status.json#checks (PR 8 head)",
         "53 declared tests passed, 0 failed",
         "64 shell unit tests passed, 0 failed",
-        "Merged-main CI at 9e247f0996cb6fae5fa61f7f5f61effae9873954 (64 unit tests, Phase 6 15/15, Phase 7 15/15)"
+        "Merged-main CI at 9e247f0996cb6fae5fa61f7f5f61effae9873954 (64 unit tests, Phase 6 15/15, Phase 7 15/15)",
+        "PR 10 exact-head Verification Gate 49078103324 passed: ten Phase 6 repeats, Turn Boundary, declared tests, ShellCheck",
+        "Merged-main CI 49078939066 passed at 3b64869b6535fe267c26bdabf9041aa281756842"
       ],
       "blockers": [],
       "next_action": "",
@@ -198,14 +207,16 @@
     {
       "id": "T12",
       "status": "PASS",
-      "scope": "Pushed review branches and recorded checks",
+      "scope": "PRs 1-10 merged; no open PRs or remote branches ahead of main",
       "evidence": [
         "status.json#pull_requests",
         "PR 8 merged at 9e247f0996cb6fae5fa61f7f5f61effae9873954",
         "status.json#checks",
         "Merged-main CI at 9e247f0996cb6fae5fa61f7f5f61effae9873954 (64 unit tests, Phase 6 15/15, Phase 7 15/15)",
         "PR 9 merged at dfd042c88c33f37bb96a2c76dd38402705709a3b; exact-head CI and Verification Gate passed.",
-        "Merged-main CI at dfd042c88c33f37bb96a2c76dd38402705709a3b passed: 64 unit tests; Phases 1–7 all passed."
+        "Merged-main CI at dfd042c88c33f37bb96a2c76dd38402705709a3b passed: 64 unit tests; Phases 1\u20137 all passed.",
+        "PR 10 merged as 3b64869b6535fe267c26bdabf9041aa281756842",
+        "PR 10 checks: CI 49078088575, 49078103325; Verification Gate 49078103324; merged-main CI 49078939066"
       ],
       "blockers": [],
       "next_action": "",
@@ -253,7 +264,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
+      "concurrent_ordinary_activity_test": "3b64869b6535fe267c26bdabf9041aa281756842 (barrier-synchronized VTA reward/recall fixture)"
     },
     {
       "name": "basal_ganglia",
@@ -1067,6 +1078,42 @@
       "result": "SUCCESS",
       "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49076691735",
       "date": "2026-12-13T06:29:20Z"
+    },
+    {
+      "pr": 10,
+      "source": "6d272997a55422027764bab8fd6c2f9694f55afd",
+      "environment": "GitHub Actions",
+      "workflow": "AI Brain Suite regression harnesses",
+      "result": "SUCCESS",
+      "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49078088575",
+      "date": "2026-12-13"
+    },
+    {
+      "pr": 10,
+      "source": "6d272997a55422027764bab8fd6c2f9694f55afd",
+      "environment": "GitHub Actions",
+      "workflow": "AI Brain Suite regression harnesses",
+      "result": "SUCCESS",
+      "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49078103325",
+      "date": "2026-12-13"
+    },
+    {
+      "pr": 10,
+      "source": "6d272997a55422027764bab8fd6c2f9694f55afd",
+      "environment": "GitHub Actions",
+      "workflow": "Manifest-driven verification sweep",
+      "result": "SUCCESS",
+      "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49078103324",
+      "date": "2026-12-13"
+    },
+    {
+      "pr": 0,
+      "source": "3b64869b6535fe267c26bdabf9041aa281756842",
+      "environment": "GitHub Actions",
+      "workflow": "AI Brain Suite regression harnesses (merged main)",
+      "result": "SUCCESS",
+      "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49078939066",
+      "date": "2026-12-13"
     }
   ],
   "pull_requests": [
@@ -1132,6 +1179,16 @@
       "state": "MERGED",
       "mergedAt": "2026-12-13T06:27:00Z",
       "mergeCommitOid": "dfd042c88c33f37bb96a2c76dd38402705709a3b"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "fix/rev6-offline-integration-gaps",
+      "headRefOid": "6d272997a55422027764bab8fd6c2f9694f55afd",
+      "mergeable": "MERGED",
+      "number": 10,
+      "state": "MERGED",
+      "mergedAt": "2026-12-13T06:53:23Z",
+      "mergeCommitOid": "3b64869b6535fe267c26bdabf9041aa281756842"
     }
   ],
   "inventory": {
@@ -1226,7 +1283,7 @@
     "merge_candidate_sha": "7556886d7911ff7511177ba8695478c62151550f",
     "lookup": "git log -1 --format=%H -- docs_dev/harness-finishout/status.json",
     "additional_tested_source_sha": "dd96e839f14705a2d69aa1d28f6b4153531068a1",
-    "merge_commit_sha": "9e247f0996cb6fae5fa61f7f5f61effae9873954"
+    "merge_commit_sha": "3b64869b6535fe267c26bdabf9041aa281756842"
   },
   "offline_implementation_verified": "scoped to passing fixtures",
   "integration_ci_green": true,
@@ -1238,7 +1295,8 @@
     "PR 3 lifecycle review",
     "separate research branch without runtime imports",
     "PR 8 branch reconciliation",
-    "PR 9 closeout hardening and final branch reconciliation"
+    "PR 9 closeout hardening and final branch reconciliation",
+    "PR 10 offline integration hardening and Windows gate verification"
   ],
   "live_gates": [
     "identity and source inventory",
@@ -1300,7 +1358,7 @@
     "Review selected memory citations with the evidence owner (T05).",
     "Keep automatic inference off pending held-out evaluation and threshold approval (T06).",
     "Define retention and throughput budgets and verify downstream receipts before rollout (T08).",
-    "Verify host identity and skipped parent-hash/birth-gate coverage with authorization (T10).",
-    "Complete the frozen current-main cohesion and compatibility matrix for 8A/8B; no model transfer (8A/8B)."
+    "Complete the frozen current-main cohesion and compatibility matrix for 8A/8B; no model transfer (8A/8B).",
+    "Verify current host identity and live custody with authorization (T10). Offline parent-hash fixtures passed."
   ]
 }
