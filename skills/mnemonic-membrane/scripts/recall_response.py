@@ -136,6 +136,8 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
     strength = effective*intensity
     if organ == "amygdala":
         dims = state["dimensions"]
+        if not dims.keys() & DELTAS[label].keys():
+            raise ValueError("no matching emotion dimension")
         for dim, delta in DELTAS[label].items():
             if dim in dims:
                 dims[dim] = clamp(unit(dims[dim]) + delta*strength)
@@ -160,6 +162,8 @@ def apply(workspace, organ, key, label, intensity, salience, relevance, arousal,
         # Rehearsal must not increment executions or change firing timestamps.
     elif organ == "insula":
         channels = state["channels"]
+        if not channels.keys() & INSULA_DELTAS[label].keys():
+            raise ValueError("no matching interoceptive channel")
         for channel, delta in INSULA_DELTAS[label].items():
             if channel in channels:
                 lower = -1. if channel in ("gutSignal","somaticComfort") else 0.

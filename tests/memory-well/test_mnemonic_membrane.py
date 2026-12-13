@@ -260,6 +260,7 @@ class MembraneTests(unittest.TestCase):
                        "responses": {k: {"label": v, "intensity": .8} for k, v in reversed(labels.items())}}
             self.assertEqual(cycle_status(root, "first")["status"], "not_found")
             self.assertFalse((root / "run").exists())
+            self.exercise_contracts(root, request)
             result = run_cycle(root, request)
             self.assertEqual(result["status"], "completed", result)
             status = cycle_status(root, "first")
@@ -274,6 +275,31 @@ class MembraneTests(unittest.TestCase):
                 state = json.loads((root / "memory" / (name + ".json")).read_text())
                 self.assertEqual([e["cycle_id"] for e in state["recallResponses"]], ["first"])
             self.assertFalse((root / "memory/brain-signals.jsonl").exists())
+            # Verify the exact muted response, including untouched firsthand fields.
+            expected = json.loads(json.dumps(fixtures))
+            gains = m.gains(.8, .7, .6, 0)
+            strength = {k: .8 * v for k, v in gains.items()}
+            expected["emotional-state"]["dimensions"].update(
+                valence=round(.5+.15*strength["amygdala"], 6),
+                arousal=round(.5+.1*strength["amygdala"], 6))
+            expected["interoceptive-state"]["channels"].update(
+                gutSignal=round(-.1-.4*strength["insula"], 6),
+                friction=round(.1+.3*strength["insula"], 6))
+            expected["reward-state"]["drive"] = round(.5+.2*strength["vta"], 6)
+            expected["habit-state"]["habits"][0].update(
+                strength=round(.5+.06*strength["basal_ganglia"], 6), status="active")
+            expected["social-state"]["relationships"]["person"]["trust"] = round(.5+.1*strength["social"], 6)
+            expected["cerebellum-state"]["skills"]["skill"]["rehearsalReadiness"] = round(.5+.15*strength["cerebellum"], 6)
+            expected["index"] = {"memories": [{"id": "m1", "content": "private fixture",
+                                              "importance": round(.6+.04*strength["hippocampus"], 6)}]}
+            for name, baseline in expected.items():
+                current = json.loads((root / "memory" / (name + ".json")).read_bytes())
+                current.pop("lastUpdated")
+                current.pop("recallResponses")
+                self.assertEqual(current, baseline, name)
+            for organ in ORDER:
+                self.assertAlmostEqual(result["organs"][organ]["intensity"], strength[organ])
+            self.check_consumers(root, strength)
             directory = root / "run/mnemonic-recall-cycles/interrupted"
             directory.mkdir()
             self.assertEqual(cycle_status(root, "interrupted")["status"], "claimed_unconfirmed")
@@ -297,6 +323,106 @@ class MembraneTests(unittest.TestCase):
             path.write_text(json.dumps(receipt))
             with self.assertRaises(ValueError):
                 cycle_status(root, "first")
+
+    def exercise_contracts(self, root, request):
+        import concurrent.futures
+        import shutil
+        from recall_cycle import ORDER, dispatch, run_cycle
+        from unittest.mock import patch
+        import recall_response
+        import datetime as dt
+
+        def snapshot(path):
+            return {p.relative_to(path): p.read_bytes() for p in path.rglob("*.json")}
+
+        # Each shell entrypoint must reject disabled and invalid input without mutation.
+        # Competing requests share one cooldown receipt even across distinct cycle IDs.
+        with tempfile.TemporaryDirectory() as tmp:
+            trial = pathlib.Path(tmp)
+            shutil.copytree(root / "memory", trial / "memory")
+            initial = snapshot(trial)
+            for organ in ORDER:
+                spec = request["responses"][organ]
+                with self.subTest(organ=organ, case="disabled"):
+                    self.assertEqual(dispatch(trial, organ, request, spec)["status"], "failed_or_unconfirmed")
+                    self.assertEqual(snapshot(trial), initial)
+            (trial / ".mnemonic-membrane-enabled").touch()
+            for organ in ORDER:
+                spec = request["responses"][organ]
+                with self.subTest(organ=organ, case="bad target and interrupted replace"):
+                    self.assertEqual(dispatch(trial, organ, request, dict(spec, label="invalid!"))["status"],
+                                     "failed_or_unconfirmed")
+                    with patch("membrane.os.replace", side_effect=OSError("interrupted")), self.assertRaises(OSError):
+                        recall_response.apply(trial, organ, "m1", spec["label"], .8, .8, .7, .6,
+                                              dt.datetime.now(dt.timezone.utc))
+                    self.assertEqual(snapshot(trial), initial)
+            before = snapshot(trial)
+            selected = {"claustrum": request["responses"]["claustrum"]}
+            result = run_cycle(trial, dict(request, cycle_id="selective", responses=selected))
+            self.assertEqual(result["status"], "completed")
+            for organ in ORDER:
+                status = "applied" if organ in selected else "not_relevant"
+                self.assertEqual(result["organs"][organ]["status"], status)
+            after = snapshot(trial)
+            self.assertEqual({k: after[k] for k in before}, before)
+            self.assertEqual({str(k) for k in after.keys() - before.keys()}, {
+                "run/mnemonic-claustrum-recall.json", "run/mnemonic-recall-cycles/selective/receipt.json"})
+            with concurrent.futures.ThreadPoolExecutor(2) as workers:
+                for organ in ORDER:
+                    with self.subTest(organ=organ, case="contention"):
+                        jobs = [workers.submit(dispatch, trial, organ, dict(request, cycle_id=key),
+                                               request["responses"][organ]) for key in ("a", "b")]
+                        self.assertCountEqual([job.result()["status"] for job in jobs],
+                                              ["cooldown", "cooldown" if organ in selected else "applied"])
+            self.assertFalse((trial / "memory/brain-signals.jsonl").exists())
+
+    def check_consumers(self, root, strength):
+        import subprocess
+        env = {"PATH": os.environ["PATH"], "HOME": str(root), "WORKSPACE": str(root),
+               "PFC_SEMANTIC_MATCHING": "off"}
+        memory = root / "memory"
+        marker = root / ".mnemonic-membrane-enabled"
+        (memory / "pfc-state.json").write_text(json.dumps({"goals": [], "inhibitions": []}))
+        cerebellum = memory / "cerebellum-state.json"
+        data = json.loads(cerebellum.read_bytes())
+        data["skills"]["control"] = {"precision": .5}
+        cerebellum.write_text(json.dumps(data))
+        def execute(script, *args):
+            result = subprocess.run(["bash" if script.endswith(".sh") else "python3",
+                                     ROOT / "skills" / script, *args],
+                                    env=env, text=True, capture_output=True, timeout=15)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        def sample():
+            options = [{"id": key, "label": key, "weight": 1}
+                       for key in ("dreaming", "project_work", "neutral")]
+            scores = json.loads(execute("prefrontal-cortex-memory/scripts/decide.sh",
+                                        "--options", json.dumps(options)))["scores"]
+            execute("claustrum-memory/scripts/bind.py")
+            binding = json.loads((memory / "cortical.json").read_bytes())["binding"]["organs"]
+            attention = m.recall(root, "m1", .8, .7, .6, 0)["recall_attention"]
+            ties = [{"id": k, "skill_id": k, "score": .5} for k in ("control", "skill")]
+            def select(threshold):
+                return json.loads(execute("basal-ganglia-memory/scripts/action-select.sh", "--options",
+                                          json.dumps(ties), "--epsilon", "0", "--no-record",
+                                          "--threshold", str(threshold)))["chosen"]
+            self.assertIsNone(select(.6))
+            return scores, binding.get("mnemonic-membrane"), attention, select(0)["id"]
+
+        on, binding, attention, chosen = sample()
+        marker.unlink()
+        off, absent, zero, control = sample()
+        marker.touch()
+        self.assertEqual((absent, zero, control), (None, 0, "control"))
+        self.assertEqual(chosen, "skill")
+        self.assertAlmostEqual(attention, strength["thalamus"], delta=.002)
+        self.assertAlmostEqual(binding["recallCoherence"], strength["claustrum"], delta=.002)
+        self.assertEqual(on["neutral"], off["neutral"])
+        self.assertGreater(off["dreaming"], 0)
+        self.assertGreater(off["project_work"], 0)
+        self.assertAlmostEqual(on["dreaming"], off["dreaming"]*(1+.4*strength["acc"]), delta=.003)
+        self.assertAlmostEqual(on["project_work"], off["project_work"]*(1-.3*strength["pfc"]), delta=.003)
 
     @unittest.skipUnless(os.name == "posix", "requires flock")
     def test_parallel_reward_and_recall_keep_both_effects(self):
