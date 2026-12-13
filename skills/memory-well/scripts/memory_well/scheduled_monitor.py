@@ -71,7 +71,11 @@ def run(workspace: pathlib.Path, now: dt.datetime) -> tuple[dict, int]:
                  "--type", "health", "--source", "memory-well",
                  "--signal", "capture_health", "--target", "thalamus-memory",
                  "--intensity", "0.2" if result["healthy"] else "0.8",
-                 "--payload", json.dumps(result, sort_keys=True)],
+                 "--payload", json.dumps(
+                     {key: result[key] for key in
+                      ("status", "healthy", "age_seconds", "verify_status",
+                       "index_status", "pending_batch") if key in result},
+                     sort_keys=True)],
                 env={**os.environ, "WORKSPACE": str(workspace)},
                 capture_output=True, text=True, timeout=20, check=False)
             # The shared publisher returns zero even when a write is dropped.

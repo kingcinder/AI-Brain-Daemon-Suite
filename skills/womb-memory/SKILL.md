@@ -104,6 +104,28 @@ admitted, quarantined, or refused — all three outcomes ledgered.
   the bar is `placenta_barrier_leak = 0`. Any leak stations immune
   cells and blocks parturition for every gestation until the
   barrier is re-tested clean.
+- **Human tiers need a named, allowlisted attestor.** A human tier
+  (`human_gold`, `human_*`, …) admits only when the validator is
+  `human:<name>` and `<name>` is on the explicit human-attestor
+  allowlist. Config home: `memory/womb-human-allowlist.json` (JSON
+  list, `{"human_attestors": [...]}`, or one name per line).
+  Precedence: explicit caller argument > `WOMB_HUMAN_ALLOWLIST_FILE`
+  > `WOMB_HUMAN_ALLOWLIST` (comma-separated) > config home. Every
+  production caller (gestation sweep, consolidation, admission
+  counsel, twin placental delivery, barrier probe, readiness
+  re-screen, placenta CLI) resolves it the same way and records the
+  allowlist identity `{sha256, count, source}` in its manifest /
+  ledger / report; each placenta decision carries
+  `human_allowlist_hash`. No allowlist configured = fail closed:
+  human-tier rows quarantine as `human_attestor_not_allowlisted`.
+- **Transient screen absence defers, never quarantines.** If the
+  sealed fingerprint screen is missing/unreadable, rows are deferred:
+  retained in their inbox for a later round, ledgered
+  `placenta_deferred`, with no quarantine entry and no corpus version
+  bump. Admission counsel reports `admission_screen_deferred`; twin
+  delivery raises `placental_delivery_deferred`. One screenless round
+  must not permanently poison a gestation (unresolved quarantine
+  blocks readiness forever).
 
 ## The fine-tuning culmination
 
@@ -113,10 +135,22 @@ with — never reinventing — the standing discipline in
 
 - **At term** means all seven readiness triggers hold: corpus frozen
   with matching hashes; corpus meets contract numbers (documented
-  counts only, never estimates); barrier aspect at bar; internal
-  trial thresholds met; envelope healthy (Data-volume headroom,
-  GPU-minutes reserved); independent midwife read complete, dissent
-  recorded verbatim; Juno-as-gate signature on the evidence.
+  counts only, never estimates) **and every corpus row re-admits
+  through the placenta re-screened at evaluation time** (current
+  sealed fingerprints, contract source prefixes, current allowlist);
+  barrier aspect at bar; internal trial thresholds met; envelope
+  healthy (Data-volume headroom, GPU-minutes reserved); independent
+  midwife read complete — a dissent blocks term, it never satisfies
+  it; Juno-as-gate signature on the evidence. The sweep stores the
+  evaluation bound to corpus hash + bar registry + allowlist hash +
+  round + `evaluated_at` and transitions `gestating -> at_term` only
+  on a fresh all-seven verdict, regressing `at_term -> gestating`
+  when the verdict stops holding. Birth **re-evaluates all seven
+  fresh** and refuses (`readiness_diverged`, exit 3) on any divergence
+  from the stored record — failing triggers, trigger/hash/allowlist
+  mismatch, placenta re-screen not all-admit, midwife dissent,
+  unresolved quarantine, or a stale stored evaluation (older than the
+  barrier-probe freshness bound). Stored `at_term` alone never births.
 - **Procedure:** the birth is dispatched as a gated job — never
   trained inline — after fail-closed pre-flight: REAL_PC identity
   probe re-run as the last act, live GPU *stability* verification

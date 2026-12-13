@@ -12,7 +12,7 @@ import sys
 from zoneinfo import ZoneInfo
 
 from .canonical import GENESIS, record_hash
-from .ledger import WellStore, whole_run_lock
+from .ledger import SPEAKERS, WellStore, expand_speaker_filter, whole_run_lock
 
 try:
     LA = ZoneInfo("America/Los_Angeles")
@@ -219,7 +219,11 @@ def _search(root: pathlib.Path, terms: list[str], args: argparse.Namespace,
     match = _fts_query(terms)
     db = _open_index(root)
     stale, index_seq = _freshness(root, db)
-    speakers = [value for value in (args.speaker or "").split(",") if value]
+    # cody/dither are one person under canonical/historical labels and
+    # expand to both stored labels; atlas and juno are distinct people
+    # and never expand into each other.
+    speakers = expand_speaker_filter(
+        [value for value in (args.speaker or "").split(",") if value])
     filters = {"speaker": speakers or None, "chat_id": args.chat, "kind": args.kind,
                "fidelity": fidelity or args.fidelity, "from": _date_utc(args.start),
                "to": _date_utc(args.end, next_day=args.on is not None)}
@@ -270,7 +274,9 @@ def _parser() -> argparse.ArgumentParser:
     for name in ("quote", "about"):
         p = sub.add_parser(name)
         p.add_argument("terms", nargs="+")
-        p.add_argument("--speaker", help="comma-separated speaker names")
+        p.add_argument("--speaker", help="comma-separated speaker ids: cody, atlas, "
+                       "worker, system (historical: dither = Cody's old handle, "
+                       "juno = predecessor agent, not Atlas)")
         p.add_argument("--chat")
         p.add_argument("--kind", choices=("main", "side", "voice", "external"))
         p.add_argument("--fidelity", default=None)
@@ -337,8 +343,9 @@ def main(argv: list[str] | None = None) -> int:
             args.fidelity = [x for x in (args.fidelity or "verbatim,transcript,paraphrase").split(",") if x]
             if not args.fidelity or set(args.fidelity) - {"verbatim", "transcript", "paraphrase"}:
                 parser.error("--fidelity values must be verbatim, transcript, or paraphrase")
-            if set((args.speaker or "").split(",")) - {"", "dither", "juno", "worker", "system"}:
-                parser.error("--speaker values must be dither, juno, worker, or system")
+            if set((args.speaker or "").split(",")) - {""} - SPEAKERS:
+                parser.error("--speaker values must be cody, atlas, dither, juno, "
+                             "worker, or system")
             if not _fts_query(args.terms):
                 parser.error("query must contain a searchable word or phrase")
             result = _search(root, args.terms, args)
@@ -346,9 +353,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             if not _fts_query(args.terms):
                 parser.error("query must contain a searchable word or phrase")
+            if set((args.speaker or "").split(",")) - {""} - SPEAKERS:
+                parser.error("--speaker values must be cody, atlas, dither, juno, "
+                             "worker, or system")
             args.rank = args.rank or "chrono"
             args.fidelity = ["verbatim", "transcript"]
-            args.speaker = args.speaker or "dither"
+            args.speaker = args.speaker or "cody"
             first = _search(root, args.terms, args, ["verbatim", "transcript"])
             answered = "verbatim"
             if not first["hits"]:
@@ -360,8 +370,11 @@ def main(argv: list[str] | None = None) -> int:
                 envelope["coverage_note"] = "No record found for this query; this does not mean the exchange did not occur."
                 envelope["gaps"] = _gaps(root)
             if args.both:
-                args.speaker = "juno"
-                envelope["juno_hits"] = _search(root, args.terms, args, ["verbatim", "transcript", "paraphrase"])["hits"]
+                # The other side of the current conversation is Atlas.
+                # Juno's historical turns are searched only when named
+                # explicitly with --speaker juno.
+                args.speaker = "atlas"
+                envelope["atlas_hits"] = _search(root, args.terms, args, ["verbatim", "transcript", "paraphrase"])["hits"]
         _output(envelope, args.json)
         return 0
     if args.command in ("get", "context", "verify-cite"):

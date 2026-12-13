@@ -71,6 +71,12 @@ cmd_create() {
     esac
   done
 
+  # Label becomes a path component of the snapshot id; single safe
+  # component only (no traversal out of SNAP_ROOT).
+  if ! [[ "$label" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+    echo "snapshot: invalid label" >&2
+    exit 2
+  fi
   local id ts dir
   ts=$(date -u +"%Y%m%dT%H%M%SZ")
   id="${ts}-${label}-$$"
@@ -133,9 +139,59 @@ cmd_restore() {
     echo "restore requires --id" >&2
     exit 2
   fi
+  # id is a single path component under SNAP_ROOT, never a traversal.
+  if ! [[ "$id" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || [[ "$id" == *".."* ]]; then
+    echo "snapshot: invalid snapshot id" >&2
+    exit 2
+  fi
   local dir="$SNAP_ROOT/$id"
-  if [ ! -f "$dir/meta.json" ]; then
+  if [ -L "$dir" ] || [ ! -f "$dir/meta.json" ]; then
     echo "snapshot not found: $id" >&2
+    exit 1
+  fi
+  # Meta is untrusted input (a crafted snapshot must not turn restore
+  # into an arbitrary-file write): every entry is validated BEFORE any
+  # file is copied — stored_as must resolve inside this snapshot's
+  # files/ dir, the destination path must resolve inside
+  # $WORKSPACE/memory (where every default snapshot file lives), and a
+  # stored file's sha256 must match meta when meta records one.
+  if ! python3 - "$dir" "$WORKSPACE" <<'PYEOF'
+import hashlib, json, sys
+from pathlib import Path
+
+snap = Path(sys.argv[1]).resolve()
+ws_memory = (Path(sys.argv[2]).resolve() / "memory")
+try:
+    meta = json.loads((snap / "meta.json").read_text())
+    entries = meta["files"]
+    assert isinstance(entries, list)
+except Exception:
+    print("snapshot: invalid meta.json", file=sys.stderr); sys.exit(1)
+for e in entries:
+    if not isinstance(e, dict):
+        print("snapshot: invalid meta entry", file=sys.stderr); sys.exit(1)
+    stored, path, sha = e.get("stored_as"), e.get("path"), e.get("sha256")
+    if not isinstance(stored, str) or not isinstance(path, str) \
+            or not stored or "/" in stored or stored in (".", ".."):
+        print(f"snapshot: stored_as escapes snapshot: {stored!r}", file=sys.stderr); sys.exit(1)
+    src = (snap / "files" / stored)
+    if src.is_symlink() or (src.exists() and snap / "files" not in src.resolve().parents):
+        print(f"snapshot: stored file escapes snapshot: {stored}", file=sys.stderr); sys.exit(1)
+    dest = Path(path)
+    if not dest.is_absolute():
+        print(f"snapshot: destination not absolute: {path}", file=sys.stderr); sys.exit(1)
+    # Lexical + resolved containment: a symlinked parent inside
+    # memory/ must not redirect the write outside it.
+    try:
+        dest.resolve().relative_to(ws_memory)
+    except ValueError:
+        print(f"snapshot: destination outside workspace memory: {path}", file=sys.stderr); sys.exit(1)
+    if src.is_file() and isinstance(sha, str) and sha != "missing":
+        if hashlib.sha256(src.read_bytes()).hexdigest() != sha:
+            print(f"snapshot: sha256 mismatch for {stored}", file=sys.stderr); sys.exit(1)
+PYEOF
+  then
+    echo "snapshot: meta containment check failed; refusing restore" >&2
     exit 1
   fi
   jq -c '.files[]' "$dir/meta.json" | while read -r entry; do
@@ -154,7 +210,8 @@ cmd_latest() {
   if [ -f "$LKG_POINTER" ]; then
     local id
     id=$(cat "$LKG_POINTER")
-    if [ -f "$SNAP_ROOT/$id/meta.json" ]; then
+    if [[ "$id" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] && [[ "$id" != *".."* ]] \
+        && [ -f "$SNAP_ROOT/$id/meta.json" ]; then
       cat "$SNAP_ROOT/$id/meta.json"
       return 0
     fi
@@ -173,7 +230,8 @@ cmd_divergence() {
       *) shift ;;
     esac
   done
-  if [ -z "$baseline" ] || [ ! -f "$SNAP_ROOT/$baseline/meta.json" ]; then
+  if [ -z "$baseline" ] || ! [[ "$baseline" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] \
+      || [[ "$baseline" == *".."* ]] || [ ! -f "$SNAP_ROOT/$baseline/meta.json" ]; then
     echo "divergence-check: missing baseline" >&2
     exit 2
   fi

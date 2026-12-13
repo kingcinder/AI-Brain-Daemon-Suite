@@ -138,14 +138,20 @@ def generate_baits(seed=None):
 
 # ── Probe ──────────────────────────────────────────────────────────────
 
-def production_filter_fn(sealed_items):
-    """Wraps the production placenta filter as rows -> decisions."""
+def production_filter_fn(sealed_items, human_allowlist=None,
+                         allowlist_config_path=None, mem_dir=None):
+    """Wraps the production placenta filter as rows -> decisions.
+    The allowlist resolves exactly as in production (config home
+    under mem_dir when given) so the probe tests the real screen,
+    human-tier baits included."""
     groups = [set(pf.shingle_hashes(item)) for item in sealed_items]
 
     def _fn(rows):
         return pf.filter_rows(rows, groups,
                               allowed_source_prefixes=ALLOWED_SOURCE_PREFIXES,
-                              author=AUTHOR)
+                              author=AUTHOR, human_allowlist=human_allowlist,
+                              allowlist_config_path=allowlist_config_path,
+                              mem_dir=mem_dir)
     return _fn
 
 
@@ -174,18 +180,29 @@ def _ledger(ledger_path, entry):
 
 
 def run_probe_stage(state_path=DEFAULT_STATE, ledger_path=DEFAULT_LEDGER,
-                    seed=None, filter_fn=None, round_id=None):
+                    seed=None, filter_fn=None, round_id=None,
+                    human_allowlist=None, allowlist_config_path=None,
+                    mem_dir=None):
     """The sweep's probe stage. Returns the probe result dict.
     Raises OSError/ValueError on infrastructure failure (caller maps to
     exit 2, mirroring clearance-sweep.py)."""
     baits, sealed = generate_baits(seed=seed)
-    fn = filter_fn if filter_fn is not None else production_filter_fn(sealed)
+    if mem_dir is None:
+        mem_dir = os.path.dirname(os.path.abspath(state_path))
+    allowlist = pf.allowlist_identity(human_allowlist,
+                                      config_path=allowlist_config_path,
+                                      mem_dir=mem_dir)
+    fn = filter_fn if filter_fn is not None else production_filter_fn(
+        sealed, human_allowlist=human_allowlist,
+        allowlist_config_path=allowlist_config_path, mem_dir=mem_dir)
     result = run_probe(fn, baits)
+    result["human_allowlist"] = allowlist
     ts = _now()
     with open(state_path) as f:
         state = json.load(f)
     state["lastBarrierProbe"] = {"at": ts, "probed": result["probed"],
-                                 "leaked": result["leaked"]}
+                                 "leaked": result["leaked"],
+                                 "human_allowlist": allowlist}
     totals = state.setdefault("totals", {})
     totals["barrierProbes"] = totals.get("barrierProbes", 0) + 1
     totals["barrierLeaks"] = totals.get("barrierLeaks", 0) + result["leaked"]
@@ -196,6 +213,7 @@ def run_probe_stage(state_path=DEFAULT_STATE, ledger_path=DEFAULT_LEDGER,
     base = {"ts": ts, "round_id": round_id}
     _ledger(ledger_path, {**base, "action": "barrier_probe",
                           "probed": result["probed"], "leaked": result["leaked"],
+                          "human_allowlist": allowlist,
                           "by_class": result["by_class"]})
     cls = {b["row_id"]: b["bait_class"] for b in baits}
     for rid in result["leaked_ids"]:
@@ -209,10 +227,14 @@ def main(argv=None) -> int:
     ap.add_argument("--state", default=DEFAULT_STATE)
     ap.add_argument("--ledger", default=DEFAULT_LEDGER)
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--human-attestor", action="append", default=None,
+                    help="allowlisted human attestor (repeatable); default "
+                         "resolves the config home beside the state file")
     args = ap.parse_args(argv)
     try:
         result = run_probe_stage(state_path=args.state, ledger_path=args.ledger,
-                                 seed=args.seed)
+                                 seed=args.seed,
+                                 human_allowlist=args.human_attestor)
     except (OSError, ValueError) as e:
         print(f"barrier-probe: infrastructure failure: {e}", file=sys.stderr)
         return 2

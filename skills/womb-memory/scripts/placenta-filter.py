@@ -21,7 +21,11 @@
 #      supplied by the caller, or configured by the owner via
 #      WOMB_HUMAN_ALLOWLIST (comma-separated names) /
 #      WOMB_HUMAN_ALLOWLIST_FILE (JSON list, {"human_attestors": [...]},
-#      or one name per line). No allowlist configured = fail closed:
+#      or one name per line), or the config home
+#      <memory>/womb-human-allowlist.json (same formats) when a caller
+#      passes mem_dir — every production caller does. Precedence:
+#      explicit argument > WOMB_HUMAN_ALLOWLIST_FILE >
+#      WOMB_HUMAN_ALLOWLIST > config home. No allowlist = fail closed:
 #      every human-tier row is quarantined. ANY other validator — the
 #      author, another agent, an organ — claiming a human tier is
 #      laundering, whoever the agent is (defect fix D1).
@@ -45,6 +49,20 @@ AUTHOR_CAVEAT = "dataset accuracy UNKNOWN — validator was the authoring agent"
 HUMAN_TIERS = {"human_gold", "human_verified", "human-verified", "human_adjudicated"}
 SHINGLE_N = 3
 NEAR_DUP_THRESHOLD = 0.8
+ALLOWLIST_FILENAME = "womb-human-allowlist.json"
+# Reasons that say "the screen could not run", not "this row is bad".
+# A transient absence must DEFER a row (retain it in its inbox for a
+# later round), never quarantine it: quarantine is unresolved forever
+# in readiness, so one round without fingerprints would permanently
+# poison an otherwise clean gestation.
+TRANSIENT_REASONS = frozenset({"sealed_fingerprints_missing"})
+
+
+def is_transient(decision) -> bool:
+    """True when a decision (or bare reason) is a deferrable screen
+    absence rather than a judgement on the row."""
+    reason = decision.get("reason") if isinstance(decision, dict) else decision
+    return reason in TRANSIENT_REASONS
 
 
 def is_human_tier(tier: str) -> bool:
@@ -73,38 +91,71 @@ def _looks_human(validator) -> bool:
     return v == "human" or v.startswith("human:") or v.startswith("human/")
 
 
-def load_human_allowlist(explicit=None) -> set:
-    """The explicit human-attestor allowlist. `explicit` (any iterable
-    of names, including an empty one) wins; otherwise the owner
-    configures WOMB_HUMAN_ALLOWLIST_FILE / WOMB_HUMAN_ALLOWLIST.
-    Nothing configured, or config unreadable/invalid, yields the
-    empty set — fail closed, never allow-any-human."""
+def _parse_allowlist_text(text) -> set:
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = [line.strip() for line in text.splitlines() if line.strip()]
+    if isinstance(data, dict):
+        data = data.get("human_attestors") or data.get("allowlist") or []
+    if isinstance(data, str):
+        data = data.split(",")
+    return {name for name in (_attestor_name(v) for v in data) if name}
+
+
+def _resolve_allowlist(explicit=None, config_path=None, mem_dir=None):
+    """(names, source). Precedence: explicit > config_path argument >
+    WOMB_HUMAN_ALLOWLIST_FILE > WOMB_HUMAN_ALLOWLIST > config home
+    <mem_dir>/womb-human-allowlist.json. A configured-but-unreadable
+    source yields the empty set with source naming the failure —
+    fail closed, never fall through to a weaker source."""
     if explicit is not None:
         if isinstance(explicit, str):
             explicit = explicit.split(",")
-        return {name for name in (_attestor_name(v) for v in explicit) if name}
-    path = os.environ.get("WOMB_HUMAN_ALLOWLIST_FILE")
+        return {n for n in (_attestor_name(v) for v in explicit) if n}, "explicit"
+    path = config_path or os.environ.get("WOMB_HUMAN_ALLOWLIST_FILE")
     if path:
         try:
-            text = open(path).read()
-            try:
-                data = json.loads(text)
-            except ValueError:
-                data = [line.strip() for line in text.splitlines() if line.strip()]
-            if isinstance(data, dict):
-                data = data.get("human_attestors") or data.get("allowlist") or []
-            if isinstance(data, str):
-                data = data.split(",")
-            return {name for name in (_attestor_name(v) for v in data) if name}
+            return _parse_allowlist_text(open(path).read()), f"file:{path}"
         except Exception:
-            return set()
+            return set(), f"unreadable_file:{path}"
     raw = os.environ.get("WOMB_HUMAN_ALLOWLIST")
     if raw:
-        return {name for name in (_attestor_name(v) for v in raw.split(",")) if name}
-    return set()
+        return {n for n in (_attestor_name(v) for v in raw.split(",")) if n}, "env"
+    if mem_dir:
+        home = os.path.join(str(mem_dir), ALLOWLIST_FILENAME)
+        if os.path.exists(home):
+            try:
+                return _parse_allowlist_text(open(home).read()), f"config_home:{home}"
+            except Exception:
+                return set(), f"unreadable_config_home:{home}"
+    return set(), "none"
 
 
-def is_human_attestation(validator: str, human_allowlist=None) -> bool:
+def load_human_allowlist(explicit=None, config_path=None, mem_dir=None) -> set:
+    """The explicit human-attestor allowlist (see _resolve_allowlist
+    for precedence). Nothing configured, or config unreadable/invalid,
+    yields the empty set — fail closed, never allow-any-human."""
+    return _resolve_allowlist(explicit, config_path, mem_dir)[0]
+
+
+def human_allowlist_hash(names) -> str:
+    """Stable identity of an allowlist: sha256 of the sorted names.
+    Recorded wherever decisions are ledgered/manifested so a later
+    reader can tell WHICH allowlist admitted a human-tier row without
+    the names themselves travelling."""
+    canonical = json.dumps(sorted(names), separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def allowlist_identity(explicit=None, config_path=None, mem_dir=None) -> dict:
+    names, source = _resolve_allowlist(explicit, config_path, mem_dir)
+    return {"sha256": human_allowlist_hash(names), "count": len(names),
+            "source": source}
+
+
+def is_human_attestation(validator: str, human_allowlist=None,
+                         config_path=None, mem_dir=None) -> bool:
     """True only for a NAMED human attestor on the explicit allowlist.
     "human:anyone" is a self-asserted string any agent can forge, and
     a bare "human" names nobody; neither attests anything without the
@@ -112,7 +163,8 @@ def is_human_attestation(validator: str, human_allowlist=None) -> bool:
     if not _looks_human(validator):
         return False
     name = _attestor_name(validator)
-    return bool(name) and name in load_human_allowlist(human_allowlist)
+    return bool(name) and name in load_human_allowlist(
+        human_allowlist, config_path=config_path, mem_dir=mem_dir)
 
 
 def _tokens(text: str) -> list:
@@ -195,13 +247,17 @@ class _SealedIndex:
 
 def filter_rows(rows: Iterable[dict], sealed_fingerprints,
                 allowed_source_prefixes=None, author: str = "juno",
-                human_allowlist=None) -> list:
+                human_allowlist=None, allowlist_config_path=None,
+                mem_dir=None) -> list:
     """sealed_fingerprints: either a flat set of shingle hashes (treated as
     one group) or a list of per-item sets. Fail-closed: no fingerprints
     (or any empty group), no allowed source prefixes, an unstated tier,
     or a human tier without an allowlisted attestor never admits.
     human_allowlist: explicit iterable of attestor names; None loads
-    the owner-configured allowlist (see load_human_allowlist)."""
+    the owner-configured allowlist (see load_human_allowlist) —
+    production callers pass mem_dir so the config home is consulted.
+    Every decision carries human_allowlist_hash, the identity of the
+    allowlist that judged it."""
     if isinstance(sealed_fingerprints, (set, frozenset)):
         groups = [set(sealed_fingerprints)] if sealed_fingerprints else []
     elif sealed_fingerprints:
@@ -210,7 +266,10 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
         groups = []
     sealed_available = bool(groups) and all(groups)
     prefixes = [p for p in (allowed_source_prefixes or []) if isinstance(p, str) and p]
-    allowlist = load_human_allowlist(human_allowlist)
+    allowlist = load_human_allowlist(human_allowlist,
+                                     config_path=allowlist_config_path,
+                                     mem_dir=mem_dir)
+    allowlist_hash = human_allowlist_hash(allowlist)
     sealed_index = _SealedIndex(groups)
     decisions = []
     for row in rows:
@@ -221,7 +280,8 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
         tier = row.get("tier") if isinstance(row.get("tier"), str) else ""
         caveat = AUTHOR_CAVEAT if validator and validator == author else ""
         base = {"row_id": row_id, "tier": tier, "source": source,
-                "validator": validator, "validator_caveat": caveat}
+                "validator": validator, "validator_caveat": caveat,
+                "human_allowlist_hash": allowlist_hash}
         # Rule 1: provenance cannot be stated (tier included)
         if not source.strip() or not validator.strip():
             decisions.append({**base, "decision": "refuse", "reason": "provenance_unstated"})
@@ -266,11 +326,13 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
 
 
 def intake_rows(rows, sealed_fingerprints, lot_intake, *, allowed_source_prefixes, author="juno",
-                human_allowlist=None):
+                human_allowlist=None, allowlist_config_path=None, mem_dir=None):
     """Screen corpus intake through both the lot and original placenta rules."""
     rows = list(rows)
     decisions = filter_rows(rows, sealed_fingerprints, allowed_source_prefixes, author,
-                            human_allowlist=human_allowlist)
+                            human_allowlist=human_allowlist,
+                            allowlist_config_path=allowlist_config_path,
+                            mem_dir=mem_dir)
     for row, decision in zip(rows, decisions):
         reason = lot_intake.refusal(row)
         if reason:
@@ -310,7 +372,7 @@ def main(argv=None) -> int:
 
     decisions = intake_rows(rows, groups, LotIntake(args.lot_store, args.contract, recalls(args.memory)),
                             allowed_source_prefixes=args.allowed_source_prefix, author=args.author,
-                            human_allowlist=args.human_attestor)
+                            human_allowlist=args.human_attestor, mem_dir=args.memory)
     with open(args.out, "w") as f:
         for d in decisions:
             f.write(json.dumps(d) + "\n")
@@ -323,6 +385,8 @@ def main(argv=None) -> int:
     manifest = {"total": len(decisions), "counts": counts,
                 "admitted_tier_mix": tier_mix,
                 "allowed_source_prefixes": args.allowed_source_prefix,
+                "human_allowlist": allowlist_identity(
+                    args.human_attestor, mem_dir=args.memory),
                 "author": args.author}
     with open(args.manifest, "w") as f:
         json.dump(manifest, f, indent=1)

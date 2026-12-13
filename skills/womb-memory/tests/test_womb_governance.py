@@ -38,7 +38,8 @@ def fixture(tmp_path):
 
 def signed(report):
     return {key: report[key] for key in ("gestation_id", "contract_hash", "manifest_hash",
-                                          "dry_run_hash", "bar_registry")} | {
+                                          "dry_run_hash", "human_allowlist",
+                                          "bar_registry")} | {
         "counselor_hash": admission._digest(report),
         "signed_by": "juno-gate", "at": "2026-12-04T20:05:00Z",
     }

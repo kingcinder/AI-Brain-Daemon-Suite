@@ -121,7 +121,10 @@ def _ledger_record_error(row: dict[str, Any]) -> str | None:
         return "missing required fields: " + ",".join(missing)
     if row.get("v") != 1 or row.get("chat_kind") not in {"main", "side", "voice", "external"}:
         return "unsupported schema or chat_kind"
-    if row.get("speaker") not in {"dither", "juno", "worker", "system"}:
+    # Canonical cody/atlas plus explicit historical dither (Cody's old
+    # handle) and juno (predecessor agent, distinct from Atlas).
+    # Duplicated here on purpose: the verifier imports no ledger code.
+    if row.get("speaker") not in {"cody", "atlas", "dither", "juno", "worker", "system"}:
         return "invalid speaker"
     if row.get("fidelity") not in {"verbatim", "transcript", "paraphrase"}:
         return "invalid fidelity"

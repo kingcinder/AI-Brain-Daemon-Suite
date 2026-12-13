@@ -53,7 +53,7 @@ The hippocampus is the brain region responsible for memory formation. This skill
 
 ## Core Concept
 
-Juno is the reasoner — the living capability. **The agent is the accumulated memory.** Without these files, there's no continuity — just a generic assistant.
+Atlas is the reasoner — the living capability. (Juno, named in older material, is her predecessor: a different agent, not an earlier name for Atlas.) **The agent is the accumulated memory.** Without these files, there's no continuity — just a generic assistant.
 
 ### Memory Lifecycle
 
@@ -63,9 +63,9 @@ PREPROCESS → SCORE → SEMANTIC CHECK → REINFORCE or CREATE → DECAY
 
 ### Exact Conversation History
 
-Hippocampus notes are summaries. Before stating Dither's exact past words, decisions, or corrections, consult the [Memory Well skill](../memory-well/SKILL.md) and cite its record. If the well or its index is unavailable, say exact historical lookup is unavailable; do not use a summary as a verbatim substitute. Resolve disputed memory claims with a Memory Well lookup.
+Hippocampus notes are summaries. Before stating Cody's exact past words, decisions, or corrections, consult the [Memory Well skill](../memory-well/SKILL.md) and cite its record. If the well or its index is unavailable, say exact historical lookup is unavailable; do not use a summary as a verbatim substitute. Resolve disputed memory claims with a Memory Well lookup.
 
-**Key insight:** Reinforcement happens automatically during encoding. When a topic comes up again, Juno recognizes it's about an existing memory and reinforces instead of creating duplicates.
+**Key insight:** Reinforcement happens automatically during encoding. When a topic comes up again, Atlas recognizes it's about an existing memory and reinforces instead of creating duplicates.
 
 ## Memory Structure
 
@@ -87,7 +87,7 @@ $WORKSPACE/
 | Script | Purpose |
 |--------|---------| 
 | `preprocess.sh` | Extract signals from conversation transcripts |
-| `encode-pipeline.sh` | Score signals, prepare for Juno summarization |
+| `encode-pipeline.sh` | Score signals, prepare for Atlas summarization |
 | `decay.sh` | Apply 0.99^days decay to all memories |
 | `recall.sh` | Search with importance weighting |
 | `load-core.sh` | Output high-importance memories for session start |
@@ -148,7 +148,7 @@ new_importance = importance × (0.99 ^ days_since_accessed)
 
 ### Semantic Reinforcement
 
-During encoding, Juno compares new signals to existing memories:
+During encoding, Atlas compares new signals to existing memories:
 - **Same topic?** → Reinforce (bump importance ~15%, update lastAccessed)
 - **Truly new?** → Create concise summary
 

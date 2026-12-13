@@ -1,7 +1,7 @@
 # Turn-Boundary Protocol
 
 **Turn-boundary granularity is the fidelity ceiling. Nothing here intercepts, reviews, or
-alters a reply mid-generation. Pass 1 shapes the inputs Juno reads at the start of a turn;
+alters a reply mid-generation. Pass 1 shapes the inputs Atlas reads at the start of a turn;
 Pass 2 adjudicates a turn only after it is complete and recorded.**
 
 ## Text chat
@@ -16,4 +16,4 @@ Per-utterance reads are impossible. Rely on packet freshness (pulse cadence abou
 
 ## Evidence
 
-The packet is evidence, not an order. It never overrides Dither's live word.
+The packet is evidence, not an order. It never overrides Cody's live word.

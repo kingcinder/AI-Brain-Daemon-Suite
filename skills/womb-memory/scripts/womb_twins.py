@@ -190,7 +190,8 @@ class TwinStore:
             _write_json(path, bound)
         return womb_contact._hash(bound)
 
-    def deliver(self, attempt, batch_id, purpose, deliveries):
+    def deliver(self, attempt, batch_id, purpose, deliveries,
+                human_allowlist=None, allowlist_config_path=None):
         if not all(isinstance(value, str) and womb_contact.ID.fullmatch(value)
                    for value in (attempt, batch_id, purpose)):
             raise ValueError("placental_delivery_address_invalid")
@@ -229,11 +230,26 @@ class TwinStore:
                     raise ValueError("placental_delivery_channel_mismatch")
                 intake = LotIntake(self.memory / "womb-lots", member, recalled)
                 decisions = womb_admission.placenta.intake_rows(
-                    batch["rows"], sealed, intake, allowed_source_prefixes=target["corpus_sources"])
+                    batch["rows"], sealed, intake,
+                    allowed_source_prefixes=target["corpus_sources"],
+                    human_allowlist=human_allowlist,
+                    allowlist_config_path=allowlist_config_path,
+                    mem_dir=self.memory)
+                transient = [d for d in decisions
+                             if womb_admission.placenta.is_transient(d)]
+                if transient:
+                    # Screen absent: defer the whole delivery; no row
+                    # is judged, quarantined, or recorded as refused.
+                    raise ValueError("placental_delivery_deferred:" + ",".join(
+                        d["reason"] for d in transient))
                 if any(decision["decision"] != "admit" for decision in decisions):
                     raise ValueError("placental_delivery_refused:" + ",".join(
                         decision["reason"] for decision in decisions if decision["decision"] != "admit"))
                 records.append({"action": "placental_delivery_accepted", "attempt_id": attempt,
+                                "human_allowlist": womb_admission.placenta.allowlist_identity(
+                                    human_allowlist,
+                                    config_path=allowlist_config_path,
+                                    mem_dir=self.memory),
                                 "batch_id": batch_id, "purpose": purpose, "recipient": member,
                                 "channel": target["channel"], "request_hash": request_hash,
                                 "rows": batch["rows"], "ts": datetime.now(timezone.utc).isoformat()})

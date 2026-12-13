@@ -4,9 +4,16 @@
 One round, stages in order:
   1. Placenta pass — each T2 gestation's pending corpus inbox
      (memory/womb-corpus/<id>/inbox.jsonl) is run through the
-     placenta filter; every decision is ledgered, admitted rows are
-     appended to the corpus, quarantined rows to quarantine.jsonl,
-     the corpus version bumps and its hash is recomputed.
+     placenta filter (human-attestor allowlist from its config home
+     memory/womb-human-allowlist.json; its hash is recorded in the
+     manifest and ledger); every decision is ledgered, admitted rows
+     are appended to the corpus, quarantined rows to
+     quarantine.jsonl, the corpus version bumps and its hash is
+     recomputed. A transient screen absence (sealed fingerprints
+     missing/unreadable) DEFERs rows instead: they stay in the inbox
+     for a later round, are ledgered placenta_deferred, and cause no
+     quarantine entry and no version bump — one screenless round
+     must not permanently poison a gestation.
   2. Freeze-integrity pass — every T3 corpus is re-hashed; a
      mismatch resets the gestation to T2 and ledgers freeze_broken
      (Review Focus #3: readiness must never certify a corpus that
@@ -18,8 +25,12 @@ One round, stages in order:
      gestation this round: trigger 3 reads the fresh
      lastBarrierProbe and fails on leaked > 0.
   4. Readiness pass — the seven-trigger evaluation (readiness-
-     check.py) per T3 gestation, stored in g.readiness and
-     ledgered as readiness_evaluated.
+     check.py, incl. placenta re-screen of the frozen corpus) per T3
+     gestation, stored bound (corpus hash, bar registry, allowlist
+     hash, round, evaluated_at) in g.readiness and ledgered as
+     readiness_evaluated. The state follows the fresh verdict:
+     gestating -> at_term when all seven hold, at_term -> gestating
+     when they stop holding (dissent, quarantine, screen change).
   5. Overdue pass — a gestation past max_term_rounds without
      at_term is escalated loudly on the face (spec §2 option 20);
      a birth is never forced.
@@ -178,9 +189,18 @@ def _placenta_pass(state):
             continue
         prefixes = (g.get("contract") or {}).get("corpus_sources") or []
         intake = LotIntake(os.path.join(MEM, "womb-lots"), g.get("id"), recalled_lots)
-        decisions = pf.intake_rows(rows, groups, intake, allowed_source_prefixes=prefixes)
-        admitted, quarantined = [], []
+        allowlist = pf.allowlist_identity(mem_dir=MEM)
+        decisions = pf.intake_rows(rows, groups, intake,
+                                   allowed_source_prefixes=prefixes,
+                                   mem_dir=MEM)
+        admitted, quarantined, deferred = [], [], []
         for row, d in zip(rows, decisions):
+            if pf.is_transient(d):
+                # Screen absence, not a judgement: retain in inbox,
+                # no quarantine entry, no version bump (below).
+                deferred.append(row)
+                record("placenta_deferred", gestation_id=g.get("id"), **d)
+                continue
             record("placenta_decision", gestation_id=g.get("id"), **d)
             if d["decision"] == "admit":
                 admitted.append(row)
@@ -188,8 +208,24 @@ def _placenta_pass(state):
                 quarantined.append(row)
         _append_jsonl(os.path.join(cdir, "corpus.jsonl"), admitted)
         _append_jsonl(os.path.join(cdir, "quarantine.jsonl"), quarantined)
-        with open(inbox_path, "w") as f:  # inbox consumed; decisions live in the ledger
-            f.write("")
+        with open(inbox_path, "w") as f:  # consumed except deferred rows
+            for row in deferred:
+                f.write(json.dumps(row) + "\n")
+        if deferred:
+            notes.append(f"PLACENTA DEFERRED: gestation {g.get('id')} "
+                         f"{len(deferred)} row(s) retained in inbox — "
+                         "sealed screen unavailable this round, "
+                         "not quarantined")
+        if not admitted and not quarantined:
+            # Nothing entered corpus or quarantine: no version bump,
+            # no manifest rewrite (which would churn the corpus hash).
+            record("placenta_pass", gestation_id=g.get("id"),
+                   decided=len(decisions), admitted=0, quarantined=0,
+                   deferred=len(deferred),
+                   refused=len(decisions) - len(deferred),
+                   human_allowlist=allowlist,
+                   corpus_version=(g.get("corpus") or {}).get("version"))
+            continue
         corpus_rows = _read_jsonl(os.path.join(cdir, "corpus.jsonl"))
         tier_mix = {}
         for r in corpus_rows:
@@ -199,6 +235,7 @@ def _placenta_pass(state):
         corpus["tier_mix"] = tier_mix
         corpus["lots"] = sorted({r["lot_hash"] for r in corpus_rows if r.get("lot_hash")})
         manifest = {"gestation_id": g.get("id"), "version": corpus["version"],
+                    "human_allowlist": allowlist,
                     "total_admitted": len(corpus_rows), "tier_mix": tier_mix,
                     "lots": sorted({r["lot_hash"] for r in corpus_rows if r.get("lot_hash")}),
                     "quarantine_unresolved": len(_read_jsonl(os.path.join(cdir, "quarantine.jsonl"))),
@@ -209,8 +246,10 @@ def _placenta_pass(state):
         corpus["hash"] = corpus_hash(cdir)
         record("placenta_pass", gestation_id=g.get("id"),
                decided=len(decisions), admitted=len(admitted),
-               quarantined=len(quarantined),
-               refused=len(decisions) - len(admitted) - len(quarantined),
+               quarantined=len(quarantined), deferred=len(deferred),
+               refused=len(decisions) - len(admitted)
+               - len(quarantined) - len(deferred),
+               human_allowlist=allowlist,
                corpus_version=corpus["version"])
 
 
@@ -231,7 +270,7 @@ def _consolidation_stage(state):
         prefixes = _consolidate_mod.experience_source_prefixes()
         result = _consolidate_mod.consolidate(
             STATE_FILE, CORPUS_ROOT, _now(),
-            allowed_source_prefixes=prefixes)
+            allowed_source_prefixes=prefixes, mem_dir=MEM)
     except Exception as e:
         notes.append(f"consolidation stage failed: {e}")
         record("consolidation_failed", error=str(e))
@@ -239,6 +278,8 @@ def _consolidation_stage(state):
     round_extras["consolidated_rows"] = result.get("consolidated_rows", 0)
     if result.get("trigger"):
         record("consolidation_cycle", trigger=result["trigger"],
+               human_allowlist=result.get("human_allowlist"),
+               deferred_rows=result.get("deferred_rows", 0),
                consolidated_rows=result["consolidated_rows"],
                corpus_version=result["corpus_version"],
                per_organ=result["per_organ"],
@@ -368,6 +409,8 @@ def _freeze_integrity_pass(state):
         current = corpus_hash(cdir) if os.path.isdir(cdir) else None
         stored = (g.get("corpus") or {}).get("hash")
         if current != stored:
+            if g.get("state") == "at_term":
+                _transition_state(g, "gestating", "freeze_broken")
             g["trimester"] = "T2"
             g.setdefault("corpus", {})["hash"] = current
             _record_transition(g, "T3", "T2", "freeze_broken")
@@ -392,7 +435,7 @@ def _probe_stage(state):
     infrastructure failure — the caller maps that to exit 2."""
     result = bp.run_probe_stage(state_path=STATE_FILE,
                                 ledger_path=LEDGER_FILE,
-                                round_id=ROUND_ID)
+                                round_id=ROUND_ID, mem_dir=MEM)
     try:
         disk = json.load(open(STATE_FILE))
         if "lastBarrierProbe" in disk:
@@ -516,14 +559,53 @@ def _viability_pass(state):
             gestation.pop("viability", None)
 
 
+def _transition_state(g, to_state, reason):
+    """Legal state move via gestation.py when present, else the
+    pinned record shape. Returns True when the move happened."""
+    frm = g.get("state")
+    if frm == to_state:
+        return False
+    if HAS_GESTATION_MOD:
+        try:
+            _gestation_mod.transition(g, to_state, reason, _now())
+        except ValueError as exc:
+            record("readiness_transition_refused", gestation_id=g.get("id"),
+                   **{"from": frm, "to": to_state}, reason=str(exc))
+            notes.append(f"READINESS TRANSITION REFUSED: {g.get('id')} "
+                         f"{frm} -> {to_state}: {exc}")
+            return False
+    else:
+        g["state"] = to_state
+        _record_transition(g, frm, to_state, reason)
+    record("gestation_state_transition", gestation_id=g.get("id"),
+           **{"from": frm, "to": to_state}, reason=reason)
+    return True
+
+
 def _readiness_pass(state):
     for g in state.get("gestations", []):
         if g.get("trimester") != "T3":
             continue
-        result = rc.evaluate_gestation(g, state, MEM)
-        g["readiness"] = {**result, "evaluated_at": _now()}
+        if g.get("state") not in ("gestating", "at_term"):
+            continue
+        result = rc.evaluate_gestation(g, state, MEM, round_id=ROUND_ID)
+        g["readiness"] = result
         record("readiness_evaluated", gestation_id=g.get("id"),
-               at_term=result["at_term"], triggers=result["triggers"])
+               at_term=result["at_term"], triggers=result["triggers"],
+               corpus_hash=result["corpus_hash"],
+               human_allowlist=result["placenta_rescreen"]["human_allowlist"],
+               placenta_all_admit=result["placenta_rescreen"]["all_admit"])
+        # The state follows the FRESH verdict, both ways: reaching
+        # term is a transition, and losing it (midwife dissent,
+        # quarantine appearing, screen/allowlist change) regresses.
+        if result["at_term"] and g.get("state") == "gestating":
+            _transition_state(g, "at_term", "readiness_all_seven_triggers")
+        elif not result["at_term"] and g.get("state") == "at_term":
+            failed = [k for k, v in result["triggers"].items() if not v]
+            _transition_state(g, "gestating",
+                              "readiness_regressed:" + ",".join(failed))
+            notes.append(f"READINESS REGRESSED: gestation {g.get('id')} "
+                         f"at_term -> gestating (failed: {', '.join(failed)})")
 
 
 def _paper_pass():

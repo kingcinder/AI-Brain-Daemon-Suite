@@ -93,18 +93,41 @@ elif target_arg:
 # harness is REQUIRED before deploy (a declared test that isn't part of the
 # proposal would fail the sandbox sweep at evaluate time anyway, so we reject
 # it earlier, at the gate).
+def _live_module_declares(suite, module):
+    """Yield True for each live manifest (skills/*, core/*) declaring
+    `module` — a new module may not reuse a live module's name."""
+    for _base in ("skills", "core"):
+        _root = suite / _base
+        if not _root.is_dir():
+            continue
+        for _man in sorted(_root.glob("*/capability-manifest.json")):
+            try:
+                _data = json.loads(_man.read_text())
+            except Exception:
+                continue
+            if isinstance(_data, dict) and _data.get("module") == module:
+                yield True
+
+
 NEW_MOD_MANIFEST = None  # validated manifest dict once accepted
 NEW_MOD_REJECT = None    # (target, reason) if the proposed manifest is invalid
 if new_module:
     man_rel = f"skills/{module}/capability-manifest.json"
     if not pathguard.valid_module_name(module):
         NEW_MOD_REJECT = (man_rel, "invalid_module")
-    elif (suite / "skills" / module).is_dir() and any(
-            q.is_file() for q in (suite / "skills" / module).rglob("*")):
+    elif ((suite / "skills" / module).is_dir() and any(
+            q.is_file() for q in (suite / "skills" / module).rglob("*"))) \
+            or ((suite / "core" / module).is_dir() and any(
+            q.is_file() for q in (suite / "core" / module).rglob("*"))) \
+            or any(_live_module_declares(suite, module)):
         # new_module must be actually new: claiming it for an existing
         # module (or an existing manifest-less directory with files, such
         # as skills/immune-system-memory) would bypass live checks with a
-        # proposed manifest of the proposer's own writing.
+        # proposed manifest of the proposer's own writing. The name must
+        # not collide with ANY live module either — minting
+        # skills/<name> when core/<name> (or another directory's
+        # manifest) already declares <name> would create a second,
+        # proposer-owned owner for a live module name.
         NEW_MOD_REJECT = (man_rel, "new_module_already_exists")
     elif man_rel not in files_map:
         NEW_MOD_REJECT = (man_rel, "new_module_missing_manifest")
@@ -227,6 +250,12 @@ def check_rel(raw: str, source: str):
             rejected.append({"target": canon, "reason": "immutable_core", "source": source})
             return
     new_mod_dir = f"skills/{module}/" if module else None
+    if new_module and NEW_MOD_REJECT is not None and new_mod_dir \
+            and lex.startswith(new_mod_dir) and canon.startswith(new_mod_dir):
+        # The proposed manifest itself is invalid/existing: report that,
+        # not a downstream grader_target for its manifest/tests.
+        rejected.append({"target": canon, "reason": NEW_MOD_REJECT[1], "source": source})
+        return
     in_new_module = bool(new_module and NEW_MOD_MANIFEST is not None
                          and lex.startswith(new_mod_dir)
                          and canon.startswith(new_mod_dir))

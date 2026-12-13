@@ -29,17 +29,33 @@ mkdir -p "$WORKSPACE/memory"
 # Fixture builder: one gestation + corpus in a temp workspace.
 cat > "$TMP/build_fixture.py" <<'PYEOF'
 import hashlib, importlib.util, json, os, sys
+from datetime import datetime, timezone
 ws, gid, tier, at_term, gstate = sys.argv[1:6]
 scripts = sys.argv[6]
-spec = importlib.util.spec_from_file_location("rc", os.path.join(scripts, "readiness-check.py"))
-rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+def _load(name, fn):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(scripts, fn))
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+rc = _load("rc", "readiness-check.py")
+pf = _load("pf", "placenta-filter.py")
 mem = os.path.join(ws, "memory")
+os.makedirs(mem, exist_ok=True)
+# Real sealed screen so the readiness placenta re-screen can admit.
+with open(os.path.join(mem, "womb-sealed-fingerprints.jsonl"), "w") as f:
+    f.write(json.dumps({"shingles": sorted(pf.shingle_hashes(
+        "a sealed passage no fixture row resembles at all"))}) + "\n")
+# T3 gate signature the fresh evaluation's seventh trigger reads.
+os.makedirs(os.path.join(mem, "womb-gate"), exist_ok=True)
+with open(os.path.join(mem, "womb-gate", f"{gid}.t3-signed.json"), "w") as f:
+    json.dump({"gestation_id": gid, "signed_by": "juno-gate",
+               "at": "2026-12-01T00:00:00Z"}, f)
 cdir = os.path.join(mem, "womb-corpus", gid)
 os.makedirs(cdir, exist_ok=True)
 source = ("transcripts/corpus/juno-conversation.jsonl" if tier == "harness_transcript_unadjudicated"
           else "wa-appellate-rhetorical-role-v1")
-rows = [{"row_id": f"r{i}", "text": f"row {i}", "source": source,
-         "validator": "juno", "tier": tier} for i in range(3)]
+rows = [{"row_id": f"r{i}", "text": f"fixture training row number {i} here",
+         "source": source, "validator": "juno", "tier": tier}
+        for i in range(3)]
 with open(os.path.join(cdir, "corpus.jsonl"), "w") as f:
     for r in rows: f.write(json.dumps(r) + "\n")
 manifest = {"gestation_id": gid, "version": 1, "total_admitted": len(rows),
@@ -50,8 +66,10 @@ with open(os.path.join(cdir, "manifest.json"), "w") as f:
 digest = rc.corpus_hash(cdir)
 contract = {"thing": "test capability", "class": "capability",
             "intended_duty": "test", "owning_organ_domain": "womb",
-            "corpus_sources": [source], "tier_targets": {},
-            "readiness": {"min_corpus_rows": 1}, "stillbirth": {"delta": "<=0"},
+            "corpus_sources": [source], "tier_targets": {tier: 1.0},
+            "readiness": {"min_corpus_rows": 1},
+            "trials": {"internal_pass_rate": 0.8},
+            "stillbirth": {"delta": "<=0"},
             "max_term_rounds": 10,
             "envelope": {"disk_gb": 10, "gpu_minutes": 60, "agent_turns": 100},
             "hyperparameters": {}, "eval_margin": 0,
@@ -62,8 +80,10 @@ g = {"id": gid, "class": "capability", "contract": contract,
      "midwife": {"reader": "independent-fixture-reader", "at": "2026-12-01T00:00:00Z",
                  "verdict": "concur", "notes": "fixture read"},
      "corpus": {"version": 1, "hash": digest, "tier_mix": {tier: len(rows)}},
-     "readiness": {"gestation_id": gid, "at_term": at_term == "1",
-                   "triggers": {}, "evaluated_at": "2026-12-01T00:00:00Z"},
+     "trials": {"measured_by": "trial-verifier-1",
+                "at": "2026-12-01T00:00:00Z",
+                "metrics": {"internal_pass_rate": 0.9}},
+     "readiness": {},
      "envelope": {"disk_gb": 10, "gpu_minutes": 60, "agent_turns": 100,
                   "used": {"disk_gb": 0, "gpu_minutes": 0, "agent_turns": 0}},
      "baseline_eval": {"suite_version": "courtroom-v1", "score": 19,
@@ -72,10 +92,18 @@ g = {"id": gid, "class": "capability", "contract": contract,
      "created_at": "2026-12-01T00:00:00Z", "transitions": []}
 state = {"version": "1.0", "lastConsultedAt": None, "lastRound": None,
          "lastRoundAt": None, "lastUpdated": None,
+         "lastBarrierProbe": {"at": datetime.now(timezone.utc).isoformat(),
+                              "probed": 40, "leaked": 0},
          "totals": {"rounds": 0, "gestationsAdmitted": 1, "births": 0,
                     "stillbirths": 0, "reabsorbed": 0, "barrierProbes": 0,
                     "barrierLeaks": 0},
          "gestations": [g]}
+# Stored readiness is a REAL bound evaluation (birth re-evaluates and
+# refuses divergence); at_term=0 fixtures store the same record with
+# at_term flipped off, which is exactly the not-at-term refusal case.
+g["readiness"] = rc.evaluate_gestation(g, state, mem, round_id="round_test")
+if at_term != "1":
+    g["readiness"]["at_term"] = False
 with open(os.path.join(mem, "womb-state.json"), "w") as f:
     json.dump(state, f, indent=1)
 PYEOF
@@ -347,17 +375,31 @@ def _load(name, path):
     mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     return mod
 rc = _load("rc", os.path.join(scripts, "readiness-check.py"))
+pf = _load("pf", os.path.join(scripts, "placenta-filter.py"))
 fm = _load("foundation_model", os.path.join(scripts, "..", "foundation", "model.py"))
 mem = os.path.join(ws, "memory")
+os.makedirs(mem, exist_ok=True)
+with open(os.path.join(mem, "womb-sealed-fingerprints.jsonl"), "w") as f:
+    f.write(json.dumps({"shingles": sorted(pf.shingle_hashes(
+        "a sealed passage no fixture row resembles at all"))}) + "\n")
+os.makedirs(os.path.join(mem, "womb-gate"), exist_ok=True)
+with open(os.path.join(mem, "womb-gate", f"{gid}.t3-signed.json"), "w") as f:
+    json.dump({"gestation_id": gid, "signed_by": "juno-gate",
+               "at": "2026-12-01T00:00:00Z"}, f)
 cdir = os.path.join(mem, "womb-corpus", gid)
 os.makedirs(cdir, exist_ok=True)
 tier = "machine_judged_not_human_gold"
-rows = [{"row_id": f"r{i}", "tier": tier, "text": f"growth corpus row {i}"}
+rows = [{"row_id": f"r{i}", "tier": tier,
+         "text": f"growth corpus row number {i} here",
+         "source": "open-corpus/row", "validator": "juno"}
         for i in range(5)]
 with open(os.path.join(cdir, "corpus.jsonl"), "w") as f:
     for r in rows: f.write(json.dumps(r) + "\n")
 with open(os.path.join(cdir, "manifest.json"), "w") as f:
-    json.dump({"tier_mix": {tier: len(rows)}}, f, indent=1)
+    json.dump({"gestation_id": gid, "version": 1,
+               "total_admitted": len(rows),
+               "tier_mix": {tier: len(rows)},
+               "quarantine_unresolved": 0}, f, indent=1)
 frozen = rc.corpus_hash(cdir)
 torch.manual_seed(7)
 parent_cfg = fm.tiny_config()
@@ -378,8 +420,10 @@ growth = {"parent_gestation": "gest-parent", "parent_ckpt_hash": real_hash,
 contract = {"thing": "foundation growth F0 -> F1", "class": "foundation",
             "intended_duty": "grow the foundation lineage one rung",
             "owning_organ_domain": "womb",
-            "corpus_sources": ["open-corpus"], "tier_targets": {},
-            "readiness": {"min_rows": 100}, "stillbirth": {"eval_below_parent": True},
+            "corpus_sources": ["open-corpus"], "tier_targets": {tier: 1.0},
+            "readiness": {"min_rows": 5},
+            "trials": {"internal_pass_rate": 0.8},
+            "stillbirth": {"eval_below_parent": True},
             "max_term_rounds": 40,
             "envelope": {"disk_gb": 10, "gpu_minutes": 600, "agent_turns": 50},
             "hyperparameters": {"lr": 0.001},
@@ -387,13 +431,25 @@ contract = {"thing": "foundation growth F0 -> F1", "class": "foundation",
                                "at": "2026-12-01T00:00:00Z"},
             "growth": growth}
 g = {"id": gid, "class": "foundation", "state": "at_term", "trimester": "T3",
-     "contract": contract, "readiness": {"at_term": True},
-     "corpus": {"version": 1, "hash": frozen, "tier_mix": {}},
+     "contract": contract, "readiness": {},
+     "midwife": {"reader": "independent-fixture-reader",
+                 "at": "2026-12-01T00:00:00Z", "verdict": "concur"},
+     "trials": {"measured_by": "trial-verifier-1",
+                "at": "2026-12-01T00:00:00Z",
+                "metrics": {"internal_pass_rate": 0.9}},
+     "envelope": {"disk_gb": 10, "gpu_minutes": 600, "agent_turns": 50,
+                  "used": {"disk_gb": 0, "gpu_minutes": 0, "agent_turns": 0}},
+     "corpus": {"version": 1, "hash": frozen, "tier_mix": {tier: len(rows)}},
      "transitions": []}
+from datetime import datetime, timezone
 state = {"version": "1.0", "lastConsultedAt": None, "lastRound": None,
          "lastRoundAt": None, "lastUpdated": None,
+         "lastBarrierProbe": {"at": datetime.now(timezone.utc).isoformat(),
+                              "probed": 40, "leaked": 0},
          "totals": {"gestationsAdmitted": 1, "rounds": 1},
          "gestations": [g]}
+g["readiness"] = rc.evaluate_gestation(g, state, mem, round_id="round_test")
+assert g["readiness"]["at_term"], g["readiness"]
 with open(os.path.join(mem, "womb-state.json"), "w") as f:
     json.dump(state, f, indent=1)
 print(real_hash)

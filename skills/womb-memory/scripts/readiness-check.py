@@ -14,8 +14,15 @@
                        reconciling with the rows on disk, zero
                        unresolved quarantines, zero provenance gaps
                        (source, validator AND a stated tier on every
-                       row). Missing/zero minima or targets are
-                       vacuous and fail, never pass.
+                       row), AND every corpus row re-screened through
+                       the placenta THIS invocation (contract source
+                       prefixes, sealed fingerprints on disk, the
+                       human-attestor allowlist from its config home)
+                       with an all-admit result. Rows that reached the
+                       corpus without screening — or under a screen
+                       since changed — do not count toward term.
+                       Missing/zero minima or targets are vacuous and
+                       fail, never pass.
   3. barrier_clean   — the latest barrier probe (Task 5) leaked 0.
                        No probe on record = not clean.
   4. trials_met      — contract trial thresholds (all positive)
@@ -51,11 +58,18 @@ prints one JSON object {"gestation_id", "triggers", "at_term"}.
 Exit 0 on an evaluation; exit 2 if the state is unreadable or the
 gestation is unknown.
 """
-import argparse, hashlib, json, math, os, sys
-from datetime import datetime
+import argparse, hashlib, importlib.util, json, math, os, sys
+from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import womb_bars
+
+_spec = importlib.util.spec_from_file_location(
+    "placenta_filter",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                 "placenta-filter.py"))
+pf = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pf)
 
 HASH_FILES = ("corpus.jsonl", "manifest.json")
 
@@ -105,54 +119,91 @@ def _is_timestamp(v) -> bool:
         return False
 
 
-def _corpus_numbers(g, corpus_dir):
+def _placenta_rescreen(g, rows, mem_dir):
+    """Re-run the placenta over the frozen corpus rows, now.
+    Returns the rescreen record bound into the readiness result:
+    all_admit only when every row admits under the CURRENT screen
+    (sealed fingerprints, contract prefixes, allowlist config home).
+    A missing/unreadable fingerprint set admits nothing."""
+    identity = pf.allowlist_identity(mem_dir=mem_dir)
+    record = {"rows": len(rows), "all_admit": False, "non_admit": [],
+              "human_allowlist": identity,
+              "sealed_fingerprints_available": False}
+    fp_path = os.path.join(mem_dir, "womb-sealed-fingerprints.jsonl")
+    try:
+        groups = pf.load_fingerprints(fp_path)
+    except Exception:
+        groups = []
+    record["sealed_fingerprints_available"] = bool(groups) and all(groups)
+    prefixes = (g.get("contract") or {}).get("corpus_sources") or []
+    decisions = pf.filter_rows(rows, groups, prefixes, mem_dir=mem_dir)
+    record["non_admit"] = [
+        {"row_id": d["row_id"], "decision": d["decision"],
+         "reason": d["reason"]}
+        for d in decisions if d["decision"] != "admit"]
+    record["all_admit"] = bool(rows) and not record["non_admit"]
+    return record
+
+
+def _corpus_numbers(g, corpus_dir, mem_dir):
+    """(ok, rescreen): the numbers trigger plus the placenta
+    re-screen record it was judged with."""
     contract = g.get("contract") or {}
     readiness = contract.get("readiness") or {}
     rows = _read_jsonl(os.path.join(corpus_dir, "corpus.jsonl"))
+    rescreen = _placenta_rescreen(g, rows, mem_dir)
     if not rows:
-        return False
+        return False, rescreen
     min_rows = readiness.get("min_corpus_rows", readiness.get("min_rows"))
     if not isinstance(min_rows, int) or isinstance(min_rows, bool) \
             or min_rows <= 0 or len(rows) < min_rows:
-        return False
+        return False, rescreen
     targets = contract.get("tier_targets")
     if not isinstance(targets, dict) or not targets:
-        return False
+        return False, rescreen
     tier_mix = {}
     for r in rows:
         if not isinstance(r, dict):
-            return False
+            return False, rescreen
         # Provenance gap: source, validator and a stated tier, all
         # non-blank strings. A tier="" row is unlabelled, not admitted
         # evidence, and poisons the numbers trigger.
         if any(not isinstance(r.get(k), str) or not r[k].strip()
                for k in ("source", "validator", "tier", "text")):
-            return False
+            return False, rescreen
         tier_mix[r["tier"]] = tier_mix.get(r["tier"], 0) + 1
     for tier, target in targets.items():
         if not isinstance(tier, str) or not tier.strip() \
                 or not _is_number(target) or target <= 0:
-            return False
+            return False, rescreen
         have = tier_mix.get(tier, 0)
         if isinstance(target, float) and target <= 1:
             if have / len(rows) < target:
-                return False
+                return False, rescreen
         elif have < target:
-            return False
+            return False, rescreen
     # The manifest must exist and reconcile with the corpus on disk;
     # counts asserted nowhere, or disagreeing with the rows, fail.
     try:
         with open(os.path.join(corpus_dir, "manifest.json")) as f:
             manifest = json.load(f)
     except Exception:
-        return False
+        return False, rescreen
     if not isinstance(manifest, dict) \
             or manifest.get("total_admitted") != len(rows) \
             or manifest.get("tier_mix") != tier_mix:
-        return False
+        return False, rescreen
     if len(_read_jsonl(os.path.join(corpus_dir, "quarantine.jsonl"))):
-        return False
-    return True
+        return False, rescreen
+    # A manifest that binds the allowlist it was admitted under must
+    # still match the allowlist judging the re-screen; a swapped
+    # allowlist is a different screen, not the one that admitted.
+    bound = manifest.get("human_allowlist")
+    if bound is not None and (not isinstance(bound, dict)
+                              or bound.get("sha256") !=
+                              rescreen["human_allowlist"]["sha256"]):
+        return False, rescreen
+    return rescreen["all_admit"], rescreen
 
 
 def _trials_met(g):
@@ -222,7 +273,14 @@ def _gate_signature_ok(gid, mem_dir, frozen_hash) -> bool:
     return bound is None or bound == frozen_hash
 
 
-def evaluate_gestation(g: dict, state: dict, mem_dir: str) -> dict:
+def evaluate_gestation(g: dict, state: dict, mem_dir: str,
+                       round_id=None, now=None) -> dict:
+    """Fresh seven-trigger evaluation, bound to what it measured:
+    the recomputed corpus hash, the bar registry identity, the
+    placenta re-screen record (incl. allowlist identity), the round
+    and the evaluation instant. A stored copy is evidence only while
+    every binding still matches a fresh evaluation — birth re-runs
+    this and refuses any divergence."""
     registry = womb_bars.load_registry()
     gid = g.get("id")
     corpus_dir = os.path.join(mem_dir, "womb-corpus", str(gid))
@@ -237,9 +295,10 @@ def evaluate_gestation(g: dict, state: dict, mem_dir: str) -> dict:
                   and os.path.isfile(os.path.join(corpus_dir, "manifest.json"))
                   and corpus_hash(corpus_dir) == frozen_hash)
     probe = state.get("lastBarrierProbe") or {}
+    numbers_ok, rescreen = _corpus_numbers(g, corpus_dir, mem_dir)
     triggers = {
         "corpus_frozen": frozen,
-        "corpus_numbers": _corpus_numbers(g, corpus_dir),
+        "corpus_numbers": numbers_ok,
         "barrier_clean": womb_bars.barrier_clean(registry, probe),
         "trials_met": _trials_met(g),
         "envelope_healthy": _envelope_healthy(g, mem_dir),
@@ -249,7 +308,15 @@ def evaluate_gestation(g: dict, state: dict, mem_dir: str) -> dict:
     required = registry["bars"]["at_term"]
     if set(required) != triggers.keys():
         raise womb_bars.BarRegistryError("bar_registry_trigger_mismatch: gate cannot evaluate all seven bars")
-    return {"gestation_id": gid, "triggers": triggers, "at_term": all(triggers[name] for name in required),
+    evaluated_at = (now or datetime.now(timezone.utc)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ") if not isinstance(now, str) else now
+    return {"gestation_id": gid, "triggers": triggers,
+            "at_term": all(triggers[name] for name in required),
+            "corpus_hash": corpus_hash(corpus_dir)
+            if os.path.isdir(corpus_dir) else None,
+            "placenta_rescreen": rescreen,
+            "round_id": round_id,
+            "evaluated_at": evaluated_at,
             "bar_registry": womb_bars.identity(registry)}
 
 

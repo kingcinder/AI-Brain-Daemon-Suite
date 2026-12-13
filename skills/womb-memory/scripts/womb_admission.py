@@ -49,10 +49,13 @@ def _screen_resolution(row):
     return [name for name, ok in conditions.items() if not ok]
 
 
-def counsel(memory, member, contract, manifests, reviewer, *, at=None):
+def counsel(memory, member, contract, manifests, reviewer, *, at=None,
+            human_allowlist=None, allowlist_config_path=None):
     if not isinstance(reviewer, str) or not reviewer.strip() or reviewer == "juno-gate":
         raise ValueError("counselor_requires_independent_reviewer")
     memory = Path(memory)
+    allowlist = placenta.allowlist_identity(
+        human_allowlist, config_path=allowlist_config_path, mem_dir=memory)
     registry = womb_bars.load_registry()
     contract_hash, manifest_hash = _digest(contract), _digest(manifests)
     findings = list(gestation.validate_contract(contract))
@@ -71,10 +74,19 @@ def counsel(memory, member, contract, manifests, reviewer, *, at=None):
                     findings.append(f"lot_empty:{key}")
                 decisions = placenta.intake_rows(rows=[{**row, "lot_hash": key} for row in rows],
                                                 sealed_fingerprints=fingerprints, lot_intake=intake,
-                                                allowed_source_prefixes=contract.get("corpus_sources"))
+                                                allowed_source_prefixes=contract.get("corpus_sources"),
+                                                human_allowlist=human_allowlist,
+                                                allowlist_config_path=allowlist_config_path,
+                                                mem_dir=memory)
                 dry_run.extend(decisions)
                 for row, decision in zip(rows, decisions):
-                    if decision["decision"] != "admit":
+                    if placenta.is_transient(decision):
+                        # Screen absent: admission defers, the row is
+                        # not judged and nothing is quarantined.
+                        findings.append(
+                            f"{row['row_id']}:admission_screen_deferred:"
+                            f"{decision['reason']}")
+                    elif decision["decision"] != "admit":
                         findings.append(f"{row['row_id']}:{decision['reason']}")
                     fields = row.get("payload") or {}
                     if (fields.get("source_id") in DENIED_SOURCES
@@ -85,21 +97,25 @@ def counsel(memory, member, contract, manifests, reviewer, *, at=None):
         except (OSError, TypeError, ValueError, KeyError) as exc:
             findings.append(f"admission_screen_unavailable:{exc}")
     return {"gestation_id": member, "contract_hash": contract_hash, "manifest_hash": manifest_hash,
+            "human_allowlist": allowlist,
             "bar_registry": womb_bars.identity(registry), "signed_by": reviewer,
             "signed_at": at or _now(), "dry_run_hash": _digest(dry_run),
             "verdict": "refuse" if findings else "admit", "findings": findings}
 
 
-def verify_admission(memory, member, contract, manifests, report, signature):
+def verify_admission(memory, member, contract, manifests, report, signature,
+                     human_allowlist=None, allowlist_config_path=None):
     if report.get("verdict") != "admit" or report.get("findings") or not report.get("signed_at"):
         raise ValueError("counselor_refused_admission")
     checked = counsel(memory, member, contract, manifests, report.get("signed_by"),
-                      at=report["signed_at"])
+                      at=report["signed_at"], human_allowlist=human_allowlist,
+                      allowlist_config_path=allowlist_config_path)
     if checked != report:
         raise ValueError("counselor_evidence_changed_or_refused")
     event = {"action": "gestation_admitted", "gestation_id": member,
              "contract_hash": report["contract_hash"], "manifest_hash": report["manifest_hash"],
              "counselor_hash": _digest(report), "dry_run_hash": report["dry_run_hash"],
+             "human_allowlist": report["human_allowlist"],
              "bar_registry": report["bar_registry"]}
     for key, value in event.items():
         if key != "action" and signature.get(key) != value:
@@ -123,13 +139,16 @@ def _publish_state(path, state):
         Path(staged).unlink(missing_ok=True)
 
 
-def admit(memory, member, contract, manifests, report, signature):
+def admit(memory, member, contract, manifests, report, signature,
+          human_allowlist=None, allowlist_config_path=None):
     if not isinstance(member, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", member):
         raise ValueError("admission_member_id_invalid")
     memory = Path(memory)
     if contract.get("founding_pair") or contract.get("contact_attempt"):
         raise ValueError("admission_requires_founding_pair_settlement")
-    event = verify_admission(memory, member, contract, manifests, report, signature)
+    event = verify_admission(memory, member, contract, manifests, report, signature,
+                             human_allowlist=human_allowlist,
+                             allowlist_config_path=allowlist_config_path)
     state_path = memory / "womb-state.json"
     ledger_path = memory / "womb-ledger.jsonl"
     with womb_ledger.exclusive(memory / "womb-state.lock"):
@@ -161,6 +180,9 @@ def main():
     parser.add_argument("--member", required=True)
     parser.add_argument("--contract", required=True, type=Path)
     parser.add_argument("--manifests", required=True, type=Path)
+    parser.add_argument("--human-attestor", action="append", default=None,
+                        help="allowlisted human attestor (repeatable); default "
+                             "resolves <memory>/womb-human-allowlist.json")
     sub = parser.add_subparsers(dest="mode", required=True)
     screen = sub.add_parser("counsel")
     screen.add_argument("--reviewer", required=True)
@@ -172,11 +194,13 @@ def main():
         contract = json.loads(args.contract.read_bytes())
         manifests = json.loads(args.manifests.read_bytes())
         if args.mode == "counsel":
-            result = counsel(args.memory, args.member, contract, manifests, args.reviewer)
+            result = counsel(args.memory, args.member, contract, manifests, args.reviewer,
+                             human_allowlist=args.human_attestor)
         else:
             result = admit(args.memory, args.member, contract, manifests,
                            json.loads(args.counselor_report.read_bytes()),
-                           json.loads(args.signature.read_bytes()))
+                           json.loads(args.signature.read_bytes()),
+                           human_allowlist=args.human_attestor)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(2, f"womb-admission: {exc}\n")
     print(json.dumps(result, indent=2))

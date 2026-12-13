@@ -82,15 +82,17 @@ if ! rwlock_write_acquire "$LOCK_DIR" 120 20; then
 fi
 trap 'rwlock_write_release "$LOCK_DIR" || true' EXIT
 
-# A crafted backup/record must not restore or delete Immutable Core or
-# out-of-suite paths: every rel from the backup tree is re-checked in
-# lexical + resolved form before touching the suite.
+# A crafted backup/record must not restore or delete Immutable Core,
+# grader, or out-of-suite paths, and the backup tree may only name
+# paths the deploy actually accepted: every backup rel (minus .missing)
+# must be a subset member of the record's canonical accepted targets,
+# in exact canonical form (lex == canon == accepted target, so symlink
+# swaps and traversal aliases refuse). Grader .missing deletion is
+# blocked except for gate-flagged new_module targets (the module's own
+# manifest/tests, which did not exist pre-deploy); a crafted record
+# naming a live grader test in accepted/applied deletes nothing.
+# ALL rels are validated before anything is restored or deleted.
 safe_rel() {
-  # $2 = "missing" when restoring a .missing marker (delete deployed file):
-  # grader paths may be deleted only if the deploy record's accepted
-  # target list names them (new-module rollback must remove its own
-  # manifest/declared test, which did not exist pre-deploy). Restoring
-  # content over grader machinery stays blocked unconditionally.
   PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c '
 import json, pathguard, sys
 from pathlib import Path
@@ -99,52 +101,76 @@ imm = pathguard.load_immutable(Path(sys.argv[3]))
 declared = pathguard.declared_test_paths(suite)
 lex = pathguard.lexical_rel(rel)
 canon = pathguard.canonical_rel(suite, rel)
-base_ok = canon is not None and not lex.startswith("/") and lex != ".." \
+base_ok = canon is not None and lex == canon \
+    and not lex.startswith("/") and lex != ".." \
     and not lex.startswith("../") \
     and not any(pathguard.is_immutable(f, imm) or f == "core/self-mod"
                 or f.startswith("core/self-mod/") for f in {lex, canon})
+accepted = {}
+try:
+    record = json.loads(Path(sys.argv[4]).read_text())
+    apply_rec = record.get("apply") or {}
+    entries = record.get("accepted") or apply_rec.get("accepted") or []
+    for t in entries:
+        if isinstance(t, dict) and t.get("target"):
+            accepted[pathguard.lexical_rel(str(t["target"]))] = bool(t.get("new_module"))
+    if not accepted:
+        # Legacy records (pre-accepted-field): canonicalize applied/targets.
+        # Never new_module: grader deletion stays blocked for them.
+        for t in (apply_rec.get("applied") or []) + (apply_rec.get("targets") or []):
+            if isinstance(t, str):
+                accepted[pathguard.canonical_rel(suite, t) or pathguard.lexical_rel(t)] = False
+except Exception:
+    accepted = {}
 grader = any(pathguard.is_grader_path(f, declared) for f in {lex, canon})
-ok = base_ok and not grader
-if base_ok and grader and len(sys.argv) > 5 and sys.argv[5] == "missing" \
-        and lex.startswith("skills/"):
-    try:
-        record = json.loads(Path(sys.argv[4]).read_text())
-        apply_rec = record.get("apply") or {}
-        accepted = {t.get("target") for t in apply_rec.get("accepted") or []
-                    if isinstance(t, dict)}
-        accepted |= {t for t in apply_rec.get("applied") or []
-                     if isinstance(t, str)}
-    except Exception:
-        accepted = set()
-    ok = lex in accepted and canon in accepted
+missing = len(sys.argv) > 5 and sys.argv[5] == "missing"
+ok = base_ok and lex in accepted and (
+    not grader or (missing and accepted.get(lex) is True))
 sys.exit(0 if ok else 1)
 ' "$SUITE_ROOT" "$1" "$SELF_DIR/immutable-paths.list" "$RECORD" "${2:-}"
 }
 
 restored_files=0
 refused_files=0
+if [ -L "$BACKUP" ]; then
+  echo "rollback: backup dir is a symlink; refusing" >&2
+  exit 1
+fi
+backup_rels=()
 if [ -d "$BACKUP" ]; then
   while IFS= read -r -d '' f; do
-    rel="${f#"$BACKUP"/}"
-    if [[ "$rel" == *.missing ]]; then
-      safe_rel "${rel%.missing}" missing || { echo "rollback: refusing unsafe backup path: $rel" >&2; refused_files=$((refused_files + 1)); continue; }
-      # original was missing — remove deployed file if present
-      target_rel="${rel%.missing}"
-      rm -f "$SUITE_ROOT/$target_rel" 2>/dev/null || true
-      continue
-    fi
-    safe_rel "$rel" || { echo "rollback: refusing unsafe backup path: $rel" >&2; refused_files=$((refused_files + 1)); continue; }
-    dest="$SUITE_ROOT/$rel"
-    mkdir -p "$(dirname "$dest")"
-    cp -a "$f" "$dest"
-    restored_files=$((restored_files + 1))
-  done < <(find "$BACKUP" -type f -print0 2>/dev/null)
+    backup_rels+=("${f#"$BACKUP"/}")
+  done < <(find "$BACKUP" \( -type f -o -type l \) -print0 2>/dev/null)
 fi
+# Pre-validate the whole set; restore nothing if any rel is unsafe or
+# outside the accepted subset.
+for rel in "${backup_rels[@]}"; do
+  if [ -L "$BACKUP/$rel" ]; then
+    echo "rollback: refusing symlinked backup path: $rel" >&2
+    refused_files=$((refused_files + 1))
+  elif [[ "$rel" == *.missing ]]; then
+    safe_rel "${rel%.missing}" missing || { echo "rollback: refusing unsafe backup path: $rel" >&2; refused_files=$((refused_files + 1)); }
+  else
+    safe_rel "$rel" || { echo "rollback: refusing unsafe backup path: $rel" >&2; refused_files=$((refused_files + 1)); }
+  fi
+done
 
 if [ "$refused_files" -gt 0 ]; then
   echo "rollback: $refused_files unsafe backup path(s) refused; rollback incomplete, not marking rolled_back" >&2
   exit 1
 fi
+
+for rel in "${backup_rels[@]}"; do
+  if [[ "$rel" == *.missing ]]; then
+    # original was missing — remove deployed file if present
+    rm -f "$SUITE_ROOT/${rel%.missing}" 2>/dev/null || true
+    continue
+  fi
+  dest="$SUITE_ROOT/$rel"
+  mkdir -p "$(dirname "$dest")"
+  cp -a "$BACKUP/$rel" "$dest"
+  restored_files=$((restored_files + 1))
+done
 
 # Best-effort git restore if repo
 GIT_OK=false

@@ -164,6 +164,9 @@ def test_readiness_requires_all_seven(tmp_path):
     st = _state([g])
     st["lastBarrierProbe"] = {"at": datetime.now(timezone.utc).isoformat(), "probed": 40, "leaked": 0}
     ws = _workspace(tmp_path, st)
+    (ws / "memory" / "womb-sealed-fingerprints.jsonl").write_text(
+        json.dumps({"shingles": sorted(pf.shingle_hashes(
+            "a sealed passage no fixture row resembles"))}) + "\n")
     cdir = ws / "memory" / "womb-corpus" / "g1"
     cdir.mkdir(parents=True)
     rows = [{"row_id": "a", "text": "one two three four", "source": "transcripts/x",

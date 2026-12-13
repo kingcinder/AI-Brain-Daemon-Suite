@@ -1,15 +1,16 @@
 #!/bin/bash
 # deploy-proposal.sh — Deploy an *accepted* proposal under RWLock + divergence re-check.
 #
-# Steps:
-#   1. Re-run check-target
-#   2. Create baseline snapshot (state files)
-#   3. Backup target files under memory/self-mod/backups/
-#   4. Acquire write lock
-#   5. Divergence check; if retest required, re-evaluate quickly (check-target only + optional)
+# Steps (all under the write lock, acquired first — no check/backup
+# TOCTOU window):
+#   1. Acquire write lock
+#   2. Re-run check-target (+ optional re-eval)
+#   3. Create baseline snapshot (state files); backup target files
+#   4. Divergence check; fresh snapshot if retest required
+#   5. Re-run check-target and re-backup immediately before apply
 #   6. apply-patch to live suite root
 #   7. Point LKG; provenance; release lock
-#   8. Write deploy record for monitor
+#   8. Write deploy record (incl. canonical accepted targets) for monitor
 #
 # Usage:
 #   deploy-proposal.sh --proposal PATH.json [--suite-root PATH] [--skip-eval]
@@ -49,16 +50,59 @@ LOCK_DIR="${LOCK_DIR:-$WORKSPACE/memory/locks/self-mod-deploy}"
 # shellcheck source=/dev/null
 source "$ROOT/core/locks/rwlock.sh"
 
-# Target guard — mktemp file (never a predictable /tmp/name.$$ path)
+# Write lock FIRST, before check-target: checking, evaluating, backing
+# up, and only then locking was a TOCTOU window — the tree (manifests,
+# ownership, target contents) could change between the gate verdict /
+# backup and the apply, so the deploy wrote against a stale verdict and
+# rollback restored a stale backup. Everything below runs under the
+# lock, and the final check + backup are redone immediately before
+# apply regardless of divergence.
+if ! rwlock_write_acquire "$LOCK_DIR" 120 20; then
+  echo '{"error":"write_lock_failed"}' >&2
+  exit 1
+fi
 DEPLOY_CHECK=$(mktemp "${TMPDIR:-/tmp}/aibrain-deploy-check.XXXXXX")
-bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL" >"$DEPLOY_CHECK" \
-  || { echo "deploy: target check failed"; cat "$DEPLOY_CHECK"; rm -f "$DEPLOY_CHECK"; exit 1; }
-# Kept until after backup: accepted[].target is the gate's canonical form of
-# every write path (target_paths + files map + patch headers). Backing up
-# the proposal's raw spellings instead would let traversal aliases write
-# backup files outside BACKUP_DIR and miss files-map/patch-only targets.
+cleanup_deploy() {
+  rm -f "$DEPLOY_CHECK"
+  rwlock_write_release "$LOCK_DIR" || true
+}
+trap cleanup_deploy EXIT
 
-# Optional re-eval unless skip
+# accepted[].target is the gate's canonical form of every write path
+# (target_paths + files map + patch headers). Backing up the proposal's
+# raw spellings instead would let traversal aliases write backup files
+# outside BACKUP_DIR and miss files-map/patch-only targets.
+run_check() {
+  bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL" >"$DEPLOY_CHECK" \
+    || { echo "deploy: target check failed"; cat "$DEPLOY_CHECK"; exit 1; }
+}
+BACKUP_DIR="$WORKSPACE/memory/self-mod/backups/$PID"
+run_backup() {
+  # Fresh backup each time: stale files from an earlier deploy of the
+  # same id must not survive into this deploy's rollback set. BACKUP_DIR
+  # is built from the validated PID; refuse a symlinked backup dir.
+  if [ -L "$BACKUP_DIR" ]; then
+    echo "deploy: backup dir is a symlink; refusing" >&2; exit 1
+  fi
+  rm -rf "$BACKUP_DIR"
+  mkdir -p "$BACKUP_DIR"
+  local t src
+  while IFS= read -r t; do
+    [ -z "$t" ] && continue
+    src="$SUITE_ROOT/$t"
+    mkdir -p "$BACKUP_DIR/$(dirname "$t")"
+    if [ -f "$src" ]; then
+      cp -a "$src" "$BACKUP_DIR/$t"
+    else
+      echo "__MISSING__" > "$BACKUP_DIR/$t.missing"
+    fi
+  done < <(jq -r '[.accepted[].target] | unique[]' "$DEPLOY_CHECK")
+}
+
+run_check
+
+# Optional re-eval unless skip (under lock: the sandbox copy is of the
+# same tree the gate just judged)
 if [ "$SKIP_EVAL" -eq 0 ]; then
   EVAL=$(bash "$SELF_DIR/evaluate-proposal.sh" --proposal "$PROPOSAL" --suite-root "$SUITE_ROOT" --workspace "$WORKSPACE")
   ACC=$(echo "$EVAL" | jq -r .accepted)
@@ -66,46 +110,29 @@ if [ "$SKIP_EVAL" -eq 0 ]; then
     echo "$EVAL" | jq -c '{proposal_id, accepted:false, stage:"pre-deploy-eval", reason, utility}'
     exit 1
   fi
+  rwlock_write_heartbeat "$LOCK_DIR"
 fi
 
-# Snapshot workspace state
+# Snapshot workspace state + backup target files
 SNAP=$(WORKSPACE="$WORKSPACE" bash "$ROOT/core/snapshot/snapshot.sh" create --label "pre-deploy-$PID")
 SNAP_ID=$(echo "$SNAP" | jq -r .snapshot_id)
-
-# Backup files
-BACKUP_DIR="$WORKSPACE/memory/self-mod/backups/$PID"
-mkdir -p "$BACKUP_DIR"
-while IFS= read -r t; do
-  [ -z "$t" ] && continue
-  src="$SUITE_ROOT/$t"
-  if [ -f "$src" ]; then
-    mkdir -p "$BACKUP_DIR/$(dirname "$t")"
-    cp -a "$src" "$BACKUP_DIR/$t"
-  else
-    mkdir -p "$BACKUP_DIR/$(dirname "$t")"
-    echo "__MISSING__" > "$BACKUP_DIR/$t.missing"
-  fi
-done < <(jq -r '[.accepted[].target] | unique[]' "$DEPLOY_CHECK")
-rm -f "$DEPLOY_CHECK"
-
-# Write lock held until apply/reject
-if ! rwlock_write_acquire "$LOCK_DIR" 120 20; then
-  echo '{"error":"write_lock_failed"}' >&2
-  exit 1
-fi
-release_lock() { rwlock_write_release "$LOCK_DIR" || true; }
-trap release_lock EXIT
+run_backup
 
 # Divergence check
 DIV=$(WORKSPACE="$WORKSPACE" bash "$ROOT/core/snapshot/snapshot.sh" divergence-check --baseline "$SNAP_ID" || true)
 RETEST=$(echo "$DIV" | jq -r '.retest_required // false')
 if [ "$RETEST" = "true" ]; then
-  # Fresh snapshot + re-check targets only (state moved under us)
+  # Fresh snapshot (state moved under us); the re-check/re-backup below
+  # is unconditional, divergence or not.
   SNAP=$(WORKSPACE="$WORKSPACE" bash "$ROOT/core/snapshot/snapshot.sh" create --label "retest-deploy-$PID")
   SNAP_ID=$(echo "$SNAP" | jq -r .snapshot_id)
-  bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL" >/dev/null
 fi
 
+# Final re-check + re-backup under the lock, immediately before apply:
+# the verdict and the rollback set must describe the tree as it is now,
+# not as it was before evaluation.
+run_check
+run_backup
 rwlock_write_heartbeat "$LOCK_DIR"
 
 # Apply to live suite
@@ -140,15 +167,19 @@ RECORD=$(jq -nc \
   --arg backup "$BACKUP_DIR" \
   --arg suite "$SUITE_ROOT" \
   --argjson apply "$APPLY" \
+  --argjson accepted "$(jq -c '.accepted' "$DEPLOY_CHECK")" \
+  --arg module "$(jq -r '.module // empty' "$DEPLOY_CHECK")" \
   --argjson div "$DIV" \
   --argjson baseline "$BASELINE_JSON" \
   '{
     proposal_id: $pid,
+    module: (if $module == "" then null else $module end),
     deployed_at: $ts,
     pre_snapshot: $snap,
     post_snapshot: $post,
     backup_dir: $backup,
     suite_root: $suite,
+    accepted: $accepted,
     apply: $apply,
     divergence_at_deploy: $div,
     baseline_metrics: $baseline,
