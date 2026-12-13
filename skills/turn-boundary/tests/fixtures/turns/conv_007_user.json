@@ -1,0 +1,8 @@
+{
+  "signal_id": "fixture-user",
+  "chat": "chat-clean",
+  "role": "user",
+  "ts": "2026-12-08T20:00:00Z",
+  "text": "This user turn must not appear in the adjudication ledger.",
+  "truncated": false
+}

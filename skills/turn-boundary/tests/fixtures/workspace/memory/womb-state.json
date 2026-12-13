@@ -1,0 +1,9 @@
+{
+  "totals": {"gestationsAdmitted": 2},
+  "gestations": [{"id": "fixture-a"}, {"id": "fixture-b"}],
+  "lastBarrierProbe": {
+    "at": "2026-12-08T20:00:00Z",
+    "leaked": 0,
+    "probed": 40
+  }
+}

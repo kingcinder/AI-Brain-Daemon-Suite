@@ -1,0 +1,8 @@
+{
+  "signal_id": "fixture-clean",
+  "chat": "chat-clean",
+  "role": "juno",
+  "ts": "2026-12-08T20:00:00Z",
+  "text": "The queue is empty. I will check the next recorded pulse before I answer.",
+  "truncated": false
+}
