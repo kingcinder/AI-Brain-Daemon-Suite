@@ -5,9 +5,9 @@
   "branch": "main",
   "build_commit": "e2edaec5d134a8993f6159b3b9596c57278b615c",
   "host_identity": {
-    "username": "juno",
+    "username": "atlas",
     "workspace_write_check": "read-only",
-    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace": "/home/hatch/.atlas-brain/workspace",
     "uid": 1000
   },
   "audit_tool": "docs_dev/womb/evidence/d3-live-admission-audit.py",
@@ -50,7 +50,7 @@
     "tier": "unreviewed_candidate",
     "total_rows": 41584,
     "unique_passage_ids": 39391,
-    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace": "/home/hatch/.atlas-brain/workspace",
     "writes_performed": false
   }
 }

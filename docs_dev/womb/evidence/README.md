@@ -1,9 +1,9 @@
 # womb/evidence — how to read this pack (added 2026-12-13, fix crew F9)
 
 Dated evidence snapshots (2026-12-01…09), preserved as captured. **Nothing
-here is current status.** Paths inside (`~/.juno-brain/workspace/…`,
-`/home/hatch/.juno-brain/…`, `C:\Users\cody\…`) are capture-time provenance
-from the retired Juno/codypc deployments — that tree now holds only
+here is current status.** Paths inside (`~/.atlas-brain/workspace/…`,
+`/home/hatch/.atlas-brain/…`, `C:\Users\cody\…`) are capture-time provenance
+from the retired Atlas/codypc deployments — that tree now holds only
 `logs/` and `workspace/memory/` on this host. Do not chase them as live
 pointers, and do not rewrite the evidence files to "fix" them.
 

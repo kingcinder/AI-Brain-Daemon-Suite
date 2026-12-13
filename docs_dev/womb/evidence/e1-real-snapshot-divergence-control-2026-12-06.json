@@ -3,7 +3,7 @@
   "recorded_at": "2026-12-06T02:50:12.446024Z",
   "repository": "kingcinder/AI-Brain-Daemon-Suite",
   "branch": "main",
-  "host_identity": {"username": "juno", "uid": 1000},
+  "host_identity": {"username": "atlas", "uid": 1000},
   "scope": "E1 negative control on a disposable copy of the real live 387-record snapshot",
   "command": "copy live ledger and registry into TemporaryDirectory; reconcile matching three-copy fixture; append one valid chained event to scratch versioned_remote; reconcile again",
   "live_snapshot_records": 387,

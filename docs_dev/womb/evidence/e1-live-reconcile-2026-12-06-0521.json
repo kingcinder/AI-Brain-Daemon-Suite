@@ -4,7 +4,7 @@
   "branch": "main",
   "checked_at": "2026-12-06T05:21:19Z",
   "host_identity": {
-    "ssh_alias": "juno",
+    "ssh_alias": "atlas",
     "remote_host": "htch-runtime",
     "uid": 1000,
     "workspace_access": "read-only"
@@ -31,5 +31,5 @@
       "finding": "ledger_head_diverged"
     }
   },
-  "scope_limit": "Reconciliation uses the two configured Juno-local mirror directories. It does not independently prove current Oracle VPS bytes or authorize replication."
+  "scope_limit": "Reconciliation uses the two configured Atlas-local mirror directories. It does not independently prove current Oracle VPS bytes or authorize replication."
 }

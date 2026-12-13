@@ -4,7 +4,7 @@
   "repository": "kingcinder/AI-Brain-Daemon-Suite",
   "branch": "main",
   "audit_identity": {"uid": 1000, "workspace_writable": false},
-  "workspace": "/home/hatch/.juno-brain/workspace",
+  "workspace": "/home/hatch/.atlas-brain/workspace",
   "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=skills/womb-memory/scripts python3 - (womb_audit.audit; redacted summary)",
   "process_exit": 0,
   "overall_ok": false,
@@ -21,7 +21,7 @@
   },
   "configured_replicas": {
     "off_machine": {
-      "configured_path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
+      "configured_path": "/home/hatch/.atlas-brain/workspace/memory/womb-replicas/off-machine",
       "records": 349,
       "ledger_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
       "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
@@ -29,7 +29,7 @@
       "registry_identity": {"version": 2, "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"}
     },
     "versioned_remote": {
-      "configured_path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote",
+      "configured_path": "/home/hatch/.atlas-brain/workspace/memory/womb-replicas/versioned-remote",
       "records": 349,
       "ledger_sha256": "76c681a9fc5a49506a92ed82be22b99f3268bd343f78c56f74a3dfb1c7e7772a",
       "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
@@ -48,6 +48,6 @@
     "womb_conservation.py": "4fc7b1aff821f2282e1be6b072f1246e6ee92ed91cf6a3d473b782583080f772"
   },
   "findings": ["off_machine:ledger_head_diverged", "versioned_remote:ledger_head_diverged"],
-  "scope_note": "Fresh read-only audit as juno. Temporary controls used disposable /tmp data. No sync or workspace write. Both configured replica paths are on Juno, not the approved VPS.",
-  "route_recovery": {"probe_at": "2026-12-06T02:44:53Z", "command": "ssh juno id -u", "exit": 0, "uid": 1000}
+  "scope_note": "Fresh read-only audit as atlas. Temporary controls used disposable /tmp data. No sync or workspace write. Both configured replica paths are on Atlas, not the approved VPS.",
+  "route_recovery": {"probe_at": "2026-12-06T02:44:53Z", "command": "ssh atlas id -u", "exit": 0, "uid": 1000}
 }

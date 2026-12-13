@@ -70,7 +70,7 @@ TDR, driver timeout, device removal/reset, hang, nonfinite loss, non-
 descending loss, wrong device, or a post-run health/fingerprint failure
 stops the ladder. Record the exact error and preserve receipts. Do not retry
 until the cause is reviewed. DirectML exists only as the archived fallback
-in `gpu-envelope-directml-archived.md`; invocation requires Juno's or
+in `gpu-envelope-directml-archived.md`; invocation requires Atlas's or
 Dither's explicit instruction. No watchdog, restart wrapper, or automatic
 fallback is allowed.
 

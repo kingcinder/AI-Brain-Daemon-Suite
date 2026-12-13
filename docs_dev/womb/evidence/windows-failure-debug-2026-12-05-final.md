@@ -25,7 +25,7 @@ Focused phase harnesses also passed: Phase 1 27/27, Phase 2 19/19, Phase 3 21/21
 
 ## Live OpenClaw shim
 
-The production shim remains absent and was not installed. The current SSH path reaches the VM, but only as `juno` (`uid=1000`); the daemon process runs as root. `sudo -n` is unavailable, root SSH is rejected, `/home/hatch` is root-owned, and no shim source was present in the readable host tree. The verified local gate deliberately treats shim presence as a host concern. Installing the live shim requires an authorized root or daemon-owner deployment path and the production shim source.
+The production shim remains absent and was not installed. The current SSH path reaches the VM, but only as `atlas` (`uid=1000`); the daemon process runs as root. `sudo -n` is unavailable, root SSH is rejected, `/home/hatch` is root-owned, and no shim source was present in the readable host tree. The verified local gate deliberately treats shim presence as a host concern. Installing the live shim requires an authorized root or daemon-owner deployment path and the production shim source.
 
 The local build directory and its parents have no `.git` directory, so these changes are local and were not committed or pushed.
 ## Fresh full-gate replay on main checkout — December 5, 2026

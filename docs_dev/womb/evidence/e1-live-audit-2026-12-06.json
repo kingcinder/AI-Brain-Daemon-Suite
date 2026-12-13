@@ -1,13 +1,13 @@
 {
   "kind": "e1_e2_live_readonly_audit",
   "observed_at_utc": "2026-12-06T00:01:23Z",
-  "command": "ssh juno 'cd /home/hatch/.juno-brain/workspace && python3 skills/womb-memory/scripts/womb_audit.py --memory memory --locations memory/womb-paper-locations.json --findings-owner codex-readonly'",
+  "command": "ssh atlas 'cd /home/hatch/.atlas-brain/workspace && python3 skills/womb-memory/scripts/womb_audit.py --memory memory --locations memory/womb-paper-locations.json --findings-owner codex-readonly'",
   "host": "htch-runtime",
-  "identity": "uid 1000 (juno), read-only audit path",
+  "identity": "uid 1000 (atlas), read-only audit path",
   "live_code_matches_main": {
     "result": true,
     "main_tip_at_audit": "725f55645a03a358902a953541b781ca1628f44b",
-    "scope_limit": "This live audit and code comparison predate commit 89aad5d. The A5 certificate hash guard added in 89aad5d is on GitHub main but has not been deployed to Juno.",
+    "scope_limit": "This live audit and code comparison predate commit 89aad5d. The A5 certificate hash guard added in 89aad5d is on GitHub main but has not been deployed to Atlas.",
     "files": {
       "womb_audit.py": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
       "womb_ledger.py": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed",
@@ -91,8 +91,8 @@
     "driver": "/home/hatch/workspace/vps-tools/vps.py",
     "attempt": "vps.py run hostname 30",
     "failure": "PermissionError reading /home/hatch/.ssh/known_hosts_vps before remote command dispatch.",
-    "blocking_permissions": "/home/hatch/.ssh is root:nogroup mode 0700; the Juno identity cannot traverse it. The VPS private key was not read or copied.",
-    "reason": "the private-repo root files are verified at commit e8f5adf, but the configured off-machine replica is Juno-local and the approved VPS driver cannot run under the read-only Juno identity. The path /home/ubuntu/womb-ledger is absent on htch-runtime, so direct Oracle VPS provenance is still unverified.",
-    "safe_resolution": "Have the authorized operator run the read-only hash/count command through vps.py or expose a constrained read-only helper. Do not grant the Juno audit identity the VPS private key."
+    "blocking_permissions": "/home/hatch/.ssh is root:nogroup mode 0700; the Atlas identity cannot traverse it. The VPS private key was not read or copied.",
+    "reason": "the private-repo root files are verified at commit e8f5adf, but the configured off-machine replica is Atlas-local and the approved VPS driver cannot run under the read-only Atlas identity. The path /home/ubuntu/womb-ledger is absent on htch-runtime, so direct Oracle VPS provenance is still unverified.",
+    "safe_resolution": "Have the authorized operator run the read-only hash/count command through vps.py or expose a constrained read-only helper. Do not grant the Atlas audit identity the VPS private key."
   }
 }

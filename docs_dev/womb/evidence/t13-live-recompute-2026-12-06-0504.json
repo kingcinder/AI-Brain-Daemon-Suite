@@ -5,9 +5,9 @@
   "branch": "main",
   "audit_identity": {
     "host": "htch-runtime",
-    "username": "juno",
+    "username": "atlas",
     "uid": 1000,
-    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace": "/home/hatch/.atlas-brain/workspace",
     "write_access": "read-only; no write attempted"
   },
   "health_tool_sources": {

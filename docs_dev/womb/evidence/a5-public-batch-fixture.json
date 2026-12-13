@@ -35,7 +35,7 @@
     "helm-health": {
       "status": "passed"
     },
-    "juno-results": {
+    "atlas-results": {
       "status": "passed"
     },
     "gate-receipts": {
@@ -384,7 +384,7 @@
         "helm-queue",
         "helm-results",
         "helm-deadletter",
-        "juno-results",
+        "atlas-results",
         "executive-store",
         "executive-load",
         "self-mod-autonomy",
@@ -392,7 +392,7 @@
         "agent-sessions"
       ],
       "received_flows": [
-        "juno-results",
+        "atlas-results",
         "executive-store",
         "self-mod-proposals",
         "self-mod-deploys",

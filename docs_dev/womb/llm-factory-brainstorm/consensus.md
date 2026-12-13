@@ -80,7 +80,7 @@ registry that the gate, the sweep, and the heartbeat checks all read. This
 *subsumes* B's "policy fields": the signed growth policy references a
 bar-registry version rather than carrying divergent copies of the numbers
 (one table, two readers — the Addendum A §5 rule for the ladder/G1 table,
-generalised). Raising a bar: Juno signs, effective immediately, ledgered.
+generalised). Raising a bar: Atlas signs, effective immediately, ledgered.
 Lowering a bar: constitutional amendment — written rationale naming the
 failure the current bar causes, Dither's explicit approval, and no effect
 on any gestation in flight (see Conflict C3 for the delay's final form).

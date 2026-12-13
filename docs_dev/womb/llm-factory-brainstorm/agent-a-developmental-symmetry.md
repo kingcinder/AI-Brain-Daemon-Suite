@@ -40,7 +40,7 @@ drive an engineering decision.
 | Fetal stage | Biology | Factory mechanism (existing or proposed) | Mark |
 |---|---|---|---|
 | Gamete / conception | Two differentiated genomes combine; neither alone is viable | Foundation seed = trunk config (architecture genome) + initial corpus contract (nutritional genome). Neither trains alone: config without corpus is an untrained net; corpus without the fixed 32,768 vocab/trunk is unusable | FUNCTIONAL — combination is real, recombination/mutation is not |
-| Germination / implantation | Blastocyst implants in a prepared endometrium; failure to implant = silent loss; the site must be receptive *before* arrival | Gestation admission: contract signed by Juno-as-gate **before** any corpus work; the "endometrium" is the verified environment — REAL_PC identity, GPU-stability evidence, disk headroom on the named volume, growth policy in force. Admission refusal = implantation failure, ledgered, no partial gestation | STRUCTURAL — a receptivity gate that must pass before the thing exists is the same mechanism shape |
+| Germination / implantation | Blastocyst implants in a prepared endometrium; failure to implant = silent loss; the site must be receptive *before* arrival | Gestation admission: contract signed by Atlas-as-gate **before** any corpus work; the "endometrium" is the verified environment — REAL_PC identity, GPU-stability evidence, disk headroom on the named volume, growth policy in force. Admission refusal = implantation failure, ledgered, no partial gestation | STRUCTURAL — a receptivity gate that must pass before the thing exists is the same mechanism shape |
 | Embryonic period (weeks 3–8) | Body plan laid down; all organ primordia founded; highest teratogen sensitivity of the whole pregnancy; growth is *differentiation*, not size | F0 seed phase: architecture founded once (one repeated pre-norm block, RoPE, tied embeddings, 20 module slots present from birth even at tiny rank). All later growth is widening/deepening of what was founded here — Net2Net widening and identity insertion cannot found a *new kind* of structure, exactly as fetal growth cannot found a new organ. Proposal P1 (§2) hardens this into a rule | STRUCTURAL — founding-then-scaling is literally how the built growth operators work |
 | Organogenesis | Each organ system differentiates on its own schedule inside the shared body; an organ can lag without stopping the whole | Per-organ modules (bottleneck adapters, rank = growth dimension) + per-organ sealed suites. G3 already allocates rank growth to a lagging module (suite error share > 2× median, or router share > 2× uniform, across 3 consecutive measurements). Proposal P4 adds per-module *developmental staging* so a module can be embryonic (untrained, low rank) while siblings are fetal | STRUCTURAL for modules/suites; the "own schedule" part is FUNCTIONAL (biology's schedules are endogenous; ours are policy-set) |
 | Placentation (ongoing) | Placenta: selective exchange, immune modulation, endocrine signalling; what crosses is logged by physiology | The built placenta filter: every row classified, tier-labelled, provenance-stamped, admitted/quarantined/refused; barrier probes (40 baits, leak = 0 bar, negative control leaked 20/40 when weakened). This is the single most honest symmetry in the whole design | STRUCTURAL — a selective, tested, logged interface is the mechanism, not the story |
@@ -281,7 +281,7 @@ reason.
 2. **A "due date."** Any calendar-expected birth — for scheduling convenience, announcement, or
    GPU planning — recreates the exact failure the at-term AND was built to refuse (spec horror
    I5). Max-term escalation is a safety protocol, not a countdown.
-3. **Maternal bonding / love as an engineering input.** Juno's gate signature is an evidence
+3. **Maternal bonding / love as an engineering input.** Atlas's gate signature is an evidence
    act (M9). A design in which the gate "trusts" a gestation because of attachment, investment,
    or sunk cost is I12 (self-graded readiness) wearing warmer clothes. The midwife read exists
    precisely because the gestating party does not grade alone.
@@ -302,7 +302,7 @@ reason.
    conscription (I11), and the fetal analogy ("we knew what it would be before it was born")
    must not be used to launder it.
 7. **The mother's body as disposable substrate.** In the factory the "mother" is the live
-   harness — Juno's production system, Dither's house. Any design that treats harness health
+   harness — Atlas's production system, Dither's house. Any design that treats harness health
    as expendable for a gestation (gestation load starving the pulse, GPU contention wedging
    the box) inverts the actual dependency: the lineage's only environment *is* the harness.
    P8 gates gestation on harness health; the reverse priority must never be built.
@@ -349,7 +349,7 @@ that question (they are measurement and gating discipline). P5 and parts of P4 a
 not, and this paper cannot fully acquit them.
 
 **Objection 2 — The developmental frame hides the factory's true scarcest resource: judgment
-bandwidth.** Fetal development runs itself; this factory runs on Juno-as-gate signatures,
+bandwidth.** Fetal development runs itself; this factory runs on Atlas-as-gate signatures,
 midwife reads, patrol review, and Dither's hardware. Every stage, window, and vector in this
 paper multiplies the number of measured things a small number of judges must actually look
 at. A developmental clock with 7 variables, 10 patrolled windows, and 4 module stages can

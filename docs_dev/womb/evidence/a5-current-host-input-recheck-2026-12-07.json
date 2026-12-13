@@ -219,7 +219,7 @@
     },
     "instrument_status": "No per-organ held-out suite definitions, scoring criteria, or measurement-grounded F0 floor artifact are present in the supplied A5 package. cert-mechanics.md independently states the build has no producer or per-organ sealed-suite runner."
   },
-  "live_juno_recheck": {
+  "live_atlas_recheck": {
     "checked_at_utc": "2026-12-07T13:25:47Z",
     "identity_uid": 1000,
     "ledger_records": 576,
@@ -228,13 +228,13 @@
     "immediate_reconcile": "ok; zero findings",
     "independent_audit": "ok; zero findings; conservation balanced; 40/40 barrier probes, zero leaks; counselor negative control passed",
     "state": "one admitted gestation, zero births, zero lineages",
-    "write_scope": "Read-only Juno identity; no state or ledger writes. Audit negative control used and removed its own temporary fixture."
+    "write_scope": "Read-only Atlas identity; no state or ledger writes. Audit negative control used and removed its own temporary fixture."
   },
   "gate_disposition": {
     "closed_or_confirmed": [
       "W1 production tokenizer replay on current main",
       "eight current local lot integrity recounts",
-      "fresh Juno E1 reconcile and E2 independent audit"
+      "fresh Atlas E1 reconcile and E2 independent audit"
     ],
     "A5_open": [
       "zero tier-eligible tokens toward 100M",

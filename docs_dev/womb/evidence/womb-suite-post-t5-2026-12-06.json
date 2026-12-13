@@ -15,7 +15,7 @@
     "failed": 0,
     "duration_seconds": 23.54,
     "skip_reasons": [
-      {"count": 2, "reason": "Private Juno fallback corpus is unavailable on this host."},
+      {"count": 2, "reason": "Private Atlas fallback corpus is unavailable on this host."},
       {"count": 2, "reason": "POSIX ACL tests require Linux; unavailable on Windows."},
       {"count": 1, "reason": "POSIX ACL tools unavailable on Windows."},
       {"count": 1, "reason": "POSIX mode semantics required; unavailable on Windows."}
