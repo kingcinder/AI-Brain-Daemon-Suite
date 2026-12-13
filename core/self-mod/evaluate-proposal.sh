@@ -8,6 +8,7 @@
 #    phase1 fallback) + daemon job-table check (deep-brain-kernel.py --check)
 # 5. Score utility from measured metrics
 # 6. Compare to baseline metrics for rollback thresholds
+# 6b. Route stale proposals to manual review before automatic acceptance
 #
 # Usage:
 #   evaluate-proposal.sh --proposal PATH.json [--suite-root PATH] [--timeout SEC]
@@ -15,13 +16,26 @@
 
 set -euo pipefail
 
+# Temporary workspaces are allocated at different stages of evaluation.
+# Register cleanup before any path can exit after one has been created.
+BWS=""
+SB=""
+cleanup() {
+  local status=$?
+  trap - EXIT
+  [ -z "$SB" ] || rm -rf -- "$SB" || true
+  [ -z "$BWS" ] || rm -rf -- "$BWS" || true
+  exit "$status"
+}
+trap cleanup EXIT
+
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 PROPOSAL=""
 TIMEOUT="${SANDBOX_TIMEOUT:-180}"
-THRESH="$SELF_DIR/thresholds.json"
+THRESH="${EVALUATE_THRESHOLDS_PATH:-$SELF_DIR/thresholds.json}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -72,6 +86,43 @@ CHECK_JSON=$(bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --propo
     || jq -nc --arg pid "$PID" '{proposal_id:$pid, accepted:false, stage:"check-target"}'
   exit 1
 }
+
+# Step 6b: proposal age is measured from created_at (proposal-store's UTC
+# ISO-8601 field). The window comes from autonomy.window_days in thresholds.json.
+# Missing, malformed, future, or timezone-naive timestamps and invalid config
+# fail closed to manual review.
+AGE_RESULT=$(python3 - "$PROPOSAL" "$THRESH" <<'PY'
+import json, sys
+from datetime import datetime, timezone, timedelta
+try:
+    with open(sys.argv[2], encoding="utf-8") as thresholds_file:
+        window_days = json.load(thresholds_file)["autonomy"]["window_days"]
+    if isinstance(window_days, bool) or not isinstance(window_days, int) or window_days <= 0:
+        raise ValueError("autonomy.window_days must be a positive integer")
+except Exception:
+    print(json.dumps({"route": "manual-review", "reason": "autonomy_window_days_missing_invalid_or_unreadable"}))
+    sys.exit(0)
+try:
+    value = json.load(open(sys.argv[1], encoding="utf-8")).get("created_at")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("missing created_at")
+    created = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    if created.tzinfo is None:
+        raise ValueError("created_at has no timezone")
+    age = datetime.now(timezone.utc) - created.astimezone(timezone.utc)
+    route = "manual-review" if age < timedelta(0) or age >= timedelta(days=window_days) else "evaluate"
+except Exception:
+    route = "manual-review"
+print(json.dumps({"route": route, "reason": f"created_at_missing_invalid_or_at_least_{window_days}_days_old"}))
+PY
+)
+AGE_ROUTE=$(echo "$AGE_RESULT" | jq -r '.route')
+if [ "$AGE_ROUTE" = "manual-review" ]; then
+  AGE_REASON=$(echo "$AGE_RESULT" | jq -r '.reason')
+  jq -nc --arg pid "$PID" --arg reason "$AGE_REASON" \
+    '{proposal_id:$pid, accepted:false, stage:"age-gate", reason:$reason, route:"manual-review"}'
+  exit 0
+fi
 
 # Baseline metrics (from workspace if present)
 # Spec: latency increase is relative to a measured baseline latency (seconds).
@@ -141,11 +192,6 @@ BASE_U=$(bash "$ROOT/core/utility/score-utility.sh" \
 
 # Sandbox suite copy (skills + core scripts under evaluation — not full .git)
 SB=$(mktemp -d "${TMPDIR:-/tmp}/aibrain-eval.XXXXXX")
-cleanup() {
-  rm -rf "$SB"
-  [ -n "${BWS:-}" ] && rm -rf "$BWS"
-}
-trap cleanup EXIT
 
 mkdir -p "$SB/suite"
 # Lightweight copy: skills + core + tests (enough to apply patch + run harnesses)

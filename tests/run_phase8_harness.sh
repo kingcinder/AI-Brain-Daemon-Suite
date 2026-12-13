@@ -90,6 +90,7 @@ pass "temp suite assembled"
 make_newmod() {
   local id="$1" mm="$2" ship_test="$3" suite_test="$4"
   local f; f=$(mktemp)
+  local created_at; created_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   local tests_json
   if [ "$suite_test" = "1" ]; then
     tests_json='[{"path":"tests/run_phase1_harness.sh","kind":"regression"}]'
@@ -99,6 +100,7 @@ make_newmod() {
   cat > "$f" << EOF
 {
   "proposal_id": "$id",
+  "created_at": "$created_at",
   "module": "$mm",
   "new_module": true,
   "target_paths": [

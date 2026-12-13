@@ -1,0 +1,24 @@
+{
+  "counts_and_checks": {
+    "equal_shape": 6,
+    "flip_gate": 4,
+    "joint": [
+      0,
+      0,
+      2
+    ],
+    "omit": 2,
+    "placebo": 0,
+    "reject_corrupt": true,
+    "repeat": [
+      0,
+      0,
+      0
+    ],
+    "restore": 0,
+    "round_trip": true,
+    "substitute": 0
+  },
+  "passed": true,
+  "sha256": "4a25c6cc281193ea94fac14cf061c419d447c28755af50163306b289351cc14c"
+}

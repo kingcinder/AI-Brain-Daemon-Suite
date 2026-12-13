@@ -1,0 +1,86 @@
+
+=== fixture-suite ===
+  PASS: temp suite assembled
+
+=== check-target-immutable ===
+  PASS: rejects decide.sh
+  PASS: rejects core/self-mod pipeline path
+  PASS: rejects missing manifest
+  PASS: accepts demo-mod target with manifest
+
+=== store-and-rank ===
+  FAIL: rank prefers higher pre-utility (got ; {
+  "top_k": 2,
+  "count": 0,
+  "ranked": []
+})
+  PASS: immutable excluded from ranked
+
+=== evaluate ===
+evaluate-proposal: measuring latency baseline (phase1)...
+evaluate-proposal: baseline latency_sec=0.0672 (method=phase1)
+evaluate-proposal: regression gate: phase1 harness (fallback)
+evaluate-proposal: job-table gate: skipped (no deep-brain-kernel.py in sandbox suite)
+  PASS: evaluate accepts good proposal
+  PASS: evaluate success removes baseline and sandbox temp dirs
+evaluate-proposal: regression gate: phase1 harness (fallback)
+evaluate-proposal: job-table gate: skipped (no deep-brain-kernel.py in sandbox suite)
+evaluate-proposal: gates failed (reg_rc=1 ck_rc=0):
+stub phase1: forced failure
+  PASS: evaluate rejects failing regression gate
+  PASS: rejected evaluation removes baseline and sandbox temp dirs
+  PASS: evaluate hard error preserves failure status
+  PASS: evaluate hard error removes baseline and sandbox temp dirs
+  PASS: evaluate TERM exit status preserved
+  PASS: evaluate TERM removes baseline and sandbox temp dirs
+  PASS: evaluate rejects immutable proposal
+
+=== deploy-rollback ===
+/tmp/biometronic-streams/s8-eval-trap/core/locks/rwlock.sh: line 134: flock: command not found
+/tmp/biometronic-streams/s8-eval-trap/core/locks/rwlock.sh: line 136: flock: command not found
+rwlock: write acquire failed after stale reclaim
+{"error":"write_lock_failed"}
+  FAIL: deploy exit 0
+  FAIL: deploy applied hello-v2 content (after=#!/bin/bash
+# demo peripheral script
+echo "hello-v1")
+  FAIL: deploy record written
+rollback: deploy record not found for prop_demo_ok
+  FAIL: rollback exit 0
+  PASS: rollback restored hello-v1
+jq: error: Could not open file C:/Users/cody/AppData/Local/Temp/tmp.SLWF6iKQOh/memory/self-mod/deploys/prop_demo_ok.json: No such file or directory
+  FAIL: deploy record marked rolled_back
+
+=== monitor ===
+/tmp/biometronic-streams/s8-eval-trap/core/locks/rwlock.sh: line 134: flock: command not found
+/tmp/biometronic-streams/s8-eval-trap/core/locks/rwlock.sh: line 136: flock: command not found
+rwlock: write acquire failed after stale reclaim
+{"error":"write_lock_failed"}
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+  File "C:\Program Files\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\cody\\AppData\\Local\\Temp\\tmp.SLWF6iKQOh\\memory\\self-mod\\deploys\\prop_demo_ok.json'
+  FAIL: monitor auto-rollback on task_success breach ({"checked":0,"actions":[]})
+  PASS: monitor rollback restored files
+
+=== run-pipeline ===
+  FAIL: pipeline summary structure ({"pipeline":"phase3-self-mod","timestamp":"20261208T160357Z","baseline_snapshot":"20261208T160356Z-pipeline-baseline-1316","autonomy_gate":false,"review_mode":"","autonomy_mode":"","ranked":{"top_k":1,"count":0,"ranked":[]},"evaluations":[],"deploy":null})
+  FAIL: pipeline deploy record ({"pipeline":"phase3-self-mod","timestamp":"20261208T160357Z","baseline_snapshot":"20261208T160356Z-pipeline-baseline-1316","autonomy_gate":false,"review_mode":"","autonomy_mode":"","ranked":{"top_k":1,"count":0,"ranked":[]},"evaluations":[],"deploy":null})
+
+=== utility-weights ===
+  PASS: utility weights L1 sum to 1
+
+=== graduation-tracker ===
+  PASS: clean streak increments to 3
+  PASS: failure resets streak to 0 (full_review)
+  PASS: graduation state file persisted
+
+========================================
+Phase 3 harness: 21 passed, 9 failed
+========================================
+PHASE3_EXIT_CODE=1

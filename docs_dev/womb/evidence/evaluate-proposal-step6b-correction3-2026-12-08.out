@@ -1,0 +1,35 @@
+Observed branch: stream/2026-12-08-s8-eval-trap
+Observed HEAD before receipt: 53532b1 (fix(self-mod): clean evaluator temps on every exit)
+
+Local text search:
+  rg -n -i "Correction 3|step.?6b|age.?gate|age.gated" docs_dev . --glob '!**/.git/**'
+  Result: no evaluator Correction 3 / step 6b requirement. Matches were unrelated helm-drain step 6b and generic stage-gated text.
+
+Relevant evaluator inspection:
+  core/self-mod/evaluate-proposal.sh numbered flow: 1 through 6.
+  No step 6b found.
+  core/self-mod/proposal-store.sh assigns created_at as UTC ISO-8601.
+  No evaluator timestamp-age branch or age threshold found.
+
+Finish-out/test search:
+  searched docs_dev/womb/finish-out-prompt.md, finish-out-progress.md,
+  docs_dev/womb/evidence/finish-out-checkpoint-2026-12-07.md,
+  relevant evidence, tests, and core/self-mod.
+  Result: no Correction 3 routing definition.
+
+Authenticated GitHub MCP search:
+  query="Correction 3 step 6b age-gated evaluate-proposal"
+  repository="kingcinder/AI-Brain-Daemon-Suite"
+  result: Action completed; results=[]
+  query="S11 Correction 3"
+  repository="kingcinder/AI-Brain-Daemon-Suite"
+  result: Action completed; results=[]
+
+Verification:
+  below-threshold route: UNMEASURED (threshold/route undefined)
+  boundary route: UNMEASURED (threshold/route undefined)
+  at/above-threshold route: UNMEASURED (threshold/route undefined)
+  harness: NOT RUN (no implementation)
+  S8 trap regression: NOT RERUN (evaluator unchanged)
+
+No outputs or results fabricated. No shell git push attempted.
