@@ -118,7 +118,7 @@
     {
       "id": "T07",
       "status": "PASS",
-      "scope": "Eleven offline contracts, including concurrent ordinary activity",
+      "scope": "Eleven offline membrane-consumer contracts; VTA reward/recall overlap uses a synchronized start",
       "evidence": [
         "combined-linux.txt",
         "../../tests/memory-well/test_mnemonic_membrane.py"
@@ -166,12 +166,13 @@
       "scope": "Offline custody and guards on PRs 1 and 3",
       "evidence": [
         "closeout.md",
-        "overlay-linux.txt"
+        "overlay-linux.txt",
+        "skills/womb-memory/tests/test_womb_birth_gates.sh: 54 checks passed on Windows Python 3.12; parent-hash cases 13-15 passed"
       ],
       "blockers": [
-        "No current authorized host inventory. Parent-hash group skipped in guest"
+        "No current authorized host inventory or live custody evidence"
       ],
-      "next_action": "Verify authorized identity independently and review skipped gate coverage",
+      "next_action": "Verify authorized identity independently; offline fixture coverage completed",
       "owner": "runtime owner",
       "independent_review": "not attested",
       "live_authorization": false

@@ -124,7 +124,7 @@ if [ "$WITH_CRON" = true ]; then
         openclaw cron add --name hippocampus-encoding \
             --cron '0 0,3,6,9,12,15,18,21 * * *' \
             --session isolated \
-            --agent-turn "Run hippocampus encoding with Juno summarization:\n\n1. Run the encoding pipeline:\n\`\`\`bash\nWORKSPACE=\"\$HOME/.openclaw/workspace\" ~/.openclaw/workspace/skills/hippocampus-memory/scripts/encode-pipeline.sh --no-spawn\n\`\`\`\n\n2. Check pending memories:\n\`\`\`bash\ncat ~/.openclaw/workspace/memory/pending-memories.json 2>/dev/null | head -20\n\`\`\`\n\n3. Run skills/hippocampus-memory/scripts/summarize-pending.sh and follow its claim and commit protocol until empty. Never edit or delete the pending file or index.\n6. Sync core: ~/.openclaw/workspace/skills/hippocampus-memory/scripts/sync-core.sh\n7. Report results" 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
+            --agent-turn "Run hippocampus encoding and summarize only claimed batches:\n\n1. Run: WORKSPACE=\"\$HOME/.openclaw/workspace\" ~/.openclaw/workspace/skills/hippocampus-memory/scripts/encode-pipeline.sh --no-spawn\n2. Run summarize-pending.sh to claim one batch. Use only the returned batch and token.\n3. Account for every returned source ID exactly once in summaries or skipped.\n4. Pipe exactly one JSON object containing the supplied token, summaries, and skipped IDs to summarize-pending.sh --commit. Retry the identical commit after interruption.\n5. Repeat claim and commit until the batch is empty; then run sync-core.sh.\nNever read, edit, or delete pending-memories.json or memory/index.json directly." 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
     fi
     echo ""
 fi
