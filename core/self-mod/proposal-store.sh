@@ -12,6 +12,15 @@
 
 set -euo pipefail
 
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+# proposal_id becomes proposals/<id>.json — it must be a single safe path
+# component (pathguard.valid_proposal_id, the shared definition), never a
+# traversal spelling like ../escaped that writes outside the store.
+valid_pid() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
+}
+
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 STORE="$WORKSPACE/memory/self-mod/proposals"
 INDEX="$STORE/index.jsonl"
@@ -42,10 +51,12 @@ cmd_add() {
   local raw_file
   raw_file=$(mktemp)
   printf '%s' "$raw" > "$raw_file"
-  python3 - "$STORE" "$INDEX" "$raw_file" <<'PY'
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$STORE" "$INDEX" "$raw_file" <<'PY' || { rm -f "$raw_file"; exit 1; }
 import json, sys, hashlib
 from pathlib import Path
 from datetime import datetime, timezone
+
+import pathguard
 
 store = Path(sys.argv[1])
 index = Path(sys.argv[2])
@@ -58,6 +69,9 @@ prop.setdefault("status", "queued")
 prop.setdefault("created_at", now)
 prop.setdefault("updated_at", now)
 pid = prop["proposal_id"]
+if not pathguard.valid_proposal_id(pid):
+    print(json.dumps({"ok": False, "error": "invalid_proposal_id"}))
+    sys.exit(1)
 path = store / f"{pid}.json"
 path.write_text(json.dumps(prop, indent=2, sort_keys=True) + "\n")
 with open(index, "a") as f:
@@ -163,6 +177,7 @@ cmd_get() {
     esac
   done
   [ -n "$id" ] || { echo "get requires --id" >&2; exit 2; }
+  valid_pid "$id" || { echo "invalid proposal id: $id" >&2; exit 2; }
   local f="$STORE/$id.json"
   [ -f "$f" ] || { echo "not found: $id" >&2; exit 1; }
   cat "$f"
@@ -178,6 +193,7 @@ cmd_set_status() {
     esac
   done
   [ -n "$id" ] && [ -n "$status" ] || { echo "set-status requires --id and --status" >&2; exit 2; }
+  valid_pid "$id" || { echo "invalid proposal id: $id" >&2; exit 2; }
   python3 - "$STORE/$id.json" "$status" "$INDEX" <<'PY'
 import json, sys
 from pathlib import Path

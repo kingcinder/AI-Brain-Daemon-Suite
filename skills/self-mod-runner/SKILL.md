@@ -10,10 +10,10 @@ This skill only *invokes* monitor (and may later invoke scheduled pipeline runs)
 - `scripts/monitor-tick.sh` — calls `core/self-mod/monitor.sh`
 - `scripts/proposal-cycle-tick.sh` — weekly `self_mod_proposal_cycle`: runs
   `core/self-mod/run-pipeline.sh` with `--autonomy-gate --defer-gate`. **M9
-  (2026-11-13): Juno is the approval gate.** The cycle never defers and no
+  (2026-11-13): Atlas is the approval gate.** The cycle never defers and no
   proposal queues for human approval — an accepted proposal deploys on
-  Juno's approval in any autonomy/review mode, recorded as
-  `autonomy.gate.deploy_allowed` (approver:"juno"). `--defer-gate` is
+  Atlas's approval in any autonomy/review mode, recorded as
+  `autonomy.gate.deploy_allowed` (approver:"atlas"). `--defer-gate` is
   retained for flag back-compat and is ignored. The tick's deferral-alert
   block is legacy: it can only clear a stale `last-deferral.json` marker
   left by a pre-M9 run; no new deferrals (or `cycle_deferred` signals) are

@@ -8,6 +8,7 @@ import os
 import pathlib
 import re
 import time
+from collections import Counter
 from typing import Any, Iterator
 from zoneinfo import ZoneInfo
 
@@ -116,6 +117,64 @@ class WellStore:
             os.fsync(target.fileno())
         return row["gap_id"]
 
+    @staticmethod
+    def _record_fingerprint(row: dict[str, Any]) -> tuple:
+        # Identity of a record for batch-collision checks. Deliberately
+        # excludes retrieved_at/hash/seq so a rebuilt retry of the same
+        # batch fingerprints identically to what was committed.
+        provenance = tuple(sorted(
+            (p.get("source"), p.get("source_id"), p.get("source_seq"),
+             p.get("source_locator"))
+            for p in row.get("sources") or [] if isinstance(p, dict)))
+        return (row.get("text_sha256"), row.get("speaker"), row.get("ts_utc"),
+                provenance)
+
+    def _check_committed_batch_collision(self, *, batch_id: str, source: str,
+                                         records: list[dict[str, Any]],
+                                         merged_into_existing: int,
+                                         input_counts: dict[str, int] | None,
+                                         source_locators: list[str] | None,
+                                         manifest: dict[str, Any]) -> None:
+        """A committed batch_id may only be replayed, never reused.
+
+        Returning the existing manifest for different incoming records
+        silently drops them. Identical retries (including a deduped
+        subset, where the rest merged into existing rows) stay
+        idempotent; anything else is a collision and must error so the
+        caller can suffix/retry under a fresh batch_id.
+        """
+        staging = self.manifests / "staging"
+        if (staging / f"{batch_id}.pending.json").exists():
+            return  # crash after manifest write: resume/cleanup replay
+        def collision(detail: str) -> ValueError:
+            return ValueError(
+                f"batch_id collision: {batch_id} already committed with "
+                f"different {detail}; refusing to silently drop records")
+        if manifest.get("source") != source:
+            raise collision("source")
+        committed_locators = manifest.get("source_locators") or []
+        if source_locators and committed_locators \
+                and set(source_locators) != set(committed_locators):
+            raise collision("source_locators")
+        committed_turns = (manifest.get("input_counts") or {}).get("turns_extracted")
+        incoming_turns = (input_counts or {}).get(
+            "turns_extracted", len(records) + merged_into_existing)
+        if isinstance(committed_turns, int) and incoming_turns != committed_turns:
+            raise collision("turn counts")
+        seq_range = manifest.get("seq_range")
+        if not seq_range:
+            if records:
+                raise collision("records (committed batch appended none)")
+            return
+        committed: Counter = Counter()
+        for row in self.records():
+            if seq_range["first"] <= row.get("seq", 0) <= seq_range["last"]:
+                committed[self._record_fingerprint(row)] += 1
+        for fingerprint, count in Counter(
+                self._record_fingerprint(row) for row in records).items():
+            if committed[fingerprint] < count:
+                raise collision("records")
+
     def append_batch(self, *, batch_id: str, source: str,
                      records: list[dict[str, Any]], gaps: list[dict[str, Any]] | None = None,
                      input_counts: dict[str, int] | None = None,
@@ -128,11 +187,19 @@ class WellStore:
             raise ValueError("invalid batch_id")
         if source not in SOURCES:
             raise ValueError(f"unknown source: {source}")
+        # A committed batch (even an empty/all-merged one) leaves both
+        # chain files present, so an empty valid well can verify PASS.
+        self.ledger.touch(exist_ok=True)
         self.gaps.touch(exist_ok=True)
         manifest_path = self.manifests / f"batch-{batch_id}.json"
         if manifest_path.exists():
             manifest_bytes = manifest_path.read_bytes()
             manifest = json.loads(manifest_bytes)
+            self._check_committed_batch_collision(
+                batch_id=batch_id, source=source, records=records,
+                merged_into_existing=merged_into_existing,
+                input_counts=input_counts, source_locators=source_locators,
+                manifest=manifest)
             indexed = False
             if self.manifest_index.exists():
                 with self.manifest_index.open(encoding="utf-8") as source_file:
@@ -201,6 +268,21 @@ class WellStore:
         metadata = json.loads(pending.read_text(encoding="utf-8"))
         if metadata["batch_id"] != batch_id or metadata["source"] != source:
             raise RuntimeError("staged batch identity mismatch")
+        # Resuming a staged batch replays the staged rows and ignores the
+        # records passed now, so a different batch reusing this batch_id
+        # would be silently dropped. Only the same batch may resume it.
+        staged_locators = metadata.get("source_locators") or []
+        if source_locators and staged_locators \
+                and set(source_locators) != set(staged_locators):
+            raise ValueError(
+                f"batch_id collision: {batch_id} is staged from different "
+                "source_locators; refusing to silently drop records")
+        staged_turns = (metadata.get("input_counts") or {}).get("turns_extracted")
+        if isinstance(staged_turns, int) \
+                and input_counts.get("turns_extracted") != staged_turns:
+            raise ValueError(
+                f"batch_id collision: {batch_id} is staged with different "
+                "turn counts; refusing to silently drop records")
         # Register gaps before records and make a retry idempotent by batch + locator.
         gap_ids = []
         existing_gaps: dict[tuple[str, str], str] = {}

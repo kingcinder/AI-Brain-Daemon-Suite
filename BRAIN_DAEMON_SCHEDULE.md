@@ -8,7 +8,11 @@
 > engine or `brain-daemon.sh` as legacy, that reflects the September
 > tree, not the current deployment.
 
-## The live table (brain-daemon.sh, 25 jobs)
+## The live table (brain-daemon.sh, 31 jobs)
+
+Reconciled 2026-12-12 against the `JOBS` table in `brain-daemon.sh`
+(31 rows, all `direct`); the six encoding/womb/memory-well rows below
+were missing from this document's earlier 25-row version.
 
 Format in the table source: `name|kind|hours|minutes|target[|days]`.
 Every job in the live table is kind `direct` — the script runs as-is.
@@ -47,6 +51,12 @@ without starting anything.
 | `basal_ganglia_decay` | daily at 20:12 | `basal-ganglia-memory/scripts/decay-habits.sh` |
 | `social_decay` | daily at 16:24 | `social-memory/scripts/decay.sh` |
 | `verification_pass` | daily at 23:39 | `verification-memory/scripts/run-declared-tests.sh` — the declared-test sweep |
+| `amygdala_encoding` | every 3h (01,04,…,22) at :03 | `amygdala-memory/scripts/encode-pipeline.sh` |
+| `basal_ganglia_encoding` | every 3h (01,04,…,22) at :09 | `basal-ganglia-memory/scripts/encode-pipeline.sh` |
+| `social_encoding` | every 3h (01,04,…,22) at :13 | `social-memory/scripts/encode-pipeline.sh` |
+| `hippocampus_encoding` | every 3h (01,04,…,22) at :18 | `hippocampus-memory/scripts/encode-pipeline.sh` |
+| `womb_sweep` | every hour at :29 | `womb-memory/scripts/gestation-sweep.sh` |
+| `memory_well_capture_health` | every hour at :11 and :41 | `memory-well/bin/well-health` |
 
 Notes on the live table:
 
@@ -72,8 +82,8 @@ Notes on the live table:
 as written. It documents the consolidation of the per-skill cron entries
 into the September kernel table (30 jobs) and the reasoning behind the
 minute assignments. Dated correction (2026-11-25): in the current
-deployment the live engine is `brain-daemon.sh` with the 25-job table
-above; `deep-brain-kernel.py` remains in the tree. Job minutes and
+deployment the live engine is `brain-daemon.sh` with the 31-job table
+above (25 jobs at the 2026-11-25 correction); `deep-brain-kernel.py` remains in the tree. Job minutes and
 hour-sets in the live table were re-derived from the same
 unique-minute invariant this document established.*
 

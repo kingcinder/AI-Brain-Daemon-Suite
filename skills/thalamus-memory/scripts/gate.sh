@@ -430,14 +430,101 @@ _dispatch() {
 }
 
 # ── Process pending signals ─────────────────────────────────────────────
+
+# ── signal_id validation (Atlas, 2026-12-12) ───────────────────────────
+# Dedup authority is remote .signal-effects via _score_once/gate-begin;
+# this is validation policy only. Strict charset, 1-128 chars, enforced
+# on every ingress path so malformed ids fail cleanly (exit 3 / skip)
+# instead of wedging the bus cursor at gate-begin.
+_valid_signal_id() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$ ]]; }
+# Prints: absent | invalid | valid <id>. Type-aware: present-but-null,
+# non-string, empty, non-object envelope, and conflicting top-level vs
+# envelope ids are all invalid (matching signal_bus transition()).
+_signal_id_state() {
+    printf '%s' "$1" | jq -r '
+      def idval: if . == null then ["invalid",""]
+                 elif type != "string" or . == "" then ["invalid",""]
+                 else ["valid",.] end;
+      if type != "object" then "invalid"
+      elif has("envelope") and (.envelope | type != "object") then "invalid"
+      else
+        (if has("signal_id") then (.signal_id | idval) else ["absent",""] end) as $top
+        | (if has("envelope") and (.envelope | has("signal_id"))
+           then (.envelope.signal_id | idval) else ["absent",""] end) as $env
+        | if $top[0] == "invalid" or $env[0] == "invalid" then "invalid"
+          elif $top[0] == "valid" and $env[0] == "valid" and $top[1] != $env[1] then "invalid"
+          elif $env[0] == "valid" then "valid \($env[1])"
+          elif $top[0] == "valid" then "valid \($top[1])"
+          else "absent" end
+      end' 2>/dev/null || echo invalid
+}
+# Returns 0 if absent or valid-charset, 1 if invalid. Never echoes the id.
+_signal_id_ok() {
+    local state id
+    state=$(_signal_id_state "$1")
+    [[ "$state" == absent ]] && return 0
+    [[ "$state" == valid\ * ]] || return 1
+    id="${state#valid }"
+    _valid_signal_id "$id"
+}
+
+# ── Bus scan with poison-line quarantine ───────────────────────────────
+# signal_bus.scan raises on a non-JSON / non-object bus line, and the
+# cursor never advances past it — one poison line wedges every later
+# signal forever. On scan failure, retry with the same bus primitives
+# (writer lock, checkpoint start, generation marker) but skip+log the
+# poison lines so the cursor commits past them. Quarantined lines are
+# dropped permanently with only a stderr count (no dead-letter file).
+_scan_bus() {
+    local bus="$CORE_DIR/signaling/signal_bus.py" out="$1"
+    if python3 "$bus" scan "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$GATE_CHECKPOINT.next" > "$out"; then
+        return 0
+    fi
+    echo "thalamus: bus scan failed; retrying with poison-line quarantine" >&2
+    python3 - "$CORE_DIR/signaling" "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$GATE_CHECKPOINT.next" > "$out" <<'PYEOF'
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import signal_bus as sb
+path, checkpoint, pending = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
+with sb.writer(path) as (stream, _):
+    initial = sb.marker(stream, stream.seek(0, os.SEEK_END))
+    count, offset = sb.start(stream, checkpoint)
+    reader = os.fdopen(os.dup(stream.fileno()), "rb")
+with reader:
+    reader.seek(offset)
+    while offset < initial[2]:
+        raw = reader.readline(initial[2] - offset)
+        if not raw.endswith(b"\n"):
+            break
+        count += 1
+        offset += len(raw)
+        if not raw.strip():
+            continue
+        try:
+            event = json.loads(raw)
+            if not isinstance(event, dict):
+                raise ValueError("not an object")
+            if "envelope" in event and not isinstance(event["envelope"], dict):
+                raise ValueError("envelope not an object")
+        except ValueError:
+            print(f"thalamus: quarantining poison bus line {count}", file=sys.stderr)
+            continue
+        sys.stdout.buffer.write(raw)
+    sys.stdout.buffer.flush()
+    if sb.marker(reader, initial[2]) != initial:
+        raise SystemExit("signal log changed during scan")
+    cursor = sb.marker(reader, offset)
+sb.replace(pending, (str(count) + "\n" + json.dumps(cursor) + "\n").encode())
+PYEOF
+}
+
 _score_once() {
     local action source signal_name intensity gate_score
     local raw_signal="$1" bus="$CORE_DIR/signaling/signal_bus.py"
     scored=$(python3 "$bus" gate-begin "$SIGNAL_LOG" <<< "$raw_signal")
     if [[ -n "$scored" ]]; then
-        if [[ "$MODE" == envelope ]]; then
-            scored=$(jq -c '. + {duplicate:true, scored:false}' <<< "$scored")
-        fi
+        scored=$(jq -c '. + {duplicate:true, scored:false}' <<< "$scored")
         return 0
     fi
     scored=$(_score_signal "$raw_signal")
@@ -478,8 +565,11 @@ _process() {
             "$STATE_FILE" 2>/dev/null || true)
         tmp_r="$STATE_FILE.tmp.$$"
         jq --argjson now "$now_epoch" \
-            '.suppressedQueue = [.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 9999999999) > $now)]' \
+            '.suppressedQueue = [.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 0) > $now)]' \
             "$STATE_FILE" > "$tmp_r" && mv "$tmp_r" "$STATE_FILE"
+        # Deliberately bypass _score_once: a suppressed signal already
+        # gate-finished, so _score_once would return the prior result
+        # and the retry would never actually re-score.
         while IFS= read -r raw_line; do
             [[ -z "$raw_line" ]] && continue
             local rscored raction rsource rsignal rintensity rscore
@@ -496,12 +586,26 @@ _process() {
 
     local bus="$CORE_DIR/signaling/signal_bus.py"
     local next_cursor="$GATE_CHECKPOINT.next"
+    # Buffer the scan snapshot first: a poison line must not leave a
+    # half-processed snapshot with an uncommitted cursor (see _scan_bus).
+    local scan_out
+    scan_out=$(mktemp)
+    if ! _scan_bus "$scan_out"; then
+        rm -f "$scan_out"
+        echo "thalamus: bus scan failed; cursor not advanced" >&2
+        return 1
+    fi
     # Register every matching delivery before committing this snapshot.
-    python3 "$bus" scan "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor" | while IFS= read -r line; do
+    while IFS= read -r line <&3; do
         [[ -z "$line" ]] && continue
-
+        if ! _signal_id_ok "$line"; then
+            # Never echo the id itself: it may contain newlines.
+            echo "thalamus: skipping bus line with invalid signal_id" >&2
+            continue
+        fi
         _score_once "$line"
-    done
+    done 3< "$scan_out"
+    rm -f "$scan_out"
 
     python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor"
     rm -f -- "$next_cursor"
@@ -519,6 +623,14 @@ _stdin_process() {
     raw_signal=$(cat)
     [[ -z "$raw_signal" ]] && return 0
 
+    if ! printf '%s' "$raw_signal" | jq -e 'type == "object"' > /dev/null 2>&1; then
+        echo '{"rejected":true,"reasons":["stdin signal is not a JSON object"]}' >&2
+        exit 3
+    fi
+    if ! _signal_id_ok "$raw_signal"; then
+        echo '{"rejected":true,"reasons":["invalid signal_id: must match [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}"]}' >&2
+        exit 3
+    fi
     local scored
     _score_once "$raw_signal"
     # Emit the scored envelope so callers (tests, manual runs) can consume it.
@@ -662,7 +774,21 @@ _envelope() {
         rm -f "$tmp_env"
         exit 3
     fi
+    # Validate before ingress: ingress appends to the bus and enqueues
+    # critical helm tasks, so a malformed envelope must be rejected
+    # before either side effect. `validate` is side-effect free.
+    local _esid
+    _esid=$(jq -r '.signal_id // empty' "$tmp_env" 2>/dev/null || true)
+    if [[ -n "$_esid" ]] && ! _valid_signal_id "$_esid"; then
+        echo '{"rejected":true,"reasons":["invalid signal_id: must match [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}"]}' >&2
+        rm -f "$tmp_env"
+        exit 3
+    fi
     local receipt gate_workspace="$WORKSPACE"
+    if ! env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" validate "$tmp_env" > /dev/null; then
+        rm -f "$tmp_env"
+        exit 3
+    fi
     if ! receipt=$(env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" ingress "$tmp_env"); then
         rm -f "$tmp_env"
         exit 3

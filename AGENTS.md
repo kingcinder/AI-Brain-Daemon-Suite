@@ -12,7 +12,8 @@ file adds project-local constraints.
 > In the current deployment that is reversed: the live scheduler is
 > **`brain-daemon.sh`** under **`aibrain.service`**, with
 > **`helm-keeper.service`** running `bin/helm-keeper`. The roster is 19
-> organ skills. Sections below are corrected accordingly; the standing
+> organ skills (2026-12-12: 23 skill directories on disk — roster plus
+> `womb-memory`, `memory-well`, `mnemonic-membrane`; see README count note). Sections below are corrected accordingly; the standing
 > rules (immutable core, fixture discipline) are unchanged.
 
 ## Immutable Core (never self-modify)
@@ -30,7 +31,7 @@ Only peripheral modules with a valid `capability-manifest.json` are modifiable.
 
 | Path | Role |
 |------|------|
-| `brain-daemon.sh` | **Live scheduler** — 25-job table, PSI backpressure, `--check` validation mode |
+| `brain-daemon.sh` | **Live scheduler** — 31-job table, PSI backpressure, `--check` validation mode |
 | `deep-brain-kernel.py` | Python engine from the September line (async scheduler + pressure supervisor); in the tree, not the engine running in the current deployment |
 | `bin/helm-keeper` | Keeper: merges results-drop answers into both result directories, maintains helm health (queue depth, deadletters) |
 | `systemd/` | Unit sources: `aibrain.service` (daemon), `helm-keeper.service` (keeper), plus shadow variants for cutover testing |
@@ -44,7 +45,7 @@ Only peripheral modules with a valid `capability-manifest.json` are modifiable.
 | `core/dashboard/` | Shared dashboard builder (assembles per-organ fragments into `brain-dashboard.html`) |
 | `scripts/` | `serve-dashboard.sh` + `dashboard-server.py` (live dashboard serve), `ci-gate.sh`, `deep-verify.sh` |
 | `tests/run_skill_unit_tests.sh` | Per-skill unit suite (incl. verification-memory self-test) |
-| `skills/` | The 19 organ skills (memory/cognition organs + executive-function + self-mod-runner + verification-memory + immune-system-memory) |
+| `skills/` | 23 skill packages: the 19 organ skills (memory/cognition organs + executive-function + self-mod-runner + verification-memory + immune-system-memory) plus `womb-memory`, `memory-well`, `mnemonic-membrane`, `turn-boundary` |
 | `skills/verification-memory/` | **Verification region (proprioception):** manifest-driven runner of every module's declared tests; publishes `tests_passed`/`test_failure` signals; self-mod's `evaluate-proposal.sh` runs it as the pre-deploy regression gate |
 | `tests/test_verification_region.sh` | verification-memory self-test (gates the gate) |
 | `tests/run_phase1_harness.sh` | Phase 1a/1b regression suite |

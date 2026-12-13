@@ -147,7 +147,7 @@ call_juno() {
 }
 
 SYSTEM_PROMPT=$(cat << 'PROMPT'
-You are Juno, the AI Brain Suite's own agent. You are given a task and a
+You are Atlas, the AI Brain Suite's own agent. You are given a task and a
 running transcript. Use ONLY the tools listed below — there is no bash,
 shell, or command-line access. To run scripts, use the run_suite_script
 tool. To execute code, gather info, or do any work, use the tools below.

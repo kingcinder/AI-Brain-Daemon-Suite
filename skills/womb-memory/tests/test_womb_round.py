@@ -152,9 +152,13 @@ def test_sealed_index_matches_reference_and_filter_uses_index():
 
 def test_readiness_requires_all_seven(tmp_path):
     g = _gestation(trimester="T3")
-    g["contract"] = _contract(readiness={"min_corpus_rows": 2},
-                               trials={"internal_pass_rate": 0.8})
-    g["trials"] = {"internal_pass_rate": 0.9}
+    g["contract"] = _contract(
+        readiness={"min_corpus_rows": 2},
+        tier_targets={"harness_transcript_unadjudicated": 1.0},
+        trials={"internal_pass_rate": 0.8})
+    g["trials"] = {"measured_by": "trial-verifier-1",
+                   "at": "2026-12-01T00:00:00Z",
+                   "metrics": {"internal_pass_rate": 0.9}}
     g["midwife"] = {"reader": "verifier-1", "at": "2026-12-01T00:00:00Z",
                     "verdict": "concur", "notes": ""}
     st = _state([g])
@@ -167,6 +171,10 @@ def test_readiness_requires_all_seven(tmp_path):
             {"row_id": "b", "text": "five six seven eight", "source": "transcripts/x",
              "validator": "juno", "tier": "harness_transcript_unadjudicated"}]
     (cdir / "corpus.jsonl").write_text("\n".join(json.dumps(x) for x in rows) + "\n")
+    (cdir / "manifest.json").write_text(json.dumps(
+        {"gestation_id": "g1", "version": 1, "total_admitted": len(rows),
+         "tier_mix": {"harness_transcript_unadjudicated": len(rows)},
+         "quarantine_unresolved": 0}))
     st2 = _read_state(ws)
     st2["gestations"][0]["corpus"]["hash"] = sweep.corpus_hash(str(cdir))
     (ws / "memory" / "womb-state.json").write_text(json.dumps(st2))

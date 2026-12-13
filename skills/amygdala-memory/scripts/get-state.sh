@@ -79,11 +79,11 @@ else
     printf "]"
   }
   
-  printf "Valence:    %s %.2f\n" "$(bar $VALENCE)" "$VALENCE"
-  printf "Arousal:    %s %.2f\n" "$(bar $AROUSAL)" "$AROUSAL"
-  printf "Connection: %s %.2f\n" "$(bar $CONNECTION)" "$CONNECTION"
-  printf "Curiosity:  %s %.2f\n" "$(bar $CURIOSITY)" "$CURIOSITY"
-  printf "Energy:     %s %.2f\n" "$(bar $ENERGY)" "$ENERGY"
+  printf "Valence:    %s %.2f\n" "$(bar "$VALENCE")" "$VALENCE"
+  printf "Arousal:    %s %.2f\n" "$(bar "$AROUSAL")" "$AROUSAL"
+  printf "Connection: %s %.2f\n" "$(bar "$CONNECTION")" "$CONNECTION"
+  printf "Curiosity:  %s %.2f\n" "$(bar "$CURIOSITY")" "$CURIOSITY"
+  printf "Energy:     %s %.2f\n" "$(bar "$ENERGY")" "$ENERGY"
   
   echo ""
   echo "Last updated: $(jq -r '.lastUpdated' "$STATE_FILE")"

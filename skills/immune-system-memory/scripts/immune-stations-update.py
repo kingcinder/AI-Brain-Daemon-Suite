@@ -12,7 +12,9 @@
 import json, os, re, sys
 from datetime import datetime
 
-WS = os.path.expanduser("~/.juno-brain/workspace")
+WS = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+      or os.environ.get("OPENCLAW_WORKSPACE")
+      or os.path.expanduser("~/.juno-brain/workspace"))
 MEM = os.path.join(WS, "memory")
 LOG = os.path.join(MEM, "immune-patrol.log")
 STATIONS = os.path.join(MEM, "immune-stations.json")

@@ -3,7 +3,7 @@
 #
 # Usage:
 #   validate-manifest.sh <manifest.json>
-#   validate-manifest.sh --all          # all skills/*/capability-manifest.json
+#   validate-manifest.sh --all          # all skills/*/ + core/*/ capability-manifest.json
 # Exit 0 if all valid.
 
 set -euo pipefail
@@ -48,13 +48,13 @@ for item in m.get("inputs") or []:
     for k in ("name","type","source"):
         if k not in item:
             errs.append(f"input missing {k}")
-    if item.get("type") not in ("state_file","inference_call","scalar","event"):
+    if item.get("type") not in ("state_file","inference_call","scalar","event","queue"):
         errs.append(f"bad input type {item.get('type')}")
 for item in m.get("outputs") or []:
     for k in ("name","type","target"):
         if k not in item:
             errs.append(f"output missing {k}")
-    if item.get("type") not in ("state_write","log_entry","scalar","event"):
+    if item.get("type") not in ("state_write","log_entry","scalar","event","queue_entry"):
         errs.append(f"bad output type {item.get('type')}")
 if errs:
     print(f"FAIL: {path}")
@@ -67,13 +67,10 @@ PY
 
 if [ "${1:-}" = "--all" ]; then
   fail=0
-  for f in "$ROOT"/skills/*/capability-manifest.json; do
+  for f in "$ROOT"/skills/*/capability-manifest.json "$ROOT"/core/*/capability-manifest.json; do
+    [ -f "$f" ] || continue
     validate_one "$f" || fail=1
   done
-  # Optional core peripheral manifests (e.g. executive-function)
-  if [ -f "$ROOT/core/executive/capability-manifest.json" ]; then
-    validate_one "$ROOT/core/executive/capability-manifest.json" || fail=1
-  fi
   exit $fail
 fi
 

@@ -65,14 +65,25 @@ else
 fi
 
 [ -f "$PROPOSAL" ] || { echo "evaluate requires --proposal" >&2; exit 2; }
-PID=$(jq -r .proposal_id "$PROPOSAL")
+PID=$(jq -r '.proposal_id // empty' "$PROPOSAL")
+# proposal_id becomes a path component (backups/<id>/, deploys/<id>.json,
+# proposals/<id>.json) — validate with the shared pathguard definition
+# before any filesystem use.
+valid_pid() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
+}
+if ! valid_pid "$PID"; then
+  echo '{"accepted":false,"stage":"proposal-id","reason":"invalid_proposal_id"}'
+  exit 1
+fi
 
 CHECK_JSON=$(bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL" 2>/dev/null) || {
   # Checklist / target gate failure resets review-frequency clean streak
   WORKSPACE="$WORKSPACE" bash "$SELF_DIR/graduation-tracker.sh" record-failure \
     --proposal-id "$PID" --reason "check-target-failed" >/dev/null 2>&1 || true
-  echo "$CHECK_JSON" | jq -c '{proposal_id:"'"$PID"'", accepted:false, stage:"check-target", check:.}' 2>/dev/null \
-    || echo "{\"proposal_id\":\"$PID\",\"accepted\":false,\"stage\":\"check-target\"}"
+  echo "$CHECK_JSON" | jq -c --arg pid "$PID" '{proposal_id:$pid, accepted:false, stage:"check-target", check:.}' 2>/dev/null \
+    || jq -nc --arg pid "$PID" '{proposal_id:$pid, accepted:false, stage:"check-target"}'
   exit 1
 }
 
