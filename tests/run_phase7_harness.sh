@@ -1,24 +1,24 @@
 #!/bin/bash
-# run_phase7_harness.sh — Open Item 5 transcript bridge regression, Juno-direct.
+# run_phase7_harness.sh — Open Item 5 transcript bridge regression, Atlas-direct.
 # Covers:
-#   * export-transcripts.sh reads Juno's own session files (per-message
+#   * export-transcripts.sh reads Atlas's own session files (per-message
 #     JSONL, the shape corpus-sync maintains) and rewrites them into the
 #     normalized per-message shape the memory preprocess parsers expect.
-#   * The JUNO_SESSION_EXPORT seam: a command that writes session-level
+#   * The ATLAS_SESSION_EXPORT seam: a command that writes session-level
 #     JSONL (one whole-session object per line) to a file arg is transformed
-#     the same way (tests use a Juno stub for this seam).
+#     the same way (tests use a Atlas stub for this seam).
 #   * Transform correctness: only user/assistant messages with text content
 #     and a parseable timestamp survive; system/tool/empty messages skipped.
 #   * The bridge feeds the preprocess pipeline: preprocess.sh consumes the
 #     transformed transcript and writes signals.jsonl.
-#   * Honest failure paths: Juno session source unavailable (exit 3) and
+#   * Honest failure paths: Atlas session source unavailable (exit 3) and
 #     export failure (exit 4) — so the daemon records a job failure, not a
 #     silent skip.
 #   * Daemon integration: run_direct executes the wrapper skill script for
 #     the transcript_export job and records the success/failure outcome.
 #
 # Uses an isolated temp WORKSPACE. Does not touch the real project tree and
-# never reads Juno's real session files.
+# never reads Atlas's real session files.
 #
 # Usage: bash tests/run_phase7_harness.sh
 
@@ -35,14 +35,14 @@ export WORKSPACE
 WORKSPACE=$(mktemp -d)
 WS="$WORKSPACE"
 trap 'rm -rf "$WS"' EXIT
-mkdir -p "$WS/memory" "$WS/bin" "$WS/sessions" "$WS/juno-src" \
+mkdir -p "$WS/memory" "$WS/bin" "$WS/sessions" "$WS/atlas-src" \
          "$WS/skills/hippocampus-memory/scripts" "$WS/core/transcripts" \
          "$WS/fakehome/.openclaw/agents/main/sessions"
 
-# ── Fixtures: Juno session files + Juno export stubs ───────────────────────
+# ── Fixtures: Atlas session files + Atlas export stubs ───────────────────────
 section "fixture"
-# Juno's real session shape: per-message lines, content as text blocks.
-cat > "$WS/juno-src/juno-conversation.jsonl" << 'EOF'
+# Atlas's real session shape: per-message lines, content as text blocks.
+cat > "$WS/atlas-src/atlas-conversation.jsonl" << 'EOF'
 {"type":"message","id":"m1","timestamp":"2026-11-20T00:00:01.000000+00:00","message":{"role":"system","content":"session boot"}}
 {"type":"message","id":"m2","timestamp":"2026-11-20T00:00:02.000000+00:00","message":{"role":"user","content":[{"type":"text","text":"encode today's experience"}]}}
 {"type":"message","id":"m3","timestamp":"2026-11-20T00:00:03.000000+00:00","message":{"role":"assistant","content":[{"type":"text","text":"Signals encoded."}]}}
@@ -50,9 +50,9 @@ cat > "$WS/juno-src/juno-conversation.jsonl" << 'EOF'
 {"type":"message","id":"m5","message":{"role":"user","content":"drop me (no timestamp)"}}
 EOF
 
-# Juno export stub: writes session-level JSONL (whole-session objects with
+# Atlas export stub: writes session-level JSONL (whole-session objects with
 # epoch timestamps) to the file given as its last argument.
-cat > "$WS/bin/juno-export" << 'EOF'
+cat > "$WS/bin/atlas-export" << 'EOF'
 #!/bin/bash
 STAGE="${!#}"
 cat > "$STAGE" << 'JSONL'
@@ -60,35 +60,35 @@ cat > "$STAGE" << 'JSONL'
 JSONL
 exit 0
 EOF
-chmod +x "$WS/bin/juno-export"
+chmod +x "$WS/bin/atlas-export"
 
-cat > "$WS/bin/juno-export-fail" << 'EOF'
+cat > "$WS/bin/atlas-export-fail" << 'EOF'
 #!/bin/bash
-echo "juno session export: simulated failure" >&2
+echo "atlas session export: simulated failure" >&2
 exit 4
 EOF
-chmod +x "$WS/bin/juno-export-fail"
+chmod +x "$WS/bin/atlas-export-fail"
 
 BRIDGE="$ROOT/core/transcripts/export-transcripts.sh"
-pass "fixtures: Juno session files (per-message) + Juno export stubs (session-level, failing)"
+pass "fixtures: Atlas session files (per-message) + Atlas export stubs (session-level, failing)"
 
-# ── 1. Bridge: default mode reads Juno session files ────────────────────────
+# ── 1. Bridge: default mode reads Atlas session files ────────────────────────
 section "bridge-transform"
-OUT=$(JUNO_SESSION_DIR="$WS/juno-src" TRANSCRIPT_DIR="$WS/sessions" WORKSPACE="$WS" bash "$BRIDGE" 2>&1)
+OUT=$(ATLAS_SESSION_DIR="$WS/atlas-src" TRANSCRIPT_DIR="$WS/sessions" WORKSPACE="$WS" bash "$BRIDGE" 2>&1)
 RC=$?
-if [ $RC -eq 0 ] && [ -s "$WS/sessions/juno-sessions.jsonl" ]; then
-  pass "bridge reads Juno session files and writes juno-sessions.jsonl"
+if [ $RC -eq 0 ] && [ -s "$WS/sessions/atlas-sessions.jsonl" ]; then
+  pass "bridge reads Atlas session files and writes atlas-sessions.jsonl"
 else
   fail "bridge transform (rc=$RC: $OUT)"
 fi
 
-TOTAL=$(wc -l < "$WS/sessions/juno-sessions.jsonl" | tr -d ' ')
+TOTAL=$(wc -l < "$WS/sessions/atlas-sessions.jsonl" | tr -d ' ')
 if [ "$TOTAL" -eq 2 ]; then
   pass "transform keeps only the 2 user/assistant messages with text ($TOTAL lines)"
 else
   fail "transform message count (expected 2, got $TOTAL)"
 fi
-if python3 - "$WS/sessions/juno-sessions.jsonl" << 'PY'
+if python3 - "$WS/sessions/atlas-sessions.jsonl" << 'PY'
 import json, sys
 ok = True
 for line in open(sys.argv[1]):
@@ -108,26 +108,26 @@ then
 else
   fail "per-message shape validation"
 fi
-if grep -q '"content": "Signals encoded."' "$WS/sessions/juno-sessions.jsonl"; then
+if grep -q '"content": "Signals encoded."' "$WS/sessions/atlas-sessions.jsonl"; then
   pass "assistant content rendered from text blocks"
 else
   fail "assistant text-block content"
 fi
-if grep -q '"role": "user"' "$WS/sessions/juno-sessions.jsonl" \
-   && ! grep -q '"role": "system"' "$WS/sessions/juno-sessions.jsonl"; then
+if grep -q '"role": "user"' "$WS/sessions/atlas-sessions.jsonl" \
+   && ! grep -q '"role": "system"' "$WS/sessions/atlas-sessions.jsonl"; then
   pass "system/empty/no-timestamp messages skipped"
 else
   fail "role filtering"
 fi
 
-# ── 2. Bridge: JUNO_SESSION_EXPORT seam (session-level objects) ─────────────
+# ── 2. Bridge: ATLAS_SESSION_EXPORT seam (session-level objects) ─────────────
 section "bridge-export-seam"
 mkdir -p "$WS/sessions2"
-OUT=$(JUNO_SESSION_EXPORT="$WS/bin/juno-export" TRANSCRIPT_DIR="$WS/sessions2" WORKSPACE="$WS" bash "$BRIDGE" 2>&1)
+OUT=$(ATLAS_SESSION_EXPORT="$WS/bin/atlas-export" TRANSCRIPT_DIR="$WS/sessions2" WORKSPACE="$WS" bash "$BRIDGE" 2>&1)
 RC=$?
-TOTAL2=$(wc -l < "$WS/sessions2/juno-sessions.jsonl" 2>/dev/null | tr -d ' ')
-if [ $RC -eq 0 ] && [ "$TOTAL2" -eq 2 ] && grep -q "encode today" "$WS/sessions2/juno-sessions.jsonl"; then
-  pass "JUNO_SESSION_EXPORT seam: session-level export transformed to the same 2 messages"
+TOTAL2=$(wc -l < "$WS/sessions2/atlas-sessions.jsonl" 2>/dev/null | tr -d ' ')
+if [ $RC -eq 0 ] && [ "$TOTAL2" -eq 2 ] && grep -q "encode today" "$WS/sessions2/atlas-sessions.jsonl"; then
+  pass "ATLAS_SESSION_EXPORT seam: session-level export transformed to the same 2 messages"
 else
   fail "export seam (rc=$RC total=$TOTAL2: $OUT)"
 fi
@@ -136,7 +136,7 @@ fi
 section "preprocess-feed"
 # preprocess.sh reads $HOME/.openclaw/agents/main/sessions — feed it the
 # bridge output through a fake HOME so the chain is proven in isolation.
-cp "$WS/sessions/juno-sessions.jsonl" "$WS/fakehome/.openclaw/agents/main/sessions/"
+cp "$WS/sessions/atlas-sessions.jsonl" "$WS/fakehome/.openclaw/agents/main/sessions/"
 PP="$ROOT/skills/hippocampus-memory/scripts/preprocess.sh"
 OUT=$(HOME="$WS/fakehome" WORKSPACE="$WS" bash "$PP" --full 2>&1)
 RC=$?
@@ -153,17 +153,17 @@ fi
 
 # ── 4. Bridge: honest failure paths ─────────────────────────────────────────
 section "bridge-failures"
-OUT=$(JUNO_SESSION_DIR="$WS/no-such-dir" TRANSCRIPT_DIR="$WS/sessions" WORKSPACE="$WS" bash "$BRIDGE" 2>&1)
+OUT=$(ATLAS_SESSION_DIR="$WS/no-such-dir" TRANSCRIPT_DIR="$WS/sessions" WORKSPACE="$WS" bash "$BRIDGE" 2>&1)
 RC=$?
 if [ $RC -eq 3 ]; then
-  pass "Juno session source unavailable exits 3"
+  pass "Atlas session source unavailable exits 3"
 else
   fail "source-missing exit code (got $RC)"
 fi
 
-OUT=$(JUNO_SESSION_EXPORT="$WS/bin/juno-export-fail" TRANSCRIPT_DIR="$WS/sessions" WORKSPACE="$WS" bash "$BRIDGE" 2>&1)
+OUT=$(ATLAS_SESSION_EXPORT="$WS/bin/atlas-export-fail" TRANSCRIPT_DIR="$WS/sessions" WORKSPACE="$WS" bash "$BRIDGE" 2>&1)
 if [ $? -eq 4 ]; then
-  pass "Juno session export failure exits 4 (recorded job failure)"
+  pass "Atlas session export failure exits 4 (recorded job failure)"
 else
   fail "export-failure exit code ($OUT)"
 fi
@@ -186,9 +186,9 @@ mode, label, ws = sys.argv[2], sys.argv[3], sys.argv[4]
 # WORKSPACE must be set BEFORE exec_module: the daemon binds its paths at import.
 os.environ["WORKSPACE"] = ws
 os.environ["TRANSCRIPT_DIR"] = ws + "/sessions"
-os.environ["JUNO_SESSION_DIR"] = ws + "/juno-src"
+os.environ["ATLAS_SESSION_DIR"] = ws + "/atlas-src"
 if mode == "fail":
-    os.environ["JUNO_SESSION_EXPORT"] = ws + "/bin/juno-export-fail"
+    os.environ["ATLAS_SESSION_EXPORT"] = ws + "/bin/atlas-export-fail"
 spec = importlib.util.spec_from_file_location("dbk", sys.argv[1])
 dbk = importlib.util.module_from_spec(spec)
 sys.modules["dbk"] = dbk
@@ -204,14 +204,14 @@ print(json.dumps({"success": stats.get("success", 0),
 PY
 }
 
-rm -f "$WS/sessions/juno-sessions.jsonl"
+rm -f "$WS/sessions/atlas-sessions.jsonl"
 INJ=$(run_direct_case "ok" "p7_transcript")
 if echo "$INJ" | jq -e '.success==1 and .failure==0' >/dev/null; then
   pass "run_direct (transcript_export) records success outcome"
 else
   fail "run_direct success outcome ($INJ)"
 fi
-if [ -s "$WS/sessions/juno-sessions.jsonl" ]; then
+if [ -s "$WS/sessions/atlas-sessions.jsonl" ]; then
   pass "daemon-driven run produced the transformed transcript"
 else
   fail "daemon-driven transcript missing"

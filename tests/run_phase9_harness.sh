@@ -3,7 +3,7 @@
 #
 # M8 made the M7 autonomy contract a real control consumed by
 # run-pipeline.sh --autonomy-gate. M9 (Dither's order, 2026-11-13) moved the
-# approval gate from the human to Juno: the autonomy mode and graduation
+# approval gate from the human to Atlas: the autonomy mode and graduation
 # review_mode are still computed and recorded in the run summary as
 # evidence, but neither can block a deploy, defer a run, or queue a
 # proposal for human approval.

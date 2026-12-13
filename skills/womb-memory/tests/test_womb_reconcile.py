@@ -46,7 +46,7 @@ def _contract(**over):
          "max_term_rounds": 40,
          "envelope": {"disk_gb": 5, "gpu_minutes": 120, "agent_turns": 200},
          "hyperparameters": {},
-         "gate_signature": {"signed_by": "juno-gate", "at": NOW,
+         "gate_signature": {"signed_by": "atlas-gate", "at": NOW,
                             "event": "admission"}}
     c.update(over)
     return c
@@ -123,10 +123,10 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
     cdir = mem / "womb-corpus" / "g1"
     cdir.mkdir(parents=True)
     rows = [{"row_id": "a", "text": "one two three four",
-             "source": "transcripts/x", "validator": "juno",
+             "source": "transcripts/x", "validator": "atlas",
              "tier": "harness_transcript_unadjudicated"},
             {"row_id": "b", "text": "five six seven eight",
-             "source": "transcripts/x", "validator": "juno",
+             "source": "transcripts/x", "validator": "atlas",
              "tier": "harness_transcript_unadjudicated"}]
     (cdir / "corpus.jsonl").write_text(
         "\n".join(json.dumps(x) for x in rows) + "\n")
@@ -140,7 +140,7 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
     gate = mem / "womb-gate"
     gate.mkdir()
     (gate / "g1.t3-signed.json").write_text(json.dumps(
-        {"gestation_id": "g1", "signed_by": "juno-gate", "at": NOW}))
+        {"gestation_id": "g1", "signed_by": "atlas-gate", "at": NOW}))
 
     env = dict(os.environ, WORKSPACE=str(tmp_path))
     r = subprocess.run([sys.executable, SWEEP_PY], env=env,

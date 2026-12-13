@@ -25,7 +25,7 @@ def fixture(tmp_path):
                 "readiness": {"min_corpus_rows": 1}, "stillbirth": {"delta": "<=0"},
                 "max_term_rounds": 10, "hyperparameters": {},
                 "envelope": {"disk_gb": 1, "gpu_minutes": 15, "agent_turns": 10},
-                "gate_signature": {"signed_by": "juno-gate", "at": at}}
+                "gate_signature": {"signed_by": "atlas-gate", "at": at}}
     row = {"row_id": "fixture-row", "text": "An unrelated training lesson from the fixture corpus",
            "source": "fixture:lesson", "validator": "fixture-extractor",
            "tier": "ai_adjudicated_candidate_not_human_gold"}
@@ -40,7 +40,7 @@ def signed(report):
     return {key: report[key] for key in ("gestation_id", "contract_hash", "manifest_hash",
                                           "dry_run_hash", "bar_registry")} | {
         "counselor_hash": admission._digest(report),
-        "signed_by": "juno-gate", "at": "2026-12-04T20:05:00Z",
+        "signed_by": "atlas-gate", "at": "2026-12-04T20:05:00Z",
     }
 
 

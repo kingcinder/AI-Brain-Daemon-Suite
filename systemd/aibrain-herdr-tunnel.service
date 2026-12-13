@@ -3,7 +3,7 @@ Description=AI Brain Herdr reverse tunnel — codypc 127.0.0.1:2223 -> VM sshd 1
 # Source of truth lives HERE, in home, so a VM replacement cannot orphan
 # the unit (same lesson as aibrain-dashboard.service, 2026-11-27).
 # Built 2026-12-04 for the Herdr build Dither explicitly ordered:
-# codypc's Herdr reaches this VM as user juno via `ssh juno`. The
+# codypc's Herdr reaches this VM as user atlas via `ssh atlas`. The
 # runner probes REAL_PC and execs the ssh in the foreground;
 # Restart=always treats route death as weather. Restart=always is
 # authorized for THIS unit by that same explicit order (Dither's
@@ -21,9 +21,9 @@ Environment=HOME=/home/hatch
 # git history and must be treated as compromised). No leading '-' on
 # EnvironmentFile: a missing file fails the unit loudly, not silently.
 EnvironmentFile=/home/hatch/.config/aibrain/proxy.env
-Environment=PATH=/home/hatch/.juno-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
-StandardOutput=append:/home/hatch/.juno-brain/logs/herdr-tunnel.log
-StandardError=append:/home/hatch/.juno-brain/logs/herdr-tunnel.log
+Environment=PATH=/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
+StandardOutput=append:/home/hatch/.atlas-brain/logs/herdr-tunnel.log
+StandardError=append:/home/hatch/.atlas-brain/logs/herdr-tunnel.log
 Restart=always
 RestartSec=20
 

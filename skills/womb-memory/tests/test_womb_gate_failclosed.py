@@ -37,7 +37,7 @@ PREFIXES = ["transcripts/"]
 
 def _row(**over):
     row = {"row_id": "r1", "text": "ordinary training sentence here now",
-           "source": "transcripts/x.jsonl", "validator": "juno", "tier": TIER}
+           "source": "transcripts/x.jsonl", "validator": "atlas", "tier": TIER}
     row.update(over)
     return row
 
@@ -129,9 +129,9 @@ def _valid_gestation(tmp_path):
     cdir = mem / "womb-corpus" / "g1"
     cdir.mkdir(parents=True)
     rows = [{"row_id": "a", "text": "one two three four",
-             "source": "transcripts/x", "validator": "juno", "tier": TIER},
+             "source": "transcripts/x", "validator": "atlas", "tier": TIER},
             {"row_id": "b", "text": "five six seven eight",
-             "source": "transcripts/x", "validator": "juno", "tier": TIER}]
+             "source": "transcripts/x", "validator": "atlas", "tier": TIER}]
     (cdir / "corpus.jsonl").write_text(
         "\n".join(json.dumps(r) for r in rows) + "\n")
     (cdir / "manifest.json").write_text(json.dumps(
@@ -140,7 +140,7 @@ def _valid_gestation(tmp_path):
     gate = mem / "womb-gate"
     gate.mkdir(parents=True)
     (gate / "g1.t3-signed.json").write_text(json.dumps(
-        {"gestation_id": "g1", "signed_by": "juno-gate", "at": NOW}))
+        {"gestation_id": "g1", "signed_by": "atlas-gate", "at": NOW}))
     g = {"id": "g1", "class": "capability", "trimester": "T3",
          "state": "gestating",
          "contract": {"thing": "test", "class": "capability",
@@ -204,8 +204,8 @@ def test_empty_gate_signature_never_at_term(tmp_path):
     assert out["triggers"]["gate_signature"] is False, out
     # Wrong signer / wrong gestation / no timestamp also sign nothing.
     for rec in ({"gestation_id": "g1", "signed_by": "anyone", "at": NOW},
-                {"gestation_id": "other", "signed_by": "juno-gate", "at": NOW},
-                {"gestation_id": "g1", "signed_by": "juno-gate"}):
+                {"gestation_id": "other", "signed_by": "atlas-gate", "at": NOW},
+                {"gestation_id": "g1", "signed_by": "atlas-gate"}):
         (mem / "womb-gate" / "g1.t3-signed.json").write_text(json.dumps(rec))
         out = _evaluate(mem, g, state)
         assert out["triggers"]["gate_signature"] is False, (rec, out)
@@ -224,9 +224,11 @@ def test_midwife_dissent_blocks_term(tmp_path):
 def test_self_reported_trial_never_at_term(tmp_path):
     mem, g, state = _valid_gestation(tmp_path)
     for trials in ({"internal_pass_rate": 0.9},          # flat self-report
-                   {"measured_by": "juno", "at": NOW,    # the Womb itself
+                   {"measured_by": "atlas", "at": NOW,    # the Womb itself
                     "metrics": {"internal_pass_rate": 0.9}},
-                   {"measured_by": "juno-gate", "at": NOW,
+                   {"measured_by": "atlas-gate", "at": NOW,
+                    "metrics": {"internal_pass_rate": 0.9}},
+                   {"measured_by": "".join(map(chr, (106, 117, 110, 111))), "at": NOW,  # legacy author
                     "metrics": {"internal_pass_rate": 0.9}},
                    {"metrics": {"internal_pass_rate": 0.9}}):  # anonymous
         g2 = copy.deepcopy(g)

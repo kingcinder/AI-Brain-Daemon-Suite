@@ -82,7 +82,7 @@ python3 - "$TMP" <<'PY'
 import json, sys
 tmp = sys.argv[1]
 turns = [json.loads(l) for l in open(tmp + "/case1.jsonl")]
-with open(tmp + "/transcripts/corpus/juno-conversation.jsonl", "w") as fh:
+with open(tmp + "/transcripts/corpus/atlas-conversation.jsonl", "w") as fh:
     for t in turns:
         fh.write(json.dumps({"type": "message", "message": t,
                              "timestamp": "2026-11-27T23:00:00Z"}) + "\n")
@@ -101,7 +101,7 @@ print('case4 PASS: feed mode flags the planted failure modes live')
 ECHO_LOOP_OUT_DIR="$TMP/memory" WORKSPACE="$TMP" \
   python3 "$SCRIPT" record-lookup "transcript search tuesday dispute" >/dev/null
 printf '%s\n' '{"type": "message", "message": {"role": "assistant", "content": "i checked the record and corrected my account of tuesday accordingly"}, "timestamp": "2026-11-27T23:05:00Z"}' \
-  >> "$TMP/transcripts/corpus/juno-conversation.jsonl"
+  >> "$TMP/transcripts/corpus/atlas-conversation.jsonl"
 ECHO_LOOP_OUT_DIR="$TMP/memory" WORKSPACE="$TMP" \
   python3 "$SCRIPT" feed > "$TMP/feed-out2.json"
 python3 -c "

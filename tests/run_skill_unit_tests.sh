@@ -21,7 +21,7 @@ export PYTHONIOENCODING="${PYTHONIOENCODING:-utf-8}"
 export PYTHONUTF8="${PYTHONUTF8:-1}"
 # Hermetic-ish: ambient workspace/stub vars must not leak into tests that
 # forget to pin them (they would touch live state or false-pass).
-unset WORKSPACE BRAIN_WORKSPACE OPENCLAW_WORKSPACE AGENT_STUB_JUNO SPAWN_PROVIDER
+unset WORKSPACE BRAIN_WORKSPACE OPENCLAW_WORKSPACE AGENT_STUB_ATLAS SPAWN_PROVIDER
 TIMEOUT_SEC="${UNIT_TEST_TIMEOUT:-300}"
 case "$TIMEOUT_SEC" in
   ''|*[!0-9]*|0) echo "FAIL: UNIT_TEST_TIMEOUT must be a positive integer (got '$TIMEOUT_SEC')" >&2; exit 2 ;;

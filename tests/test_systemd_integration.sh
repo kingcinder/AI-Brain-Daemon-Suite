@@ -72,7 +72,7 @@ rm -rf "$WS_FAKE"
 
 # ── 5. --check (daemon job table) still passes ──────────────────────────────
 echo "Test 5: daemon job table --check"
-if WORKSPACE="$ROOT" DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK=1 \
+if WORKSPACE="$ROOT" DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1 \
    python3 "$ROOT/deep-brain-kernel.py" --check >/dev/null 2>&1; then
     pass "--check passes (job table valid)"
 else

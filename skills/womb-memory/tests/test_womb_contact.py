@@ -103,7 +103,7 @@ def test_denial_requires_sustained_evidence_and_has_one_challenge(tmp_path, arbi
 
 def test_mode_requires_gate_act_and_current_repass(tmp_path):
     bars = womb_bars.identity(womb_bars.load_registry())
-    enter = {"signed_by": "juno-gate", "at": "2020-01-01T00:00:00+00:00",
+    enter = {"signed_by": "atlas-gate", "at": "2020-01-01T00:00:00+00:00",
              "act_id": "enter", "mode": "cpu_degraded", "cause": "driver changed",
              "bar_registry": bars, "invalidated_gate": "S1", "failure_evidence": "fixture"}
     with pytest.raises(ValueError, match="training_mode_requires_signed_gate_act"):

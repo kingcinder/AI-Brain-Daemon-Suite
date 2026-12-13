@@ -3,7 +3,7 @@
 #
 # Before M9, proposal-cycle-tick.sh under a steward_mode + full_review
 # contract deferred (--defer-gate) and the tick had to alert on it. M9
-# (Dither's order, 2026-11-13) moved the approval gate to Juno: the cycle
+# (Dither's order, 2026-11-13) moved the approval gate to Atlas: the cycle
 # always runs, no proposal waits for a human, and no deferral artifacts
 # are produced. This test now proves the negative space:
 #   1. latest.json is NOT deferred under steward_mode + full_review.
@@ -17,10 +17,10 @@
 # Requires: bash, jq, python3 (the suite's standard set)
 
 set -euo pipefail
-# Juno-direct: proposal generation asks Juno through the helm queue and
+# Atlas-direct: proposal generation asks Atlas through the helm queue and
 # degrades gracefully when no drainer answers. Bound that wait so the cycle
 # tests stay fast — the degrade path is what is under test, not the wait.
-export JUNO_PROPOSAL_TIMEOUT="${JUNO_PROPOSAL_TIMEOUT:-25}"
+export ATLAS_PROPOSAL_TIMEOUT="${ATLAS_PROPOSAL_TIMEOUT:-25}"
 PASS=0; FAIL=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 pass() { PASS=$((PASS + 1)); echo "  ✅ $1"; }
@@ -99,7 +99,7 @@ echo '{"deferred":true,"at":"2026-08-07T09:00:00Z","autonomy_mode":"steward_mode
 
 if WORKSPACE="$WS2" bash "$ROOT/skills/self-mod-runner/scripts/proposal-cycle-tick.sh" \
     >/tmp/cda2_out.$$ 2>/tmp/cda2_err.$$; then
-  pass "tick exits 0 under auto_mode (pipeline runs, Juno gen degrades gracefully)"
+  pass "tick exits 0 under auto_mode (pipeline runs, Atlas gen degrades gracefully)"
 else
   cat /tmp/cda2_err.$$ >&2
   fail "tick exits 0 under auto_mode (rc=$?)"

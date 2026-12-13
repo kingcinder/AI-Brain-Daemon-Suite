@@ -47,7 +47,7 @@ class Roster(unittest.TestCase):
     def test_immune_filter_and_station_lifecycle(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            ws = home / ".juno-brain/workspace"
+            ws = home / ".atlas-brain/workspace"
             mem = ws / "memory"
             mem.mkdir(parents=True)
             scripts = SKILLS / "immune-system-memory/scripts"

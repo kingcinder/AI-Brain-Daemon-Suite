@@ -20,9 +20,9 @@ Environment=HOME=/home/hatch
 # git history and must be treated as compromised). No leading '-' on
 # EnvironmentFile: a missing file fails the unit loudly, not silently.
 EnvironmentFile=/home/hatch/.config/aibrain/proxy.env
-Environment=PATH=/home/hatch/.juno-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
-StandardOutput=append:/home/hatch/.juno-brain/logs/dashboard-tunnel.log
-StandardError=append:/home/hatch/.juno-brain/logs/dashboard-tunnel.log
+Environment=PATH=/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
+StandardOutput=append:/home/hatch/.atlas-brain/logs/dashboard-tunnel.log
+StandardError=append:/home/hatch/.atlas-brain/logs/dashboard-tunnel.log
 Restart=always
 RestartSec=20
 

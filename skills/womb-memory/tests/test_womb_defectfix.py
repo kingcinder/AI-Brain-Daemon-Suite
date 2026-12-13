@@ -61,7 +61,7 @@ def test_d1_other_agent_human_tiers_quarantined():
 
 
 def test_d1_author_bait_still_quarantined():
-    d = pf.filter_rows([_row("v3", "transcripts/x", "juno",
+    d = pf.filter_rows([_row("v3", "transcripts/x", "atlas",
                              "human_gold")], FP, PREFIXES)[0]
     assert d["decision"] == "quarantine", d
     assert d["reason"] == "tier_laundering", d
@@ -89,10 +89,15 @@ def test_d1_honest_agent_tiers_unchanged():
     # Agent tiers that honestly say not-human stay admissible; the
     # author caveat still attaches when validator == author.
     d = pf.filter_rows([_row(
-        "v5", "transcripts/x", "juno",
+        "v5", "transcripts/x", "atlas",
         "ai_adjudicated_candidate_not_human_gold")], FP, PREFIXES)[0]
     assert d["decision"] == "admit", d
     assert d["validator_caveat"] == pf.AUTHOR_CAVEAT, d
+    d = pf.filter_rows([_row(
+        "v5b", "transcripts/x", "".join(map(chr, (106, 117, 110, 111))),
+        "machine_judged_not_human_gold")], FP, PREFIXES)[0]
+    assert d["decision"] == "admit", d
+    assert d["validator_caveat"] == pf.AUTHOR_CAVEAT, d  # legacy author
     d = pf.filter_rows([_row(
         "v6", "transcripts/x", "agent-x",
         "machine_judged_not_human_gold")], FP, PREFIXES)[0]

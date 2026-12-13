@@ -23,7 +23,7 @@ from womb_lots import write_lot
 
 def test_environment_refuses_jam_and_clears_with_new_census(tmp_path):
     (tmp_path / "womb-gate").mkdir()
-    bar = {"signed_by": "juno-gate", "bar_registry": womb_bars.identity(womb_bars.load_registry()),
+    bar = {"signed_by": "atlas-gate", "bar_registry": womb_bars.identity(womb_bars.load_registry()),
            "merge_latency_p90_max_seconds": 5}
     (tmp_path / "womb-gate" / "environment-bar.json").write_text(json.dumps(bar))
     (tmp_path / "helm-health.json").write_text('{"merge_latency_p90_s":2}')
@@ -41,7 +41,7 @@ def test_environment_refuses_jam_and_clears_with_new_census(tmp_path):
 
 def test_environment_refuses_stale_barrier_and_recovers_with_fresh_probe(tmp_path):
     (tmp_path / "womb-gate").mkdir()
-    bar = {"signed_by": "juno-gate", "bar_registry": womb_bars.identity(womb_bars.load_registry()),
+    bar = {"signed_by": "atlas-gate", "bar_registry": womb_bars.identity(womb_bars.load_registry()),
            "merge_latency_p90_max_seconds": 5}
     (tmp_path / "womb-gate" / "environment-bar.json").write_text(json.dumps(bar))
     (tmp_path / "helm-health.json").write_text('{"merge_latency_p90_s":2}')
@@ -154,7 +154,7 @@ def test_probation_reverts_duty_without_moving_head():
         evaluation = {"evaluation_id": str(index), "child": "child", "head_hash": "checkpoint",
                       "suite_version": "suite", "verified_by": "independent-verifier",
                       "per_organ_scores": {"memory": score}}
-        signature = {"signed_by": "juno-gate", "evaluation_id": str(index),
+        signature = {"signed_by": "atlas-gate", "evaluation_id": str(index),
                      "at": "2026-12-04T20:00:00Z"}
         return womb_probation.observe(lineage, evaluation, signature)
 

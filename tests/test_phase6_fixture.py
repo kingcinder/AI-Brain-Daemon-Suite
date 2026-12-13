@@ -9,7 +9,7 @@ import unittest
 
 
 HARNESS = Path(__file__).with_name("run_phase6_harness.sh").read_text(encoding="utf8")
-ANSWER = b'{"answer":"FAKE_JUNO_OK"}'
+ANSWER = b'{"answer":"FAKE_ATLAS_OK"}'
 
 
 def until(condition):
@@ -28,7 +28,7 @@ class Fixture(unittest.TestCase):
         self.env = dict(PATH="/usr/bin:/bin", HOME=temp.name, WORKSPACE=temp.name,
                         BRAIN_WORKSPACE=temp.name, PHASE6_ROOT=temp.name,
                         OPENCLAW_WORKSPACE=temp.name, LC_ALL="C")
-        self.results = self.ws / "memory/juno-results"
+        self.results = self.ws / "memory/atlas-results"
         self.results.mkdir(parents=True)
         (self.ws / "bin").mkdir()
         for name in ("openclaw", "fake-drainer.sh"):
@@ -37,7 +37,7 @@ class Fixture(unittest.TestCase):
             script.write_text(body + "\n")
             script.chmod(0o700)
         self.shim = self.ws / "bin/openclaw"
-        self.id = self.call("juno:enqueue", data=b'{}').stdout.decode().strip()
+        self.id = self.call("atlas:enqueue", data=b'{}').stdout.decode().strip()
         self.assertRegex(self.id, r"^fixture-[0-9]+-[0-9]+$")
         self.target = self.results / (self.id + ".txt")
 
@@ -66,12 +66,12 @@ class Fixture(unittest.TestCase):
                 writer.stdin.write(part)
                 writer.stdin.flush()
                 until(lambda: any(p.stat().st_size == len(part) for p in self.results.iterdir()))
-                read = self.call("juno:result", self.id)
+                read = self.call("atlas:result", self.id)
                 self.assertEqual((read.returncode, read.stdout), (0, old) if old else (1, b""))
             writer.stdin.write(ANSWER[8:])
             writer.stdin.close()
             self.assertEqual(writer.wait(timeout=5), 0)
-            self.assertEqual(self.call("juno:result", self.id).stdout, ANSWER)
+            self.assertEqual(self.call("atlas:result", self.id).stdout, ANSWER)
             self.assertEqual(list(self.results.iterdir()), [self.target])
 
     def test_rename_failure(self):
@@ -87,13 +87,13 @@ class Fixture(unittest.TestCase):
 
     def test_wrong_workspace(self):
         other = self.ws / "other"
-        result = self.call("juno:enqueue", data=b"{}", BRAIN_WORKSPACE=str(other))
+        result = self.call("atlas:enqueue", data=b"{}", BRAIN_WORKSPACE=str(other))
         self.assertEqual(result.returncode, 2)
         self.assertFalse(other.exists())
 
     def test_terminal_skip(self):
         self.target.write_bytes(b'{"answer":"previous"}')
-        new = self.call("juno:enqueue", data=b'{}').stdout.decode().strip()
+        new = self.call("atlas:enqueue", data=b'{}').stdout.decode().strip()
         flag = self.ws / "drainer.on"
         flag.touch()
         proc = self.worker(self.ws / "bin/fake-drainer.sh", self.ws)
@@ -101,12 +101,12 @@ class Fixture(unittest.TestCase):
         flag.unlink()
         self.assertEqual(proc.wait(timeout=5), 0)
         self.assertEqual(self.target.read_bytes(), b'{"answer":"previous"}')
-        self.assertEqual(self.call("juno:result", new).stdout, ANSWER)
+        self.assertEqual(self.call("atlas:result", new).stdout, ANSWER)
 
     def test_request_validation(self):
         function = HARNESS.split("check_request() {", 1)[1].split("\n}", 1)[0]
         for payload, identifier, valid in [
-            (b"", self.id, False), (b"FAKE_JUNO_OK", self.id, False),
+            (b"", self.id, False), (b"FAKE_ATLAS_OK", self.id, False),
             (ANSWER + ANSWER, self.id, False), (ANSWER, "fixture-1-1", False),
             (ANSWER, self.id, True),
         ]:
