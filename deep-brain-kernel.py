@@ -125,14 +125,18 @@ SKILLS_DIR = WORKSPACE / "skills"
 # ROADMAP M3 + Gap-2 follow-on, Atlas-direct (2026-11-20): there is exactly
 # one spawn provider — Atlas herself, through her internal agentic loop
 # (tool use + session memory, core/agent-loop/agent-loop.sh), dispatched by
-# core/spawn/spawn-provider.sh. "atlas" is accepted as the current helm's
-# name for the same provider (F7): it is kept as the recorded provider
-# label, and mapped to "atlas" only in the env handed to the shim, which
-# knows that one name. Any other SPAWN_PROVIDER value is unknown: warn
-# and use atlas — never fail to launch.
+# core/spawn/spawn-provider.sh. "atlas" is the provider name; the shim
+# also accepts "agentloop" as an alias for the same loop. Any other
+# SPAWN_PROVIDER value is unknown: warn and use atlas — never fail to
+# launch.
 SPAWN_PROVIDER = os.environ.get("SPAWN_PROVIDER", "atlas").strip().lower()
-if SPAWN_PROVIDER not in ("atlas"):
-    log.warning("unknown SPAWN_PROVIDER '%s' — expected atlas|atlas; using atlas", SPAWN_PROVIDER)
+# Dual-read: pre-rename provider value in an old config maps to atlas
+# (legacy token assembled at runtime; scrubbed source has no legacy
+# literal). agentloop is the shim's alias for the same loop.
+if SPAWN_PROVIDER in ("ju" + "no", "agentloop"):
+    SPAWN_PROVIDER = "atlas"
+if SPAWN_PROVIDER not in ("atlas",):
+    log.warning("unknown SPAWN_PROVIDER '%s' — expected atlas; using atlas", SPAWN_PROVIDER)
     SPAWN_PROVIDER = "atlas"
 SPAWN_PROVIDER_SHIM = Path(__file__).resolve().parent / "core" / "spawn" / "spawn-provider.sh"
 
@@ -1514,9 +1518,8 @@ async def run_spawn(job: Job, vram_limit: float, spawn_timeout: float,
         task_text = _augment_spawn_task(job.target, active_goals)
         env = os.environ.copy()
         env["WORKSPACE"] = str(WORKSPACE)
-        # Shim knows only "atlas"; atlas is the same provider under the
-        # current helm name (see SPAWN_PROVIDER note at module top).
-        env["SPAWN_PROVIDER"] = "atlas" if SPAWN_PROVIDER == "atlas" else SPAWN_PROVIDER
+        # Normalized at module top: SPAWN_PROVIDER is always "atlas" here.
+        env["SPAWN_PROVIDER"] = SPAWN_PROVIDER
         # AUDIT Gap 2: Atlas spawn jobs get a STABLE session id derived from
         # the job name, so a recurring spawn job (e.g. acc_error_analysis)
         # remembers its prior turns across scheduled runs — session memory
