@@ -1,7 +1,6 @@
 """Append-only ledger and gap-chain writer."""
 from __future__ import annotations
 
-import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -12,12 +11,7 @@ import time
 from typing import Any, Iterator
 from zoneinfo import ZoneInfo
 
-try:
-    import fcntl
-except ImportError:  # Windows development checkout
-    fcntl = None
-    import msvcrt
-
+from .locking import whole_run_lock
 from .canonical import GENESIS, line_bytes, record_hash
 
 UTC = dt.timezone.utc
@@ -71,34 +65,6 @@ def local_timestamp(ts_utc: str) -> str:
     return value.strftime("%Y-%m-%dT%H:%M:%S.%f")[:23] + value.strftime("%z")[:3] + ":" + value.strftime("%z")[3:]
 
 
-@contextlib.contextmanager
-def whole_run_lock(root: pathlib.Path, *, wait: bool = False) -> Iterator[None]:
-    root.mkdir(parents=True, exist_ok=True)
-    path = root / "ledger.lock"
-    handle = path.open("a+b")
-    try:
-        if fcntl is not None:
-            flags = fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB)
-            fcntl.flock(handle.fileno(), flags)
-        else:
-            handle.seek(0, os.SEEK_END)
-            if handle.tell() == 0:
-                handle.write(b"0")
-                handle.flush()
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
-    except (BlockingIOError, OSError):
-        handle.close()
-        raise RuntimeError("another memory-well ingest/reindex holds ledger.lock")
-    try:
-        yield
-    finally:
-        if fcntl is not None:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-        else:
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-        handle.close()
 
 
 class WellStore:

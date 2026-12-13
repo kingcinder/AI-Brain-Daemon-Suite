@@ -3,6 +3,12 @@
 set -euo pipefail
 WORKSPACE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
+BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../../core/runtime" && pwd)" || exit 1
+export BRAIN_STATE_IO
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-insula-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 [ ! -f "$STATE_FILE" ] && echo "No state file" && exit 0
 
@@ -30,8 +36,10 @@ for ch, current in list(channels.items()):
 
 state['channels'] = channels
 state['lastUpdated'] = datetime.now(timezone.utc).isoformat()
-with open(path, 'w') as f:
-    json.dump(state, f, indent=2)
+import os, sys
+sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+from atomic_state import publish
+publish(path, state)
 print("✅ Decay complete")
 PYTHON
 

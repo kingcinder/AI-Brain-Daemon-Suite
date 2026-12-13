@@ -16,34 +16,13 @@ For each significant thing from the conversation:
 - What domain? (user/self/relationship/world)
 - Does it already exist in the index?
 
-## Step 4: Update Index
+## Step 4: Prepare summaries
 
-For NEW memories, add entry:
-```json
-{
-  "id": "mem_XXX",
-  "domain": "...",
-  "category": "...",
-  "content": "Clear, concise description",
-  "importance": 0.XX,
-  "created": "YYYY-MM-DD",
-  "lastAccessed": "YYYY-MM-DD",
-  "timesReinforced": 1,
-  "keywords": ["...", "..."]
-}
-```
+Run `encode-pipeline.sh --no-spawn` once, then use `summarize-pending.sh` to claim eligible signals. Use only the supplied IDs. Follow the emitted JSON format. If any input is truncated, retain the claim for review.
 
-For EXISTING memories that came up again:
-- Increase importance: `new = old + (1-old)*0.15`
-- Update lastAccessed
-- Increment timesReinforced
+## Step 5: Commit through the owner
 
-## Step 5: Write Updated Index
-Save the changes to `memory/index.json`.
+Use the pending IDs and token from `summarize-pending.sh`. Submit summaries and explicit skips through `summarize-pending.sh --commit` on standard input. The encoding pipeline handles reinforcement. Do not apply it twice. Never write a complete index or delete the queue. If an operation is unavailable, report the pending work.
 
 ## Step 6: Report
-Briefly note what was captured/reinforced.
-
----
-
-**Do this now. Don't just acknowledge — actually process and update the index.**
+Report the committed changes and unresolved claims.

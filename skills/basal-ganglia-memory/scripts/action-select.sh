@@ -32,7 +32,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-mkdir -p "$WORKSPACE/memory"
+mkdir -p "$WORKSPACE/memory" "$WORKSPACE/run"
+# Serialize the snapshot and suppression write with rehearsal and decay.
+exec 200>"$WORKSPACE/run/mnemonic-basal_ganglia-recall.lock"
+flock -w 10 200 || exit 3
+RUNTIME="$(cd "$(dirname "$0")/../../.." && pwd)/core/runtime"
 
 HABIT_FILE=$(mktemp)
 OPT_FILE=$(mktemp)
@@ -41,7 +45,7 @@ trap 'rm -f "$HABIT_FILE" "$OPT_FILE"' EXIT
 if [ -f "$STATE_FILE" ]; then cp "$STATE_FILE" "$HABIT_FILE"; else echo '{"habits":[],"suppressions":[]}' > "$HABIT_FILE"; fi
 echo "$OPTIONS_JSON" > "$OPT_FILE"
 
-RESULT=$(HABIT_FILE="$HABIT_FILE" OPT_FILE="$OPT_FILE" EPSILON="$EPSILON" THRESHOLD="$THRESHOLD" NO_RECORD="$NO_RECORD" python3 << 'PYTHON'
+RESULT=$(RUNTIME="$RUNTIME" WORKSPACE="$WORKSPACE" HABIT_FILE="$HABIT_FILE" OPT_FILE="$OPT_FILE" EPSILON="$EPSILON" THRESHOLD="$THRESHOLD" NO_RECORD="$NO_RECORD" python3 << 'PYTHON'
 import json, os, random, re, copy
 
 habit_file = os.environ['HABIT_FILE']
@@ -97,6 +101,40 @@ if random.random() < epsilon and len(adjusted) > 1:
 else:
     chosen = max(adjusted, key=lambda x: x['adjusted'])
     method = 'greedy'
+    # Explicit skill links only. Rehearsal may break a greedy tie, never
+    # alter empirical calibration, scores, exploration or the no-go threshold.
+    if os.path.isfile(os.path.join(workspace, '.mnemonic-membrane-enabled')):
+        tied = [(item, opt.get('skill_id')) for item, opt in zip(adjusted, options)
+                if item['adjusted'] == chosen['adjusted']]
+        if len(tied) > 1 and all(isinstance(k, str) and k for _, k in tied):
+            try:
+                import datetime as dt
+                with open(os.path.join(workspace, 'memory/cerebellum-state.json')) as f:
+                    calibration = json.load(f)
+                now = dt.datetime.now(dt.timezone.utc)
+                active = set()
+                for row in calibration.get('recallResponses', []):
+                    if (row.get('origin') == 'recall' and row.get('new_experience') is False
+                            and row.get('organ') == 'cerebellum' and row['intensity'] > 0
+                            and 0 <= (now - dt.datetime.fromisoformat(row['at'])).total_seconds() < 3600):
+                        action, key = row['label'].split(':', 1)
+                        if action in ('ready', 'caution'):
+                            active.add(key)
+                def preference(pair):
+                    key = pair[1]
+                    skill = calibration['skills'][key]
+                    precision = skill['precision']
+                    readiness = skill['rehearsalReadiness'] if key in active else precision
+                    for v in (precision, readiness):
+                        if type(v) not in (int, float) or not 0 <= v <= 1:
+                            raise ValueError('invalid calibration')
+                    return readiness - precision
+                winner = max(tied, key=preference)[0]
+                if winner is not chosen:
+                    chosen = winner
+                    method = 'greedy-rehearsal-tie'
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                pass
 
 # ── Selection threshold / no-go gate (Mink's gating framework; Frank) ────
 # Basal-ganglia selection RELEASES a candidate only when the strongest
@@ -140,10 +178,10 @@ if not no_record and losers:
             'method': method
         })
         sup_state['gatedSelections'] = sup_state['gatedSelections'][-20:]
-    tmp = state_file + '.tmp.' + str(os.getpid())
-    with open(tmp, 'w') as f:
-        json.dump(sup_state, f, indent=2)
-    os.replace(tmp, state_file)
+    import sys
+    sys.path.insert(0, os.environ["RUNTIME"])
+    from atomic_state import publish
+    publish(state_file, sup_state)
 
 print(json.dumps({
     'chosen': chosen,

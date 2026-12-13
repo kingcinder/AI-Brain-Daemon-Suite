@@ -290,3 +290,19 @@ See `BRAIN_SUITE.md` for the complete cross-module signal map and cron stagger s
 ---
 
 *Memory is identity. Text > Brain. If you don't write it down, you lose it.*
+
+### Structured evidence references
+
+For a consolidated summary, optionally retain `well_refs`: a list of objects with `seq`, full `hash`, and original `fidelity`. Obtain each object from `well reference <seq> <full-hash>` only after reading the relevant source and determining it supports the summary. A verified reference authenticates the record under the current verification status; it does not validate the summary's interpretation. Never copy sensitive references, invent links, or label a summary verbatim. If evidence is absent, omit the reference and keep the summary explicitly interpretive. Revalidate the reference on consequential reuse, especially after an erratum. Historical lookup is not a new experience or a reason to reinforce a memory automatically.
+
+### Mnemonic Membrane (experimental)
+Ordinary interpreted recall may use the [Mnemonic Membrane](../mnemonic-membrane/SKILL.md). Dream consolidation stages a drift-ranked review when explicitly enabled. Historical exact-evidence lookup is distinct from ordinary recall.
+
+
+## Index transaction protocol
+
+Run scripts with WORKSPACE set to the intended workspace. Index and pending writers take the same exclusive lock at run/mnemonic-hippocampus-recall.lock. Encoding acquires it before preprocessing and releases it after saving the backlog and watermark. Decay releases it before syncing derived files. The CLI waits up to ten seconds. Never invoke another lock-taking writer while holding the lock. Read-only snapshots use atomic file replacement.
+
+Run scripts/summarize-pending.sh to claim a batch. Repeated calls return the outstanding batch. Submit its token, summaries and skipped IDs on standard input to scripts/summarize-pending.sh --commit. Only a durable index receipt permits removal of claimed items. Repeating a commit or requesting another claim repairs interrupted acknowledgement. If the interface truncates a batch or cannot supply standard input, retain the claim for an authorized operator. Filtered signals remain pending. Never clear them manually.
+
+For score changes, run python3 scripts/index_store.py snapshot. Supply the returned expected_hash and a changes array on standard input to python3 scripts/index_store.py adjust. Each change contains an existing id, numeric importance between zero and one and boolean reinforce. A stale hash requires a new review. The command preserves unknown fields and interpretation history. Use the versioned reconsolidation interface for content changes. Report merges requiring review without deleting IDs.

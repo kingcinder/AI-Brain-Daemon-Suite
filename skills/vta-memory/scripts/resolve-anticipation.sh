@@ -9,6 +9,10 @@ set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-vta-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [ ! -f "$STATE_FILE" ]; then
@@ -64,6 +68,8 @@ jq --arg item "$ITEM" --arg now "$NOW" \
    .lastUpdated = $now
    ' "$STATE_FILE" > "$STATE_FILE.tmp"
 mv "$STATE_FILE.tmp" "$STATE_FILE"
+# Release before log-reward.sh takes the same lock.
+exec 200>&-
 
 echo "✨ Anticipation resolved!"
 echo "   '$ITEM' happened!"

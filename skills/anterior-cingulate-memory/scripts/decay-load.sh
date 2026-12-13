@@ -12,8 +12,11 @@ command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bi
 WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
+source "$SKILL_DIR/scripts/conflict-state-io.sh"
 
 if [[ ! -f "$STATE_FILE" ]]; then exit 0; fi
+
+acc_lock_state || exit 1
 
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
@@ -42,7 +45,8 @@ UPDATED=$(jq \
   --arg now "$NOW" \
   '.conflictLoad = $newLoad | .lastUpdated = $now' \
   "$STATE_FILE")
-echo "$UPDATED" > "$STATE_FILE"
+acc_replace_state "$UPDATED" || exit 1
+acc_unlock_state
 
 "$SKILL_DIR/scripts/sync-state.sh" --quiet
 

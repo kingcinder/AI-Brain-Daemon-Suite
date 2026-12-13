@@ -12,6 +12,12 @@ set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
+BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../core/runtime" && pwd)" || exit 1
+export BRAIN_STATE_IO
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-basal_ganglia-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 SIGNALS_FILE="$WORKSPACE/memory/habit-signals.jsonl"
 
 # Parse args
@@ -69,8 +75,10 @@ with open('$STATE_FILE') as f:
 state['lastProcessedSignal'] = '$SPECIFIC_ID'
 state['lastUpdated'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
-with open('$STATE_FILE', 'w') as f:
-    json.dump(state, f, indent=2)
+import os, sys
+sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+from atomic_state import publish
+publish('$STATE_FILE', state)
 "
 
 echo "✅ Watermark updated: $OLD_WATERMARK → $SPECIFIC_ID"

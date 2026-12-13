@@ -156,7 +156,7 @@ decayed_score = score * (0.99 ^ days_since_access)
    - Flag low-score items for potential archival
 
 5. **Update Index**
-   - Write changes to index.json
+   - Commit claimed summaries through summarize-pending.sh --commit
    - Optionally update domain files for human readability
 
 ### Agent Prompt (core logic)

@@ -3,6 +3,16 @@
 # Usage: log-interaction.sh --id <id> --summary "..." [--trust-delta +/-0.x] [--affinity-delta +/-0.x]
 set -e
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Recall-only pathway; no new interaction, execution or event.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/memory/social-state.json.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" social "$@"
+fi
+
 STATE_FILE="$WORKSPACE/memory/social-state.json"
 exec 200>"$STATE_FILE.lock"
 flock 200

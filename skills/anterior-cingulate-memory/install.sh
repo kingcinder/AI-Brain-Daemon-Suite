@@ -24,9 +24,14 @@ echo "   Workspace: $WORKSPACE"
 mkdir -p "$MEMORY_DIR"
 
 # ── 2. Create initial state file (no-op if already exists) ───────────────────
-if [[ ! -f "$STATE_FILE" ]]; then
+source "$SKILL_DIR/scripts/conflict-state-io.sh"
+(
+  acc_lock_state || exit 1
+  if [[ ! -f "$STATE_FILE" ]]; then
+    tmp=$(mktemp "${STATE_FILE}.tmp.XXXXXX") || exit 1
+    trap 'rm -f -- "$tmp"' EXIT
   NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-  cat > "$STATE_FILE" << STATEEOF
+  cat > "$tmp" << STATEEOF
 {
   "version": "1.0",
   "lastUpdated": "$NOW",
@@ -46,10 +51,13 @@ if [[ ! -f "$STATE_FILE" ]]; then
   }
 }
 STATEEOF
+  jq -e 'type == "object"' "$tmp" >/dev/null || exit 1
+  mv -f -- "$tmp" "$STATE_FILE" || exit 1
   echo "   ✅ Created conflict-state.json (baseline values)"
 else
   echo "   ℹ️  conflict-state.json already exists — skipping init"
-fi
+  fi
+)
 
 # ── 3. Touch brain-events log ─────────────────────────────────────────────────
 if [[ ! -f "$LOG_FILE" ]]; then

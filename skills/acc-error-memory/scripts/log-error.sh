@@ -53,7 +53,7 @@ if [ -z "$PATTERN" ]; then
     exit 1
 fi
 
-PATTERN="$PATTERN" CONTEXT="$CONTEXT" MITIGATION="$MITIGATION" python3 << 'PYTHON'
+WORKSPACE="$WORKSPACE" PATTERN="$PATTERN" CONTEXT="$CONTEXT" MITIGATION="$MITIGATION" python3 - "$(dirname "$0")/../../../core/runtime" << 'PYTHON'
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -141,8 +141,18 @@ else:
 stats['totalErrorsLogged'] = stats.get('totalErrorsLogged', 0) + 1
 state['lastUpdated'] = now
 
-with open(state_file, 'w') as f:
-    json.dump(state, f, indent=2)
+import sys
+import subprocess
+sys.path.insert(0, sys.argv[1])
+from atomic_state import publish
+receipt = os.environ.get("THALAMUS_RECEIPT_ID")
+if receipt:
+    state["lastDeliveryId"] = receipt
+publish(state_file, state)
+if receipt:
+    subprocess.run([sys.executable, os.environ["THALAMUS_RECEIPT_HELPER"], "ack",
+                    os.environ["THALAMUS_RECEIPT_DIR"], receipt, "acc-error-memory",
+                    json.dumps({"count": stats["totalErrorsLogged"]})], check=True)
 
 # Check if we should alert (5+ occurrences)
 if pattern in active:
@@ -198,4 +208,4 @@ PYTHON
 
 # Sync state to markdown (this module's own sync-state.sh, not a sibling's)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-"$SCRIPT_DIR/sync-state.sh"
+bash "$SCRIPT_DIR/sync-state.sh"

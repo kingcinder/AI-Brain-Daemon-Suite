@@ -30,7 +30,7 @@ fail() { echo "  FAIL: $1"; FAILURES=$((FAILURES + 1)); }
 section() { echo ""; echo "=== $1 ==="; }
 
 export WORKSPACE
-WORKSPACE=$(mktemp -d)
+WORKSPACE=$(mktemp -d) || exit 1
 WS="$WORKSPACE"
 # Pin BRAIN_WORKSPACE to the fixture too (Gated-Ingress Refactor
 # 2026-11-20): the agent-loop's juno-ask resolves BRAIN_WORKSPACE
@@ -40,12 +40,18 @@ WS="$WORKSPACE"
 # burned its full wait — the failure that made the self-mod evaluate
 # reject prop_8b37ab72c3f0829b on a phantom regression.
 export BRAIN_WORKSPACE="$WORKSPACE"
-trap 'rm -f "$WS/drainer.on" 2>/dev/null; rm -rf "$WS"' EXIT
+export OPENCLAW_WORKSPACE="$WS" PHASE6_ROOT="$WS"
+cleanup() {
+  if declare -F stop_drainer >/dev/null; then stop_drainer; fi
+  rm -rf -- "$WS"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 mkdir -p "$WS/memory" "$WS/bin"
 
 source "$ROOT/tests/path-compat.sh"
 SHIM="$ROOT/core/spawn/spawn-provider.sh"
-export PATH="$(path_to_posix "$WS/bin"):$HOME/.local/bin:$PATH"
+export PATH="$(path_to_posix "$WS/bin"):$PATH"
 
 # Keep this harness self-contained: the deployment OpenClaw shim is a host
 # dependency, so tests provide the queue verbs locally instead of assuming it
@@ -54,6 +60,7 @@ cat > "$WS/bin/openclaw" <<'EOF'
 #!/bin/bash
 set -euo pipefail
 WS="${BRAIN_WORKSPACE:-${WORKSPACE:?WORKSPACE required}}"
+[[ "$WS" == "${PHASE6_ROOT:?}" && "$WS" == "$WORKSPACE" && "$0" == "$WS/bin/openclaw" ]] || exit 2
 MEM="$WS/memory"
 mkdir -p "$MEM/juno-results"
 case "${1:-}" in
@@ -64,14 +71,24 @@ case "${1:-}" in
     printf '%s\n' "$id"
     ;;
   juno:result)
-    if [ -f "$MEM/juno-results/$2.txt" ]; then cat "$MEM/juno-results/$2.txt"; exit 0; fi
+    [[ "$2" =~ ^fixture-[0-9]+-[0-9]+$ ]] || exit 2
+    if [ -f "$MEM/juno-results/$2.txt" ]; then
+      cat "$MEM/juno-results/$2.txt"
+      printf '%s\n' "$2" >> "$WS/read-ids"
+      exit 0
+    fi
     exit 1
     ;;
   drain:next)
     [ ! -f "$MEM/spawn-queue.jsonl" ] || jq -c 'select(.type == "juno")' "$MEM/spawn-queue.jsonl"
     ;;
   drain:respond)
-    cat > "$MEM/juno-results/$2.txt"
+    [[ "$2" =~ ^fixture-[0-9]+-[0-9]+$ ]] || exit 2
+    reply="$MEM/juno-results/$2.txt"
+    tmp=$(mktemp "$reply.tmp.XXXXXX")
+    trap 'rm -f -- "$tmp"' EXIT
+    cat > "$tmp"
+    mv -f -- "$tmp" "$reply"
     ;;
   *) echo "unsupported fixture openclaw verb: ${1:-}" >&2; exit 2 ;;
 esac
@@ -86,10 +103,12 @@ cat > "$WS/bin/fake-drainer.sh" << 'EOF'
 #!/bin/bash
 WS="$1"
 while [ -f "$WS/drainer.on" ]; do
-  OC="$(command -v openclaw || echo "$HOME/.local/bin/openclaw")"
+  OC="$WS/bin/openclaw"
   BRAIN_WORKSPACE="$WS" WORKSPACE="$WS" "$OC" drain:next --limit 5 2>/dev/null | while IFS= read -r line; do
     id=$(printf '%s' "$line" | jq -r 'select(.type=="juno") | .id // empty' 2>/dev/null)
+    # A published reply is terminal. The fixture queue keeps its history.
     [ -z "$id" ] && continue
+    [ -f "$WS/memory/juno-results/$id.txt" ] && continue
     printf '%s' '{"answer":"FAKE_JUNO_OK"}' | BRAIN_WORKSPACE="$WS" WORKSPACE="$WS" "$OC" drain:respond "$id" >/dev/null 2>&1
   done
   sleep 0.3
@@ -111,13 +130,31 @@ stop_drainer() {
 }
 pass "fixture: fake Juno drainer ready (answers juno queue tasks)"
 
+# Each positive case must read the one new request, even with old queue history.
+begin_request() {
+  : > "$WS/read-ids"
+  previous=0
+  if [ -f "$WS/memory/spawn-queue.jsonl" ]; then
+    previous=$(wc -l < "$WS/memory/spawn-queue.jsonl")
+  fi
+  start_drainer
+}
+check_request() {
+  local id
+  id=$(jq -ser --argjson previous "$previous" '
+    select(length == ($previous + 1)) | last | select(.type == "juno") | .id
+  ' "$WS/memory/spawn-queue.jsonl") || return 1
+  [[ "$id" =~ ^fixture-[0-9]+-[0-9]+$ && "$(cat "$WS/read-ids")" == "$id" ]] &&
+    jq -se '. == [{"answer":"FAKE_JUNO_OK"}]' "$WS/memory/juno-results/$id.txt" >/dev/null
+}
+
 # ── 1. Shim: juno provider through the loop ─────────────────────────────────
 section "shim-juno"
-start_drainer
-OUT=$(bash "$SHIM" --task "encode today" 2>&1)
+begin_request
+OUT=$(bash "$SHIM" --task "encode today" 2>"$WS/default.err")
 RC=$?
 stop_drainer
-if [ $RC -eq 0 ] && echo "$OUT" | grep -q "FAKE_JUNO_OK"; then
+if [ $RC -eq 0 ] && echo "$OUT" | grep -q "FAKE_JUNO_OK" && [[ "$OUT" == FAKE_JUNO_OK ]] && check_request; then
   pass "default provider (juno) dispatches through Juno's loop and returns her answer"
 else
   fail "default provider ($OUT)"
@@ -128,11 +165,11 @@ else
   fail "queue record type"
 fi
 
-start_drainer
-OUT=$(SPAWN_PROVIDER=juno bash "$SHIM" --task "yolo task" --yolo 2>&1)
+begin_request
+OUT=$(SPAWN_PROVIDER=juno bash "$SHIM" --task "yolo task" --yolo 2>"$WS/yolo.err")
 RC=$?
 stop_drainer
-if [ $RC -eq 0 ] && echo "$OUT" | grep -q "FAKE_JUNO_OK"; then
+if [ $RC -eq 0 ] && echo "$OUT" | grep -q "FAKE_JUNO_OK" && [[ "$OUT" == FAKE_JUNO_OK ]] && check_request; then
   pass "SPAWN_PROVIDER=juno works and --yolo is accepted (ignored — no gate to bypass)"
 else
   fail "explicit juno provider / --yolo ($OUT)"
@@ -145,8 +182,8 @@ cat > "$WS/bin/stub-juno.sh" << 'EOF'
 echo '{"answer":"STUB_JUNO_OK"}'
 EOF
 chmod +x "$WS/bin/stub-juno.sh"
-OUT=$(AGENT_STUB_JUNO="$WS/bin/stub-juno.sh" bash "$SHIM" --task "stub task" 2>&1)
-if [ $? -eq 0 ] && echo "$OUT" | grep -q "STUB_JUNO_OK"; then
+OUT=$(AGENT_STUB_JUNO="$WS/bin/stub-juno.sh" bash "$SHIM" --task "stub task" 2>"$WS/stub.err")
+if [ $? -eq 0 ] && echo "$OUT" | grep -q "STUB_JUNO_OK" && [[ "$OUT" == STUB_JUNO_OK ]]; then
   pass "AGENT_STUB_JUNO seam answers through the provider's loop"
 else
   fail "AGENT_STUB_JUNO seam ($OUT)"
@@ -183,14 +220,15 @@ fi
 
 # ── 4. juno-ask.sh direct round-trip ────────────────────────────────────────
 section "juno-ask"
-start_drainer
-OUT=$(WORKSPACE="$WS" BRAIN_WORKSPACE="$WS" bash "$ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh" --user "hello juno" --timeout 30 2>&1)
+begin_request
+OUT=$(WORKSPACE="$WS" BRAIN_WORKSPACE="$WS" bash "$ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh" --user "hello juno" --timeout 30 2>"$WS/direct.err")
 RC=$?
 stop_drainer
-if [ $RC -eq 0 ] && echo "$OUT" | grep -q "FAKE_JUNO_OK"; then
+if [ $RC -eq 0 ] && echo "$OUT" | grep -q "FAKE_JUNO_OK" &&
+   printf '%s' "$OUT" | jq -se '. == [{"answer":"FAKE_JUNO_OK"}]' >/dev/null && check_request; then
   pass "juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)"
 else
-  fail "juno-ask round-trip ($OUT)"
+  fail "juno-ask round-trip (rc=$RC, chars=${#OUT}): $OUT"
 fi
 
 # ── 5. Daemon integration: run_spawn with the juno provider ─────────────────

@@ -45,6 +45,8 @@ fi
 
 # ── Cooldown: don't re-run the same module more than once per window ─────
 mkdir -p "$WORKSPACE/memory"
+exec 201>"$COOLDOWN_FILE.lock" || exit 1
+flock -w 10 201 || exit 1
 if [ "$FORCE" -eq 0 ] && [ -f "$COOLDOWN_FILE" ]; then
     # Anchored match: cooldown lines are "<module> <epoch>"; use the exact
     # module token, not a substring (avoids cross-matching prefix modules).
@@ -52,18 +54,26 @@ if [ "$FORCE" -eq 0 ] && [ -f "$COOLDOWN_FILE" ]; then
     if [ -n "$last" ]; then
         now=$(date +%s)
         elapsed=$((now - last))
-        if [ "$elapsed" -lt "$COOLDOWN" ]; then
+        if [ "$elapsed" -ge 0 ] && [ "$elapsed" -lt "$COOLDOWN" ]; then
+            if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+                python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" verification-memory \
+                    "$(jq -nc --arg module "$MODULE" --argjson last "$last" --argjson seconds "$COOLDOWN" \
+                        '{module:$module,outcome:"cooldown_skip",last:$last,seconds:$seconds}')" || exit 1
+            fi
             echo "verification: $MODULE tested ${elapsed}s ago (cooldown ${COOLDOWN}s) — skipping (use --force)"
             exit 0
         fi
     fi
 fi
+exec 201>&-
 
 echo "verification: running declared tests for $MODULE"
-"$SCRIPT_DIR/run-declared-tests.sh" --module "$MODULE" "${EXTRA_ARGS[@]}"
+VERIFICATION_DELIVERY_ID="${THALAMUS_RECEIPT_ID:-}" "$SCRIPT_DIR/run-declared-tests.sh" --module "$MODULE" "${EXTRA_ARGS[@]}"
 rc=$?
 
 # Record run time for cooldown (even on failure — avoids hammering a red suite)
+exec 201>"$COOLDOWN_FILE.lock" || exit 1
+flock -w 10 201 || exit 1
 date +%s | sed "s/^/$MODULE /" >> "$COOLDOWN_FILE"
 # Trim cooldown file to last 64 entries
 tail -n 64 "$COOLDOWN_FILE" > "$COOLDOWN_FILE.tmp" 2>/dev/null && mv "$COOLDOWN_FILE.tmp" "$COOLDOWN_FILE"

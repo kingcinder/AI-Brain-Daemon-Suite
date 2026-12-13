@@ -120,6 +120,7 @@ heartbeat_state_beat|direct|*|33|heartbeat-memory/scripts/beat.sh
 vta_encoding|direct|1,4,7,10,13,16,19,22|44|vta-memory/scripts/encode-pipeline.sh
 glymphatic_sweep|direct|0,4,8,12,16,20|19|glymphatic-memory/scripts/clearance-sweep.sh
 womb_sweep|direct|*|29|womb-memory/scripts/gestation-sweep.sh
+memory_well_capture_health|direct|*|11,41|memory-well/bin/well-health
 "
 
 # Prefer PATH, then the two supported per-user shim locations. This keeps the

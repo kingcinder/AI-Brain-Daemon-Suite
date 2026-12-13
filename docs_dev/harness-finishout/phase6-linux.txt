@@ -1,0 +1,368 @@
+qemu-system-x86_64.exe: warning: Ignoring request for interrupt vector 0
+Linux (none) 6.12.121-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-12-07 21:12:50 x86_64 GNU/Linux
+GNU bash, version 5.2.37(1)-release (x86_64-alpine-linux-musl)
+jq-1.8.2
+Python 3.12.16
+test_rename_failure (__main__.Fixture.test_rename_failure) ... ok
+test_request_validation (__main__.Fixture.test_request_validation) ... ok
+test_terminal_skip (__main__.Fixture.test_terminal_skip) ... ok
+test_visibility (__main__.Fixture.test_visibility) ... ok
+test_wrong_workspace (__main__.Fixture.test_wrong_workspace) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.495s
+
+OK
+focused=0
+RUN=1
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=2
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=3
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=4
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=5
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=6
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=7
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=8
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=9
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+RUN=10
+
+=== fixture ===
+  PASS: fixture: fake Juno drainer ready (answers juno queue tasks)
+
+=== shim-juno ===
+  PASS: default provider (juno) dispatches through Juno's loop and returns her answer
+  PASS: queue records carry type "juno"
+  PASS: SPAWN_PROVIDER=juno works and --yolo is accepted (ignored â€” no gate to bypass)
+
+=== shim-stub ===
+  PASS: AGENT_STUB_JUNO seam answers through the provider's loop
+
+=== shim-failures ===
+  PASS: juno provider with no drainer answer within the wait exits non-zero (recorded failure)
+  PASS: unknown provider exits 5 (juno is the only provider)
+  PASS: missing --task exits 2
+  PASS: juno loop missing exits 6
+
+=== juno-ask ===
+  PASS: juno-ask.sh round-trips through the shim's juno: verbs (drainer answers)
+
+=== daemon-integration ===
+  PASS: run_spawn (juno) records success outcome
+  PASS: spawn audit records provider=juno
+  PASS: run_spawn gives the job a stable Juno session file (AGENT_SESSION_ID=job name)
+  PASS: run_spawn (juno, no drainer answer) records failure outcome
+
+=== config ===
+  PASS: SPAWN_PROVIDER defaults to juno
+
+=========================================
+Phase 6 harness: 15 passed, 0 failed
+=========================================
+phase6=0
+GUEST_DONE
+[  257.341000] reboot: Power down

@@ -15,13 +15,16 @@ if [[ ! -f "$STATE_FILE" ]]; then
   exit 1
 fi
 
+SNAPSHOT=$(cat "$STATE_FILE") || exit 1
+jq -e 'type == "object"' >/dev/null <<< "$SNAPSHOT" || exit 1
+
 # ── Read state ────────────────────────────────────────────────────────────────
-LOAD=$(jq -r '.conflictLoad' "$STATE_FILE")
+LOAD=$(jq -r '.conflictLoad' <<< "$SNAPSHOT")
 LOAD_FMT=$(printf "%.2f" "$LOAD")
-ACTIVE=$(jq '.activeConflicts | length' "$STATE_FILE")
-FLAGS=$(jq '.attentionFlags | length' "$STATE_FILE")
-ZONES=$(jq '.uncertaintyZones | length' "$STATE_FILE")
-UPDATED=$(jq -r '.lastUpdated' "$STATE_FILE")
+ACTIVE=$(jq '.activeConflicts | length' <<< "$SNAPSHOT")
+FLAGS=$(jq '.attentionFlags | length' <<< "$SNAPSHOT")
+ZONES=$(jq '.uncertaintyZones | length' <<< "$SNAPSHOT")
+UPDATED=$(jq -r '.lastUpdated' <<< "$SNAPSHOT")
 
 # ── Determine load status and guidance ───────────────────────────────────────
 LOAD_NUM=$(echo "$LOAD" | awk '{printf "%.4f", $1}')
@@ -49,13 +52,13 @@ if [[ "$ACTIVE" -gt 0 ]]; then
     .activeConflicts | to_entries[] |
     "- **[\(.value.type)]** \(.value.description)" +
     (if (.value.resolutionHint // "") != "" then "\n  - *Hint:* \(.value.resolutionHint)" else "" end)
-  ' "$STATE_FILE")
+  ' <<< "$SNAPSHOT")
 fi
 
 # ── Build attention flags section ─────────────────────────────────────────────
 FLAGS_SECTION=""
 if [[ "$FLAGS" -gt 0 ]]; then
-  FLAGS_SECTION=$(jq -r '.attentionFlags[] | "- 📌 **\(.topic)** — \(.reason)"' "$STATE_FILE")
+  FLAGS_SECTION=$(jq -r '.attentionFlags[] | "- 📌 **\(.topic)** — \(.reason)"' <<< "$SNAPSHOT")
 fi
 
 # ── Build uncertainty zones section ──────────────────────────────────────────
@@ -64,7 +67,7 @@ if [[ "$ZONES" -gt 0 ]]; then
   ZONES_SECTION=$(jq -r '
     .uncertaintyZones | to_entries[] |
     "- **\(.key)** (level: \(.value.level | . * 100 | round)%) — \(.value.reason)"
-  ' "$STATE_FILE")
+  ' <<< "$SNAPSHOT")
 fi
 
 # ── Write ACC_CONFLICT_STATE.md ───────────────────────────────────────────────

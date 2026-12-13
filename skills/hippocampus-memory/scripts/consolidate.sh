@@ -114,6 +114,12 @@ print(f"   Replayed {replayed} episodic trace(s) → cortical themes strengthene
 PYTHON
 fi
 
+# Optional dream audit planning; stdout contains metadata only.
+if [ -f "$WORKSPACE/.mnemonic-membrane-enabled" ]; then
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/membrane.py"
+    python3 "$MEMBRANE" --workspace "$WORKSPACE" plan || { echo "Mnemonic Membrane planning failed" >&2; exit 2; }
+fi
+
 # ── Closed-loop: signal PFC that consolidation happened — the next executive
 #    cycle's isolated-reflect.sh will pick up this marker and trigger a
 #    reflection pass over the freshly consolidated memory. ────────────────────

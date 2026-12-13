@@ -7,7 +7,21 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+# Recall is a separate, attenuated response, not a new external event.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-vta-recall.lock"
+    flock -w 10 201 || exit 3
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" vta "$@"
+fi
+
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-vta-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 
 if [ ! -f "$STATE_FILE" ]; then
   echo "❌ No reward state found at $STATE_FILE"
@@ -91,12 +105,14 @@ RPE_ENTRY=$(echo "$REWARD_ENTRY" | jq '{type, rpe, expectedBefore, expectedAfter
 
 # Update state file
 jq --argjson reward "$REWARD_ENTRY" \
+   --arg receipt "${THALAMUS_RECEIPT_ID:-}" \
    --argjson rpeEntry "$RPE_ENTRY" \
    --argjson newDrive "$NEW_DRIVE" \
    --argjson newExpected "$NEW_EXPECTED" \
    --arg now "$NOW" \
    --arg type "$TYPE" \
    '
+   (if $receipt != "" then .lastDeliveryId = $receipt else . end) |
    .drive = $newDrive |
    .lastUpdated = $now |
    .recentRewards = ([$reward] + .recentRewards | .[0:10]) |
@@ -106,6 +122,11 @@ jq --argjson reward "$REWARD_ENTRY" \
    .recentRPE = ([$rpeEntry] + (.recentRPE // []) | .[0:10])
    ' "$STATE_FILE" > "$STATE_FILE.tmp"
 mv "$STATE_FILE.tmp" "$STATE_FILE"
+if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
+    expected=$(jq -nc --argjson drive "$NEW_DRIVE" --arg type "$TYPE" --argjson after "$NEW_EXPECTED" \
+        '{drive:$drive,type:$type,expectedAfter:$after}')
+    python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" vta-memory "$expected"
+fi
 
 # Append to persistent reward log
 LOG_FILE="$WORKSPACE/memory/reward-log.jsonl"

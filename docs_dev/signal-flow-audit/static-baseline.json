@@ -1,0 +1,478 @@
+{
+  "schema": 1,
+  "baseline_revision": "ff90890709d5fc8f6b6a1e87c646a8f7c5d2e68c",
+  "scope": "static checkout topology only; does not establish live delivery or tensor functional equivalence",
+  "source_paths": [
+    "core/signaling/route-signals.sh",
+    "core/gate/flows.json",
+    "docs_dev/womb/evidence/child-wiring-inventory.json"
+  ],
+  "counts": {
+    "organ_packages": 20,
+    "registry_flows": 77,
+    "explicit_routes": 38,
+    "explicit_route_nodes": 13,
+    "missing_target_paths": 0,
+    "non_executable_checkout_routes": 17,
+    "registry_without_evidence_field": 7,
+    "child_domain_control_entries": 4
+  },
+  "nodes": [
+    {
+      "name": "acc-error-memory",
+      "inbound": 1,
+      "outbound": 6
+    },
+    {
+      "name": "amygdala-memory",
+      "inbound": 9,
+      "outbound": 3
+    },
+    {
+      "name": "anterior-cingulate-memory",
+      "inbound": 1,
+      "outbound": 3
+    },
+    {
+      "name": "basal-ganglia-memory",
+      "inbound": 1,
+      "outbound": 2
+    },
+    {
+      "name": "cerebellum-memory",
+      "inbound": 0,
+      "outbound": 2
+    },
+    {
+      "name": "claustrum-memory",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
+      "name": "executive-function",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
+      "name": "glymphatic-memory",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
+      "name": "heartbeat-memory",
+      "inbound": 0,
+      "outbound": 2
+    },
+    {
+      "name": "hippocampus-memory",
+      "inbound": 1,
+      "outbound": 2
+    },
+    {
+      "name": "hypothalamus-memory",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
+      "name": "immune-system-memory",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
+      "name": "insula-memory",
+      "inbound": 8,
+      "outbound": 6
+    },
+    {
+      "name": "prefrontal-cortex-memory",
+      "inbound": 1,
+      "outbound": 4
+    },
+    {
+      "name": "self-mod-runner",
+      "inbound": 0,
+      "outbound": 0
+    },
+    {
+      "name": "social-memory",
+      "inbound": 0,
+      "outbound": 1
+    },
+    {
+      "name": "thalamus-memory",
+      "inbound": 1,
+      "outbound": 2
+    },
+    {
+      "name": "verification-memory",
+      "inbound": 5,
+      "outbound": 3
+    },
+    {
+      "name": "vta-memory",
+      "inbound": 10,
+      "outbound": 2
+    },
+    {
+      "name": "womb-memory",
+      "inbound": 0,
+      "outbound": 0
+    }
+  ],
+  "strongly_connected_components": [
+    [
+      "acc-error-memory",
+      "amygdala-memory",
+      "anterior-cingulate-memory",
+      "basal-ganglia-memory",
+      "hippocampus-memory",
+      "insula-memory",
+      "prefrontal-cortex-memory",
+      "thalamus-memory",
+      "verification-memory",
+      "vta-memory"
+    ],
+    [
+      "cerebellum-memory"
+    ],
+    [
+      "heartbeat-memory"
+    ],
+    [
+      "social-memory"
+    ]
+  ],
+  "registered_flows_without_evidence_field": [
+    "pending-emotions",
+    "named-emotions",
+    "encoded-emotions",
+    "immune-fix-queue",
+    "immune-stations",
+    "pending-clean",
+    "pending-held"
+  ],
+  "child_domain_control_entries": [
+    {
+      "id": "brain-signals",
+      "domain_control": "inherited_reward prediction-error disposition"
+    },
+    {
+      "id": "reward-state",
+      "domain_control": "inherited_reward.expected_reward and drive"
+    },
+    {
+      "id": "conflict-state",
+      "domain_control": "inherited_reward.attention_flags"
+    },
+    {
+      "id": "thalamus-state",
+      "domain_control": "inherited_reward.suppressed_events"
+    }
+  ],
+  "routes": [
+    {
+      "source": "amygdala-memory",
+      "signal": "positive_state",
+      "target": "vta-memory",
+      "script": "scripts/log-reward.sh",
+      "args": "--type social --intensity {energy} --source \"positive emotional state\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "amygdala-memory",
+      "signal": "fatigue",
+      "target": "vta-memory",
+      "script": "scripts/decay-drive.sh",
+      "args": "",
+      "target_mode": "100755"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "discord",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion anxiety --intensity {intensity} --trigger \"gut discord\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "resonance",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion connection --intensity {intensity} --trigger \"empathic resonance\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "flow",
+      "target": "vta-memory",
+      "script": "scripts/log-reward.sh",
+      "args": "--type competence --intensity 0.2 --source \"flow state detected\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "depletion",
+      "target": "vta-memory",
+      "script": "scripts/decay-drive.sh",
+      "args": "",
+      "target_mode": "100755"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "overwhelm",
+      "target": "vta-memory",
+      "script": "scripts/decay-drive.sh",
+      "args": "",
+      "target_mode": "100755"
+    },
+    {
+      "source": "anterior-cingulate-memory",
+      "signal": "conflict_logged",
+      "target": "insula-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--signal strain --intensity {intensity} --source \"conflict detected: {payload_type}\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "anterior-cingulate-memory",
+      "signal": "conflict_resolved",
+      "target": "insula-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--signal ease --intensity 0.4 --source \"conflict resolved\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "anterior-cingulate-memory",
+      "signal": "critical_load",
+      "target": "vta-memory",
+      "script": "scripts/decay-drive.sh",
+      "args": "",
+      "target_mode": "100755"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "critical_pattern",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion frustration --intensity 0.4 --trigger \"critical error pattern: {signal}\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "pattern_resolved",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion satisfaction --intensity 0.5 --trigger \"error pattern resolved: {signal}\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "recurring_pattern",
+      "target": "basal-ganglia-memory",
+      "script": "reinforce-habit.sh",
+      "args": "--suppress \"{payload_pattern}\" --reason \"{payload_mitigation}\" --strength 0.7",
+      "target_mode": "100644"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "critical_pattern",
+      "target": "insula-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--signal vigilance --intensity 0.6 --source \"critical error patterns active\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "clean_analysis",
+      "target": "vta-memory",
+      "script": "scripts/log-reward.sh",
+      "args": "--type competence --intensity 0.3 --source \"clean ACC error analysis run\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "vta-memory",
+      "signal": "reward_received",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion joy --intensity {intensity} --trigger \"reward: {payload_type}\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "basal-ganglia-memory",
+      "signal": "habit_fired",
+      "target": "vta-memory",
+      "script": "scripts/log-reward.sh",
+      "args": "--type competence --intensity 0.5 --source \"habit fired: {signal}\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "basal-ganglia-memory",
+      "signal": "habit_success",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion satisfaction --intensity 0.3 --trigger \"habit success: {signal}\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "prefrontal-cortex-memory",
+      "signal": "goal_promoted",
+      "target": "thalamus-memory",
+      "script": "scripts/gate.sh",
+      "args": "--boost-goal \"{payload_description}\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "prefrontal-cortex-memory",
+      "signal": "goal_achieved",
+      "target": "vta-memory",
+      "script": "scripts/log-reward.sh",
+      "args": "--type accomplishment --intensity 0.7 --source \"goal achieved: {payload_description}\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "prefrontal-cortex-memory",
+      "signal": "goal_achieved",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion joy --intensity 0.6 --trigger \"goal achieved\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "hippocampus-memory",
+      "signal": "significant_memory",
+      "target": "insula-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--signal expansion --intensity 0.3 --source \"significant memory encoded\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "vta-memory",
+      "signal": "rpe_logged",
+      "target": "anterior-cingulate-memory",
+      "script": "scripts/flag-attention.sh",
+      "args": "--add \"rpe_{payload_type}\" --reason \"reward prediction error\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "amygdala-memory",
+      "signal": "salience_tag",
+      "target": "hippocampus-memory",
+      "script": "scripts/note-salience.sh",
+      "args": "--emotion {payload_type} --salience {intensity}",
+      "target_mode": "100644"
+    },
+    {
+      "source": "insula-memory",
+      "signal": "interoceptive_discrepancy",
+      "target": "prefrontal-cortex-memory",
+      "script": "scripts/note-uncertainty.sh",
+      "args": "--value {intensity}",
+      "target_mode": "100644"
+    },
+    {
+      "source": "cerebellum-memory",
+      "signal": "calibration_drift",
+      "target": "insula-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--signal vigilance --intensity 0.4 --source \"execution calibration drift detected\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "heartbeat-memory",
+      "signal": "action_chosen",
+      "target": "insula-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--signal ease --intensity 0.2 --source \"autonomous action chosen: {signal}\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "social-memory",
+      "signal": "trust_shift",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion connection --intensity {intensity} --trigger \"relationship trust shift: {signal}\"",
+      "target_mode": "100755"
+    },
+    {
+      "source": "thalamus-memory",
+      "signal": "attention_shift",
+      "target": "insula-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--signal vigilance --intensity {intensity} --source \"attentional shift: {signal}\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "thalamus-memory",
+      "signal": "gate_suppressed",
+      "target": "insula-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--signal ease --intensity 0.15 --source \"signal suppressed by attention gate\"",
+      "target_mode": "100644"
+    },
+    {
+      "source": "prefrontal-cortex-memory",
+      "signal": "goal_promoted",
+      "target": "verification-memory",
+      "script": "scripts/run-module-tests.sh",
+      "args": "--module {source}",
+      "target_mode": "100755"
+    },
+    {
+      "source": "cerebellum-memory",
+      "signal": "calibration_drift",
+      "target": "verification-memory",
+      "script": "scripts/run-module-tests.sh",
+      "args": "--module {source}",
+      "target_mode": "100755"
+    },
+    {
+      "source": "hippocampus-memory",
+      "signal": "significant_memory",
+      "target": "verification-memory",
+      "script": "scripts/run-module-tests.sh",
+      "args": "--module {source}",
+      "target_mode": "100755"
+    },
+    {
+      "source": "heartbeat-memory",
+      "signal": "action_chosen",
+      "target": "verification-memory",
+      "script": "scripts/run-module-tests.sh",
+      "args": "--module {source}",
+      "target_mode": "100755"
+    },
+    {
+      "source": "acc-error-memory",
+      "signal": "pattern_resolved",
+      "target": "verification-memory",
+      "script": "scripts/run-module-tests.sh",
+      "args": "--module {source}",
+      "target_mode": "100755"
+    },
+    {
+      "source": "verification-memory",
+      "signal": "tests_passed",
+      "target": "vta-memory",
+      "script": "scripts/log-reward.sh",
+      "args": "--type competence --intensity 0.4 --source all_declared_tests_green",
+      "target_mode": "100644"
+    },
+    {
+      "source": "verification-memory",
+      "signal": "test_failure",
+      "target": "acc-error-memory",
+      "script": "scripts/log-error.sh",
+      "args": "--pattern {payload_pattern} --context verification_failure",
+      "target_mode": "100755"
+    },
+    {
+      "source": "verification-memory",
+      "signal": "test_failure",
+      "target": "amygdala-memory",
+      "script": "scripts/update-state.sh",
+      "args": "--emotion frustration --intensity {intensity} --trigger test_failure",
+      "target_mode": "100755"
+    }
+  ]
+}

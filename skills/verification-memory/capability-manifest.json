@@ -34,6 +34,10 @@
   "dependencies": [],
   "tests": [
     {
+      "path": "tests/test_organ_roster.sh",
+      "kind": "unit"
+    },
+    {
       "path": "tests/test_verification_region.sh",
       "kind": "unit"
     }

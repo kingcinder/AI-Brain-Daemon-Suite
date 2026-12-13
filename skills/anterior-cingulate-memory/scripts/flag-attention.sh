@@ -9,8 +9,19 @@
 set -e
 
 WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
+# Recall-only pathway; does not count as a new observation.
+if [ "${1:-}" = "--recall" ]; then
+    shift
+    MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
+    mkdir -p "$WORKSPACE/run"
+    exec 201>"$WORKSPACE/run/mnemonic-acc-recall.lock"
+    flock 201
+    exec python3 "$MEMBRANE" --workspace "$WORKSPACE" acc "$@"
+fi
+
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
+source "$SKILL_DIR/scripts/conflict-state-io.sh"
 
 ACTION=""
 TOPIC=""
@@ -36,6 +47,14 @@ if [[ ! -f "$STATE_FILE" ]]; then
   echo "ERROR: conflict-state.json not found. Run ./install.sh first." >&2; exit 1
 fi
 
+acc_lock_state || exit 1
+
+ack_flag() {
+    [[ -n "${THALAMUS_RECEIPT_ID:-}" ]] || return 0
+    python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" anterior-cingulate-memory \
+      "$(jq -nc --arg topic "$TOPIC_ESCAPED" --arg outcome "$1" '{topic:$topic,outcome:$outcome}')"
+}
+
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 case "$ACTION" in
@@ -58,6 +77,7 @@ case "$ACTION" in
     # Check if already flagged
     EXISTS=$(jq --arg t "$TOPIC_ESCAPED" '.attentionFlags[] | select(.topic == $t) // empty' "$STATE_FILE")
     if [[ -n "$EXISTS" ]]; then
+      ack_flag already_present || exit 1
       echo "⚡ '$TOPIC' is already flagged for attention."
       exit 0
     fi
@@ -72,7 +92,9 @@ case "$ACTION" in
       .stats.totalAttentionFlags += 1
       ' "$STATE_FILE")
 
-    echo "$UPDATED" > "$STATE_FILE"
+    acc_replace_state "$UPDATED" || exit 1
+    ack_flag added || exit 1
+    acc_unlock_state
     "$SKILL_DIR/scripts/sync-state.sh" --quiet
     echo "⚡ Flagged for attention: $TOPIC"
     [[ -n "$REASON" ]] && echo "   Reason: $REASON"
@@ -91,7 +113,8 @@ case "$ACTION" in
       .lastUpdated = $now
       ' "$STATE_FILE")
 
-    echo "$UPDATED" > "$STATE_FILE"
+    acc_replace_state "$UPDATED" || exit 1
+    acc_unlock_state
     "$SKILL_DIR/scripts/sync-state.sh" --quiet
     echo "⚡ Removed attention flag: $TOPIC"
     ;;

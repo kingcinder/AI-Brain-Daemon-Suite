@@ -274,6 +274,17 @@ else
     fail "verification.json fragment not written"
 fi
 
+mkdir -p "$WS/memory/.signal-effects"
+printf '{private-fixture' > "$WS/memory/.signal-effects/fixture.json"
+if "$VM/run-declared-tests.sh" --module fake-a --quiet >/dev/null &&
+   jq -e '.deliveryReview.unreadableEffects == 1' "$WS/memory/verification-state.json" >/dev/null &&
+   grep -q "Delivery review required" "$WS/VERIFICATION_STATE.md" &&
+   ! grep -q "private-fixture" "$WS/VERIFICATION_STATE.md"; then
+    pass "unreadable claims surface as counts independently of test success"
+else
+    fail "missing delivery review warning"
+fi
+
 echo ""
 echo "─────────────────────────────────────────"
 echo "Verification Region Tests: $PASS passed, $FAIL failed"

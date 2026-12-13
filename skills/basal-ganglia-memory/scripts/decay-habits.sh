@@ -18,6 +18,12 @@ set -e
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
+BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../../core/runtime" && pwd)" || exit 1
+export BRAIN_STATE_IO
+mkdir -p "$WORKSPACE/run" || exit 1
+exec 200>"$WORKSPACE/run/mnemonic-basal_ganglia-recall.lock" || exit 1
+flock -w 10 200 || exit 3
+
 BACKUP="$WORKSPACE/memory/habit-state.backup.json"
 TODAY=$(date -u +%Y-%m-%d)
 
@@ -126,8 +132,10 @@ for s in state.get('suppressions', []):
 state['decayLastRun'] = str(TODAY)
 state['lastUpdated'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
-with open(STATE_FILE, 'w') as f:
-    json.dump(state, f, indent=2)
+import os, sys
+sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+from atomic_state import publish
+publish(STATE_FILE, state)
 
 print()
 print(f"✅ Decayed {decayed} item(s)")

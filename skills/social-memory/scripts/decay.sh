@@ -4,6 +4,11 @@
 set -e
 WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 STATE_FILE="$WORKSPACE/memory/social-state.json"
+BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../../core/runtime" && pwd)" || exit 1
+export BRAIN_STATE_IO
+exec 200>"$STATE_FILE.lock" || exit 1
+flock -w 10 200 || exit 3
+
 [ ! -f "$STATE_FILE" ] && { echo "❌ No social state found"; exit 1; }
 
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -33,8 +38,10 @@ for rid, r in state.get('relationships', {}).items():
     changed += 1
 
 state['lastUpdated'] = '$NOW'
-with open('$STATE_FILE', 'w') as f:
-    json.dump(state, f, indent=2)
+import os, sys
+sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
+from atomic_state import publish
+publish('$STATE_FILE', state)
 print(f'🫂 Decayed {changed} relationship(s) untouched for 7+ days toward neutral')
 "
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
