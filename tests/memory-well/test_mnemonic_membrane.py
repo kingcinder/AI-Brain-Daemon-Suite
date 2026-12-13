@@ -260,6 +260,7 @@ class MembraneTests(unittest.TestCase):
                        "responses": {k: {"label": v, "intensity": .8} for k, v in reversed(labels.items())}}
             self.assertEqual(cycle_status(root, "first")["status"], "not_found")
             self.assertFalse((root / "run").exists())
+            self.check_mixed_writers(root, request)
             self.exercise_contracts(root, request)
             result = run_cycle(root, request)
             self.assertEqual(result["status"], "completed", result)
@@ -323,6 +324,80 @@ class MembraneTests(unittest.TestCase):
             path.write_text(json.dumps(receipt))
             with self.assertRaises(ValueError):
                 cycle_status(root, "first")
+
+    def check_mixed_writers(self, root, request):
+        import concurrent.futures
+        import shutil
+        import subprocess
+        import threading
+        from recall_cycle import SCRIPTS, dispatch
+        # VTA has a separate six-writer test with three reward observations.
+        calls = {
+            "amygdala": ["--emotion", "fear", "--intensity", "0.4", "--trigger", "fixture"],
+            "insula": ["--signal", "ease", "--intensity", "0.4", "--source", "fixture"],
+            "social": ["--id", "person", "--summary", "fixture", "--trust-delta", "0.1"],
+            "cerebellum": ["--skill", "skill", "--quality", "0.6"],
+            "basal_ganglia": ["--id", "h", "--type", "habit"],
+            "hippocampus": [],
+            "acc": ["--add", "fixture", "--reason", "fixture"],
+            "pfc": ["--value", "0.43"],
+            "thalamus": ["--boost-goal", "fixture"],
+            "claustrum": [],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            trial = pathlib.Path(tmp)
+            memory = trial / "memory"
+            shutil.copytree(root / "memory", memory)
+            (memory / "conflict-state.json").write_text(json.dumps(
+                {"attentionFlags": [], "conflictLoad": .1, "stats": {"totalAttentionFlags": 0}}))
+            (trial / ".mnemonic-membrane-enabled").touch()
+            env = {"PATH": os.environ["PATH"], "HOME": tmp, "WORKSPACE": tmp,
+                   "BRAIN_WORKSPACE": tmp, "OPENCLAW_WORKSPACE": tmp}
+            def read(name):
+                return json.loads((memory / (name + ".json")).read_bytes())
+            def observe(organ):
+                start.wait(timeout=10)
+                command = ["bash", ROOT / "skills" / SCRIPTS[organ], *calls[organ]]
+                if organ == "claustrum":
+                    command = ["python3", ROOT / "skills/claustrum-memory/scripts/bind.py"]
+                elif organ == "thalamus":
+                    command[1] = ROOT / "skills/thalamus-memory/scripts/gate.sh"
+                return subprocess.run(command, capture_output=True, stdin=subprocess.DEVNULL, timeout=20, env=env)
+            def recall_one(organ):
+                start.wait(timeout=10)
+                return dispatch(trial, organ, request, request["responses"][organ])
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                for organ in calls:
+                    start = threading.Barrier(2)
+                    ordinary = pool.submit(observe, organ)
+                    recalled = pool.submit(recall_one, organ)
+                    result = ordinary.result()
+                    self.assertEqual(result.returncode, 0, (organ, result.stderr))
+                    self.assertEqual(recalled.result()["status"], "applied", organ)
+            owners = {"amygdala": "emotional-state", "insula": "interoceptive-state",
+                      "cerebellum": "cerebellum-state", "social": "social-state",
+                      "basal_ganglia": "habit-state", "hippocampus": "index"}
+            for organ in calls:
+                state = (read(owners[organ]) if organ in owners else
+                         json.loads((trial / "run" / ("mnemonic-" + organ + "-recall.json")).read_bytes()))
+                self.assertEqual([item["cycle_id"] for item in state["recallResponses"]], ["first"], organ)
+            self.assertEqual(len(read("emotional-state")["recentEmotions"]), 1)
+            self.assertEqual(read("interoceptive-state")["stats"]["totalSignalsLogged"], 1)
+            person = read("social-state")["relationships"]["person"]
+            self.assertEqual(person["interactionCount"], 8)
+            self.assertGreater(person["trust"], .6)
+            skill = read("cerebellum-state")["skills"]["skill"]
+            self.assertEqual(skill["reps"], 9)
+            self.assertGreater(skill["rehearsalReadiness"], .5)
+            habit = read("habit-state")["habits"][0]
+            self.assertEqual(habit["executions"], 9)
+            self.assertGreater(habit["strength"], .56)
+            self.assertTrue(read("index")["lastConsultedAt"])
+            self.assertGreater(read("index")["memories"][0]["importance"], .6)
+            self.assertEqual(len(read("conflict-state")["attentionFlags"]), 1)
+            self.assertEqual(read("pfc-uncertainty")["interoceptiveDiscrepancy"], .43)
+            self.assertIn("fixture", read("thalamus-state")["attentionFocus"])
+            self.assertEqual(read("claustrum-state")["totals"]["bindings"], 1)
 
     def exercise_contracts(self, root, request):
         import concurrent.futures

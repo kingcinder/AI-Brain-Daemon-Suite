@@ -349,7 +349,7 @@ for s in d['suppressions']:
         STATUS=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['status'])")
         EXEC=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['executions'])")
         echo "✅ Reinforced $ID: $OLD → $NEW ($STATUS, $EXEC executions)"
-        "$SKILL_DIR/log-event.sh" reinforce id="$ID" old_strength="$OLD" new_strength="$NEW" status="$STATUS" >/dev/null
+        bash "$SKILL_DIR/log-event.sh" reinforce id="$ID" old_strength="$OLD" new_strength="$NEW" status="$STATUS" >/dev/null
         ;;
     weaken)
         ID=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
@@ -357,21 +357,21 @@ for s in d['suppressions']:
         NEW=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['new_strength'])")
         STATUS=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['status'])")
         echo "⬇️  Weakened $ID: $OLD → $NEW ($STATUS)"
-        "$SKILL_DIR/log-event.sh" weaken id="$ID" old_strength="$OLD" new_strength="$NEW" status="$STATUS" >/dev/null
+        bash "$SKILL_DIR/log-event.sh" weaken id="$ID" old_strength="$OLD" new_strength="$NEW" status="$STATUS" >/dev/null
         ;;
     new_habit)
         ID=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
         STRENGTH_OUT=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['strength'])")
         STATUS=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['status'])")
         echo "✅ Created new habit $ID (strength $STRENGTH_OUT, $STATUS)"
-        "$SKILL_DIR/log-event.sh" new_habit id="$ID" strength="$STRENGTH_OUT" >/dev/null
+        bash "$SKILL_DIR/log-event.sh" new_habit id="$ID" strength="$STRENGTH_OUT" >/dev/null
         ;;
     new_procedure)
         ID=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
         STRENGTH_OUT=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['strength'])")
         STATUS=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['status'])")
         echo "✅ Created new procedure $ID (strength $STRENGTH_OUT, $STATUS)"
-        "$SKILL_DIR/log-event.sh" new_procedure id="$ID" strength="$STRENGTH_OUT" >/dev/null
+        bash "$SKILL_DIR/log-event.sh" new_procedure id="$ID" strength="$STRENGTH_OUT" >/dev/null
         ;;
     new_suppression)
         ID=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
