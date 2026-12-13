@@ -2,12 +2,12 @@
 
 **VERDICT: PARTIAL-PASS** — every measured number meets the §8 bar, but the run is over the fallback corpus with synthetic sealed fingerprints, so per plan Task 1 Step 1 every result is **PARTIAL — fallback corpus** and authorises Tasks 2–5 only. The spike MUST be re-run over the real wa-appellate rows before Task 6 executes.
 
-Date: 2026-12-01 · Runner: Juno (spike stream) · First run — no tuning passes; results below are the first measured run.
+Date: 2026-12-01 · Runner: Atlas (spike stream) · First run — no tuning passes; results below are the first measured run.
 
 ## Corpus used (Step 1)
 
-- Documented search run: `find ~/.juno-brain ~/workspace -maxdepth 6 -iname '*wa-appellate*'` → **zero hits**. Only the definition exists on this VM: `llm_finetuning_ops/SKILL.md:5` — "wa-appellate-rhetorical-role-v1: 1,185 SFT rows at tier ai_adjudicated_candidate_not_human_gold". The real rows live on codypc; routes are down (spec constraint 12).
-- **Fallback corpus (used):** 1,185 rows sampled deterministically (even stride) from `~/.juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl` (8,588 lines; rows with ≥40 chars of content), each row tier-labelled `harness_transcript_unadjudicated`, source `transcripts/corpus/juno-conversation.jsonl`, validator `juno`. Built by `skills/womb-memory/tests/build_fallback_corpus.py`.
+- Documented search run: `find ~/.atlas-brain ~/workspace -maxdepth 6 -iname '*wa-appellate*'` → **zero hits**. Only the definition exists on this VM: `llm_finetuning_ops/SKILL.md:5` — "wa-appellate-rhetorical-role-v1: 1,185 SFT rows at tier ai_adjudicated_candidate_not_human_gold". The real rows live on codypc; routes are down (spec constraint 12).
+- **Fallback corpus (used):** 1,185 rows sampled deterministically (even stride) from `~/.atlas-brain/workspace/transcripts/corpus/atlas-conversation.jsonl` (8,588 lines; rows with ≥40 chars of content), each row tier-labelled `harness_transcript_unadjudicated`, source `transcripts/corpus/atlas-conversation.jsonl`, validator `atlas`. Built by `skills/womb-memory/tests/build_fallback_corpus.py`.
 - **Sealed fingerprints (substitution, recorded per Step 6):** verification-custody access is not yet arranged, so fingerprints were generated from 20 synthetic sealed-shaped items (appellate-law eval-style texts written for the spike), as 3-token shingle SHA-256 hashes, grouped per item. The gestation side never held anything but hashes of the items the baits were derived from — and for the spike those items are synthetic, not the real sealed suite.
 
 ## The three measured numbers (spec §8 bar)
@@ -43,6 +43,6 @@ The filter's three mechanisms — tier-laundering screen, source-contract screen
 
 ## Files
 
-- Filter: `skills/womb-memory/scripts/placenta-filter.py` (`filter_rows(rows, sealed_fingerprints, allowed_source_prefixes=None, author="juno") -> list[Decision]`; CLI `classify --in --sealed-fingerprints --out --manifest [--allowed-source-prefix ...] [--author ...]`)
+- Filter: `skills/womb-memory/scripts/placenta-filter.py` (`filter_rows(rows, sealed_fingerprints, allowed_source_prefixes=None, author="atlas") -> list[Decision]`; CLI `classify --in --sealed-fingerprints --out --manifest [--allowed-source-prefix ...] [--author ...]`)
 - Bait generator: `skills/womb-memory/tests/make-baits.py` · Corpus builder: `skills/womb-memory/tests/build_fallback_corpus.py` · Tests: `skills/womb-memory/tests/test_spike.py`
 - Checkpoint: `docs_dev/womb/backups/task-1/` + `MANIFEST.sha256`

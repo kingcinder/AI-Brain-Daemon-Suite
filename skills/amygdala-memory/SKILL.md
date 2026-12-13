@@ -98,7 +98,7 @@ This will:
 | `load-emotion.sh` | Human-readable state for session context |
 | `decay-emotion.sh` | Return to baseline over time |
 | `sync-state.sh` | Generate AMYGDALA_STATE.md for auto-injection |
-| `encode-pipeline.sh` | Juno-based emotional encoding from transcripts |
+| `encode-pipeline.sh` | Atlas-based emotional encoding from transcripts |
 | `preprocess-emotions.sh` | Extract emotional signals from session history |
 | `update-watermark.sh` | Track processed transcript position |
 | `generate-dashboard.sh` | Generate HTML dashboard (auto-runs on sync) |
@@ -106,7 +106,7 @@ This will:
 
 ## Automatic Emotional Encoding (v1.5.0+)
 
-The amygdala can now automatically detect and log emotions from your conversation history using a Juno-based pipeline:
+The amygdala can now automatically detect and log emotions from your conversation history using a Atlas-based pipeline:
 
 ```bash
 # Run the encoding pipeline

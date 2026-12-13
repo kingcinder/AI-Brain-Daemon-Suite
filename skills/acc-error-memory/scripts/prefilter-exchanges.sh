@@ -1,6 +1,6 @@
 #!/bin/bash
 # ACC Pre-filter — Cost optimization for error analysis pipeline
-# Filters exchanges to only those containing error signals before Juno screening
+# Filters exchanges to only those containing error signals before Atlas screening
 #
 # Usage:
 #   prefilter-exchanges.sh <pending-errors.json>

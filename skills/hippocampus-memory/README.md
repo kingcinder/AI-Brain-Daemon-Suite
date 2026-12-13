@@ -11,7 +11,7 @@ A living memory system for OpenClaw agents with importance scoring, time-based d
 
 Your main agent is busy having conversations—it can't constantly stop to decide what to remember. That's what the hippocampus does. It operates as a separate process:
 
-1. **Background encoding**: A cron job extracts signals, scores them, and Juno creates concise summaries
+1. **Background encoding**: A cron job extracts signals, scores them, and Atlas creates concise summaries
 2. **Automatic decay**: Unused memories fade over time (daily cron)
 3. **Semantic reinforcement**: When similar topics come up again, existing memories strengthen automatically
 
@@ -21,8 +21,8 @@ The main agent doesn't "think about" memory—it just recalls what it needs, and
 
 - **Importance Scoring**: Memories rated 0.0-1.0 based on signal type
 - **Time-Based Decay**: Unused memories fade (0.99^days)
-- **Semantic Reinforcement**: Juno detects similar topics → reinforces existing memories
-- **Juno Summarization**: Raw messages → concise facts (by Juno herself)
+- **Semantic Reinforcement**: Atlas detects similar topics → reinforces existing memories
+- **Atlas Summarization**: Raw messages → concise facts (by Atlas herself)
 - **Fresh Install Friendly**: Defaults to last 100 signals (not entire history)
 - **OpenClaw Integration**: Bridges with memory_search via HIPPOCAMPUS_CORE.md
 
@@ -99,7 +99,7 @@ xdg-open ~/.openclaw/workspace/brain-dashboard.html
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│ Preprocess  │────▶│   Score &   │────▶│   Juno      │
+│ Preprocess  │────▶│   Score &   │────▶│   Atlas      │
 │  signals    │     │   Filter    │     │  Summarize  │
 └─────────────┘     └─────────────┘     └──────┬──────┘
                                                │
@@ -135,7 +135,7 @@ xdg-open ~/.openclaw/workspace/brain-dashboard.html
 The encoding cron does:
 1. Extract signals from conversation
 2. Score by importance
-3. Juno compares to existing memories (semantic matching)
+3. Atlas compares to existing memories (semantic matching)
 4. **Similar topic** → Reinforce existing memory
 5. **New topic** → Create concise summary
 

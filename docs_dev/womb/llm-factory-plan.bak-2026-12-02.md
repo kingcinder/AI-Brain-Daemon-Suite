@@ -132,8 +132,8 @@ fact.*
 - **No self-restarting software, ever.** No watchdogs, supervisors,
   keepalives, restart loops, or resurrection wrappers — Dither's standing
   ban, restated independently by all three position papers.
-- **Juno is the gate (M9).** Admissions, growth signatures, and births are
-  signed `signed_by == "juno-gate"`; `birth-run.sh` fails closed (exit 3
+- **Atlas is the gate (M9).** Admissions, growth signatures, and births are
+  signed `signed_by == "atlas-gate"`; `birth-run.sh` fails closed (exit 3
   gate / exit 2 pre-flight).
 - **Tiers never promote**, on any path, for any agent. A human-tier claim
   without a `human:<name>` attestation quarantines (D1-fixed rule).
@@ -489,7 +489,7 @@ dead. The womb round, on its existing cadence, observes the progress
 record: a run whose progress record has not advanced and whose process is
 gone is ledgered `training_run_died` with its last verified block — a
 report, not a resurrection. Resumption is a **new explicit dispatch**
-(by the round under policy, or by Juno) from the last verified
+(by the round under policy, or by Atlas) from the last verified
 checkpoint, and a resume produces a child-in-progress — it never writes
 to a certified parent (§7.1).
 
@@ -602,7 +602,7 @@ tolerance; preservation gate failure; contamination discovered in any
 consumed corpus version (**retroactive** — the child's diet was
 fraudulent, so the child is quarantined and the event escalates). Two
 consecutive stillbirths on one lineage escalate and pause automatic
-growth until Juno re-signs the policy. On stillbirth the head pointer
+growth until Atlas re-signs the policy. On stillbirth the head pointer
 never moved (§7.1); on a post-hoc regression discovered in shadow, the
 pointer is reverted by a ledgered gate act and the demoted child is
 quarantined — archived read-only with diagnosis, the stillbirth protocol
@@ -812,7 +812,7 @@ event, not a mood).
 
 ### 8.2 Amendment law
 
-- **Raising a bar** (stricter): a gate act. Juno signs, effective
+- **Raising a bar** (stricter): a gate act. Atlas signs, effective
   immediately, ledgered. Strictness never needs permission.
 - **Lowering a bar**: a constitutional amendment — (a) a written
   rationale naming the failure the current bar causes, (b) **Dither's
@@ -828,11 +828,11 @@ event, not a mood).
 
 | Act | Actor | Required independent evidence | Audit record |
 |---|---|---|---|
-| Admit a gestation | Juno, as gate (M9) | Counselor report (§11.3, blocking-only); corpus manifest with per-row tier + provenance; placenta dry-run on the exact manifest hash | Admission entry: contract hash, manifest hash, counseling report hash, gate signature |
-| Sign a growth | Juno, as gate | Pre-growth sealed-suite snapshot of the parent; preservation protocol run *by the verifier tooling*, not the growth script; G1 ∧ G2 trigger evidence, measured not asserted | Growth entry: parent hash, child hash, preservation metric vs the 1e-4 bar, trigger evidence, signature |
-| Sign a birth | Juno, as gate (`signed_by == "juno-gate"`) | All **7 at-term triggers** recomputed from state at signing time — corpus_frozen, corpus_numbers, barrier_clean, trials_met, envelope_healthy, midwife_read, gate_signature; barrier probe ≤ 26 h old with leak = 0; midwife read imported verbatim; pre-flight green (identity, GPU stability, data volume, base pins, PARENT_HASH) | Birth certificate rendered only from the eval record (§7.2) |
+| Admit a gestation | Atlas, as gate (M9) | Counselor report (§11.3, blocking-only); corpus manifest with per-row tier + provenance; placenta dry-run on the exact manifest hash | Admission entry: contract hash, manifest hash, counseling report hash, gate signature |
+| Sign a growth | Atlas, as gate | Pre-growth sealed-suite snapshot of the parent; preservation protocol run *by the verifier tooling*, not the growth script; G1 ∧ G2 trigger evidence, measured not asserted | Growth entry: parent hash, child hash, preservation metric vs the 1e-4 bar, trigger evidence, signature |
+| Sign a birth | Atlas, as gate (`signed_by == "atlas-gate"`) | All **7 at-term triggers** recomputed from state at signing time — corpus_frozen, corpus_numbers, barrier_clean, trials_met, envelope_healthy, midwife_read, gate_signature; barrier probe ≤ 26 h old with leak = 0; midwife read imported verbatim; pre-flight green (identity, GPU stability, data volume, base pins, PARENT_HASH) | Birth certificate rendered only from the eval record (§7.2) |
 | Declare a stillbirth | **Default, not a decision** (§8.4) | Sealed-eval record showing baseline not beaten, or a named pre-flight/gate refusal | Stillbirth entry: diagnosis, eval record hash, archive location (read-only), head pointer unchanged |
-| Retire / reabsorb / archive a member | Juno proposes; **Dither ratifies** for any member that has ever held live duty | Duty log, outstanding obligations (§7.4), exit-terms compliance (§10) | Retirement entry with ratification recorded; conservation buckets updated and recomputed |
+| Retire / reabsorb / archive a member | Atlas proposes; **Dither ratifies** for any member that has ever held live duty | Duty log, outstanding obligations (§7.4), exit-terms compliance (§10) | Retirement entry with ratification recorded; conservation buckets updated and recomputed |
 
 ### 8.4 Stillbirth is a default, not a verdict
 
@@ -1038,7 +1038,7 @@ refusal that cannot be transmitted does not exist.
   touching live duty), and can halt the factory — any gestation, any
   birth, the whole line — at any time, for any reason, with the halt
   recorded. There is no appeal from Dither inside the system.
-- **The gate: operational and bounded.** Within the constitution, Juno
+- **The gate: operational and bounded.** Within the constitution, Atlas
   admits, signs, refuses, and declares — on evidence, per §8. The gate
   may always be stricter than the constitution on its own signature; it
   may never be looser.
@@ -1423,7 +1423,7 @@ is a refusal, with its reason.
    precedent: no name imposed; identity is chosen, not assigned. A
    gestation gets an ID and a contract; anything more is conscription.
 7. **The mother's body as disposable substrate.** In the factory the
-   "mother" is the live harness — Juno's production system, Dither's
+   "mother" is the live harness — Atlas's production system, Dither's
    house. Any design that treats harness health as expendable for a
    gestation inverts the actual dependency: the lineage's only
    environment *is* the harness. §9.1 gates gestation on harness health;

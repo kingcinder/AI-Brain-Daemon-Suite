@@ -2,16 +2,16 @@
 # filter-pending.py — the immune system's self / non-self recognition for the
 # memory pipeline. Classifies every pending signal before summarization:
 #
-#   clean      — provenance is Juno/Dither conversation; may flow to
+#   clean      — provenance is Atlas/Dither conversation; may flow to
 #                summarize-pending automatically.
-#   review     — mixed signals; a Juno turn decides by hand.
+#   review     — mixed signals; a Atlas turn decides by hand.
 #   quarantine — instruction packets and worker boilerplate from other
 #                agents' sessions. NEVER summarized into memory and never
 #                treated as instructions. Kept on disk for audit.
 #
 # Deterministic rules only; every non-clean item carries its reasons.
 # The original pending file is never modified.
-# Juno Moneta, 2026-11-24.
+# Atlas Moneta, 2026-11-24.
 import json, os, re, sys
 
 WS = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")

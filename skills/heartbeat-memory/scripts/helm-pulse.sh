@@ -1,7 +1,7 @@
 #!/bin/bash
 # helm-pulse.sh — heartbeat, redefined (Dyther decision #4, 2026-11-08).
 #
-# The heartbeat is a simple liveness/sync pulse — a reminder that Juno is
+# The heartbeat is a simple liveness/sync pulse — a reminder that Atlas is
 # still processing the organs and their associated work, that all organs
 # are working in sync and the system is "still pumping along." It is NOT
 # agent work: no decide-act-log. One status line out, every firing.
@@ -127,7 +127,7 @@ printf '%s\n' "$LINE" >> "$MEM/heartbeat-pulse.log"
 } || true
 
 # The process stream rides the pulse (2026-11-27, Dither-ordered): every
-# beat, the insula's nerve processes Juno's work record since the last beat
+# beat, the insula's nerve processes Atlas's work record since the last beat
 # — keeper results, the doctor's ledger, the daemon log, and completion
 # claims extracted from the transcript — into derived features only. The
 # raw stream is processed, never kept (see the insula SKILL.md, "The
@@ -165,7 +165,7 @@ printf '%s\n' "$LINE" >> "$MEM/heartbeat-pulse.log"
 # harness's own live state — immune fix queue, helm queue, keeper, jam,
 # top ACC patterns, active directives — into one citable digest
 # (memory/self-state-digest.json/.md), the registry that claims about
-# Juno's own system are checked against. Guarded — a digest failure
+# Atlas's own system are checked against. Guarded — a digest failure
 # never fails the pulse.
 {
   export WORKSPACE
@@ -186,8 +186,8 @@ printf '%s\n' "$LINE" >> "$MEM/heartbeat-pulse.log"
   done
   [ -f "$SKILLS_DIR/heartbeat-memory/scripts/dashboard-builder.sh" ] && \
     bash "$SKILLS_DIR/heartbeat-memory/scripts/dashboard-builder.sh" >/dev/null 2>&1
-  [ -x "$HOME/.juno-brain/bin/helm-telemetry-deliver.py" ] && \
-    "$HOME/.juno-brain/bin/helm-telemetry-deliver.py" >> "$HOME/.juno-brain/logs/helm-telemetry-delivery.log" 2>&1
+  [ -x "$HOME/.atlas-brain/bin/helm-telemetry-deliver.py" ] && \
+    "$HOME/.atlas-brain/bin/helm-telemetry-deliver.py" >> "$HOME/.atlas-brain/logs/helm-telemetry-delivery.log" 2>&1
 } || true
 
 exit 0

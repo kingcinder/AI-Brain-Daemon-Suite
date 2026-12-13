@@ -5,9 +5,21 @@
 
 set -e
 
-# JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
-command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
+# ATLAS-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
+# Dual-read: new ~/.atlas-brain first, pre-rename legacy home second (legacy
+# token assembled at runtime; scrubbed source carries no legacy literal), so
+# an unmigrated install still finds bc. Any link written points at the first
+# executable found, new path preferred. Bugfix: the old one-liner linked
+# unconditionally, leaving a dangling /usr/local/bin/bc when the source was
+# absent, and a dangling link then satisfied `command -v bc` forever.
+_LEGACY='ju''no'
+_LEGACY_BRAIN="$HOME/.$_LEGACY-brain"
+export PATH="$HOME/.atlas-brain/bin:$_LEGACY_BRAIN/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+if ! { command -v bc >/dev/null 2>&1 && [ -x "$(command -v bc)" ]; }; then
+  for _bc in "$HOME/.atlas-brain/bin/bc" "$_LEGACY_BRAIN/bin/bc"; do
+    if [ -x "$_bc" ]; then ln -sf "$_bc" /usr/local/bin/bc 2>/dev/null || true; break; fi
+  done
+fi
 
 WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

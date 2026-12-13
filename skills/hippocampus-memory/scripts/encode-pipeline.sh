@@ -1,11 +1,11 @@
 #!/bin/bash
-# encode-pipeline.sh — Hippocampus encoding; Juno does the summarization
+# encode-pipeline.sh — Hippocampus encoding; Atlas does the summarization
 #
 # Pipeline:
 # 1. Preprocess transcript → signals.jsonl
 # 2. Score signals using rule-based heuristics
 # 3. Write pending signals to pending-memories.json
-# 4. Hand pending memories to Juno for summarization
+# 4. Hand pending memories to Atlas for summarization
 #
 # Usage: ./encode-pipeline.sh [--no-spawn]
 #
@@ -305,7 +305,7 @@ if signals:
 # Save reinforced memories
 index['lastUpdated'] = datetime.now().isoformat()
 index['memories'] = memories
-# Save pending for Juno before advancing the index watermark. A retry
+# Save pending for Atlas before advancing the index watermark. A retry
 # sees the existing backlog and keeps any outstanding claim intact.
 pending = existing_pending + pending
 by_id(pending)
@@ -347,7 +347,7 @@ if [ "$NO_SPAWN" = "--no-spawn" ]; then
 fi
 
 echo ""
-echo "✅ Pipeline phase 1 complete. Juno will handle summarization."
+echo "✅ Pipeline phase 1 complete. Atlas will handle summarization."
 echo ""
 echo "To complete manually, run:"
 echo "  openclaw sessions:spawn --task 'Run $WORKSPACE/skills/hippocampus-memory/scripts/summarize-pending.sh'"

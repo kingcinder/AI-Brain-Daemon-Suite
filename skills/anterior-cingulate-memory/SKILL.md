@@ -109,7 +109,7 @@ This will:
 | `decay-load.sh` | Conflict load fades without new conflicts |
 | `flag-attention.sh` | Add/remove attention flags for risky topics |
 | `sync-state.sh` | Generate ACC_CONFLICT_STATE.md for auto-injection |
-| `encode-pipeline.sh` | Juno-based conflict detection from transcripts |
+| `encode-pipeline.sh` | Atlas-based conflict detection from transcripts |
 | `preprocess-exchanges.sh` | Extract exchanges for conflict analysis |
 | `update-watermark.sh` | Track processed transcript position |
 | `log-event.sh` | Log events to brain-events.jsonl (type: `acc-conflict`) |
@@ -138,7 +138,7 @@ This will:
 
 ## Automatic Conflict Encoding (v1.0.0+)
 
-The ACC can detect conflicts from conversation history using a Juno-based pipeline:
+The ACC can detect conflicts from conversation history using a Atlas-based pipeline:
 
 ```bash
 ./scripts/encode-pipeline.sh

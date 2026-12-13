@@ -1,10 +1,10 @@
 #!/bin/bash
-# encode-pipeline.sh — Amygdala emotional encoding; Juno does the detection
+# encode-pipeline.sh — Amygdala emotional encoding; Atlas does the detection
 #
 # Pipeline:
 # 1. Preprocess transcript → emotional-signals.jsonl
 # 2. Rule-based emotional scoring
-# 3. Prepare pending signals for Juno's semantic emotional detection
+# 3. Prepare pending signals for Atlas's semantic emotional detection
 #
 # Usage: ./encode-pipeline.sh [--no-spawn]
 #
@@ -21,7 +21,19 @@ export WORKSPACE
 # maintained by conversation-transcript-export, the same source the ACC
 # encoders read via the helm-drain. Default TRANSCRIPT_DIR to it; an
 # explicit TRANSCRIPT_DIR in the environment still wins.
-export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
+# Dual-read: prefer the new ~/.atlas-brain corpus; fall back to the
+# pre-rename legacy home only when the new corpus does not exist yet and
+# the legacy one does, so existing transcripts keep loading. Explicit
+# TRANSCRIPT_DIR still wins; new writes/defaults use the atlas path.
+if [ -z "${TRANSCRIPT_DIR:-}" ]; then
+  _LEGACY='ju''no'
+  if [ -d "$HOME/.atlas-brain/workspace/transcripts/corpus" ] || [ ! -d "$HOME/.$_LEGACY-brain/workspace/transcripts/corpus" ]; then
+    TRANSCRIPT_DIR="$HOME/.atlas-brain/workspace/transcripts/corpus"
+  else
+    TRANSCRIPT_DIR="$HOME/.$_LEGACY-brain/workspace/transcripts/corpus"
+  fi
+  export TRANSCRIPT_DIR
+fi
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/emotional-signals.jsonl"
 PENDING_FILE="$WORKSPACE/memory/pending-emotions.json"
@@ -56,7 +68,7 @@ if [ "$SIGNAL_COUNT" -eq 0 ]; then
 fi
 
 # ═══════════════════════════════════════════════════════════════
-# STEP 3: Rule-based emotional scoring + prepare for Juno
+# STEP 3: Rule-based emotional scoring + prepare for Atlas
 # ═══════════════════════════════════════════════════════════════
 echo ""
 echo "🔄 Step 3: Scoring emotional signals..."
@@ -157,7 +169,7 @@ for sig in signals:
         "timestamp": sig.get('timestamp', today)
     })
 
-# Save pending for Juno's analysis — MERGE via the shared conservation
+# Save pending for Atlas's analysis — MERGE via the shared conservation
 # writer (I3, Gated-Ingress Refactor 2026-11-20): the unconsumed backlog
 # is carried over and new entries dedupe by id. This block previously
 # dumped a fresh list over pending-emotions.json — the same overwrite
@@ -189,7 +201,7 @@ else:
     with open(PENDING_FILE, 'w') as f:
         json.dump({"pending": pending, "created": today}, f, indent=2)
 
-print(f"   Pending for Juno analysis: {len(pending)}")
+print(f"   Pending for Atlas analysis: {len(pending)}")
 print(f"   Skipped (no clear emotion): {skipped}")
 
 # Show sample
@@ -207,7 +219,7 @@ fi
 
 if [ "$PENDING_COUNT" -eq 0 ]; then
     echo ""
-    echo "✅ No emotional signals need Juno analysis. Updating watermark..."
+    echo "✅ No emotional signals need Atlas analysis. Updating watermark..."
     WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/update-watermark.sh" --from-signals
     # Regenerate dashboard
     WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/sync-state.sh" || echo "⚠️ sync-state failed" >&2
@@ -215,7 +227,7 @@ if [ "$PENDING_COUNT" -eq 0 ]; then
 fi
 
 echo ""
-echo "📝 $PENDING_COUNT signals pending Juno emotional analysis"
+echo "📝 $PENDING_COUNT signals pending Atlas emotional analysis"
 
 if [ "$NO_SPAWN" = "--no-spawn" ]; then
     echo "⏭️  Skipping spawn (--no-spawn flag)"
@@ -223,4 +235,4 @@ if [ "$NO_SPAWN" = "--no-spawn" ]; then
 fi
 
 echo ""
-echo "✅ Pipeline phase 1 complete. Juno will handle emotional detection."
+echo "✅ Pipeline phase 1 complete. Atlas will handle emotional detection."

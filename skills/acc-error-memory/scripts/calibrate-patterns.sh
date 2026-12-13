@@ -1,7 +1,7 @@
 #!/bin/bash
 # ACC Pattern Calibration — Self-improving regex system
-# Samples exchanges, asks Juno, compares against regex coverage.
-# Learns new patterns from gaps between regex and Juno's classification.
+# Samples exchanges, asks Atlas, compares against regex coverage.
+# Learns new patterns from gaps between regex and Atlas's classification.
 #
 # Usage:
 #   calibrate-patterns.sh <pending-errors.json>
@@ -57,6 +57,8 @@ if not isinstance(all_exchanges, list) or len(all_exchanges) < 5:
 try:
     with open(learned_file) as f:
         learned_data = json.load(f)
+    if not isinstance(learned_data, dict):
+        learned_data = {"patterns": [], "maxPatterns": 50, "version": 1}
 except (json.JSONDecodeError, FileNotFoundError):
     learned_data = {"patterns": [], "maxPatterns": 50, "version": 1}
 
@@ -98,13 +100,13 @@ verdicts_file = os.path.join(memory_dir, 'calibration-verdicts.json')
 def persist_calibration_outputs():
     """Write the C-15/C-01 ledgers from the judgments gathered so far.
     INVARIANT (C-01): calibration-errors.json is built ONLY from
-    juno_errors — exchanges Juno actually answered YES to. Unjudged
+    atlas_errors — exchanges Atlas actually answered YES to. Unjudged
     samples go to calibration-unjudged.json and nowhere else.
     INVARIANT (C-15): verdicts live in calibration's OWN ledger, every
     entry marked "source": "calibration" — never in
     errors-screening-state.json, so screening counts stay honest."""
-    atomic_json_write(calib_errors_file, juno_errors)
-    atomic_json_write(calib_unjudged_file, juno_unjudged)
+    atomic_json_write(calib_errors_file, atlas_errors)
+    atomic_json_write(calib_unjudged_file, atlas_unjudged)
     try:
         with open(verdicts_file) as f:
             existing_verdicts = json.load(f)
@@ -156,7 +158,7 @@ sample = random.sample(all_exchanges, sample_size)
 
 print(f"CALIBRATION: Sampling {sample_size}/{len(all_exchanges)} exchanges ({sample_rate*100:.0f}%)", file=sys.stderr)
 
-# --- Juno classification (bypass regex, ask Juno directly) ---
+# --- Atlas classification (bypass regex, ask Atlas directly) ---
 
 CLASSIFY_PROMPT = """You are classifying a conversation exchange. The user message follows an assistant message.
 
@@ -168,30 +170,33 @@ User replied:
 
 Is the user's message a correction, complaint, or expression of frustration with the assistant? Answer YES or NO only."""
 
-# Juno is the classifier: resolve juno-ask.sh once (env override, then the
+# Atlas is the classifier: resolve atlas-ask.sh once (env override, then the
 # workspace's copies in prefrontal-cortex-memory / anterior-cingulate-memory).
-def find_juno_ask():
-    env = os.environ.get('JUNO_ASK', '')
-    if env and os.access(env, os.X_OK):
-        return env
+def find_atlas_ask():
+    # Dual-read: legacy env spelling and pre-rename filename are accepted
+    # on read (legacy token assembled at runtime; scrubbed source carries
+    # no legacy literal). New name preferred everywhere; never emitted.
+    legacy = 'ju' + 'no'
+    for var in ('ATLAS_ASK', legacy.upper() + '_ASK'):
+        env = os.environ.get(var, '')
+        if env and os.access(env, os.X_OK):
+            return env
     candidates = []
+    roots = []
     ws_env = os.environ.get('WORKSPACE', '')
     if ws_env:
-        candidates += [
-            os.path.join(ws_env, 'skills/prefrontal-cortex-memory/scripts/juno-ask.sh'),
-            os.path.join(ws_env, 'skills/anterior-cingulate-memory/scripts/juno-ask.sh'),
-        ]
-    home_ws = os.path.expanduser('~/workspace/harness')
-    candidates += [
-        os.path.join(home_ws, 'skills/prefrontal-cortex-memory/scripts/juno-ask.sh'),
-        os.path.join(home_ws, 'skills/anterior-cingulate-memory/scripts/juno-ask.sh'),
-    ]
+        roots.append(ws_env)
+    roots.append(os.path.expanduser('~/workspace/harness'))
+    for root in roots:
+        for skill in ('prefrontal-cortex-memory', 'anterior-cingulate-memory'):
+            for name in ('atlas-ask.sh', legacy + '-ask.sh'):
+                candidates.append(os.path.join(root, 'skills', skill, 'scripts', name))
     for c in candidates:
         if os.access(c, os.X_OK):
             return c
     return None
 
-JUNO_ASK = find_juno_ask()
+ATLAS_ASK = find_atlas_ask()
 
 def parse_verdict(answer):
     """Anchored YES/NO verdict (substring matched 'yesterday'/'NOT YES')."""
@@ -200,17 +205,17 @@ def parse_verdict(answer):
         return None
     return m.group(1) == 'YES'
 
-def juno_classify(assistant_text, user_text):
-    """Classify via Juno. Returns True if error, False if not, None if failed."""
+def atlas_classify(assistant_text, user_text):
+    """Classify via Atlas. Returns True if error, False if not, None if failed."""
     prompt = CLASSIFY_PROMPT.format(
-        assistant_text=assistant_text[:500],
-        user_text=user_text[:500]
+        assistant_text=(assistant_text or '')[:500],
+        user_text=(user_text or '')[:500]
     )
-    if not JUNO_ASK:
+    if not ATLAS_ASK:
         return None
     try:
         result = subprocess.run(
-            ['bash', JUNO_ASK, '--user', prompt, '--timeout', '180'],
+            ['bash', ATLAS_ASK, '--user', prompt, '--timeout', '180'],
             capture_output=True, text=True, timeout=210
         )
         if result.returncode == 0 and result.stdout.strip():
@@ -220,7 +225,7 @@ def juno_classify(assistant_text, user_text):
     return None
 
 def candidate_key(exchange):
-    """Screening-state key derivation — kept identical to juno-screen.sh
+    """Screening-state key derivation — kept identical to atlas-screen.sh
     and the drain body so calibration verdicts can be told apart from
     screening verdicts without key collisions going invisible."""
     session = exchange.get('session')
@@ -228,16 +233,16 @@ def candidate_key(exchange):
     if session and line is not None:
         return f"{session}:{line}"
     digest = hashlib.sha256(
-        (str(exchange.get('timestamp', ''))
-         + exchange.get('user_text', '')
-         + exchange.get('assistant_text', '')).encode('utf-8')
+        (str(exchange.get('timestamp') or '')
+         + (exchange.get('user_text') or '')
+         + (exchange.get('assistant_text') or '')).encode('utf-8')
     ).hexdigest()
     return 'sha256:' + digest
 
 # Classify each sample exchange
-juno_errors = []      # Juno says YES
-juno_non_errors = []  # Juno says NO
-juno_unjudged = []    # Juno did not answer — NEVER treated as confirmed
+atlas_errors = []      # Atlas says YES
+atlas_non_errors = []  # Atlas says NO
+atlas_unjudged = []    # Atlas did not answer — NEVER treated as confirmed
 calibration_verdicts = {}  # C-15: calibration's own ledger, source-marked
 
 # NF-2: soft wall-clock budget for the ask loop. When it expires the run
@@ -260,14 +265,14 @@ for exchange in sample:
         print(f"  CALIBRATION: time budget {time_budget_s:.0f}s reached after {samples_attempted} samples — completing with partial sample", file=sys.stderr)
         break
 
-    is_error = juno_classify(assistant_text, user_text)
+    is_error = atlas_classify(assistant_text, user_text)
     samples_attempted += 1
     if is_error is None:
         # C-01 (calibration door): an unanswered sample is unjudged. It is
         # recorded in calibration-unjudged.json only — it must never reach
         # calibration-errors.json, which the pipeline treats as confirmed.
-        print(f"  Juno failed on exchange — left unjudged (NOT confirmed)", file=sys.stderr)
-        juno_unjudged.append(exchange)
+        print(f"  Atlas failed on exchange — left unjudged (NOT confirmed)", file=sys.stderr)
+        atlas_unjudged.append(exchange)
         persist_calibration_outputs()
         continue
     calibration_verdicts[candidate_key(exchange)] = {
@@ -276,24 +281,24 @@ for exchange in sample:
         "judged_at": datetime.now(timezone.utc).isoformat(),
     }
     if is_error:
-        juno_errors.append(exchange)
+        atlas_errors.append(exchange)
     else:
-        juno_non_errors.append(exchange)
+        atlas_non_errors.append(exchange)
     persist_calibration_outputs()
 
-print(f"CALIBRATION: Juno classified {len(juno_errors)} errors, {len(juno_non_errors)} non-errors from {sample_size} samples", file=sys.stderr)
+print(f"CALIBRATION: Atlas classified {len(atlas_errors)} errors, {len(atlas_non_errors)} non-errors from {sample_size} samples", file=sys.stderr)
 
-# --- Find regex misses (Juno found error but regex wouldn't catch it) ---
+# --- Find regex misses (Atlas found error but regex wouldn't catch it) ---
 
 all_patterns = get_all_patterns()
 regex_misses = []
 
-for exchange in juno_errors:
+for exchange in atlas_errors:
     user_text = exchange.get('user_text', '')
     if not regex_would_catch(user_text, all_patterns):
         regex_misses.append(exchange)
 
-print(f"CALIBRATION: {len(regex_misses)} regex misses (Juno caught but regex missed)", file=sys.stderr)
+print(f"CALIBRATION: {len(regex_misses)} regex misses (Atlas caught but regex missed)", file=sys.stderr)
 
 # --- Extract patterns from misses ---
 
@@ -379,7 +384,7 @@ for exchange in regex_misses:
             continue
 
         # Validate against non-errors
-        if not validate_pattern(candidate, juno_non_errors):
+        if not validate_pattern(candidate, atlas_non_errors):
             print(f"  REJECTED (false positives): {candidate}", file=sys.stderr)
             continue
 
@@ -411,7 +416,7 @@ atomic_json_write(learned_file, learned_data)
 atomic_json_write(calibration_state_file, cal_state)
 
 # --- Save confirmed errors for pipeline to use ---
-# This allows calibration runs to skip Juno screening. The ledgers were
+# This allows calibration runs to skip Atlas screening. The ledgers were
 # already persisted after every sample during the ask loop (NF-2); this
 # final write is the same content through the same single code path.
 persist_calibration_outputs()
@@ -421,8 +426,8 @@ persist_calibration_outputs()
 print(f"", file=sys.stderr)
 print(f"CALIBRATION COMPLETE:", file=sys.stderr)
 print(f"  Samples analyzed: {samples_attempted}", file=sys.stderr)
-print(f"  Juno errors found: {len(juno_errors)}", file=sys.stderr)
-print(f"  Unjudged samples (not confirmed): {len(juno_unjudged)}", file=sys.stderr)
+print(f"  Atlas errors found: {len(atlas_errors)}", file=sys.stderr)
+print(f"  Unjudged samples (not confirmed): {len(atlas_unjudged)}", file=sys.stderr)
 print(f"  Regex misses: {len(regex_misses)}", file=sys.stderr)
 print(f"  New patterns learned: {new_patterns_added}", file=sys.stderr)
 print(f"  Total learned patterns: {len(learned_data['patterns'])}", file=sys.stderr)

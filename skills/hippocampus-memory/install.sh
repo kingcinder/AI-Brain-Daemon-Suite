@@ -112,7 +112,7 @@ if [ "$WITH_CRON" = true ]; then
         echo "# Daily decay at 3 AM"
         echo "openclaw cron add --name hippocampus-decay --cron '0 3 * * *' --session isolated --agent-turn '🧠 Run decay: $WORKSPACE/skills/hippocampus-memory/scripts/decay.sh'"
         echo ""
-        echo "# Encoding every 3 hours with Juno summarization"
+        echo "# Encoding every 3 hours with Atlas summarization"
         echo "openclaw cron add --name hippocampus-encoding --cron '0 0,3,6,9,12,15,18,21 * * *' --session isolated --agent-turn 'Run hippocampus encoding with summarization...'"
     else
         echo "   Creating hippocampus-decay..."
@@ -125,7 +125,7 @@ if [ "$WITH_CRON" = true ]; then
         openclaw cron add --name hippocampus-encoding \
             --cron '0 0,3,6,9,12,15,18,21 * * *' \
             --session isolated \
-            --agent-turn "Run hippocampus encoding with Juno summarization:\n\n1. Run the encoding pipeline:\n\`\`\`bash\nWORKSPACE=\"$WORKSPACE\" $WORKSPACE/skills/hippocampus-memory/scripts/encode-pipeline.sh --no-spawn\n\`\`\`\n\n2. Check pending memories:\n\`\`\`bash\ncat $WORKSPACE/memory/pending-memories.json 2>/dev/null | head -20\n\`\`\`\n\n3. Run skills/hippocampus-memory/scripts/summarize-pending.sh and follow its claim and commit protocol until empty. Never edit or delete the pending file or index.\n6. Sync core: $WORKSPACE/skills/hippocampus-memory/scripts/sync-core.sh\n7. Report results" 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
+            --agent-turn "Run hippocampus encoding with Atlas summarization:\n\n1. Run the encoding pipeline:\n\`\`\`bash\nWORKSPACE=\"$WORKSPACE\" $WORKSPACE/skills/hippocampus-memory/scripts/encode-pipeline.sh --no-spawn\n\`\`\`\n\n2. Check pending memories:\n\`\`\`bash\ncat $WORKSPACE/memory/pending-memories.json 2>/dev/null | head -20\n\`\`\`\n\n3. Run skills/hippocampus-memory/scripts/summarize-pending.sh and follow its claim and commit protocol until empty. Never edit or delete the pending file or index.\n6. Sync core: $WORKSPACE/skills/hippocampus-memory/scripts/sync-core.sh\n7. Report results" 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
     fi
     echo ""
 fi

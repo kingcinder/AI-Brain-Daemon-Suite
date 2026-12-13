@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""self-state-digest.py — render Juno's live self-state into one citable file.
+"""self-state-digest.py — render Atlas's live self-state into one citable file.
 
 Part of the ACC structural fix for denied-own-system-state (2026-11-27):
 the denial happened while the facts sat in separate state files nobody
 had composed. This writer composes them, every pulse, into
 memory/self-state-digest.json (+ .md): a components registry with
-polarity + one-line sourced facts, so any claim about Juno's own system
+polarity + one-line sourced facts, so any claim about Atlas's own system
 has exactly one place to be checked against (insula's process stream
 consumes the registry; see process-stream.py check_self_state_claims).
 

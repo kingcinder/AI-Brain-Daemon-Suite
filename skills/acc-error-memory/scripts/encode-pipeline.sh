@@ -235,13 +235,13 @@ if [ "$IS_CALIBRATION" = true ]; then
     # Calibration outputs confirmed errors to calibration-errors.json
     "$SKILL_DIR/scripts/calibrate-patterns.sh" "$PENDING_FILE" 0.15 || echo "Calibration failed (non-fatal)"
 
-    # Use calibration results directly (skip regex + Juno screening)
+    # Use calibration results directly (skip regex + Atlas screening)
     if [ -f "$CALIB_ERRORS" ]; then
         COUNT=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$CALIB_ERRORS")
         if [ "$COUNT" -gt 0 ]; then
             cp "$CALIB_ERRORS" "$PENDING_FILE.tmp.$$" && mv "$PENDING_FILE.tmp.$$" "$PENDING_FILE"
             echo ""
-            echo "Step 3: Using $COUNT errors from calibration (skipping regex+Juno screening)"
+            echo "Step 3: Using $COUNT errors from calibration (skipping regex+Atlas screening)"
             echo ""
             echo "Pending file: $PENDING_FILE"
             echo ""
@@ -287,22 +287,22 @@ if [ "$REGEX_COUNT" -eq 0 ]; then
     exit 0
 fi
 
-# Step 4: Juno screening (Juno confirms each candidate)
+# Step 4: Atlas screening (Atlas confirms each candidate)
 echo ""
-echo "Step 4: Juno screening ($REGEX_COUNT candidates)..."
-SCREENED=$("$SKILL_DIR/scripts/juno-screen.sh" "$PENDING_FILE")
+echo "Step 4: Atlas screening ($REGEX_COUNT candidates)..."
+SCREENED=$("$SKILL_DIR/scripts/atlas-screen.sh" "$PENDING_FILE")
 atomic_replace_pending "$SCREENED"
 
 COUNT=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$PENDING_FILE")
-echo "Juno confirmed $REGEX_COUNT → $COUNT errors"
+echo "Atlas confirmed $REGEX_COUNT → $COUNT errors"
 
 if [ "$COUNT" -eq 0 ]; then
-    echo "Juno rejected all candidates — nothing to analyze"
+    echo "Atlas rejected all candidates — nothing to analyze"
     rm -f "$PENDING_FILE"
     exit 0
 fi
 
-# Stats (added 2026-11-25): totalAnalyzed counts the exchanges Juno
+# Stats (added 2026-11-25): totalAnalyzed counts the exchanges Atlas
 # confirmed and handed to analysis. Same never-incremented defect as
 # totalScreened above.
 if ! python3 - "$WORKSPACE/memory/acc-state.json" "$COUNT" << 'PY'

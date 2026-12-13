@@ -105,7 +105,7 @@ CONFLICT DETECTED
 | `load-state.sh` | Human-readable output |
 | `decay-load.sh` | Load fades over time |
 | `sync-state.sh` | Generate ACC_CONFLICT_STATE.md |
-| `encode-pipeline.sh` | Juno-based conflict detection |
+| `encode-pipeline.sh` | Atlas-based conflict detection |
 | `preprocess-exchanges.sh` | Extract exchanges for analysis |
 | `update-watermark.sh` | Update processing watermark |
 | `generate-dashboard.sh` | Generate unified brain dashboard |

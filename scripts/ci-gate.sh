@@ -7,7 +7,7 @@
 #
 #   1. core/schema/validate-manifest.sh --all
 #   2. deep-brain-kernel.py --check   (WORKSPACE=<checkout>,
-#                                      DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK=1 —
+#                                      DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1 —
 #                                      shim presence is a host concern, not a
 #                                      gate concern, on runners and desktops
 #                                      alike)
@@ -136,7 +136,7 @@ step() { # name command...
 step "1/5 validate manifests" bash core/schema/validate-manifest.sh --all
 step "2/5 daemon job table (deep-brain-kernel.py --check)" env \
   WORKSPACE="$SUITE_ROOT" \
-  DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK=1 \
+  DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1 \
   "$PYTHON3_BIN" deep-brain-kernel.py --check
 step "3/5 skill unit tests" bash tests/run_skill_unit_tests.sh
 step "4/5 verification sweep" env \

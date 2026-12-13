@@ -6,7 +6,7 @@
 # This is the bridge from "recording experience" to "learning from experience."
 #
 # Called by hippocampus_weekly_consolidation daemon job (Sundays).
-# Falls back to heuristic extraction when Juno is unreachable.
+# Falls back to heuristic extraction when Atlas is unreachable.
 #
 # Usage: extract-patterns.sh [--workspace PATH] [--days N]
 # Output: memory/semantic-state.json
@@ -66,7 +66,7 @@ fi
 echo "📊 Collected $EPISODIC_COUNT episodic entries"
 echo ""
 
-# ── Heuristic extraction (always runs, Juno pass or not) ──────────────────────
+# ── Heuristic extraction (always runs, Atlas pass or not) ──────────────────────
 THEMES='[]'
 STRATEGIES='[]'
 ANTIPATTERNS='[]'

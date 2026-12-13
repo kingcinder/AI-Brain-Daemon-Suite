@@ -1,6 +1,6 @@
 #!/bin/bash
 # ACC Quick Check — Lightweight real-time error signal detection
-# Runs inline during conversation (no Juno ask, pure pattern matching)
+# Runs inline during conversation (no Atlas ask, pure pattern matching)
 #
 # Usage:
 #   quick-check.sh --user "user's message" [--assistant "your last response"]

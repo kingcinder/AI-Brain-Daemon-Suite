@@ -1,11 +1,11 @@
 #!/bin/bash
 # get-calibration.sh — Usage: get-calibration.sh [--skill <name>] [--json]
 # V4-verify: calibration lookup is read-primary (2026-07-20)
-# V4-juno-gen: Juno-proposed annotation (2026-08-08) — calibration lookup is read-primary with health context awareness
-# V4-juno-gen: Juno-proposed annotation (2999-12-01) — calibration lookup is health-aware; system stable (no recent failures/conflicts)
-# V4-juno-gen: Juno-proposed annotation (2026-08-08) — calibration lookup is read-primary with health context awareness
-# V4-juno-gen: Juno-proposed annotation (2026-08-08) — calibration lookup is read-primary with health context awareness
-# V4-juno-gen: Juno-proposed annotation (2026-08-08) — calibration lookup is read-primary; system healthy (clean_streak=22, no recent failures/conflicts)
+# V4-atlas-gen: Atlas-proposed annotation (2026-08-08) — calibration lookup is read-primary with health context awareness
+# V4-atlas-gen: Atlas-proposed annotation (2999-12-01) — calibration lookup is health-aware; system stable (no recent failures/conflicts)
+# V4-atlas-gen: Atlas-proposed annotation (2026-08-08) — calibration lookup is read-primary with health context awareness
+# V4-atlas-gen: Atlas-proposed annotation (2026-08-08) — calibration lookup is read-primary with health context awareness
+# V4-atlas-gen: Atlas-proposed annotation (2026-08-08) — calibration lookup is read-primary; system healthy (clean_streak=22, no recent failures/conflicts)
 set -euo pipefail
 WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/cerebellum-state.json"

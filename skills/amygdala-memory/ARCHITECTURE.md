@@ -17,7 +17,7 @@ state files from the scripts' actual references, and scheduling from
 | Component | Purpose |
 |---|---|
 | `scripts/decay-emotion.sh` | Return emotional state toward baseline over time Run via cron (e.g., every 6 hours) to gradually normalize emotions |
-| `scripts/encode-pipeline.sh` | Amygdala emotional encoding with Juno detection |
+| `scripts/encode-pipeline.sh` | Amygdala emotional encoding with Atlas detection |
 | `scripts/generate-dashboard.sh` | Generate unified Brain Dashboard (all 7 modules) All generate-dashboard.sh scripts in the suite are identical except for |
 | `scripts/get-state.sh` | Read current emotional state |
 | `scripts/load-emotion.sh` | Load emotional state for session context |

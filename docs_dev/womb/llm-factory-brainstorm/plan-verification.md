@@ -197,7 +197,7 @@ or is hardware-gated:
   resurrection wrapper. No watchdog semantics found anywhere.
 - **Tiers never promote:** §0.4, §6.2 ("Tiers never promote to
   satisfy a floor"), §10.3 (reabsorption re-lots at true tier).
-- **Gate signature model** unchanged (`signed_by == "juno-gate"`,
+- **Gate signature model** unchanged (`signed_by == "atlas-gate"`,
   §0.3/§8.3) except at the two marked amendment points: D-1 (§8.6)
   and D-2 (§4.6). Both are explicitly labelled AMENDMENT POINT and
   both state "No task in §12 depends on this decision."

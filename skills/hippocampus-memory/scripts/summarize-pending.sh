@@ -1,5 +1,5 @@
 #!/bin/bash
-# summarize-pending.sh — Memory summarization (Juno's task, in her drain turn)
+# summarize-pending.sh — Memory summarization (Atlas's task, in her drain turn)
 #
 # Processes pending signals in BATCHES to avoid context overflow.
 # Each run processes up to BATCH_SIZE signals, then re-runs if more remain.

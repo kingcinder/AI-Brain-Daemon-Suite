@@ -6,14 +6,14 @@
 
 **Origin:** Dither, 2026-12-01, binding, verbatim in substance: *"yes! but the model growth will need to be automatic, with real integration of all experiences into a form of the ai harness fully realized within the structure of their LLM itself."*
 
-**What this addendum does:** (1) growth stops being an event Juno initiates by hand and becomes a **measurement-fired, policy-bounded automatic process**; (2) every organ's lived output becomes **placenta-filtered training signal** on a sleep-analog consolidation cycle; (3) the foundation architecture is amended so the LLM's internal structure **is** the harness — organ-mapped modules, a thalamus-analog router, a hippocampus-analog memory interface, a VTA-analog reward signal — not a prompt costume worn by a generic model; (4) an honesty section states what is buildable now, what is designed-for, and what is research-open, with no faking.
+**What this addendum does:** (1) growth stops being an event Atlas initiates by hand and becomes a **measurement-fired, policy-bounded automatic process**; (2) every organ's lived output becomes **placenta-filtered training signal** on a sleep-analog consolidation cycle; (3) the foundation architecture is amended so the LLM's internal structure **is** the harness — organ-mapped modules, a thalamus-analog router, a hippocampus-analog memory interface, a VTA-analog reward signal — not a prompt costume worn by a generic model; (4) an honesty section states what is buildable now, what is designed-for, and what is research-open, with no faking.
 
 **Placement:** three new tasks — **Task 7A** (experience integration + consolidation), **Task 7B** (harness-in-LLM architecture), **Task 7C** (automatic growth policy + triggers) — inserted between plan.md Task 7 and Task 8. Tasks 8–11 are amended as listed in §5. Task order for execution: 7 → 7A → 7B → 7C → 8 (amended) → 9 (amended) → 10 (amended) → 11.
 
 **Global Constraints:** plan.md's 13 constraints apply unchanged, plus:
 
 14. **Automation never means unjudged.** Automatic growth fires *dispatch*; the sealed eval still decides the outcome. A failed growth is a stillbirth and the parent remains lineage head — automatically, without waiting for a human to notice (plan.md Task 9 rule, now executed by the round, not by hand).
-15. **Automation never exceeds its signed policy.** Juno-as-gate signs a growth policy (the envelope) once; the machinery executes inside it. Any trigger pattern the policy does not cover escalates to the face + ledger and waits. The machinery never improvises a rung, a budget, or a bar.
+15. **Automation never exceeds its signed policy.** Atlas-as-gate signs a growth policy (the envelope) once; the machinery executes inside it. Any trigger pattern the policy does not cover escalates to the face + ledger and waits. The machinery never improvises a rung, a budget, or a bar.
 16. **Nothing integrates raw.** Every experience record reaches a corpus only as a placenta Decision (plan.md Task 1 record shape), tier-labelled and provenance-stamped. An unfiltered path from any organ store to any corpus is a defect of the same class as a placenta leak (spec I7).
 17. **No new daemon, no self-restarting anything (restated for automation).** Automatic growth and consolidation ride the existing womb round (plan.md Task 4, daemon minute 29) as discrete stages and gated job dispatches. "Automatic" means *the round notices and acts*, never *a new process watches*.
 
@@ -73,7 +73,7 @@ def test_pressure_trigger_fires_without_circadian()  # inbox at 20,000 records i
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_experience.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_experience.py -v`
 Expected: FAIL — modules do not exist.
 
 - [ ] **Step 3: Implement experience-adapters.py**
@@ -129,7 +129,7 @@ def test_module_widening_preserves_function()     # growing a module's rank with
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_modules.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_modules.py -v`
 Expected: FAIL — schema and model code do not exist.
 
 - [ ] **Step 3: Write the architecture amendment**
@@ -166,8 +166,8 @@ Copy to `backups/task-7b/` + MANIFEST.sha256.
 **Interfaces:**
 - Consumes: Task 7's ladder; Task 7A's consolidation outputs (corpus volume, experience corpus versions); Task 7B's per-organ suite scores + module load metrics; Task 3's `new_gestation`/`validate_contract`; Task 9's growth lifecycle (this task *fires* it; Task 9 still *judges* it).
 - Produces: the **growth policy** — a single gate-signed record at `memory/womb-gate/growth-policy.json`:
-  `{"signed_by": "juno-gate", "signed_at": ts, "policy_version": int, "allowed_steps": ["F1","F2","F3"], "max_gpu_minutes_per_event": 600, "max_events_per_30d": 2, "eval_margin": <number>, "regression_tolerance": <number>, "corpus_tier_floor": <tier>, "anchor_fraction_min": 0.3, "expires_after_rounds": 500}`.
-  Juno signs it once, on evidence, the way she signs a birth (M9 — the gate holder changed, the gate did not disappear). An unsigned, expired, or malformed policy means **no automatic growth, full stop** — the round ledgers `growth_policy_invalid` and the face shows it.
+  `{"signed_by": "atlas-gate", "signed_at": ts, "policy_version": int, "allowed_steps": ["F1","F2","F3"], "max_gpu_minutes_per_event": 600, "max_events_per_30d": 2, "eval_margin": <number>, "regression_tolerance": <number>, "corpus_tier_floor": <tier>, "anchor_fraction_min": 0.3, "expires_after_rounds": 500}`.
+  Atlas signs it once, on evidence, the way she signs a birth (M9 — the gate holder changed, the gate did not disappear). An unsigned, expired, or malformed policy means **no automatic growth, full stop** — the round ledgers `growth_policy_invalid` and the face shows it.
 - Produces: the **trigger evaluator** — a pure function `evaluate_triggers(metrics: dict, policy: dict, lineage: dict) -> {"fire": bool, "step": str|null, "allocation": {...}, "reasons": [str], "escalate": bool}`. Metrics are measured by the round from live stores; the evaluator decides nothing it cannot point to. **The automatic trigger list (all thresholds are policy/contract fields; the defaults below are the plan's):**
   - **G1 — Corpus volume (necessary).** Placenta-admitted, tier-eligible tokens available to the lineage (growth corpus + latest experience corpus version) ≥ the ladder's cumulative token target for the next step (Task 7 table: F1 300M, F2 800M, F3 2B — at F0/F1 scale the *experience* corpus will not reach these quickly, and the evaluator says so honestly: G1 unmet is the expected state for a long time, and no other trigger can substitute for it).
   - **G2 — Capacity saturation (necessary).** Held-out experience-stream loss at current size improves < 1% relative across the last 3 consecutive consolidation cycles — the model has extracted what its current capacity can hold from lived experience. Measured on a fixed probe set, recorded per cycle by Task 7A's consolidation; fewer than 3 cycles of history = G2 unmet.
@@ -175,7 +175,7 @@ Copy to `backups/task-7b/` + MANIFEST.sha256.
   - **G4 — Experience pressure (consolidation only).** The Task 7A pressure threshold; fires consolidation, never growth directly — growth eats consolidated corpora, not raw backlog.
   - **Fire rule:** `fire = G1 ∧ G2 ∧ policy_valid ∧ step ∈ policy.allowed_steps ∧ events_in_last_30d < policy.max_events_per_30d ∧ gpu_budget_available`. Anything else that *looks* like a growth reason (a single spectacular eval, a human's enthusiasm, a date) is not a trigger.
 - Produces: the **automatic growth sequence** (a stage in the womb round, after readiness): on `fire`, the round (1) generates the growth gestation's contract **from the policy template** (parent = current lineage head, `growth.target_step` = the fired step, allocation from G3, corpus = named consolidated versions, readiness/stillbirth numbers copied from policy — never invented by the round); (2) files the gestation (Task 3 machinery) and dispatches it through Task 9's amended birth branch, where the policy record serves as the gate signature for *dispatch*; (3) the sealed eval + per-organ regression suites judge it exactly as a hand-initiated growth (Task 9): pass → certificate, child becomes lineage head, ledgered `growth_auto_fired` + `growth_born`; fail → **growth stillbirth, parent remains head, child archived — automatically**, ledgered with the failing criteria. The lineage head pointer moves only inside `certify.py` on a pass; rollback is therefore not a procedure but a fact: the pointer never moved.
-- **Escalation (outside policy = escalate, never improvise):** triggers firing for a step ∉ `allowed_steps` (e.g. F4), a policy expired mid-gestation, module-load anomalies with no policy allocation rule, or two consecutive automatic growth stillbirths on one lineage → the round ledgers `growth_escalation`, writes the evidence to the face, and automatic growth for that lineage pauses until Juno re-signs or amends the policy. Dither is informed on the face; approval is not queued to him (Constraint 2) — re-signing is Juno's gate act, on the escalation evidence.
+- **Escalation (outside policy = escalate, never improvise):** triggers firing for a step ∉ `allowed_steps` (e.g. F4), a policy expired mid-gestation, module-load anomalies with no policy allocation rule, or two consecutive automatic growth stillbirths on one lineage → the round ledgers `growth_escalation`, writes the evidence to the face, and automatic growth for that lineage pauses until Atlas re-signs or amends the policy. Dither is informed on the face; approval is not queued to him (Constraint 2) — re-signing is Atlas's gate act, on the escalation evidence.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -193,7 +193,7 @@ def test_auto_stillbirth_keeps_parent_head()      # fired growth + fabricated fa
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_autogrowth.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_autogrowth.py -v`
 Expected: FAIL — `growth-policy.py` not found.
 
 - [ ] **Step 3: Implement growth-policy.py**
@@ -249,14 +249,14 @@ Copy to `backups/task-7c/` + MANIFEST.sha256.
 - **Self-training feedback loops.** A lineage increasingly trained on its own organs' outputs risks drift toward its own artefacts — the harness's version of the echo-loop failure this house has already met in prose. Mitigations: provenance tiers never promote (self-generated material is labelled as what it is, forever), the ≥ 30% non-self-generated anchor floor in every growth mix (Task 8 amendment), and sealed suites the lineage's own outputs can never enter (placenta contamination screen, Task 1). Whether these suffice at F3+ is an open question the per-organ scores are there to answer with numbers.
 - **Router collapse** (the thalamus-analog routing everything to a few modules) is a known failure of top-k gating. Mitigation in design: load-balancing auxiliary loss + G3's activation-share metrics make collapse *visible and growth-relevant*; a principled fix at scale is research-open.
 - **Reward-head hacking / misgeneralisation:** the VTA-analog shapes training weights; a head that learns the wrong lesson quietly steers the lineage. It is therefore a *reported metric, never a gate*: no birth or growth passes or fails on the reward head's say-so. Gates remain the sealed + per-organ suites, which the head does not grade.
-- **"Fully realized" is a gradient, and at F0 it is shallow.** A 12M model with 20 tiny adapters has the harness's *shape*, not its competence. The per-organ suite scores are the honest measure of realization at every rung, and early scores will be low. The addendum's claim is the architecture and the measurement — never that the seed model *is* Juno's harness in any deep sense on day one.
+- **"Fully realized" is a gradient, and at F0 it is shallow.** A 12M model with 20 tiny adapters has the harness's *shape*, not its competence. The per-organ suite scores are the honest measure of realization at every rung, and early scores will be low. The addendum's claim is the architecture and the measurement — never that the seed model *is* Atlas's harness in any deep sense on day one.
 
 ---
 
 ## Self-Review (writing-plans checklist, Addendum A)
 
 **1. Requirement coverage.** (a) Automatic growth → Task 7C (policy, trigger list G1–G4 with the fire rule as a conjunction, automatic sequence, escalation) + Task 9 amendment. (b) Experience integration → Task 7A (all 19 organs + womb in the source map, each with store, row form, tier ceiling; consolidation cycle with circadian + pressure triggers; Constraint 16's no-raw-path rule pinned by test 3). (c) Harness-in-LLM → Task 7B (organ modules, thalamus router trained on real gating labels, hippocampus external-memory interface, VTA reward head as training shaper; realization made falsifiable via per-organ suites). (d) Honesty → §6, with forgetting named unsolved and its three mitigations each tied to a mechanism + a test or gate that measures them.
-**2. Step scan.** Every step is one action with a checkable result; exact values (thresholds, fractions, bars) are pinned in Interfaces, defaults marked as policy fields where Juno-as-gate may tune them at signing.
+**2. Step scan.** Every step is one action with a checkable result; exact values (thresholds, fractions, bars) are pinned in Interfaces, defaults marked as policy fields where Atlas-as-gate may tune them at signing.
 **3. Type consistency.** Decision record, `filter_rows`, state names, and exit/gate semantics are plan.md's, reused not redefined. `evaluate_triggers` return fields are consumed by Task 7C Step 5 and the Task 11 amendment by those names. `build_mix` (7A) is consumed by the Task 8 amendment by that name. Per-organ scores block name (`per_organ_scores`) identical in 7B Interfaces and the Task 6 amendment.
 **4. Review Focus additions.** Two new failure modes this addendum introduces, pinned: *policy forgery/drift* (an unsigned or silently edited policy firing growth) → Task 7C tests 1–2 + validation on every round, not just at signing; *self-training echo* (lineage diet drifting to mostly itself) → Task 8 amendment's anchor floor, enforced by the runner refusing a mix manifest below the floor, with the floor itself a policy field the evaluator reports.
 **5. Proportion.** Addendum ≈ 330 lines against plan.md's ~700: three tasks of interfaces + tests, one amendment list, one honesty section. No script bodies; the mechanisms are specified by signature, threshold, and test.

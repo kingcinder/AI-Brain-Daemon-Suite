@@ -9,7 +9,7 @@
 # hippocampus-weekly-consolidation (02:44 Pacific), and brain-daemon.sh
 # gained a days field on 2026-11-12. The old in-script Sunday self-gate
 # was removed 2026-11-13 (Stage 4 gate push) — the script now enqueues
-# the real (agent) consolidation work onto Juno's helm queue via the
+# the real (agent) consolidation work onto Atlas's helm queue via the
 # openclaw shim whenever it is invoked.
 
 set -u

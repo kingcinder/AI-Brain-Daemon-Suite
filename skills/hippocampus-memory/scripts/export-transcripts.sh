@@ -1,5 +1,5 @@
 #!/bin/bash
-# Daemon entrypoint for Open Item 5: Juno session → suite transcript bridge.
+# Daemon entrypoint for Open Item 5: Atlas session → suite transcript bridge.
 # Resolves core/transcripts/export-transcripts.sh either from the installed
 # WORKSPACE (install.sh deploys core/ next to skills/) or from the suite tree
 # (dev). Same convention as self-mod-runner/scripts/monitor-tick.sh and
