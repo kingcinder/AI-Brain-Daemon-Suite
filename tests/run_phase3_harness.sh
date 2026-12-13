@@ -60,6 +60,14 @@ chmod +x "$SUITE/skills/demo-mod/scripts/hello.sh"
 # Stub regression harness that always passes (full phase1 not required in fixture)
 cat > "$SUITE/tests/run_phase1_harness.sh" << 'EOF'
 #!/bin/bash
+if [ "${EVAL_TRAP_SLEEP:-0}" = "1" ]; then
+  : > "$EVAL_TRAP_MARKER"
+  sleep 5
+fi
+if [ "${EVAL_TRAP_FAIL:-0}" = "1" ]; then
+  echo "stub phase1: forced failure"
+  exit 1
+fi
 echo "stub phase1: ok"
 exit 0
 EOF
@@ -142,6 +150,7 @@ LEGAL=$(mktemp)
 cat > "$LEGAL" << EOF
 {
   "proposal_id": "prop_demo_ok",
+  "created_at": "2026-12-08T00:00:00Z",
   "module": "demo-mod",
   "target_paths": ["skills/demo-mod/scripts/hello.sh"],
   "content": "#!/bin/bash\n# demo peripheral script\necho \"hello-v2\"\n",
@@ -197,22 +206,171 @@ fi
 
 # ── Evaluate ─────────────────────────────────────────────────────────────────
 section "evaluate"
+EVAL_TMP=$(mktemp -d)
 # baseline metrics
 mkdir -p "$WORKSPACE/memory/self-mod"
 echo '{"task_success":0.7,"latency_norm":1.0,"memory_kv_norm":1.0}' > "$WORKSPACE/memory/self-mod/baseline-metrics.json"
 
-EV=$(WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
+EV=$(TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
 if echo "$EV" | jq -e '.accepted==true and .utility.U != null' >/dev/null; then
   pass "evaluate accepts good proposal"
 else
   fail "evaluate accepts good proposal ($EV)"
 fi
 
+# Step 6b age routing: under the configured window evaluates normally; exactly
+# at the window and older routes to manual review. Use the real evaluator.
+for age_case in below boundary above; do
+  AGE_PROP=$(mktemp)
+  case "$age_case" in
+    below) AGE_TS="$(date -u -d '29 days ago' +%Y-%m-%dT%H:%M:%SZ)" ;;
+    boundary) AGE_TS="$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%SZ)" ;;
+    above) AGE_TS="$(date -u -d '31 days ago' +%Y-%m-%dT%H:%M:%SZ)" ;;
+  esac
+  python3 - "$LEGAL" "$AGE_PROP" "$AGE_TS" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1])); d["proposal_id"]="prop_age_"+sys.argv[3][:10].replace("-","")
+d["created_at"]=sys.argv[3]; json.dump(d,open(sys.argv[2],"w"))
+PY
+  AGE_OUT=$(cd "$EVAL_TMP" && TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$AGE_PROP" --suite-root "$SUITE" --workspace "$WORKSPACE")
+  if [ "$age_case" = below ]; then
+    if echo "$AGE_OUT" | jq -e '.accepted != null and .stage == null' >/dev/null; then pass "step 6b below configured window proceeds to evaluation"; else fail "step 6b below configured window route: $AGE_OUT"; fi
+  else
+    if echo "$AGE_OUT" | jq -e '.stage=="age-gate" and .route=="manual-review"' >/dev/null; then pass "step 6b $age_case configured-window boundary routes to manual review"; else fail "step 6b $age_case route: $AGE_OUT"; fi
+  fi
+  rm -f "$AGE_PROP"
+done
+
+# Invalid autonomy.window_days config must fail closed. Each test uses a
+# scratch thresholds copy; the checked-in thresholds.json stays unchanged.
+for bad_window_case in missing invalid zero; do
+  BAD_THRESH="$EVAL_TMP/thresholds-$bad_window_case.json"
+  cp "$SM/thresholds.json" "$BAD_THRESH"
+  BAD_WINDOW_KIND="$bad_window_case" python3 - "$BAD_THRESH" <<'PY'
+import json,os,sys
+path=sys.argv[1]
+d=json.load(open(path))
+kind=os.environ["BAD_WINDOW_KIND"]
+if kind=="missing": d["autonomy"].pop("window_days",None)
+elif kind=="invalid": d["autonomy"]["window_days"]="30"
+else: d["autonomy"]["window_days"]=0
+json.dump(d,open(path,"w"))
+PY
+  BAD_WINDOW_OUT=$(cd "$EVAL_TMP" && EVALUATE_THRESHOLDS_PATH="$BAD_THRESH" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+    --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
+  if echo "$BAD_WINDOW_OUT" | jq -e '.accepted==false and .stage=="age-gate" and .route=="manual-review" and .reason=="autonomy_window_days_missing_invalid_or_unreadable"' >/dev/null; then
+    pass "step 6b $bad_window_case window_days config fails closed to manual review"
+  else
+    fail "step 6b $bad_window_case window_days config route: $BAD_WINDOW_OUT"
+  fi
+done
+
+# Step 6b fail-closed timestamp variants: missing, malformed, timezone-naive,
+# and future created_at values must route to manual review before evaluation.
+for bad_time_case in missing invalid naive future; do
+  BAD_TIME_PROP=$(mktemp)
+  BAD_TIME_KIND="$bad_time_case" python3 - "$LEGAL" "$BAD_TIME_PROP" <<'PY'
+import json,os,sys
+d=json.load(open(sys.argv[1]))
+d["proposal_id"]="prop_bad_time_"+os.environ["BAD_TIME_KIND"]
+kind=os.environ["BAD_TIME_KIND"]
+if kind=="missing": d.pop("created_at",None)
+elif kind=="invalid": d["created_at"]="not-a-timestamp"
+elif kind=="naive": d["created_at"]="2026-12-08T00:00:00"
+else: d["created_at"]="2099-01-01T00:00:00Z"
+json.dump(d,open(sys.argv[2],"w"))
+PY
+  BAD_TIME_OUT=$(TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$BAD_TIME_PROP" --suite-root "$SUITE" --workspace "$WORKSPACE")
+  if echo "$BAD_TIME_OUT" | jq -e '.accepted==false and .stage=="age-gate" and .route=="manual-review"' >/dev/null; then
+    pass "step 6b $bad_time_case timestamp fails closed to manual review"
+  else
+    fail "step 6b $bad_time_case timestamp route: $BAD_TIME_OUT"
+  fi
+  rm -f "$BAD_TIME_PROP"
+done
+if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
+  pass "evaluate success removes baseline and sandbox temp dirs"
+else
+  fail "evaluate success removes baseline and sandbox temp dirs"
+fi
+
+EV_FAIL=$(EVAL_TRAP_FAIL=1 TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
+if echo "$EV_FAIL" | jq -e '.accepted==false and .regression_exit!=0' >/dev/null; then
+  pass "evaluate rejects failing regression gate"
+else
+  fail "evaluate rejects failing regression gate ($EV_FAIL)"
+fi
+if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
+  pass "rejected evaluation removes baseline and sandbox temp dirs"
+else
+  fail "rejected evaluation removes baseline and sandbox temp dirs"
+fi
+
+# Fail the first suite copy after SB has been allocated. The EXIT trap must
+# remove the sandbox while preserving the failing command's exit status.
+FAIL_CP="$EVAL_TMP/fail-cp"
+mkdir -p "$FAIL_CP"
+cat > "$FAIL_CP/cp" << 'EOF'
+#!/bin/sh
+exit 97
+EOF
+chmod +x "$FAIL_CP/cp"
+if PATH="$FAIL_CP:$PATH" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" >"$EVAL_TMP/error.out" 2>&1; then
+  fail "evaluate hard error preserves failure status"
+else
+  ERROR_RC=$?
+  if [ "$ERROR_RC" -eq 97 ]; then
+    pass "evaluate hard error preserves failure status"
+  else
+    fail "evaluate hard error preserves failure status (rc=$ERROR_RC)"
+  fi
+fi
+if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
+  pass "evaluate hard error removes baseline and sandbox temp dirs"
+else
+  fail "evaluate hard error removes baseline and sandbox temp dirs"
+fi
+
+# Interrupt while the baseline harness is running, before sandbox allocation.
+SIGNAL_MARKER="$EVAL_TMP/signal.started"
+echo '{"task_success":0.7,"memory_kv_norm":1.0}' > "$WORKSPACE/memory/self-mod/baseline-metrics.json"
+EVAL_TRAP_SLEEP=1 EVAL_TRAP_MARKER="$SIGNAL_MARKER" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" \
+  bash "$SM/evaluate-proposal.sh" --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" \
+  >"$EVAL_TMP/signal.out" 2>&1 &
+SIGNAL_PID=$!
+SIGNAL_WAIT=0
+while [ ! -f "$SIGNAL_MARKER" ] && [ "$SIGNAL_WAIT" -lt 100 ]; do
+  sleep 0.05
+  SIGNAL_WAIT=$((SIGNAL_WAIT + 1))
+done
+if [ -f "$SIGNAL_MARKER" ]; then
+  kill -TERM "$SIGNAL_PID" 2>/dev/null || true
+  if wait "$SIGNAL_PID"; then SIGNAL_RC=0; else SIGNAL_RC=$?; fi
+  if [ "$SIGNAL_RC" -eq 143 ]; then
+    pass "evaluate TERM exit status preserved"
+  else
+    fail "evaluate TERM exit status preserved (rc=$SIGNAL_RC)"
+  fi
+  if ! find "$EVAL_TMP" -mindepth 1 -maxdepth 1 -name 'aibrain-*' -print -quit | grep -q .; then
+    pass "evaluate TERM removes baseline and sandbox temp dirs"
+  else
+    fail "evaluate TERM removes baseline and sandbox temp dirs"
+  fi
+else
+  fail "evaluate TERM fixture reached baseline harness"
+  kill -TERM "$SIGNAL_PID" 2>/dev/null || true
+  wait "$SIGNAL_PID" 2>/dev/null || true
+fi
+rm -rf "$EVAL_TMP"
+
 # Bad content that breaks bash -n: make stub fail by patching tests to fail
 BAD=$(mktemp)
 cat > "$BAD" << EOF
 {
   "proposal_id": "prop_demo_bad",
+  "created_at": "2026-12-08T00:00:00Z",
   "module": "demo-mod",
   "target_paths": ["skills/demo-mod/scripts/hello.sh"],
   "content": "#!/bin/bash\nif then\n",

@@ -41,6 +41,7 @@ S70 re-audit: **0 conforming / 0 diverging / 28 unverified**. S61 keeps T7 open 
 ## §1.4 conformance re-audit — 2026-12-08
 
 Fresh decision-by-decision results are recorded in `conformance-audit-2-2026-12-08.md`. All 28 remain **unverified**: current receipts show useful fixtures and operational progress, but none supplies the required live child/lineage evidence. A5 is input-gated; T7 per-child drills are blocked pending S48 artifact search. Correction 3 is closed by S44; this does not close a §1.4 decision. S47 records E1 equality at its 737-record measurement. No verdict is promoted from a plan citation alone.
+| Correction 3 | Route stale proposals by `created_at` age from `autonomy.window_days` (30 days) | `core/self-mod/evaluate-proposal.sh`; `tests/run_phase3_harness.sh` | Evaluator reads `autonomy.window_days` from script-relative `thresholds.json`, validates positive integer, and fails closed on config/timestamp errors. Phase-3 harness verifies age boundaries from another working directory, four S29 timestamp variants, invalid config values, and S8 EXIT-trap regression; receipt: `evaluate-proposal-step6b-window-days-fix-2026-12-08.md`. | None for this window_days fix. |
 
 ## Finish-out cross-reference — separate A1–G3 gates
 
@@ -124,3 +125,23 @@ No prior T1–T21 acceptance-map line was edited or removed.
 ## S101 — founding-architecture conformance re-audit #7 — 2026-12-08
 
 Result: **0 conforming / 0 diverging / 28 unverified**. No decision changed status. S89 verified the published 526,523-row uncapped A5 manifest; S90 still reports NOT READY, 0 eligible tokens, missing evaluated checkpoint, and unsigned/unadopted G1 draft. S97/S98 VTA helper and byte-only retention deployments plus the reported live step-7b patches do not establish a genuine rejected-input observation or child loop; VTA-LOG remains 0. S99 E1/T10 PASS is limited to the 762-record head (ledger SHA-256 `146e1dff7203a3a747bdd9f4c6402e40520a468235503e33f613f39f16075a68`). S100's 767-record rerun was still in flight at cutoff and is excluded. Full item-by-item receipt: `conformance-audit-7-2026-12-08.md`. All prior acceptance-map bytes/lines are retained verbatim before this addendum.
+
+## S92 — VTA rejected-input preservation — 2026-12-08
+
+The recorder design is implemented and proved in scratch at `skills/vta-memory/scripts/preserve-rejected-input.py`; source/stored input SHA-256 matched `cf66dd0fd8cb0e486a5d07acbfbee3e1b488f1138805acd6ccc953dfb7fd6282`, with byte equality. Status: **implemented-in-scratch**. VTA-LOG remains **0** until the live judge/drain path preserves a genuine rejected input and is wired to append that exact text and judged record to the hash-chained rejected-input store. Historical 11 rejection outcomes remain fixture-less. Receipt: `a5-vta-rejection-preservation-2026-12-08.md`.
+
+## S95 — A5 VTA live wiring — 2026-12-08
+
+Status: **blocked before wiring**. Worktree search found no judged-record writer to patch; the VM identity check `ssh juno-admin hostname` failed with `root@127.0.0.1: Permission denied (publickey).` No script or live state changed. No scratch proof for live-path wiring was possible. VTA-LOG remains **0** until a REAL rejected input is preserved through the live path. Historical 11 rejection outcomes remain fixture-less. Required next steps and guarded deploy procedure: `a5-vta-live-wiring-2026-12-08.md`.
+
+## S96 — A5 VTA live wiring follow-up — 2026-12-09
+
+Identity passed (`htch-runtime`). Live encoder and reward logger match worktree SHA-256 exactly; no judged-record writer appears in those scripts. Live search found no helm-drain body under `workspace/cron.d` (only the heartbeat job file), so the scheduled step 7b judgment caller could not be read or safely patched. No code or live state changed; no scratch proof or deployment was possible. VTA-LOG remains **0** until a REAL rejection is preserved through the live path. The 11 historical rejections remain fixture-less. Receipt: `a5-vta-live-wiring-2026-12-08.md`, S96 follow-up.
+
+## S97 — A5 VTA rejection preservation live helper — 2026-12-09
+
+The exact step-7b patch is recorded in [the S97 live-wiring receipt](a5-vta-live-wiring-2026-12-08.md). Deployed only `preserve-rejected-input.py`; remote syntax/help checks passed, and deployed-helper synthetic scratch proof matched source/stored SHA-256 `6a86433f9fedc5c5e8677592814f946ad59d326a0721a670b4e979e63dd7b522` with byte equality. The step-7b call-site patch is prepared for main chat and was not applied by this stream. Pending rewards were empty at inspection. The entry carries the exact judged `text` value, truncated to 500 characters by its producer; longer source transcript text is unavailable at judgment time. The encoder no-reward skip remains a separate open gap. VTA-LOG remains **0** until a REAL rejection is preserved through the live path; 11 historical rejections remain fixture-less.
+
+## S98 — A5 VTA encoder no-reward retention — 2026-12-08
+
+Finding: **real coverage gap**. Live encoder skips source rows with no rule-detected reward and, when no pending rows remain, advances `lastProcessedSignal` to the last source id. The incremental preprocessor then excludes those rows; live search found no other consumer. Pending file was empty at inspection. Worktree adds byte-only `retain-unrewarded-signal.py` and calls it from the existing no-reward branch; encoder never judges. Scratch byte equality and SHA-256 passed (`b28e9bc09bf1107177703b40e3647478faaecfeb6152a0663925b3e8039bc0ff`); empty input wrote nothing. Deployed encoder/helper hashes: `f89b17ca6717d7862198497e704a41989cf5c629a051a2becef67c4927fc1e38` / `383e39b975d36b283071359c613cfea7b02c31358b60ebc66b7a1bfeaf334b6a`. Main chat must apply the exact S98 step-7b patch in the [receipt](a5-vta-live-wiring-2026-12-08.md) before staged rows reach judgment. No scheduler body or live stores were changed. VTA-LOG remains **0** until a REAL rejected input is preserved through the live path.

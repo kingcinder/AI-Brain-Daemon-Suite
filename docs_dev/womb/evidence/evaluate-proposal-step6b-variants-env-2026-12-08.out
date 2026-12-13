@@ -1,0 +1,50 @@
+Step 6b timestamp variants and phase-3 environment rerun — 2026-12-08
+
+Command: Git for Windows Bash, PATH="/tmp/aibrain-python3-shim:/c/msys64/usr/bin:/c/Users/cody/AppData/Local/Microsoft/WinGet/Links:/usr/bin:/bin:$PATH" bash tests/run_phase3_harness.sh
+Tool resolution: python3 shim -> Python 3.12.10; /c/msys64/usr/bin/jq -> jq-1.8.2; /c/msys64/usr/bin/flock -> util-linux 2.42.4.
+
+PASS: rank prefers higher pre-utility (prop_demo_ok first)
+PASS: deploy applied hello-v2 content
+PASS: deploy record written
+PASS: rollback restored hello-v1
+PASS: deploy record marked rolled_back
+PASS: monitor auto-rollback on task_success breach
+PASS: monitor rollback restored files
+PASS: pipeline summary structure
+PASS: pipeline deployed content to suite
+
+PASS: step 6b missing timestamp fails closed to manual review
+PASS: step 6b invalid timestamp fails closed to manual review
+PASS: step 6b naive timestamp fails closed to manual review
+PASS: step 6b future timestamp fails closed to manual review
+Each fail-closed assertion checks accepted=false, stage=age-gate, route=manual-review. Evaluator returned exit 0.
+
+Other step 6b assertions:
+PASS: below 30 days proceeds to evaluation
+PASS: exact 30-day boundary routes to manual review
+PASS: above 30-day boundary routes to manual review
+
+Final output:
+Phase 3 harness: 35 passed, 0 failed
+Exit code: 0
+
+The earlier 9 failures reproduced only with mixed Windows/MSYS paths or without MSYS2 flock on PATH. This final run used consistent MSYS2 jq/Python path handling and the installed MSYS2 flock. No shim was added to the repository.
+
+Authenticated GitHub MCP publish:
+Branch-name lookup: pre-update head b61788b3fb7a86ba5c9db3c26ed6f7963fe558b3.
+Commit: 72ac9e7aa1061823700dc6f598e0310ec5aae559; update_ref expected-head guard b61788b3fb7a86ba5c9db3c26ed6f7963fe558b3; force=false.
+Branch-ref readback: head 72ac9e7aa1061823700dc6f598e0310ec5aae559.
+Verified blobs: receipt dad30523e54d279d16d4fff886cf780b0e705439; map 5b861e69d0f0c45113090b2121f8dd1159c3cfdc; this log 17fa5d3365dbc5433bd04179cd7d9ac1235a8e25.
+This log and receipt/map are being published in a second guarded commit to record the readback itself.
+
+Second authenticated publish/readback:
+Branch-name lookup: pre-update head 72ac9e7aa1061823700dc6f598e0310ec5aae559.
+Commit: 8d77a73bc438ed3088f75426d56033657c39e8c0; update_ref expected-head guard 72ac9e7aa1061823700dc6f598e0310ec5aae559; force=false.
+Branch-ref readback verified receipt/map/log blobs bcd0b9aa8e307d1ace51f74aa9520bead7920126, 6ff6376a0be476afdd81eb8d04f701b3dfe7d98a, e30b856e0ab35b2830dac8ec9d270c4746897fbd.
+The harness test change and final acceptance-map status are included in the next guarded commit.
+
+Final content publish/readback:
+Expected pre-update head: 8d77a73bc438ed3088f75426d56033657c39e8c0; force=false.
+New branch head: f5c01480217fafb931e3388e2e87c56e39eb8fb5.
+Branch-ref fetch verified the receipt, map, run log, and harness blobs recorded in the receipt.
+
