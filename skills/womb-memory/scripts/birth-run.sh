@@ -322,10 +322,10 @@ def main():
     # Machine facts (Ghost Spectre Windows install, probed fresh
     # 2026-12-01 by the real-corpus stream + the pre-flight repair
     # stream; see docs_dev/womb/real-corpus-spike/real-spike-results.md):
-    #   COMPUTERNAME is DESKTOP-B6NEHFT (the Linux-era hostname 'a1'
+    #   COMPUTERNAME is DESKTOP-D5EBT8P (the Linux-era hostname 'a1'
     #   and the C:\Users\cody\Documents\nvr-emulator anchor are GONE —
     #   the guard anchors rotted, the machine did not change).
-    #   Identity evidence set: hostname DESKTOP-B6NEHFT + CPU
+    #   Identity evidence set: hostname DESKTOP-D5EBT8P + CPU
     #   'AMD Ryzen 7 3700X' + user 'cody' + GPU pair Quadro K600 /
     #   RX 5700 XT + the WA LAW genie tree in Documents.
     #   There is NO D: drive on this install (letters C,E,G,H,I,J,K).
@@ -522,7 +522,7 @@ def main():
     # REAL_PC, re-probed as the FINAL pre-flight act (Review Focus #2),
     # with the light identity command (no hashing). Identity evidence
     # set for the Ghost Spectre Windows install (2026-12-01): hostname
-    # DESKTOP-B6NEHFT, Ryzen 7 3700X, user cody, the Quadro K600 /
+    # DESKTOP-D5EBT8P, Ryzen 7 3700X, user cody, the Quadro K600 /
     # RX 5700 XT pair, and the WA LAW genie tree. A machine lacking
     # any element fails — including this house's own Linux-era ghost
     # (hostname 'a1' no longer proves anything).
@@ -533,7 +533,7 @@ def main():
             k, v = line.split("=", 1)
             idv[k.strip()] = v.strip()
     pf("real_pc_identity",
-       idv.get("HOSTNAME", "").lower() == "desktop-b6nehft"
+       idv.get("HOSTNAME", "").lower() == "desktop-d5ebt8p"
        and "Ryzen 7 3700X" in idv.get("CPU_NAME", "")
        and idv.get("USER_NAME") == "cody"
        and idv.get("GPU_5700XT") == "OK"
@@ -543,7 +543,7 @@ def main():
        f"hostname={idv.get('HOSTNAME')!r}, cpu={idv.get('CPU_NAME')!r}, "
        f"user={idv.get('USER_NAME')!r}, gpu_5700xt={idv.get('GPU_5700XT')!r}, "
        f"gpu_k600={idv.get('GPU_K600')!r}, genie_tree={idv.get('GENIE_TREE')!r} "
-       "(need DESKTOP-B6NEHFT + Ryzen 7 3700X + cody + K600/5700 XT "
+       "(need DESKTOP-D5EBT8P + Ryzen 7 3700X + cody + K600/5700 XT "
        "pair + WA LAW genie tree)")
 
     # ---- Dispatch (exit 0): file the gated job record; never train.

@@ -25,7 +25,7 @@ def test_current_host_identity_accepts_verified_directml_box():
 
 def test_old_or_unexpected_host_identity_remains_refused():
     assert not womb_stability._matches_directml_identity(
-        census("DESKTOP-B6NEHFT"), "AMD Radeon RX 5700 XT"
+        census("DESKTOP-X1UNKNOWN"), "AMD Radeon RX 5700 XT"
     )
     assert not womb_stability._matches_directml_identity(
         census(), "NVIDIA Quadro K600"

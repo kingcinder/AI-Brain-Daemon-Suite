@@ -30,7 +30,7 @@ fi
 SSH_PC="$HOME/workspace/bin/ssh-codypc"
 # Identity guard + serving probe, Windows form (codypc runs Ghost
 # Spectre Windows since 2026-12-01): PowerShell EncodedCommands.
-# GUARD prints REAL_PC only when COMPUTERNAME DESKTOP-B6NEHFT +
+# GUARD prints REAL_PC only when COMPUTERNAME DESKTOP-D5EBT8P +
 # USERNAME cody + Ryzen 7 3700X + Windows_NT all match (exit 1
 # otherwise); CODE_CMD prints the HTTP code codypc's own loopback
 # answers for :18123 ('000' = not serving).

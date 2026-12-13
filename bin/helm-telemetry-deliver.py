@@ -25,7 +25,7 @@ uses for its Windows-era REAL_PC probe):
     <base64 UTF-16LE>` — valid syntax in BOTH shells the routes land
     in (cmd.exe on route 1, PowerShell on route 2).
   - The identity guard lives INSIDE every PowerShell payload:
-    COMPUTERNAME=DESKTOP-B6NEHFT, USERNAME=cody, CPU matches
+    COMPUTERNAME=DESKTOP-D5EBT8P, USERNAME=cody, CPU matches
     "Ryzen 7 3700X", OS=Windows_NT; on mismatch it prints GUARD_FAIL
     and exits 99 before touching anything.
   - CHUNK=2400 base64 chars keeps the LONGEST possible command
@@ -80,7 +80,7 @@ CMD_LIMIT = 8000  # hard ceiling we assert; cmd.exe's real limit is 8191
 # Identity guard prepended to EVERY PowerShell payload. On mismatch:
 # prints GUARD_FAIL and exits 99 before any other statement runs.
 GUARD_PS = (
-    "if($env:COMPUTERNAME-ne'DESKTOP-B6NEHFT'"
+    "if($env:COMPUTERNAME-ne'DESKTOP-D5EBT8P'"
     "-or$env:USERNAME-ne'cody'"
     "-or$env:OS-ne'Windows_NT'"
     "-or(Get-CimInstance Win32_Processor).Name-notmatch'Ryzen 7 3700X')"
