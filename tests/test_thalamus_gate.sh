@@ -8,6 +8,12 @@
 #  4. route-signals.sh produces correct routing table
 #  5. signal-daemon.sh processes signals end-to-end
 #  6. attention-filter.sh standalone scoring
+#  7. digest-bound signal_id dedup (.signal-effects): envelope resubmit /
+#     --stdin / bus scan score once, duplicate appends nothing to the
+#     bus; same id + different payload conflicts; invalid ids rejected
+#  8. malformed retryAfter does not re-score forever; poison bus line
+#     quarantined, cursor advances; effect records retained; legacy
+#     .scored-signal-ids entries require reconciliation
 #
 # Run: bash tests/test_thalamus_gate.sh
 # Requires: jq, bc (both in the Suite's existing dependency set)
@@ -238,6 +244,171 @@ if [[ "${REINJECTED:-0}" -ge 1 ]]; then
     pass "thalamus decay.sh re-injects expired signals into the signal bus"
 else
     fail "thalamus decay.sh should re-inject the expired signal (got $REINJECTED retry lines)"
+fi
+
+# ── Test 10: envelope dedup — resubmit appends nothing, scores once ────
+echo "Test 10: envelope signal_id dedup (resubmit + bus scan)"
+
+GATE="$ROOT/skills/thalamus-memory/scripts/gate.sh"
+WS2="$TEST_WORKSPACE/gate-dedup"
+mkdir -p "$WS2/memory"
+DEDUP_ID="dedup-test-$$-1"
+mk_envelope() {
+    jq -nc --arg id "$1" '{signal_id:$id, origin:"organ", source_id:"test-gate",
+        ts:"2026-12-12T00:00:00Z", type:"signal", urgency:"routine",
+        destination:"brain-signals", provenance:{evidence:["test"]},
+        payload_ref:"test"}'
+}
+gate_total() { jq -r '.stats.totalSignalsProcessed // 0' "$1/memory/thalamus-state.json" 2>/dev/null || echo 0; }
+
+OUT1=$(mk_envelope "$DEDUP_ID" | WORKSPACE="$WS2" "$GATE" --envelope 2>/dev/null)
+BUS_LINES=$(wc -l < "$WS2/memory/brain-signals.jsonl")
+OUT2=$(mk_envelope "$DEDUP_ID" | WORKSPACE="$WS2" "$GATE" --envelope 2>/dev/null)
+BUS_LINES2=$(wc -l < "$WS2/memory/brain-signals.jsonl")
+WORKSPACE="$WS2" "$GATE" --process > /dev/null 2>&1
+OUT_CONFLICT=$(mk_envelope "$DEDUP_ID" | jq -c '.payload_ref="different"' \
+    | WORKSPACE="$WS2" "$GATE" --envelope 2>/dev/null) || OUT_CONFLICT=""
+BUS_LINES3=$(wc -l < "$WS2/memory/brain-signals.jsonl")
+EFFECTS=$(find "$WS2/memory/.signal-effects" -name '*.json' 2>/dev/null | wc -l)
+if echo "$OUT1" | jq -e '.ingress.routed == ["brain-signals"]' > /dev/null \
+   && echo "$OUT2" | jq -e '.duplicate == true and .scored == false' > /dev/null \
+   && [[ "$BUS_LINES" -eq 1 && "$BUS_LINES2" -eq 1 && "$BUS_LINES3" -eq 1 ]] \
+   && [[ ! -e "$WS2/memory/.scored-signal-ids" && "$EFFECTS" -ge 1 ]] \
+   && [[ "$(gate_total "$WS2")" -eq 1 ]]; then
+    pass "duplicate envelope: no bus append, no re-score; conflict rejected; effects record, no scored set"
+else
+    fail "envelope dedup broken: out2=$OUT2 conflict=$OUT_CONFLICT bus=$BUS_LINES->$BUS_LINES2->$BUS_LINES3 effects=$EFFECTS total=$(gate_total "$WS2")"
+fi
+
+# ── Test 11: signal_id newline poisoning rejected before ingress ───────
+echo "Test 11: invalid signal_id rejected (newline poisoning)"
+
+VICTIM_ID="victim-$$"
+set +e
+mk_envelope "$(printf 'bad\n%s' "$VICTIM_ID")" | WORKSPACE="$WS2" "$GATE" --envelope > /dev/null 2>&1
+RC11=$?
+set -e
+if [[ "$RC11" -eq 3 && "$(wc -l < "$WS2/memory/brain-signals.jsonl")" -eq 1 ]] \
+     && [[ ! -e "$WS2/memory/.scored-signal-ids" ]]; then
+    pass "newline signal_id rejected exit 3; bus unpoisoned, no scored set"
+else
+    fail "newline signal_id handling broken: rc=$RC11"
+fi
+
+# ── Test 12: --stdin routes through the same dedup/validation ──────────
+echo "Test 12: --stdin dedup + validation"
+
+STDIN_ID="stdin-test-$$-1"
+STDIN_SIG=$(jq -nc --arg id "$STDIN_ID" '{signal_id:$id, source:"test-gate", signal:"stdin_probe", intensity:0.5}')
+echo "$STDIN_SIG" | WORKSPACE="$WS2" "$GATE" --stdin > /dev/null 2>&1
+TOTAL_AFTER_STDIN=$(gate_total "$WS2")
+OUT_DUP=$(echo "$STDIN_SIG" | WORKSPACE="$WS2" "$GATE" --stdin 2>/dev/null)
+OUT_XDUP=$(jq -nc --arg id "$DEDUP_ID" '{signal_id:$id, source:"test-gate", signal:"stdin_probe", intensity:0.5}' \
+    | WORKSPACE="$WS2" "$GATE" --stdin 2>/dev/null) || OUT_XDUP=""
+LONG_ID=$(printf 'a%.0s' $(seq 1 129))
+if echo "$OUT_DUP" | jq -e '.duplicate == true and .scored == false' > /dev/null \
+   && [[ -z "$OUT_XDUP" ]] \
+   && [[ "$(gate_total "$WS2")" -eq "$TOTAL_AFTER_STDIN" ]]; then
+    pass "--stdin identical duplicate tagged; cross-path same-id/different-payload conflicts, not re-scored"
+else
+    fail "--stdin dedup broken: dup=$OUT_DUP xdup=$OUT_XDUP total=$(gate_total "$WS2")"
+fi
+for BAD in '{"signal_id":123,"source":"t","signal":"x"}' \
+           '{"signal_id":null,"source":"t","signal":"x"}' \
+           '{"signal_id":"a-1","envelope":{"signal_id":"b-2"},"source":"t","signal":"x"}' \
+           '["not","object"]'; do
+    if echo "$BAD" | WORKSPACE="$WS2" "$GATE" --stdin > /dev/null 2>&1; then
+        fail "--stdin invalid signal shape accepted: $BAD"
+    else
+        pass "--stdin invalid signal shape rejected"
+    fi
+done
+if jq -nc --arg id "$LONG_ID" '{signal_id:$id, source:"t", signal:"x", intensity:0.5}' \
+     | WORKSPACE="$WS2" "$GATE" --stdin > /dev/null 2>&1; then
+    fail "--stdin overlong signal_id should be rejected"
+else
+    pass "--stdin overlong signal_id rejected"
+fi
+
+# ── Test 13: malformed retryAfter does not re-score forever ────────────
+echo "Test 13: malformed retryAfter dropped after one retry"
+
+WS3="$TEST_WORKSPACE/gate-retry"
+mkdir -p "$WS3/memory"
+jq -n '{version:"1.0", lastUpdated:"", attentionFocus:[],
+    suppressedQueue:[{signal:{source:"test",signal:"garbage_retry"}, intensity:0.5,
+        suppressedAt:"2020-01-01T00:00:00Z", retryAfter:"garbage", reason:"test",
+        raw:"{\"source\":\"test\",\"signal\":\"garbage_retry\",\"intensity\":0.5}"}],
+    stats:{totalSignalsProcessed:0,amplified:0,passed:0,attenuated:0,suppressed:1,dispatchedToTargets:0},
+    gateSensitivity:0.5, lastGateRun:""}' > "$WS3/memory/thalamus-state.json"
+WORKSPACE="$WS3" "$GATE" --process > /dev/null 2>&1
+TOTAL_R1=$(gate_total "$WS3")
+WORKSPACE="$WS3" "$GATE" --process > /dev/null 2>&1
+if ! jq -e '[.suppressedQueue[]? | select(.retryAfter == "garbage")] | length > 0' \
+        "$WS3/memory/thalamus-state.json" > /dev/null \
+   && [[ "$(gate_total "$WS3")" -eq "$TOTAL_R1" ]]; then
+    pass "malformed retryAfter entry dropped; no re-score loop"
+else
+    fail "malformed retryAfter still looping: total $TOTAL_R1 -> $(gate_total "$WS3")"
+fi
+
+# ── Test 14: poison bus line does not wedge the scan ───────────────────
+echo "Test 14: poison bus line quarantined, cursor advances"
+
+WS4="$TEST_WORKSPACE/gate-poison"
+mkdir -p "$WS4/memory"
+{
+    echo '{"source":"test","signal":"before_poison","intensity":0.5}'
+    echo 'not json{{{'
+    echo '{"envelope":"not-object","signal":"bad_envelope"}'
+    echo '{"signal_id":"bad id with spaces","source":"test","signal":"bad_id","intensity":0.5}'
+    jq -nc --arg id "after-poison-$$" '{envelope:{signal_id:$id, source_id:"test", type:"after_poison", urgency:"routine", payload_ref:"test"}}'
+} > "$WS4/memory/brain-signals.jsonl"
+if WORKSPACE="$WS4" "$GATE" --process > /dev/null 2>&1 \
+   && [[ "$(gate_total "$WS4")" -eq 2 ]]; then
+    WORKSPACE="$WS4" "$GATE" --process > /dev/null 2>&1
+    if [[ "$(gate_total "$WS4")" -eq 2 ]]; then
+        pass "poison line skipped; signals around it scored once, cursor past it"
+    else
+        fail "poison line re-processed on second scan: total=$(gate_total "$WS4")"
+    fi
+else
+    fail "gate --process wedged on poison bus line: total=$(gate_total "$WS4")"
+fi
+
+# ── Test 15: effect records retained, oldest still dedups ─────────────
+echo "Test 15: .signal-effects retention (no bounded scored set)"
+
+WS5="$TEST_WORKSPACE/gate-bound"
+mkdir -p "$WS5/memory"
+for i in 1 2 3 4; do
+    jq -nc --arg id "bound-test-$$-$i" '{signal_id:$id, source:"t", signal:"x", intensity:0.5}' \
+        | WORKSPACE="$WS5" "$GATE" --stdin > /dev/null 2>&1
+done
+EFFECTS5=$(find "$WS5/memory/.signal-effects" -name '*.json' 2>/dev/null | wc -l)
+OUT_OLDEST=$(jq -nc --arg id "bound-test-$$-1" '{signal_id:$id, source:"t", signal:"x", intensity:0.5}' \
+    | WORKSPACE="$WS5" "$GATE" --stdin 2>/dev/null)
+if [[ "$EFFECTS5" -eq 4 && ! -e "$WS5/memory/.scored-signal-ids" ]] \
+   && echo "$OUT_OLDEST" | jq -e '.duplicate == true' > /dev/null; then
+    pass "4 effect records retained, oldest resubmit still duplicate, no scored set"
+else
+    fail "effect retention broken: effects=$EFFECTS5 oldest=$OUT_OLDEST"
+fi
+
+# ── Test 16: legacy scored-id requires reconciliation ─────────────────
+echo "Test 16: legacy .scored-signal-ids entry blocks replay"
+
+WS6="$TEST_WORKSPACE/gate-legacy"
+mkdir -p "$WS6/memory"
+LEGACY_ID="legacy-test-$$"
+printf '%s\n' "$LEGACY_ID" > "$WS6/memory/.scored-signal-ids"
+if mk_envelope "$LEGACY_ID" | WORKSPACE="$WS6" "$GATE" --envelope > /dev/null 2>&1; then
+    fail "legacy signal_id should require reconciliation"
+elif [[ ! -s "$WS6/memory/brain-signals.jsonl" ]] \
+     && [[ "$(gate_total "$WS6")" -eq 0 ]]; then
+    pass "legacy signal_id refused; nothing appended or scored"
+else
+    fail "legacy signal_id side effects present"
 fi
 
 # ── Summary ─────────────────────────────────────────────────────────────

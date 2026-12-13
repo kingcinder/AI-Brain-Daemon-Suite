@@ -50,6 +50,13 @@ def fixture_mem(tmp_path, extra_episodes=0):
            {"gestations": [], "totals": {"gestationsAdmitted": 0,
                                          "rounds": 0},
             "version": 1})
+    # Sealed screen present: the placenta fails closed without
+    # fingerprints, so consolidation fixtures must seed them.
+    pf = _load("placenta_filter", "placenta-filter.py")
+    sealed = pf.shingle_hashes(
+        "a sealed passage that no fixture organ row resembles at all")
+    _write(str(mem / "womb-sealed-fingerprints.jsonl"),
+           json.dumps({"shingles": sorted(sealed)}) + "\n")
     return mem
 
 

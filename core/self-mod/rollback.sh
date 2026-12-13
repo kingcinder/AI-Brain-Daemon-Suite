@@ -31,10 +31,22 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# proposal_id becomes a path component (backups/<id>/, deploys/<id>.json,
+# proposals/<id>.json) — validate with the shared pathguard definition
+# before any filesystem use.
+valid_pid() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
+}
+
+if [ -n "$PID" ]; then
+  valid_pid "$PID" || { echo "rollback: invalid proposal id" >&2; exit 1; }
+fi
 if [ -n "$RECORD" ] && [ -f "$RECORD" ]; then
-  PID=$(jq -r .proposal_id "$RECORD")
+  PID=$(jq -r '.proposal_id // empty' "$RECORD")
 elif [ -z "$PID" ] && [ -f "$WORKSPACE/memory/self-mod/deploys/LATEST" ]; then
   PID=$(cat "$WORKSPACE/memory/self-mod/deploys/LATEST")
+  valid_pid "$PID" || { echo "rollback: invalid proposal id in LATEST" >&2; exit 1; }
   RECORD="$WORKSPACE/memory/self-mod/deploys/${PID}.json"
 fi
 
@@ -43,11 +55,22 @@ if [ -z "$RECORD" ] || [ ! -f "$RECORD" ]; then
 fi
 [ -f "$RECORD" ] || { echo "rollback: deploy record not found for $PID" >&2; exit 1; }
 
-PID=$(jq -r .proposal_id "$RECORD")
-BACKUP=$(jq -r .backup_dir "$RECORD")
-PRE_SNAP=$(jq -r .pre_snapshot "$RECORD")
-SUITE_ROOT=$(jq -r '.suite_root // empty' "$RECORD")
-SUITE_ROOT="${SUITE_ROOT:-$ROOT}"
+PID=$(jq -r '.proposal_id // empty' "$RECORD")
+valid_pid "$PID" || { echo "rollback: invalid proposal id in deploy record" >&2; exit 1; }
+BACKUP=$(jq -r '.backup_dir // empty' "$RECORD")
+PRE_SNAP=$(jq -r '.pre_snapshot // empty' "$RECORD")
+# Record fields are untrusted: suite_root stays pinned to --suite-root/ROOT
+# (a crafted record must not redirect restore/delete outside the suite),
+# and backup_dir must be exactly this proposal's backup directory.
+EXPECTED_BACKUP="$WORKSPACE/memory/self-mod/backups/$PID"
+if [ "$BACKUP" != "$EXPECTED_BACKUP" ]; then
+  echo "rollback: backup_dir in deploy record is not $EXPECTED_BACKUP; refusing" >&2
+  exit 1
+fi
+if [ -n "$PRE_SNAP" ] && ! [[ "$PRE_SNAP" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+  echo "rollback: invalid pre_snapshot id in deploy record" >&2
+  exit 1
+fi
 
 LOCK_DIR="$WORKSPACE/memory/locks/self-mod-deploy"
 # shellcheck source=/dev/null
@@ -59,21 +82,68 @@ if ! rwlock_write_acquire "$LOCK_DIR" 120 20; then
 fi
 trap 'rwlock_write_release "$LOCK_DIR" || true' EXIT
 
+# A crafted backup/record must not restore or delete Immutable Core or
+# out-of-suite paths: every rel from the backup tree is re-checked in
+# lexical + resolved form before touching the suite.
+safe_rel() {
+  # $2 = "missing" when restoring a .missing marker (delete deployed file):
+  # grader paths may be deleted only if the deploy record's accepted
+  # target list names them (new-module rollback must remove its own
+  # manifest/declared test, which did not exist pre-deploy). Restoring
+  # content over grader machinery stays blocked unconditionally.
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c '
+import json, pathguard, sys
+from pathlib import Path
+suite, rel = Path(sys.argv[1]).resolve(), sys.argv[2]
+imm = pathguard.load_immutable(Path(sys.argv[3]))
+declared = pathguard.declared_test_paths(suite)
+lex = pathguard.lexical_rel(rel)
+canon = pathguard.canonical_rel(suite, rel)
+base_ok = canon is not None and not lex.startswith("/") and lex != ".." \
+    and not lex.startswith("../") \
+    and not any(pathguard.is_immutable(f, imm) or f == "core/self-mod"
+                or f.startswith("core/self-mod/") for f in {lex, canon})
+grader = any(pathguard.is_grader_path(f, declared) for f in {lex, canon})
+ok = base_ok and not grader
+if base_ok and grader and len(sys.argv) > 5 and sys.argv[5] == "missing" \
+        and lex.startswith("skills/"):
+    try:
+        record = json.loads(Path(sys.argv[4]).read_text())
+        apply_rec = record.get("apply") or {}
+        accepted = {t.get("target") for t in apply_rec.get("accepted") or []
+                    if isinstance(t, dict)}
+        accepted |= {t for t in apply_rec.get("applied") or []
+                     if isinstance(t, str)}
+    except Exception:
+        accepted = set()
+    ok = lex in accepted and canon in accepted
+sys.exit(0 if ok else 1)
+' "$SUITE_ROOT" "$1" "$SELF_DIR/immutable-paths.list" "$RECORD" "${2:-}"
+}
+
 restored_files=0
+refused_files=0
 if [ -d "$BACKUP" ]; then
   while IFS= read -r -d '' f; do
     rel="${f#"$BACKUP"/}"
     if [[ "$rel" == *.missing ]]; then
+      safe_rel "${rel%.missing}" missing || { echo "rollback: refusing unsafe backup path: $rel" >&2; refused_files=$((refused_files + 1)); continue; }
       # original was missing — remove deployed file if present
       target_rel="${rel%.missing}"
       rm -f "$SUITE_ROOT/$target_rel" 2>/dev/null || true
       continue
     fi
+    safe_rel "$rel" || { echo "rollback: refusing unsafe backup path: $rel" >&2; refused_files=$((refused_files + 1)); continue; }
     dest="$SUITE_ROOT/$rel"
     mkdir -p "$(dirname "$dest")"
     cp -a "$f" "$dest"
     restored_files=$((restored_files + 1))
   done < <(find "$BACKUP" -type f -print0 2>/dev/null)
+fi
+
+if [ "$refused_files" -gt 0 ]; then
+  echo "rollback: $refused_files unsafe backup path(s) refused; rollback incomplete, not marking rolled_back" >&2
+  exit 1
 fi
 
 # Best-effort git restore if repo

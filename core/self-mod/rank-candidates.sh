@@ -35,6 +35,11 @@ if [ -z "$TOP_K" ]; then
 fi
 MIN_U=$(jq -r '.ranking.min_pre_utility // -1' "$THRESH" 2>/dev/null || echo -1)
 
+# Store-list ids become proposals/<id>.json paths; skip traversal spellings.
+valid_pid() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
+}
 SCORE="$ROOT/core/utility/score-utility.sh"
 CHECK="$SELF_DIR/check-target.sh"
 STORE_SH="$SELF_DIR/proposal-store.sh"
@@ -50,6 +55,7 @@ mapfile -t PATHS < <(
     WORKSPACE="$WORKSPACE" bash "$STORE_SH" list --status "$STATUS" \
       | jq -r '.[].proposal_id' 2>/dev/null \
       | while read -r id; do
+          valid_pid "$id" || continue
           f="$WORKSPACE/memory/self-mod/proposals/${id}.json"
           [ -f "$f" ] && echo "$f"
         done
@@ -65,7 +71,7 @@ for f in "${PATHS[@]:-}"; do
   if ! bash "$CHECK" --suite-root "$SUITE_ROOT" --proposal "$f" >"$CK_FILE" 2>/dev/null; then
     # mark rejected in store if managed
     pid=$(jq -r .proposal_id "$f")
-    if [ -f "$WORKSPACE/memory/self-mod/proposals/${pid}.json" ]; then
+    if valid_pid "$pid" && [ -f "$WORKSPACE/memory/self-mod/proposals/${pid}.json" ]; then
       WORKSPACE="$WORKSPACE" bash "$STORE_SH" set-status --id "$pid" --status rejected >/dev/null || true
       # annotate reason
       python3 - "$f" "$CK_FILE" <<'PY'

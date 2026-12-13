@@ -231,9 +231,19 @@ def _fidelity_sample(ledger: pathlib.Path, sample_size: int) -> dict[str, Any]:
     with ledger.open(encoding="utf-8") as stream:
         for _ in stream:
             total += 1
-    if sample_size <= 0 or not total:
-        return {"status": "UNMEASURED", "sampled": 0, "required": sample_size, "defects": []}
-    chosen = set(random.Random(20261208).sample(range(1, total + 1), min(sample_size, total)))
+    if sample_size <= 0:
+        return {"status": "UNMEASURED", "sampled": 0, "required": sample_size,
+                "requested": sample_size, "ledger_total": total, "defects": []}
+    # Proportional threshold: a well smaller than the requested sample is
+    # sampled exhaustively, so a valid chain can PASS below sample_size
+    # records (including an empty, otherwise-valid well at 0/0) instead of
+    # failing forever for not yet having grown to sample_size.
+    required = min(sample_size, total)
+    if not total:
+        return {"status": "PASS", "sampled": 0, "required": 0,
+                "requested": sample_size, "ledger_total": 0, "defects": [],
+                "probes": []}
+    chosen = set(random.Random(20261208).sample(range(1, total + 1), required))
     sample = []
     with ledger.open(encoding="utf-8") as stream:
         for line in stream:
@@ -244,34 +254,45 @@ def _fidelity_sample(ledger: pathlib.Path, sample_size: int) -> dict[str, Any]:
     for record in sample:
         for provenance in record["sources"]:
             locator = provenance["source_locator"]
-            if provenance["source"] in {"legacy_store", "corpus"}:
-                if "#/line/" in locator:
-                    path, line_text = locator.split("#/line/", 1)
-                    wanted.setdefault((path, provenance["source"]), set()).add(int(line_text))
-                elif ":" in locator:
-                    path, line_text = locator.rsplit(":", 1)
-                    wanted.setdefault((path, provenance["source"]), set()).add(int(line_text))
-            elif provenance["source"] == "wiresweep" and "#/" in locator:
-                path, pointer = locator.split("#/", 1)
-                wanted.setdefault((path, provenance["source"]), set())
+            try:
+                if provenance["source"] in {"legacy_store", "corpus"}:
+                    if "#/line/" in locator:
+                        path, line_text = locator.split("#/line/", 1)
+                        wanted.setdefault((path, provenance["source"]), set()).add(int(line_text))
+                    elif ":" in locator:
+                        path, line_text = locator.rsplit(":", 1)
+                        wanted.setdefault((path, provenance["source"]), set()).add(int(line_text))
+                elif provenance["source"] == "wiresweep" and "#/" in locator:
+                    path, pointer = locator.split("#/", 1)
+                    wanted.setdefault((path, provenance["source"]), set())
+            except (ValueError, TypeError, AttributeError):
+                continue
     fetched: dict[tuple[str, str, int], tuple[str, str | None, str | None]] = {}
+    # An unavailable/unparseable source is a fidelity defect (FAIL below),
+    # never a verifier crash: exhaustive sampling of a small well must not
+    # turn a moved source file into an exception instead of a report.
     for (name, source), line_numbers in wanted.items():
-        path = pathlib.Path(name)
-        with path.open(encoding="utf-8") as stream:
-            for number, line in enumerate(stream, 1):
-                if number in line_numbers:
-                    fetched[(name, source, number)] = _source_text(json.loads(line), source)
+        try:
+            with pathlib.Path(name).open(encoding="utf-8") as stream:
+                for number, line in enumerate(stream, 1):
+                    if number in line_numbers:
+                        fetched[(name, source, number)] = _source_text(json.loads(line), source)
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue
     for record in sample:
         for provenance in record["sources"]:
             if provenance["source"] == "wiresweep":
-                path_text, pointer = provenance["source_locator"].split("#/", 1)
-                parts = pointer.split("/")
-                doc = json.loads(pathlib.Path(path_text).read_text(encoding="utf-8"))
-                if isinstance(doc, list):
-                    item = doc[int(parts[0])]
-                else:
-                    item = doc.get(parts[0], [])[int(parts[1])]
-                fetched[(path_text, "wiresweep", record["seq"])] = _source_text(item, "wiresweep")
+                try:
+                    path_text, pointer = provenance["source_locator"].split("#/", 1)
+                    parts = pointer.split("/")
+                    doc = json.loads(pathlib.Path(path_text).read_text(encoding="utf-8"))
+                    if isinstance(doc, list):
+                        item = doc[int(parts[0])]
+                    else:
+                        item = doc.get(parts[0], [])[int(parts[1])]
+                    fetched[(path_text, "wiresweep", record["seq"])] = _source_text(item, "wiresweep")
+                except (OSError, ValueError, TypeError, AttributeError, IndexError, KeyError):
+                    continue
     defects = []
     checked = 0
     for record in sample:
@@ -283,15 +304,20 @@ def _fidelity_sample(ledger: pathlib.Path, sample_size: int) -> dict[str, Any]:
         expected_fidelity = "verbatim" if source == "legacy_store" else "transcript" if source in {"corpus", "wiresweep"} else record["fidelity"]
         if record.get("fidelity") != expected_fidelity:
             defects.append({"seq": record["seq"], "source_locator": locator, "issue": "fidelity/source class mismatch"})
-        if source == "wiresweep":
-            observed = fetched.get((locator.split("#/", 1)[0], source, record["seq"]))
-        elif source in {"legacy_store", "corpus"}:
-            if "#/line/" in locator:
-                path, number = locator.split("#/line/", 1); number = int(number)
+        try:
+            if source == "wiresweep":
+                observed = fetched.get((locator.split("#/", 1)[0], source, record["seq"]))
+            elif source in {"legacy_store", "corpus"}:
+                if "#/line/" in locator:
+                    path, number = locator.split("#/line/", 1); number = int(number)
+                else:
+                    path, number = locator.rsplit(":", 1); number = int(number)
+                observed = fetched.get((path, source, number))
             else:
-                path, number = locator.rsplit(":", 1); number = int(number)
-            observed = fetched.get((path, source, number))
-        else:
+                observed = None
+        except (ValueError, TypeError, AttributeError):
+            observed = None
+        if source not in {"wiresweep", "legacy_store", "corpus"}:
             defects.append({"seq": record["seq"], "source": source, "issue": "sample parser unavailable"})
             continue
         checked += 1
@@ -301,9 +327,10 @@ def _fidelity_sample(ledger: pathlib.Path, sample_size: int) -> dict[str, Any]:
             defects.append({"seq": record["seq"], "source_locator": locator, "issue": "source speaker mismatch"})
         elif observed[2] is not None and provenance.get("source_ts_raw") != observed[2]:
             defects.append({"seq": record["seq"], "source_locator": locator, "issue": "source timestamp mismatch"})
-    enough = total >= sample_size and len(sample) == len(chosen) and checked == len(sample)
+    enough = len(sample) == required and checked == len(sample)
     return {"status": "PASS" if enough and not defects else "FAIL",
-            "sampled": checked, "required": sample_size, "seed": 20261208,
+            "sampled": checked, "required": required, "requested": sample_size,
+            "ledger_total": total, "seed": 20261208,
             "defects": defects, "probes": [
                 {"seq": row["seq"], "source": row["sources"][0]["source"],
                  "source_locator": row["sources"][0]["source_locator"]} for row in sample]}

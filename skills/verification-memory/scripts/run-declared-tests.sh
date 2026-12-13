@@ -3,7 +3,7 @@
 # declared in its capability-manifest.json (the suite's proprioception).
 #
 # Discovery is manifest-driven: this script walks skills/*/capability-manifest.json
-# + core/executive/capability-manifest.json (the same set validate-manifest.sh
+# + core/*/capability-manifest.json (the same set validate-manifest.sh
 # --all checks), parses each `tests` entry {path, kind}, and runs every declared
 # test against the suite root. No per-region wiring — add a test to any module's
 # manifest and it becomes part of the next verification pass automatically.
@@ -60,7 +60,9 @@ MANIFESTS=()
 for f in "$SUITE_ROOT"/skills/*/capability-manifest.json; do
     [ -f "$f" ] && MANIFESTS+=("$f")
 done
-[ -f "$SUITE_ROOT/core/executive/capability-manifest.json" ] && MANIFESTS+=("$SUITE_ROOT/core/executive/capability-manifest.json")
+for f in "$SUITE_ROOT"/core/*/capability-manifest.json; do
+    [ -f "$f" ] && MANIFESTS+=("$f")
+done
 
 if [ "$LIST_ONLY" -eq 1 ]; then
     echo "Declared tests (manifest-driven discovery):"

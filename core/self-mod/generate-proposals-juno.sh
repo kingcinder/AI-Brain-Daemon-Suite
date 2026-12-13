@@ -511,7 +511,9 @@ if isinstance(fm, dict) and fm:
             sys.exit(5)
         gated[nk] = v
     prop["files"] = gated
-if not str(prop.get("proposal_id", "")).startswith("prop"):
+if not pathguard.valid_proposal_id(prop.get("proposal_id")):
+    # LLM-supplied id is untrusted and becomes proposals/<id>.json
+    # downstream; replace anything that is not a single safe component.
     prop["proposal_id"] = "prop_juno_" + hashlib.sha256(content.encode()).hexdigest()[:12]
 prop["content"] = content if content.endswith("\n") else content + "\n"
 # drop b64 from stored form after decode (keep optional)

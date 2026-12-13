@@ -2,9 +2,12 @@
 """Shared path-safety helpers for the self-mod pipeline.
 
 Single source of truth for:
-  * proposal-target path normalization (norm)
+  * proposal-target path normalization (norm / lexical_rel / canonical_rel)
   * immutable-core matching (is_immutable / resolved_is_immutable)
   * suite-escape resolution (resolve_in_suite)
+  * grader/test-harness exclusion (is_grader_path / declared_test_paths)
+  * proposal_id / module-name validation (valid_proposal_id /
+    valid_module_name) — both become filesystem path components
 
 Used by check-target.sh (the gate) and apply-patch.sh (the writer) so the
 two can never disagree about what a path means — the divergence that once
@@ -17,6 +20,9 @@ and `import pathguard`.
 """
 
 import fnmatch
+import json
+import posixpath
+import re
 from pathlib import Path
 
 
@@ -104,6 +110,120 @@ def resolve_in_suite(suite: Path, rel: str) -> Path | None:
         return abs_path
     except ValueError:
         return None
+
+
+def lexical_rel(rel: str) -> str:
+    """Lexically canonical suite-relative form: collapse '.'/'..' components
+    WITHOUT touching the filesystem (no symlink resolution).
+
+    'skills/x/../../core/self-mod/y' -> 'core/self-mod/y'. This is the form
+    immutable/ownership/grader checks must see: matching the raw spelling
+    let traversal aliases walk straight past every prefix/glob check while
+    still resolving inside the suite. Absolute paths and paths that climb
+    above the suite root keep their leading '/' or '../' so containment
+    checks still reject them."""
+    rel = norm(rel)
+    if not rel:
+        return rel
+    out = posixpath.normpath(rel)
+    return "" if out == "." else out
+
+
+def canonical_rel(suite: Path, rel: str) -> str | None:
+    """Fully resolved suite-relative POSIX path, or None if it escapes.
+
+    resolve() follows symlinks and collapses '..', so this names the file
+    a write would actually land on — the only form safe to check against
+    the immutable list, module ownership, and grader exclusions."""
+    resolved = resolve_in_suite(suite, rel)
+    if resolved is None:
+        return None
+    return resolved.relative_to(suite.resolve()).as_posix()
+
+
+# ── Grader / test-harness exclusion ──────────────────────────────────────────
+# A proposal must never modify the machinery that grades it: the top-level
+# test harness tree, the verification sweep runner + sealed suite, any test
+# a live manifest declares (the sweep executes exactly those), or an
+# existing capability-manifest.json (it declares the tests and the
+# immutable flag — editing it in the graded proposal would let the proposal
+# rewrite its own exam). This is enforcement of the existing gate, not an
+# addition to immutable-paths.list: creating a NEW module's manifest/tests
+# stays legal (they are not yet any live grader), which check-target
+# handles via its new_module path.
+GRADER_EXACT = {
+    "skills/verification-memory/scripts/run-declared-tests.sh",
+    "skills/verification-memory/scripts/run-module-tests.sh",
+}
+GRADER_PREFIXES = (
+    "tests/",
+    "skills/verification-memory/sealed-suite/",
+)
+
+
+def declared_test_paths(suite: Path) -> set[str]:
+    """Every test path declared by a live capability manifest (skills/* and
+    core/*), in lexical-canonical form. Unreadable manifests are skipped
+    here; check-target rejects a target whose owning manifest is invalid."""
+    out: set[str] = set()
+    suite = suite.resolve()
+    for base in ("skills", "core"):
+        root = suite / base
+        if not root.is_dir():
+            continue
+        for man in sorted(root.glob("*/capability-manifest.json")):
+            try:
+                data = json.loads(man.read_text())
+            except Exception:
+                continue
+            for t in data.get("tests") or []:
+                p = (t or {}).get("path", "") if isinstance(t, dict) else ""
+                if p:
+                    out.add(lexical_rel(str(p)))
+    return out
+
+
+def is_grader_path(rel: str, declared_tests: set[str] | None = None,
+                   *, manifest_is_grader: bool = True) -> bool:
+    """True if the (lexical or canonical) rel path names grader machinery.
+
+    manifest_is_grader=False lets apply-patch create a brand-new module's
+    manifest (no live manifest exists yet to tamper with); check-target
+    keeps it True for existing modules and exempts new_module explicitly.
+    """
+    rel = lexical_rel(rel)
+    if not rel:
+        return False
+    if rel == "tests" or rel.startswith(GRADER_PREFIXES):
+        return True
+    if rel in GRADER_EXACT:
+        return True
+    if declared_tests and rel in declared_tests:
+        return True
+    if manifest_is_grader and posixpath.basename(rel) == "capability-manifest.json":
+        return True
+    return False
+
+
+# ── Identifier validation ────────────────────────────────────────────────────
+# proposal_id is interpolated into filesystem paths across the pipeline
+# (proposals/<id>.json, backups/<id>/, deploys/<id>.json), so it must be a
+# single safe path component: no separators, no '..', no leading dot/dash.
+# Existing ids (prop_<hex>, prop_demo_ok, test-prop-1, c1) all match.
+_PROPOSAL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)*$")
+_MODULE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+
+
+def valid_proposal_id(pid) -> bool:
+    return (isinstance(pid, str) and 0 < len(pid) <= 128
+            and _PROPOSAL_ID_RE.match(pid) is not None)
+
+
+def valid_module_name(name) -> bool:
+    """Module names become path components (skills/<module>/...); same
+    single-component discipline as proposal_id, minus dots."""
+    return (isinstance(name, str) and 0 < len(name) <= 128
+            and _MODULE_RE.match(name) is not None)
 
 
 def patch_targets(diff: str) -> list[str]:

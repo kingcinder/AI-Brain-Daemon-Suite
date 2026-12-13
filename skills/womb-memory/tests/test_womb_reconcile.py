@@ -97,7 +97,8 @@ def _gestation(gid="g1"):
             "envelope": {"disk_gb": 10, "gpu_minutes": 60, "agent_turns": 100,
                          "used": {"disk_gb": 0, "gpu_minutes": 0,
                                   "agent_turns": 0}},
-            "trials": {"internal_pass_rate": 0.9},
+            "trials": {"measured_by": "trial-verifier-1", "at": NOW,
+                       "metrics": {"internal_pass_rate": 0.9}},
             "midwife": {"reader": "verifier-1", "at": NOW,
                         "verdict": "concur", "notes": ""},
             "baseline_eval": None, "created_at": NOW,
@@ -129,6 +130,10 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
              "tier": "harness_transcript_unadjudicated"}]
     (cdir / "corpus.jsonl").write_text(
         "\n".join(json.dumps(x) for x in rows) + "\n")
+    (cdir / "manifest.json").write_text(json.dumps(
+        {"gestation_id": "g1", "version": 1, "total_admitted": len(rows),
+         "tier_mix": {"harness_transcript_unadjudicated": len(rows)},
+         "quarantine_unresolved": 0}))
     st = json.loads(state_path.read_text())
     st["gestations"][0]["corpus"]["hash"] = sweep.corpus_hash(str(cdir))
     state_path.write_text(json.dumps(st))

@@ -5,7 +5,7 @@
 # and appends it to the patrol log. Changes nothing. Ever.
 # Juno Moneta, 2026-11-24.
 set -u
-WS="$HOME/.juno-brain/workspace"
+WS="${BRAIN_WORKSPACE:-${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.juno-brain/workspace}}}"
 NOW=$(date '+%Y-%m-%d %H:%M:%S %Z')
 now_epoch=$(date +%s)
 warn=0

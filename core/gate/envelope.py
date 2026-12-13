@@ -37,6 +37,7 @@ $WORKSPACE, else $OPENCLAW_WORKSPACE, else ~/.juno-brain/workspace.
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -45,6 +46,7 @@ MANDATORY = ["signal_id", "origin", "source_id", "ts", "type",
 ORIGINS = {"external", "organ", "juno", "job", "supra"}
 URGENCIES = {"routine", "elevated", "critical"}
 BUILTIN_DESTINATIONS = {"helm-queue", "brain-signals"}
+SIGNAL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 
 
 def workspace():
@@ -76,6 +78,8 @@ def validate(env, ws):
             reasons.append(f"missing mandatory field: {field}")
     if reasons:
         return reasons
+    if not isinstance(env["signal_id"], str) or not SIGNAL_ID_RE.match(env["signal_id"]):
+        reasons.append("invalid signal_id: must match [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}")
     if env["origin"] not in ORIGINS:
         reasons.append(f"origin not in {sorted(ORIGINS)}: {env['origin']!r}")
     if env["urgency"] not in URGENCIES:

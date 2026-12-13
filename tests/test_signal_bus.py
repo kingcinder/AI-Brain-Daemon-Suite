@@ -92,7 +92,8 @@ class BusTests(unittest.TestCase):
         first = json.loads(invoke("--envelope", event))
         self.assertEqual(json.loads(invoke("--envelope", event)), dict(first, duplicate=True, scored=False))
         first.pop("ingress")
-        self.assertEqual(json.loads(invoke("--stdin", {"envelope": event})), first)
+        self.assertEqual(json.loads(invoke("--stdin", {"envelope": event})),
+                         dict(first, duplicate=True, scored=False))
         invoke("--process")
         (memory / ".signal-checkpoints/thalamus-gate").unlink()
         invoke("--process")

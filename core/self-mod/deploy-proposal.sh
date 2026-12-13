@@ -36,7 +36,15 @@ while [[ $# -gt 0 ]]; do
 done
 
 [ -f "$PROPOSAL" ] || { echo "deploy requires --proposal" >&2; exit 2; }
-PID=$(jq -r .proposal_id "$PROPOSAL")
+PID=$(jq -r '.proposal_id // empty' "$PROPOSAL")
+# proposal_id becomes a path component (backups/<id>/, deploys/<id>.json,
+# proposals/<id>.json) — validate with the shared pathguard definition
+# before any filesystem use.
+valid_pid() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
+}
+valid_pid "$PID" || { echo "{\"error\":\"invalid_proposal_id\"}" >&2; exit 1; }
 LOCK_DIR="${LOCK_DIR:-$WORKSPACE/memory/locks/self-mod-deploy}"
 # shellcheck source=/dev/null
 source "$ROOT/core/locks/rwlock.sh"
@@ -45,7 +53,10 @@ source "$ROOT/core/locks/rwlock.sh"
 DEPLOY_CHECK=$(mktemp "${TMPDIR:-/tmp}/aibrain-deploy-check.XXXXXX")
 bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL" >"$DEPLOY_CHECK" \
   || { echo "deploy: target check failed"; cat "$DEPLOY_CHECK"; rm -f "$DEPLOY_CHECK"; exit 1; }
-rm -f "$DEPLOY_CHECK"
+# Kept until after backup: accepted[].target is the gate's canonical form of
+# every write path (target_paths + files map + patch headers). Backing up
+# the proposal's raw spellings instead would let traversal aliases write
+# backup files outside BACKUP_DIR and miss files-map/patch-only targets.
 
 # Optional re-eval unless skip
 if [ "$SKIP_EVAL" -eq 0 ]; then
@@ -74,7 +85,8 @@ while IFS= read -r t; do
     mkdir -p "$BACKUP_DIR/$(dirname "$t")"
     echo "__MISSING__" > "$BACKUP_DIR/$t.missing"
   fi
-done < <(jq -r '(.target_paths // .targets // [])[]?' "$PROPOSAL")
+done < <(jq -r '[.accepted[].target] | unique[]' "$DEPLOY_CHECK")
+rm -f "$DEPLOY_CHECK"
 
 # Write lock held until apply/reject
 if ! rwlock_write_acquire "$LOCK_DIR" 120 20; then

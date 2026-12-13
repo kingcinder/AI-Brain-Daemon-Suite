@@ -31,10 +31,10 @@ class Roster(unittest.TestCase):
             self.assertTrue((SKILLS / script).is_file(), script)
             subprocess.run(["bash", "-n", SKILLS / script], check=True)
         # Neither additional skill needs self-modification authority for testing.
-        for name in sorted(roster | {"womb-memory", "memory-well", "mnemonic-membrane"}):
+        for name in sorted(roster | {"womb-memory", "memory-well", "mnemonic-membrane", "turn-boundary"}):
             folder = SKILLS / name
             self.assertTrue((folder / "SKILL.md").is_file(), name)
-            if name in ("immune-system-memory", "mnemonic-membrane"):
+            if name in ("immune-system-memory", "mnemonic-membrane", "turn-boundary"):
                 continue
             manifest = json.loads((folder / "capability-manifest.json").read_bytes())
             self.assertEqual(manifest["module"], name)

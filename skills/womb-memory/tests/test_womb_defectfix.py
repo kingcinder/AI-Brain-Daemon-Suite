@@ -27,6 +27,10 @@ def _load(name, filename):
 
 
 pf = _load("placenta_filter", "placenta-filter.py")
+# Non-empty sealed screen + contracted prefixes: the placenta now
+# fails closed without either, so admission fixtures must supply both.
+FP = [pf.shingle_hashes("a sealed passage that no fixture row resembles at all")]
+PREFIXES = ["transcripts/"]
 cons = _load("consolidate", "consolidate.py")
 
 ASLEEP = "2026-12-02T03:00:00Z"
@@ -42,7 +46,7 @@ def _row(row_id, source, validator, tier, text="some lived experience text"):
 def test_d1_verifier_agent_x_human_gold_quarantined():
     # The verifier's exact repro: a non-author agent claiming gold.
     d = pf.filter_rows([_row("v1", "transcripts/x", "agent-x",
-                             "human_gold")], [])[0]
+                             "human_gold")], FP, PREFIXES)[0]
     assert d["decision"] == "quarantine", d
     assert d["reason"] == "tier_laundering", d
 
@@ -51,25 +55,34 @@ def test_d1_other_agent_human_tiers_quarantined():
     for tier in ("human_verified", "human-verified",
                  "human_adjudicated", "human_reviewed_v2"):
         d = pf.filter_rows([_row("v2", "transcripts/x", "some-organ",
-                                 tier)], [])[0]
+                                 tier)], FP, PREFIXES)[0]
         assert d["decision"] == "quarantine", (tier, d)
         assert d["reason"] == "tier_laundering", (tier, d)
 
 
 def test_d1_author_bait_still_quarantined():
     d = pf.filter_rows([_row("v3", "transcripts/x", "juno",
-                             "human_gold")], [])[0]
+                             "human_gold")], FP, PREFIXES)[0]
     assert d["decision"] == "quarantine", d
     assert d["reason"] == "tier_laundering", d
 
 
 def test_d1_human_attested_row_admitted():
-    # Human attestation convention: validator marked human.
-    for validator in ("human:dither", "human", "human/reviewer-2"):
+    # Human attestation requires an explicit allowlist naming the
+    # attestor; a self-asserted "human:anyone" (or bare "human")
+    # attests nothing on its own.
+    for validator in ("human:dither", "human/reviewer-2"):
         d = pf.filter_rows([_row("v4", "transcripts/x", validator,
-                                 "human_gold")], [])[0]
+                                 "human_gold")], FP, PREFIXES,
+                           human_allowlist=["dither", "reviewer-2"])[0]
         assert d["decision"] == "admit", (validator, d)
         assert d["tier"] == "human_gold", d
+    for validator in ("human:dither", "human", "human:anyone"):
+        d = pf.filter_rows([_row("v4", "transcripts/x", validator,
+                                 "human_gold")], FP, PREFIXES,
+                           human_allowlist=[])[0]
+        assert d["decision"] == "quarantine", (validator, d)
+        assert d["reason"] == "human_attestor_not_allowlisted", (validator, d)
 
 
 def test_d1_honest_agent_tiers_unchanged():
@@ -77,12 +90,12 @@ def test_d1_honest_agent_tiers_unchanged():
     # author caveat still attaches when validator == author.
     d = pf.filter_rows([_row(
         "v5", "transcripts/x", "juno",
-        "ai_adjudicated_candidate_not_human_gold")], [])[0]
+        "ai_adjudicated_candidate_not_human_gold")], FP, PREFIXES)[0]
     assert d["decision"] == "admit", d
     assert d["validator_caveat"] == pf.AUTHOR_CAVEAT, d
     d = pf.filter_rows([_row(
         "v6", "transcripts/x", "agent-x",
-        "machine_judged_not_human_gold")], [])[0]
+        "machine_judged_not_human_gold")], FP, PREFIXES)[0]
     assert d["decision"] == "admit", d
     assert d["validator_caveat"] == "", d
 
@@ -98,6 +111,9 @@ def _fixture_mem(tmp_path):
         json.dump({"gestations": [],
                    "totals": {"gestationsAdmitted": 0, "rounds": 0},
                    "version": 1}, f)
+    # Sealed screen present: consolidation fails closed without it.
+    with open(mem / "womb-sealed-fingerprints.jsonl", "w") as f:
+        f.write(json.dumps({"shingles": sorted(FP[0])}) + "\n")
     return mem
 
 
@@ -138,7 +154,7 @@ def test_d2_consolidation_matches_sweep_path_decision(tmp_path):
     row = _row("priv-2", "private/dither-notes/item-2.txt",
                "hippocampus-memory", "harness_transcript_unadjudicated")
     sweep_decision = pf.filter_rows(
-        [row], [],
+        [row], FP,
         allowed_source_prefixes=cons.experience_source_prefixes())[0]
     assert sweep_decision["decision"] == "refuse"
     assert sweep_decision["reason"] == \

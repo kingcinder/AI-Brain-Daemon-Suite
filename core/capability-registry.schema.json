@@ -19,7 +19,7 @@
         "required": ["name", "type", "source"],
         "properties": {
           "name": { "type": "string" },
-          "type": { "type": "string", "enum": ["state_file", "inference_call", "scalar", "event"] },
+          "type": { "type": "string", "enum": ["state_file", "inference_call", "scalar", "event", "queue"] },
           "source": { "type": "string", "description": "Path or identifier of the input origin, e.g. 'pfc-state.json'" },
           "required": { "type": "boolean", "default": true }
         }
@@ -32,7 +32,7 @@
         "required": ["name", "type", "target"],
         "properties": {
           "name": { "type": "string" },
-          "type": { "type": "string", "enum": ["state_write", "log_entry", "scalar", "event"] },
+          "type": { "type": "string", "enum": ["state_write", "log_entry", "scalar", "event", "queue_entry"] },
           "target": { "type": "string" }
         }
       }

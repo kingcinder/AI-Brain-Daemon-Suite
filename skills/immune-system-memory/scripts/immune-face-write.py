@@ -15,8 +15,9 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-HOME = os.path.expanduser("~")
-WS = os.path.join(HOME, ".juno-brain/workspace")
+WS = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+      or os.environ.get("OPENCLAW_WORKSPACE")
+      or os.path.expanduser("~/.juno-brain/workspace"))
 MEM = os.path.join(WS, "memory")
 FACE = os.path.join(WS, "IMMUNE_STATE.md")
 PT = ZoneInfo("America/Los_Angeles")
@@ -25,12 +26,12 @@ PT = ZoneInfo("America/Los_Angeles")
 def tail_patrol_block():
     path = os.path.join(MEM, "immune-patrol.log")
     if not os.path.exists(path):
-        return [], None
+        return [], None, None
     with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read()
     blocks = text.split("## Immune patrol — ")
     if len(blocks) < 2:
-        return [], None
+        return [], None, None
     last = blocks[-1]
     lines = [ln.rstrip() for ln in last.splitlines()]
     stamp = lines[0].strip() if lines else None
