@@ -1,0 +1,135 @@
+{
+  "format": "jsonl.gz-shards-v1",
+  "source_manifest": "a5-uncapped-passages-manifest-2026-12-08.jsonl.gz",
+  "full_manifest_gzip_sha256": "5e3fe7b8bcb59a49d47a43961ada3f566c4d7b9848c8b70af287f76efc8dbe84",
+  "full_manifest_decompressed_sha256": "503bc10cfe10fd3c317214eda75ce9d34ee24cec1d570541960aec9b81a700e4",
+  "total_row_count": 526523,
+  "shards": [
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-001.jsonl.gz",
+      "row_start": 1,
+      "row_end": 40000,
+      "row_count": 40000,
+      "gzip_bytes": 3678710,
+      "gzip_sha256": "5967fb8f57ef2223bc7c36cbe16c45380d56b17c99d2b2de5a7fd628897591d9",
+      "decompressed_sha256": "f8fbc62fe7646bd60ac6ee5feb05dd17a7736bb36851f8483e9a352b4b312621"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-002.jsonl.gz",
+      "row_start": 40001,
+      "row_end": 80000,
+      "row_count": 40000,
+      "gzip_bytes": 3666644,
+      "gzip_sha256": "f9a676b3927203ec342cfe2b1e519b6672264577e28e5fb79001b7942efe7de7",
+      "decompressed_sha256": "32fb49dada731126aea74cff08ca591d535627f70f89d503adcd2a1f702c0287"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-003.jsonl.gz",
+      "row_start": 80001,
+      "row_end": 120000,
+      "row_count": 40000,
+      "gzip_bytes": 3677476,
+      "gzip_sha256": "a06dc5a8830e3c59bab7c0396c30c19b8721d767c1f6b2d8abed699fc73c78a1",
+      "decompressed_sha256": "e7e4fb64801b6c427ad03319e378436a9dd83f29d14f066a7796386d4740892e"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-004.jsonl.gz",
+      "row_start": 120001,
+      "row_end": 160000,
+      "row_count": 40000,
+      "gzip_bytes": 3656173,
+      "gzip_sha256": "153ecba20234ed546411d61c1e6016f5fea7cbf95e59c3a21769b7842a4a62de",
+      "decompressed_sha256": "4f922d277208955bd1989a71a2abe43406f464379027f7c6f19f09d873f6640e"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-005.jsonl.gz",
+      "row_start": 160001,
+      "row_end": 200000,
+      "row_count": 40000,
+      "gzip_bytes": 3670849,
+      "gzip_sha256": "5cac887916e4649d8a478fc6ed32c43fb09792a5456142b798ac34f51574afb2",
+      "decompressed_sha256": "dec5417f621825918317561e8b6c502730090362a612500b5bac740c79726bcc"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-006.jsonl.gz",
+      "row_start": 200001,
+      "row_end": 240000,
+      "row_count": 40000,
+      "gzip_bytes": 3671342,
+      "gzip_sha256": "ac7b06f6c8d4edeed689ce28ce6bb8175cfb605f47fa4e60937b1ebc15de6b78",
+      "decompressed_sha256": "48147938d8bc3a5f8be69beac5206000edbfad6780a85ba6c021d60209eb34e7"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-007.jsonl.gz",
+      "row_start": 240001,
+      "row_end": 280000,
+      "row_count": 40000,
+      "gzip_bytes": 3671698,
+      "gzip_sha256": "40bb263dcf5a708047c2e2b23bec5869e115e9755fccb64fcba5c26a19bf1f24",
+      "decompressed_sha256": "2ea638233b2b79ee6a74dd66b5dc3fff2e6f56ebb6506a712f871df8121eabf7"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-008.jsonl.gz",
+      "row_start": 280001,
+      "row_end": 320000,
+      "row_count": 40000,
+      "gzip_bytes": 3669407,
+      "gzip_sha256": "31897478119f736889263773f53c0541e21e908a86605d9f635eb99deaeaad6a",
+      "decompressed_sha256": "050679fca55c301e62610cc577ac39e63bf5ebcb4863c8c7a5184ae4bc888178"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-009.jsonl.gz",
+      "row_start": 320001,
+      "row_end": 360000,
+      "row_count": 40000,
+      "gzip_bytes": 3670217,
+      "gzip_sha256": "ce8bf6cbfa823367e47ad3ab89111a3699ee01eff5d20272360e78e5c81e0a9f",
+      "decompressed_sha256": "db5cfaa994d9a261dba9cb153b6467ba9202d4a66a083aac21d11ecbbad6288e"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-010.jsonl.gz",
+      "row_start": 360001,
+      "row_end": 400000,
+      "row_count": 40000,
+      "gzip_bytes": 3668894,
+      "gzip_sha256": "5fbaafe5d28b0d85543be7aab4b70c5319e7b4baff27c9d2ceeeca0ff01fb377",
+      "decompressed_sha256": "c40effa7ca1534a49bbadc3d2629cad2f0ae0c5ebd82bce23805eda0b15606a5"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-011.jsonl.gz",
+      "row_start": 400001,
+      "row_end": 440000,
+      "row_count": 40000,
+      "gzip_bytes": 3665053,
+      "gzip_sha256": "d83a3320528e5c7d621854b81b58adadca6981307cc865ccb8e7ab9edfc27081",
+      "decompressed_sha256": "18516af45e17e362050f44c7bf27de26f55b3f99c89a5a76f2adffa81b9cc267"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-012.jsonl.gz",
+      "row_start": 440001,
+      "row_end": 480000,
+      "row_count": 40000,
+      "gzip_bytes": 3672951,
+      "gzip_sha256": "aeeeb057caed95b49abef7944cf626407d09986703d417fbfce89277818b38f9",
+      "decompressed_sha256": "3ae3d7642806cfe3aca3bfd88b99fd6d908013ddf20706a0cb7db0c7b3dc7e2d"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-013.jsonl.gz",
+      "row_start": 480001,
+      "row_end": 520000,
+      "row_count": 40000,
+      "gzip_bytes": 3672790,
+      "gzip_sha256": "0a3f0fd19d6896566b8e6ac61f0f862fe357f8e4c0480e5bc9b5dabc6a4ae210",
+      "decompressed_sha256": "b1e335bf7cfbb6c97fa735c3d250a4f1081cb3afcbe3a2e55817c86ead34c3c2"
+    },
+    {
+      "path": "a5-uncapped-passages-manifest-2026-12-08.part-014.jsonl.gz",
+      "row_start": 520001,
+      "row_end": 526523,
+      "row_count": 6523,
+      "gzip_bytes": 599568,
+      "gzip_sha256": "c9d6ac2b28073f6c1c812b781219078e73b930d91fd09b3eb5052b346da424fb",
+      "decompressed_sha256": "a984b1a44fae8fda192f4ada3fb11c2bb1c0e943fd71492f512adfabc4921334"
+    }
+  ]
+}
