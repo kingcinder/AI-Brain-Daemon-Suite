@@ -227,6 +227,22 @@ class Fixture(unittest.TestCase):
         self.assertEqual(result["leaked_groups"], [], "stalled result left a process group alive")
         self.assertNotEqual(result["returncode"], 0)
 
+    def test_empty_success_result_is_not_reported_as_answer(self):
+        calls = self.ws / "result.calls"
+        self.stub_openclaw(
+            f'case "$1" in\n'
+            '  juno:enqueue) printf fixture-1-1;;\n'
+            f'  juno:result) n=0; [ ! -f "{calls}" ] || n=$(cat "{calls}"); '
+            f'n=$((n+1)); printf "%s" "$n" > "{calls}"; '
+            'if [ "$n" -eq 1 ]; then exit 0; else printf READY; exit 0; fi;;\n'
+            '  *) exit 4;;\n'
+            'esac')
+        result = self.run_ask(1)
+        self.assertFalse(result["timed_out"], "empty result fixture exceeded hard deadline")
+        self.assertEqual(result["returncode"], 0, result["stderr"])
+        self.assertEqual(result["stdout"], b"READY",
+                         "empty successful read was reported instead of polling for answer")
+
     def test_term_stops_wrapper_and_stalled_shim_group(self):
         self.stub_openclaw('case "$1" in\n  juno:enqueue) sleep 10;;\n  *) exit 4;;\nesac')
         env = dict(self.env, PATH=str(self.ws / "bin") + ":/usr/bin:/bin")

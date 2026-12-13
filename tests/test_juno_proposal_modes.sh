@@ -40,7 +40,9 @@ case "${1:-}" in
     [ ! -f "$MEM/spawn-queue.jsonl" ] || jq -c 'select(.type == "juno")' "$MEM/spawn-queue.jsonl"
     ;;
   drain:respond)
-    cat > "$MEM/juno-results/$2.txt"
+    tmp="$MEM/juno-results/$2.tmp.$$"
+    cat > "$tmp"
+    mv "$tmp" "$MEM/juno-results/$2.txt"
     ;;
   *) echo "unsupported fixture openclaw verb: ${1:-}" >&2; exit 2 ;;
 esac

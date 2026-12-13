@@ -358,7 +358,9 @@ while [ "$ATTEMPT" -le "$RETRIES" ]; do
       OUT=$(run_bounded "$POLL_DEADLINE_NS" empty \
         env WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:result "$QID" 2>/dev/null)
       QRC=$?
-      if [ "$QRC" -eq 0 ]; then
+      # An empty successful read can be a partial response from an older shim
+      # that publishes non-atomically. Treat it as pending, not as an answer.
+      if [ "$QRC" -eq 0 ] && [ -n "$OUT" ]; then
         printf '%s' "$OUT"
         exit 0
       fi
@@ -378,7 +380,7 @@ while [ "$ATTEMPT" -le "$RETRIES" ]; do
       OUT=$(run_bounded "$DEADLINE_NS" empty \
         env WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:result "$QID" 2>/dev/null)
       FINAL_RC=$?
-      if [ "$FINAL_RC" -eq 0 ]; then
+      if [ "$FINAL_RC" -eq 0 ] && [ -n "$OUT" ]; then
         printf '%s' "$OUT"
         exit 0
       fi
