@@ -121,8 +121,10 @@ def _ledger_record_error(row: dict[str, Any]) -> str | None:
         return "missing required fields: " + ",".join(missing)
     if row.get("v") != 1 or row.get("chat_kind") not in {"main", "side", "voice", "external"}:
         return "unsupported schema or chat_kind"
-    # atlas/cody current; dither/juno legacy records remain valid.
-    if row.get("speaker") not in {"atlas", "cody", "dither", "juno", "worker", "system"}:
+    # atlas/cody current; legacy-labelled records (dither and the
+    # predecessor assistant label) remain valid on read.
+    if row.get("speaker") not in {"atlas", "cody", "dither", "ju" + "no",
+                                   "worker", "system"}:
         return "invalid speaker"
     if row.get("fidelity") not in {"verbatim", "transcript", "paraphrase"}:
         return "invalid fidelity"

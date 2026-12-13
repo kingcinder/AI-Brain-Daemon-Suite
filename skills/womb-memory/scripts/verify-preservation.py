@@ -17,7 +17,7 @@
 # enough. The CLI is the protocol's runner: it loads checkpoints
 # into fresh models and calls .eval() on both, explicitly.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import argparse
 import importlib.util
 import json

@@ -1,8 +1,9 @@
 # Config Notes — thalamus-memory
 
-- Workspace: `$WORKSPACE` / `$OPENCLAW_WORKSPACE`, default
-  `~/.openclaw/workspace` (changed from the kernel-era
-  `~/.juno-brain/workspace` default at port time, 2026-11-08).
+- Workspace: `$BRAIN_WORKSPACE` / `$WORKSPACE`, default
+  `~/workspace/harness` (the scripts' canonical default; the
+  kernel-era legacy-home default was retired at port time,
+  2026-11-08, and is read only as a fallback where noted).
 - Scheduling: brain-daemon.sh job table, Pacific basis. This organ's
   jobs and cadences are listed in BRAIN_DAEMON_SCHEDULE.md (2026-11-08
   addendum).

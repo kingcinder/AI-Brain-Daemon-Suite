@@ -37,9 +37,9 @@
                        present on the gestation (Task 5; the Womb
                        never writes its own). A dissent is a read
                        that BLOCKS term; it never satisfies it.
-  7. gate_signature  — Juno-as-gate's T3 signature record at
+  7. gate_signature  — Atlas-as-gate's T3 signature record at
                        memory/womb-gate/<id>.t3-signed.json explicitly
-                       naming this gestation, signed_by "atlas-gate" (legacy "juno-gate" valid),
+                       naming this gestation, signed_by "atlas-gate" (legacy signer valid),
                        with a timestamp (and, when it binds a
                        corpus_hash, that hash). An empty {} record
                        signs nothing.

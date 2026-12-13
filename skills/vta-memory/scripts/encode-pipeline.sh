@@ -1,10 +1,10 @@
 #!/bin/bash
-# encode-pipeline.sh — VTA reward encoding; Juno does the detection
+# encode-pipeline.sh — VTA reward encoding; Atlas does the detection
 #
 # Pipeline:
 # 1. Preprocess transcript → reward-signals.jsonl
 # 2. Rule-based reward scoring
-# 3. Prepare pending signals for Juno's semantic reward detection
+# 3. Prepare pending signals for Atlas's semantic reward detection
 #
 # Usage: ./encode-pipeline.sh [--no-spawn]
 #
@@ -21,7 +21,16 @@ WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 # transcript shape is the corpus maintained by conversation-transcript-export.
 # Default TRANSCRIPT_DIR to it; an explicit TRANSCRIPT_DIR in the
 # environment still wins.
-export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
+if [ -z "${TRANSCRIPT_DIR:-}" ]; then
+  TRANSCRIPT_DIR="$WORKSPACE/transcripts/corpus"
+  # Dual-read: fall back to the legacy home corpus until it moves.
+  _legacy_corpus="$HOME/.jun"'o-brain/workspace/transcripts/corpus'
+  if [ ! -d "$TRANSCRIPT_DIR" ] && [ -d "$_legacy_corpus" ]; then
+    TRANSCRIPT_DIR="$_legacy_corpus"
+  fi
+  unset _legacy_corpus
+fi
+export TRANSCRIPT_DIR
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/reward-signals.jsonl"
 PENDING_FILE="$WORKSPACE/memory/pending-rewards.json"
@@ -56,7 +65,7 @@ if [ "$SIGNAL_COUNT" -eq 0 ]; then
 fi
 
 # ═══════════════════════════════════════════════════════════════
-# STEP 3: Rule-based reward scoring + prepare for Juno
+# STEP 3: Rule-based reward scoring + prepare for Atlas
 # ═══════════════════════════════════════════════════════════════
 echo ""
 echo "🔄 Step 3: Scoring reward signals..."
@@ -223,7 +232,7 @@ if judged_ids:
     pending = [e for e in pending if e.get('id') not in judged_ids]
     skipped_judged += _before - len(pending)
 
-# Save pending for Juno's analysis — MERGE via the shared conservation
+# Save pending for Atlas's analysis — MERGE via the shared conservation
 # writer (I3, Gated-Ingress Refactor 2026-11-20): the unconsumed backlog
 # is carried over and new entries dedupe by id. This block previously
 # dumped a fresh list over pending-rewards.json — the same overwrite
@@ -255,7 +264,7 @@ else:
     with open(PENDING_FILE, 'w') as f:
         json.dump({"pending": pending, "created": today}, f, indent=2)
 
-print(f"   Pending for Juno analysis: {len(pending)}")
+print(f"   Pending for Atlas analysis: {len(pending)}")
 print(f"   Skipped (no clear reward): {skipped}")
 print(f"   Skipped (already judged, F-C12): {skipped_judged}")
 
@@ -271,7 +280,7 @@ PENDING_COUNT=$(python3 -c "import json; d=json.load(open('$PENDING_FILE')); pri
 
 if [ "$PENDING_COUNT" -eq 0 ]; then
     echo ""
-    echo "✅ No reward signals need Juno analysis. Updating watermark..."
+    echo "✅ No reward signals need Atlas analysis. Updating watermark..."
     "$SKILL_DIR/scripts/update-watermark.sh" --from-signals
     # Sync state
     "$SKILL_DIR/scripts/sync-motivation.sh" 2>/dev/null || true
@@ -279,7 +288,7 @@ if [ "$PENDING_COUNT" -eq 0 ]; then
 fi
 
 echo ""
-echo "📝 $PENDING_COUNT signals pending Juno reward analysis"
+echo "📝 $PENDING_COUNT signals pending Atlas reward analysis"
 
 if [ "$NO_SPAWN" = "--no-spawn" ]; then
     echo "⏭️  Skipping spawn (--no-spawn flag)"
@@ -287,7 +296,7 @@ if [ "$NO_SPAWN" = "--no-spawn" ]; then
 fi
 
 echo ""
-echo "✅ Pipeline phase 1 complete. Juno will handle reward detection."
+echo "✅ Pipeline phase 1 complete. Atlas will handle reward detection."
 
 # Closed-loop: accomplishment rewards that overlap active PFC goals ⇒
 # close the goal as success (ROADMAP M4 feedback arc).

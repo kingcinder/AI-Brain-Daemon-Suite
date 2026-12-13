@@ -17,7 +17,7 @@ state files from the scripts' actual references, and scheduling from
 | Component | Purpose |
 |---|---|
 | `scripts/decay-sense.sh` | Return channels toward baseline (12% per run, every 4h) |
-| `scripts/encode-pipeline.sh` | Full interoceptive encoding pipeline 1. Preprocess transcripts for signals 2. Apply rule-based signals directly (no Juno ask needed for insula) |
+| `scripts/encode-pipeline.sh` | Full interoceptive encoding pipeline 1. Preprocess transcripts for signals 2. Apply rule-based signals directly (no Atlas ask needed for insula) |
 | `scripts/generate-dashboard.sh` | Generate unified Brain Dashboard (all 7 modules) All generate-dashboard.sh scripts in the suite are identical except for |
 | `scripts/get-state.sh` | Print current interoceptive state |
 | `scripts/load-sense.sh` | Human-readable state for session context injection |

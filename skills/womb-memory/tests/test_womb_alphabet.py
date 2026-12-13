@@ -21,7 +21,7 @@ BARS = {"version": 2, "sha256": "f" * 64}
 def certificate():
     return {
         "scope": "lineage",
-        "signed_by": "juno-gate",
+        "signed_by": "atlas-gate",
         "signed_at": "2026-12-05T00:00:00Z",
         "verified_by": "independent-verifier",
         "builder": "codex",

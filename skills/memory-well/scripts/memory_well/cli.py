@@ -12,7 +12,8 @@ import sys
 from zoneinfo import ZoneInfo
 
 from .canonical import GENESIS, record_hash
-from .ledger import WellStore, whole_run_lock
+from .ledger import (LEGACY_ASSISTANT_SPEAKER, WellStore, canonical_speaker,
+                     whole_run_lock)
 
 try:
     LA = ZoneInfo("America/Los_Angeles")
@@ -20,10 +21,15 @@ except Exception:  # Windows dev hosts may lack IANA data; deployment uses syste
     LA = dt.timezone(dt.timedelta(hours=-8), "PST")
 UTC = dt.timezone.utc
 # Current speakers, plus legacy labels still present on old records.
-# Querying cody/atlas also matches legacy dither/juno records; querying
-# dither/juno matches only those legacy records.
-SPEAKERS = {"atlas", "cody", "dither", "juno", "worker", "system"}
-SPEAKER_EXPANSION = {"cody": ("cody", "dither"), "atlas": ("atlas", "juno")}
+# Legacy labels are accepted on read and mapped to cody/atlas: the derived
+# index stores the canonical speaker, and expansion also covers a stale
+# pre-migration index that still carries the legacy label.
+SPEAKERS = {"atlas", "cody", "dither", LEGACY_ASSISTANT_SPEAKER, "worker", "system"}
+SPEAKER_EXPANSION = {
+    "cody": ("cody", "dither"), "dither": ("cody", "dither"),
+    "atlas": ("atlas", LEGACY_ASSISTANT_SPEAKER),
+    LEGACY_ASSISTANT_SPEAKER: ("atlas", LEGACY_ASSISTANT_SPEAKER),
+}
 
 
 def home() -> pathlib.Path:
@@ -98,7 +104,7 @@ def reindex(root: pathlib.Path, *, only_if_stale: bool = False) -> tuple[int, st
             src = row["sources"][0]
             db.execute("INSERT INTO turns VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
                 row["seq"], row["ts_utc"], row["ts_local"], row["chat_id"], row["chat_kind"],
-                row["speaker"], row["fidelity"], src["source_locator"], src["source_id"],
+                canonical_speaker(row["speaker"]), row["fidelity"], src["source_locator"], src["source_id"],
                 json.dumps(row["sources"], ensure_ascii=False, separators=(",", ":")),
                 row["hash"], row["prev_hash"], row["text"], int(bool(row.get("sensitive"))),
                 row.get("record_type"), row.get("errata_of")))
@@ -179,6 +185,7 @@ def _gaps(root: pathlib.Path) -> list[dict]:
 
 def _hit(row: sqlite3.Row, full: bool, score: float | None = None) -> dict:
     value = dict(row)
+    value["speaker"] = canonical_speaker(value.get("speaker"))
     value["sources"] = json.loads(value.pop("source_json"))
     value["cite"] = f"W{value['seq']}·{value['hash'][:10]}"
     value["sensitive"] = bool(value["sensitive"])
@@ -345,7 +352,7 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error("--fidelity values must be verbatim, transcript, or paraphrase")
             if set((args.speaker or "").split(",")) - SPEAKERS - {""}:
                 parser.error("--speaker values must be atlas, cody, worker, or system "
-                             "(legacy dither/juno also accepted)")
+                             "(legacy speaker labels also accepted)")
             if not _fts_query(args.terms):
                 parser.error("query must contain a searchable word or phrase")
             result = _search(root, args.terms, args)
@@ -353,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             if set((args.speaker or "").split(",")) - SPEAKERS - {""}:
                 parser.error("--speaker values must be atlas, cody, worker, or system "
-                             "(legacy dither/juno also accepted)")
+                             "(legacy speaker labels also accepted)")
             if not _fts_query(args.terms):
                 parser.error("query must contain a searchable word or phrase")
             args.rank = args.rank or "chrono"
@@ -372,7 +379,6 @@ def main(argv: list[str] | None = None) -> int:
             if args.both:
                 args.speaker = "atlas"
                 envelope["atlas_hits"] = _search(root, args.terms, args, ["verbatim", "transcript", "paraphrase"])["hits"]
-                envelope["juno_hits"] = envelope["atlas_hits"]  # legacy key
         _output(envelope, args.json)
         return 0
     if args.command in ("get", "context", "verify-cite"):
@@ -399,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
             # Exact sequence retrieval uses the authoritative record, not a
             # possibly stale or altered derived-index row.
             hit = dict(target)
+            hit["speaker"] = canonical_speaker(hit.get("speaker"))
             hit["cite"] = f"W{hit['seq']}·{hit['hash'][:10]}"
             hit["sensitive"] = bool(hit.get("sensitive"))
             if hit["sensitive"]:

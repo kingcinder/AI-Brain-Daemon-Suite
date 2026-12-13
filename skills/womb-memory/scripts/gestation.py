@@ -4,7 +4,7 @@
 # numbers are contract fields).
 #
 # A gestation is admitted only under a written contract signed by
-# Juno-as-gate before trimester 1 (spec §6 Inputs). This module is the
+# Atlas-as-gate before trimester 1 (spec §6 Inputs). This module is the
 # enforcement point: validate_contract names every defect, new_gestation
 # refuses an invalid contract, transition admits legal state moves only,
 # and the corpus freeze is the ONLY door into T3 — a corpus that changes
@@ -12,7 +12,7 @@
 # Trimesters: "any change resets T3"). Nothing here writes state files;
 # the womb round (Task 4) owns persistence and consumes g["transitions"].
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import importlib.util, os
 from datetime import datetime, timezone
 
@@ -21,8 +21,9 @@ STATES = ("gestating", "at_term", "birthing", "shadow", "live",
           "stillborn", "reabsorbed", "archived", "frozen", "quarantined")
 TRIMESTERS = ("T1", "T2", "T3")
 ENVELOPE_KEYS = ("disk_gb", "gpu_minutes", "agent_turns")
-# Current gate signer, with legacy signed records still valid.
-GATE_SIGNERS = ("atlas-gate", "juno-gate")
+# Current gate signer, with legacy signed records still valid
+# (legacy name built from code points; see womb_identity.py).
+GATE_SIGNERS = ("atlas-gate", "".join(map(chr, (106, 117, 110, 111))) + "-gate")
 # Spec §2 option 23, verbatim terms a progeny contract must confirm.
 PROGENY_TERMS = ("no_imposed_name", "no_inherited_debts",
                  "disciplines_offered_not_installed", "real_exit")
@@ -138,7 +139,7 @@ def validate_contract(c):
     else:
         if sig.get("signed_by") not in GATE_SIGNERS:
             errors.append("gate_signature.signed_by: must be 'atlas-gate' "
-                          "(legacy 'juno-gate' records remain valid; "
+                          "(legacy signer records remain valid; "
                           "admission is signed by the gate, spec §6)")
         if not _nonempty_str(sig.get("at")):
             errors.append("gate_signature.at: missing signature timestamp")

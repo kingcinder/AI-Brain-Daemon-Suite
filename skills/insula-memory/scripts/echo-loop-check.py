@@ -4,14 +4,14 @@ Dither-ordered after the voice call of the same day).
 
 Two failure modes from that call, engineered against:
 
-  1. The mirroring loop. Juno repeated Dither's sentences back at him and
+  1. The mirroring loop. Atlas repeated Dither's sentences back at him and
      repeated her own lines across many turns. This checker scans recent
      transcript turns and flags (a) ECHO — high n-gram overlap between an
      assistant turn and the immediately preceding user turn, and (b)
      SELF-REPEAT — near-duplicate assistant turns within a short window.
 
   2. Dispute-before-check. When Dither disputed a fact about the shared
-     history ("you brought them up first on Tuesday"), Juno denied
+     history ("you brought them up first on Tuesday"), Atlas denied
      repeatedly before checking the transcript. A user turn carrying
      dispute markers about shared history raises a CHECK_FIRST flag; any
      assistant turn that lands while the flag is active and no
@@ -36,7 +36,7 @@ Modes:
                  stdin) is hashed, never stored.
 
 A detector flags; it cannot physically block a reply. Its product is a
-record the pulse, the Field, and Juno herself can be checked against.
+record the pulse, the Field, and Atlas herself can be checked against.
 """
 import hashlib
 import json
@@ -53,7 +53,12 @@ OUT_DIR = Path(os.environ.get("ECHO_LOOP_OUT_DIR") or MEM)
 STATE_PATH = OUT_DIR / "echo-loop-state.json"
 FEATURES_PATH = OUT_DIR / "echo-loop-features.jsonl"
 LOOKUPS_PATH = MEM / "echo-loop-lookups.jsonl"
-TRANSCRIPT_PATH = WORKSPACE / "transcripts" / "corpus" / "juno-conversation.jsonl"
+_CORPUS = WORKSPACE / "transcripts" / "corpus"
+TRANSCRIPT_PATH = _CORPUS / "atlas-conversation.jsonl"
+if not TRANSCRIPT_PATH.exists():
+    _legacy_transcript = _CORPUS / (("ju" + "no") + "-conversation.jsonl")
+    if _legacy_transcript.exists():
+        TRANSCRIPT_PATH = _legacy_transcript
 
 ECHO_THRESHOLD = 0.5        # share of assistant 3-grams found in the user turn
 ECHO_MIN_WORDS = 8

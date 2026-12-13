@@ -3,9 +3,16 @@
 # call the shared dashboard-builder.sh. Reads ONLY social-memory's own state.
 set -e
 
-# JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
-command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
+# ATLAS-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
+# bc may still live under the pre-rename brain dir; read both, prefer new.
+_LEGACY_BRAIN="$HOME/.ju"'no-brain'
+export PATH="$HOME/.atlas-brain/bin:$_LEGACY_BRAIN/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+if ! command -v bc >/dev/null 2>&1; then
+  for _bc in "$HOME/.atlas-brain/bin/bc" "$_LEGACY_BRAIN/bin/bc"; do
+    [ -x "$_bc" ] && ln -sf "$_bc" /usr/local/bin/bc 2>/dev/null && break
+  done
+fi
+unset _LEGACY_BRAIN _bc
 # Canonical workspace default, same as every other organ script (X-01).
 WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE

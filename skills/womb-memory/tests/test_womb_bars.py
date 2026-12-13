@@ -50,7 +50,7 @@ def test_growth_policy_requires_pinned_registry(tmp_path):
     gate = tmp_path / "womb-gate"
     gate.mkdir()
     path = gate / "growth-policy.json"
-    policy = {"signed_by": "juno-gate", "signed_at": "2026-12-04T18:00:00Z",
+    policy = {"signed_by": "atlas-gate", "signed_at": "2026-12-04T18:00:00Z",
               "signed_round": 0, "expires_after_rounds": 10, "allowed_steps": ["F1"],
               "bar_registry": womb_bars.identity(womb_bars.load_registry())}
     path.write_text(json.dumps(policy), encoding="utf-8")

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # encode-pipeline.sh — Full interoceptive encoding pipeline
 # 1. Preprocess transcripts for signals
-# 2. Apply rule-based signals directly (no Juno ask needed for insula)
+# 2. Apply rule-based signals directly (no Atlas ask needed for insula)
 # 3. Sync state → INSULA_STATE.md
 # 4. Update dashboard
 # 5. Log event

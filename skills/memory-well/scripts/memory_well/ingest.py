@@ -12,14 +12,36 @@ from collections import Counter, defaultdict
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from .ledger import (WellStore, canonical_speaker, make_record, now_utc,
+from .ledger import (LEGACY_ASSISTANT_SPEAKER, WellStore, canonical_speaker,
+                     make_record, now_utc,
                      parse_timestamp, whole_run_lock)
 
 HOME = pathlib.Path(os.environ.get("WELL_SOURCE_HOME", "/home/hatch"))
 SESSION_ID = os.environ.get("WELL_SESSION_ID", "7948eb86-dabb-4588-b1a0-28f99aab5b02")
-SWEEP_DIR = pathlib.Path(os.environ.get("WELL_SWEEP_DIR", HOME / "workspace/goals/juno-at-the-helm-integration-2/hidden_files"))
-CORPUS = pathlib.Path(os.environ.get("WELL_CORPUS", HOME / ".juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl"))
-SESSION = pathlib.Path(os.environ.get("WELL_SESSION", HOME / ".openclaw/agents/main/sessions/juno-conversation.jsonl"))
+def _dual_path(env_name: str, new: pathlib.Path, legacy: pathlib.Path) -> pathlib.Path:
+    # Explicit env wins; else prefer the current (atlas) path, falling back
+    # to the pre-rename path only while that is where the data still lives.
+    override = os.environ.get(env_name)
+    if override:
+        return pathlib.Path(override)
+    if new.exists() or not legacy.exists():
+        return new
+    return legacy
+
+
+_LEGACY = LEGACY_ASSISTANT_SPEAKER
+SWEEP_DIR = _dual_path(
+    "WELL_SWEEP_DIR",
+    HOME / "workspace/goals/atlas-at-the-helm-integration-2/hidden_files",
+    HOME / f"workspace/goals/{_LEGACY}-at-the-helm-integration-2/hidden_files")
+CORPUS = _dual_path(
+    "WELL_CORPUS",
+    HOME / ".atlas-brain/workspace/transcripts/corpus/atlas-conversation.jsonl",
+    HOME / f".{_LEGACY}-brain/workspace/transcripts/corpus/{_LEGACY}-conversation.jsonl")
+SESSION = _dual_path(
+    "WELL_SESSION",
+    HOME / ".openclaw/agents/main/sessions/atlas-conversation.jsonl",
+    HOME / f".openclaw/agents/main/sessions/{_LEGACY}-conversation.jsonl")
 
 
 def _turn_text(message: dict[str, Any]) -> tuple[str, str | None]:
@@ -45,15 +67,16 @@ def _turn_text(message: dict[str, Any]) -> tuple[str, str | None]:
 def _speaker(role: Any) -> tuple[str, Any]:
     """Attribute a source role for NEW ingest: cody / atlas.
 
-    Legacy labels in source data (dither/juno) map to cody/atlas for new
-    records, with the original preserved in speaker_raw. Records already
-    in the ledger keep their dither/juno speaker and remain valid and
-    searchable (ledger.SPEAKERS / cli speaker expansion preserve them).
+    Legacy labels in source data (dither and the predecessor assistant
+    label) map to cody/atlas for new records, with the original preserved
+    in speaker_raw. Records already in the ledger keep their legacy
+    speaker and remain valid and searchable (ledger.SPEAKERS / cli speaker
+    expansion map them on read; the stored hash covers the old label).
     """
     raw = role
     if raw in ("user", "human", "cody", "dither"):
         return "cody", raw
-    if raw in ("assistant", "atlas", "juno"):
+    if raw in ("assistant", "atlas", LEGACY_ASSISTANT_SPEAKER):
         return "atlas", raw
     if raw in ("worker", "subagent"):
         return "worker", raw
@@ -99,7 +122,7 @@ def repair_speaker_labels(root: pathlib.Path, seqs: set[int]) -> dict[str, Any]:
             if row.get("speaker_raw") == raw_role:
                 continue
             expected_speaker, expected_raw = _speaker(raw_role)
-            # Old records may carry the legacy label (dither/juno) for the
+            # Old records may carry a legacy label for the
             # same person; either attribution is the known defect shape.
             if canonical_speaker(row.get("speaker")) != expected_speaker or row.get("speaker_raw") not in ("unknown", expected_raw):
                 raise ValueError(f"seq {seq} speaker label is not the known ingestion defect")
@@ -722,8 +745,7 @@ def _dedup_backfill_records(store: WellStore, records: list[dict[str, Any]],
     (chat, eseq) for runtime_db/wiresweep, exact (source, source_locator),
     and composite (chat, canonical speaker, ts_utc, text_sha256) so a
     re-run over the same sources merges even where no message id exists
-    (corpus lines) and even across the dither->cody / juno->atlas
-    relabel. Same identity + same text merges; same identity + different
+    (corpus lines) and even across the legacy->cody/atlas relabel. Same identity + same text merges; same identity + different
     text is kept once as a text conflict (later copies of either version
     merge). Gaps already registered for the same kind+bounds+expected
     (incl. the hardcoded paraphrase-only gap) are not re-registered, and

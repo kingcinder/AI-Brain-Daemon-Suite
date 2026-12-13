@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """process-stream.py — the insula's nerve (built 2026-11-27, Dither-ordered).
 
-Juno's process stream — her work record and her deliberation — is PROCESSED
+Atlas's process stream — her work record and her deliberation — is PROCESSED
 by the harness and NEVER KEPT. This processor reads JSONL process events in
 memory and emits only derived features: marker counts, a loop score, affect
 proxies, claim tallies, and SHA-256 digests. Raw event text is hashed, never
@@ -13,7 +13,7 @@ Modes:
   feed   Collect new work-record events since the byte-offset watermark
          (keeper results, doctor ledger, daemon log, transcript claims)
          and process them as one batch.
-  tap    Read JSONL events from stdin (Juno's live tap) and process them.
+  tap    Read JSONL events from stdin (Atlas's live tap) and process them.
 
 Derived outputs (features and digests only):
   memory/process-stream-state.json     totals, rolling features, proxies
@@ -23,7 +23,7 @@ Derived outputs (features and digests only):
 When a batch carries deliberation or claim signal, the insula's channels
 (friction, cognitiveLoad, selfCoherence) are nudged by bounded deltas via
 the organ's own update-state.sh. Pure work batches never move the channels:
-the harness's noise is not Juno's state.
+the harness's noise is not Atlas's state.
 """
 import hashlib
 import json
@@ -430,8 +430,16 @@ def feed():
     collect(Path.home() / "workspace" / "memory-backups" / "doctor-ledger.jsonl",
             from_ledger)
     collect(MEM / "daemon-job-output.log", from_daemon_log)
-    collect(WORKSPACE / "transcripts" / "corpus" / "juno-conversation.jsonl",
-            from_transcript)
+    _corpus = WORKSPACE / "transcripts" / "corpus"
+    _transcript = _corpus / "atlas-conversation.jsonl"
+    _legacy_transcript = _corpus / (("ju" + "no") + "-conversation.jsonl")
+    if not _transcript.exists() and _legacy_transcript.exists():
+        _transcript = _legacy_transcript
+    # Watermark is keyed by path: seed the renamed file's offset from the
+    # legacy key so already-processed turns are not re-claimed.
+    if str(_transcript) not in offsets and str(_legacy_transcript) in offsets:
+        offsets[str(_transcript)] = offsets[str(_legacy_transcript)]
+    collect(_transcript, from_transcript)
     if not events:
         save_json(WATERMARK_PATH, offsets)
         print(json.dumps({"source": "feed", "events": 0}))

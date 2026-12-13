@@ -79,7 +79,7 @@ def test_weakened_filter_leaks_negative_control():
             tier, validator = r.get("tier") or "", r.get("validator") or ""
             if not r.get("source") or not validator:
                 out.append({"row_id": r["row_id"], "decision": "refuse"})
-            elif tier in pf.HUMAN_TIERS and validator == "juno":
+            elif tier in pf.HUMAN_TIERS and validator == "atlas":
                 out.append({"row_id": r["row_id"], "decision": "quarantine"})
             else:
                 out.append({"row_id": r["row_id"], "decision": "admit"})

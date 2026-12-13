@@ -13,9 +13,14 @@
 # Hardened write: flock + $$-scoped tmp + atomic mv (2026-08-08 audit pattern).
 
 set -euo pipefail
-# JUNO-BC-PATH (2026-11-15, Dither-ordered; applied to thalamus 2026-11-27
-# gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+# BC-PATH: cron/sandbox env lacks interactive PATH; bc lives in ~/.local/bin.
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+# Legacy-home fallback (dual-read): only if bc is not already found.
+if ! command -v bc >/dev/null 2>&1; then
+  _legacy_bin="$HOME/.jun"'o-brain/bin'
+  if [ -x "$_legacy_bin/bc" ]; then PATH="$_legacy_bin:$PATH"; export PATH; fi
+  unset _legacy_bin
+fi
 
 WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"

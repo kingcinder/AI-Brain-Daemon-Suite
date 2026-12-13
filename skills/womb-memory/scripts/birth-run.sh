@@ -1,7 +1,7 @@
 #!/bin/bash
 # birth-run.sh — the Womb's parturition dispatch (plan Task 6, spec
 # §7c). FAIL CLOSED, always:
-#   exit 3 = REFUSED (no/invalid Juno-gate birth signature, stored
+#   exit 3 = REFUSED (no/invalid Atlas-gate birth signature, stored
 #     readiness not at_term, corpus hash no longer matches the frozen
 #     hash, or the corpus is the spike's fallback corpus —
 #     reason spike_real_corpus_pending — while the real-corpus spike

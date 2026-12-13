@@ -2,10 +2,10 @@
 
 All notable changes to the Prefrontal Cortex 🧭 skill.
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Atlas-direct scrub
 
-- llm-call.sh replaced by juno-ask.sh (identical copy in anterior-cingulate-memory): asks Juno through the helm queue; env is JUNO_*.
-- Semantic matching asks Juno via juno-ask.sh; matching method renamed semantic-llm → semantic-juno (decide.sh updated in lockstep).
+- llm-call.sh replaced by atlas-ask.sh (identical copy in anterior-cingulate-memory): asks Atlas through the helm queue; env is ATLAS_*.
+- Semantic matching asks Atlas via atlas-ask.sh; matching method renamed semantic-llm → semantic-atlas (decide.sh updated in lockstep).
 
 ## [1.0.0] - 2026-02-13
 

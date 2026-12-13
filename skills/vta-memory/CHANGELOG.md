@@ -2,9 +2,9 @@
 
 All notable changes to the VTA Memory ⭐ skill.
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Direct scrub (seat identity now Atlas)
 
-- Docs reworded Juno-direct: reward-signal classification is Juno-based.
+- Docs reworded direct: reward-signal classification is Atlas-based.
 
 ## [1.2.0] - 2026-02-11
 

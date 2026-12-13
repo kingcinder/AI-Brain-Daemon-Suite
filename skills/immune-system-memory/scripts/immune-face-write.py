@@ -81,7 +81,7 @@ def main():
                " 2026-11-24 is preserved as IMMUNE_STATE.seed-2026-11-24.md.")
     out.append("")
     if jam.get("jammed"):
-        out.append("## 🛑 IMMUNE JAM — THE SYSTEM IS JAMMED UNTIL JUNO REPAIRS IT")
+        out.append("## 🛑 IMMUNE JAM — THE SYSTEM IS JAMMED UNTIL ATLAS REPAIRS IT")
         out.append("")
         for j in jam.get("organs", []):
             out.append(f"- **{j.get('organ')}**: {j.get('cells')} immune cells accumulated "

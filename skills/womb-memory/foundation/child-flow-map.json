@@ -31,11 +31,11 @@
     },
     {
       "id": "helm-queue",
-      "source": "openclaw shim (sessions:spawn, juno:enqueue, cron add)",
-      "auxiliary_reader": "Juno via openclaw drain:next (helm decision queue)",
+      "source": "openclaw shim (sessions:spawn, atlas:enqueue, cron add)",
+      "auxiliary_reader": "Atlas via openclaw drain:next (helm decision queue)",
       "state_owner": "executive-function",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "append",
       "store": "memory/spawn-queue.jsonl",
@@ -46,10 +46,10 @@
     {
       "id": "helm-results",
       "source": "openclaw shim drain:ack/drain:respond + helm-keeper merges",
-      "auxiliary_reader": "helm-keeper watermark/compaction + Juno drain",
+      "auxiliary_reader": "helm-keeper watermark/compaction + Atlas drain",
       "state_owner": "executive-function",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "append",
       "store": "memory/spawn-results.jsonl",
@@ -60,10 +60,10 @@
     {
       "id": "helm-deadletter",
       "source": "openclaw shim (task failed 3 attempts)",
-      "auxiliary_reader": "Juno (helm-drain alarm) + invariant patrol freshness check",
+      "auxiliary_reader": "Atlas (helm-drain alarm) + invariant patrol freshness check",
       "state_owner": "executive-function",
       "recipients": [
-        "juno",
+        "atlas",
         "immune-system-memory"
       ],
       "semantics": "append",
@@ -74,7 +74,7 @@
     },
     {
       "id": "helm-health",
-      "source": "~/.juno-brain/bin/helm-keeper",
+      "source": "~/workspace/harness/bin/helm-keeper",
       "auxiliary_reader": "openclaw health + invariant patrol + DSIC digest",
       "state_owner": "heartbeat-memory",
       "recipients": [
@@ -88,16 +88,16 @@
       "sla_seconds": 600
     },
     {
-      "id": "juno-results",
-      "source": "Juno via openclaw drain:respond",
-      "auxiliary_reader": "juno-ask.sh pollers (organ scripts, agent-loop, generate-proposals-juno)",
+      "id": "atlas-results",
+      "source": "Atlas via openclaw drain:respond",
+      "auxiliary_reader": "atlas-ask.sh pollers (organ scripts, agent-loop, generate-proposals-atlas)",
       "state_owner": "executive-function",
       "recipients": [
         "executive-function",
         "organ-subscribers"
       ],
       "semantics": "merge",
-      "store": "memory/juno-results",
+      "store": "memory/atlas-results",
       "queue": true,
       "external_primitive": "broker-receipt",
       "sla_seconds": 14400
@@ -653,11 +653,11 @@
     },
     {
       "id": "self-mod-proposals",
-      "source": "core/self-mod/proposal-store.sh add (generate-proposals-juno, run-pipeline ingest, DSIC, Juno)",
+      "source": "core/self-mod/proposal-store.sh add (generate-proposals-atlas, run-pipeline ingest, DSIC, Atlas)",
       "auxiliary_reader": "gate ingress triage at add (critical defect-fix -> helm-queue) + rank-candidates.sh / run-pipeline.sh",
       "state_owner": "self-mod-runner",
       "recipients": [
-        "juno",
+        "atlas",
         "executive-function"
       ],
       "semantics": "merge",
@@ -755,11 +755,11 @@
     {
       "id": "self-mod-chinks",
       "source": "core/self-mod/chink-check.sh",
-      "auxiliary_reader": "generate-proposals-juno.sh / DSIC (proposal genesis)",
+      "auxiliary_reader": "generate-proposals-atlas.sh / DSIC (proposal genesis)",
       "state_owner": "verification-memory",
       "recipients": [
         "verification-memory",
-        "juno"
+        "atlas"
       ],
       "semantics": "merge",
       "store": "memory/self-mod/chinks-latest.json",
@@ -800,10 +800,10 @@
     {
       "id": "agent-sessions",
       "source": "core/agent-loop/agent-loop.sh",
-      "auxiliary_reader": "Juno (agent-loop continuation)",
+      "auxiliary_reader": "Atlas (agent-loop continuation)",
       "state_owner": "executive-function",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "append",
       "store": "memory/agent-sessions",
@@ -833,7 +833,7 @@
       "auxiliary_reader": "helm-drain",
       "state_owner": "glymphatic-memory",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "merge",
       "store": "memory/glymphatic-state.json",
@@ -858,10 +858,10 @@
     {
       "id": "clearance-archive",
       "source": "glymphatic-memory/clearance-sweep.sh",
-      "auxiliary_reader": "juno",
+      "auxiliary_reader": "atlas",
       "state_owner": "glymphatic-memory",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "append",
       "store": "memory/clearance-archive/",
@@ -875,7 +875,7 @@
       "auxiliary_reader": "helm-drain",
       "state_owner": "hypothalamus-memory",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "merge",
       "store": "memory/hypothalamus-state.json",
@@ -903,7 +903,7 @@
       "auxiliary_reader": "helm-drain",
       "state_owner": "claustrum-memory",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "merge",
       "store": "memory/claustrum-state.json",
@@ -941,7 +941,7 @@
     },
     {
       "id": "conversation-turns",
-      "source": "~/workspace/bin/conversation-ingress (main chat turns, origin external|juno) + conversation-wire-sweep backstop",
+      "source": "~/workspace/bin/conversation-ingress (main chat turns, origin external|atlas) + conversation-wire-sweep backstop",
       "auxiliary_reader": "thalamus-memory/scripts/gate.sh --process",
       "state_owner": "thalamus-memory",
       "recipients": [
@@ -1015,10 +1015,10 @@
     {
       "id": "pending-clean",
       "source": "immune-system-memory/scripts/filter-pending.py",
-      "auxiliary_reader": "Juno (backlog processing) feeding hippocampus summarize-pending",
+      "auxiliary_reader": "Atlas (backlog processing) feeding hippocampus summarize-pending",
       "state_owner": "immune-system-memory",
       "recipients": [
-        "juno",
+        "atlas",
         "hippocampus-memory"
       ],
       "semantics": "replace",
@@ -1030,10 +1030,10 @@
     {
       "id": "pending-held",
       "source": "immune-system-memory/scripts/filter-pending.py",
-      "auxiliary_reader": "Juno review only — held/quarantine partition, never auto-summarized",
+      "auxiliary_reader": "Atlas review only — held/quarantine partition, never auto-summarized",
       "state_owner": "immune-system-memory",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "replace",
       "store": "memory/pending-held.json",
@@ -1047,7 +1047,7 @@
       "auxiliary_reader": "helm-drain",
       "state_owner": "womb-memory",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "merge",
       "store": "memory/womb-state.json",
@@ -1072,10 +1072,10 @@
     {
       "id": "womb-corpus",
       "source": "womb-memory/gestation-sweep.sh",
-      "auxiliary_reader": "juno",
+      "auxiliary_reader": "atlas",
       "state_owner": "womb-memory",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "append",
       "store": "memory/womb-corpus/",
@@ -1086,10 +1086,10 @@
     {
       "id": "womb-births",
       "source": "womb-memory/gestation-sweep.sh",
-      "auxiliary_reader": "juno",
+      "auxiliary_reader": "atlas",
       "state_owner": "womb-memory",
       "recipients": [
-        "juno"
+        "atlas"
       ],
       "semantics": "append",
       "store": "memory/womb-births/",

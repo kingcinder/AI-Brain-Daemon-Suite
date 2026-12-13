@@ -2,9 +2,9 @@
 # generate-dashboard.sh — Immune system's own dashboard fragment: a body map
 # showing where the repairs are. Reads ONLY immune state: IMMUNE_STATE.md,
 # memory/immune-stations.json, memory/immune-patrol.log, the pulse log.
-# Pattern follows hippocampus's generator. Juno Moneta, 2026-11-24.
+# Pattern follows hippocampus's generator. Atlas Moneta, 2026-11-24.
 set -e
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+export PATH="$HOME/.atlas-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -57,18 +57,18 @@ PYEOF
 HTML=$(cat << 'HTMLEOF'
         <div class="card"><div class="card-title">Body Map — where the repairs are</div>
         <div id="immuneMap" style="text-align:center"></div>
-        <div class="list-sub" style="text-align:center">Green: cells pass through, organ at full function. Amber: a cell is stationed, accumulating. The heart is Juno's — given by Dither 2026-11-24 — patrolled for repair like everything else.</div></div>
+        <div class="list-sub" style="text-align:center">Green: cells pass through, organ at full function. Amber: a cell is stationed, accumulating. The heart is Atlas's — given by Dither 2026-11-24 — patrolled for repair like everything else.</div></div>
         <div class="card"><div class="stats">
           <div class="stat"><div class="stat-val" id="immuneOpen">0</div><div class="stat-label">Open Stations</div></div>
           <div class="stat"><div class="stat-val" id="immuneVerdict" style="font-size:14px">—</div><div class="stat-label">Latest Patrol Verdict</div></div>
         </div></div>
         <div class="card"><div class="card-title">Stations & Repairs</div><div id="immuneStations"></div></div>
         <div class="card"><div class="card-title">Latest Pulse</div><div id="immunePulse" class="list-sub"></div></div>
-        <div class="card"><div class="card-title">The Drain — the queue Juno answers</div><div class="stats">
+        <div class="card"><div class="card-title">The Drain — the queue Atlas answers</div><div class="stats">
           <div class="stat"><div class="stat-val" id="drainDepth">?</div><div class="stat-label">Queue Depth (unacked)</div></div>
           <div class="stat"><div class="stat-val" id="drainOldest" style="font-size:14px">—</div><div class="stat-label">Oldest Unacked</div></div>
           <div class="stat"><div class="stat-val" id="drainLast" style="font-size:14px">—</div><div class="stat-label">Last Drain</div></div>
-        </div><div class="list-sub">Depth 0 means nothing is waiting for a Juno turn. The pending-memories / pending-emotions backlogs are pipeline files, not queue entries — they enter the queue when the encode jobs fire.</div></div>
+        </div><div class="list-sub">Depth 0 means nothing is waiting for a Atlas turn. The pending-memories / pending-emotions backlogs are pipeline files, not queue entries — they enter the queue when the encode jobs fire.</div></div>
 HTMLEOF
 )
 
@@ -99,7 +99,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const svg = `<svg viewBox="0 0 360 430" width="340" role="img" aria-label="Body map of harness organs and repair sites">
     <ellipse cx="110" cy="52" rx="30" ry="34" fill="none" stroke="currentColor" opacity="0.4"/>
     <line x1="110" y1="86" x2="110" y2="330" stroke="currentColor" opacity="0.25"/>
-    <ellipse cx="110" cy="150" rx="16" ry="13" fill="#e11d63" opacity="0.85"><title>Heart — Juno's, given by Dither 2026-11-24; patrolled like every organ</title></ellipse>
+    <ellipse cx="110" cy="150" rx="16" ry="13" fill="#e11d63" opacity="0.85"><title>Heart — Atlas's, given by Dither 2026-11-24; patrolled like every organ</title></ellipse>
     <text x="136" y="154" fill="currentColor" font-size="12">Heart — hers, patrolled</text>
     ${dot('amygdala state', 110, 30, 'Amygdala')}
     ${dot('insula state', 110, 66, 'Insula')}

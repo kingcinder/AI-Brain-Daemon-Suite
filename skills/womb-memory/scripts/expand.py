@@ -20,7 +20,7 @@
 # <child.ckpt>.lineage.json — unrecorded randomness is not allowed;
 # the expansion must be replayable from the lineage record alone.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import argparse
 import hashlib
 import importlib.util

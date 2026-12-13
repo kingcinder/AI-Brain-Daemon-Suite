@@ -2,9 +2,9 @@
 
 All notable changes to the Insula — Interoceptive Awareness 🌡️ skill.
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Atlas-direct scrub
 
-- Docs reworded: interoception is rule-based and Juno-reviewed; no external model.
+- Docs reworded: interoception is rule-based and Atlas-reviewed; no external model.
 
 ## [0.2.0] - 2026-02-01
 

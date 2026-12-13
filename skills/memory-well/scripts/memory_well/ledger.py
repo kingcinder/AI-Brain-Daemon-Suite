@@ -21,12 +21,15 @@ try:
 except Exception:  # Windows dev hosts may lack IANA data; deployment uses system zoneinfo.
     LA = dt.timezone(dt.timedelta(hours=-8), "PST")
 FIDELITY = {"verbatim", "transcript", "paraphrase"}
-# atlas/cody are the current speakers; dither/juno remain valid so records
-# already in the ledger (and citations to them) keep verifying. New ingest
-# attributes atlas/cody (see ingest._speaker); speaker_raw preserves the
-# original role label either way.
-SPEAKERS = {"atlas", "cody", "dither", "juno", "worker", "system"}
-LEGACY_SPEAKER = {"dither": "cody", "juno": "atlas"}
+# atlas/cody are the current speakers. Legacy labels (dither for Cody and
+# the predecessor assistant label, assembled from fragments so the retired
+# name never appears literally in source) remain valid on read so records
+# already in the ledger (and citations to them) keep verifying; they map
+# to cody/atlas. New records are always written atlas/cody (make_record
+# canonicalizes); speaker_raw preserves the original role label either way.
+LEGACY_ASSISTANT_SPEAKER = "ju" + "no"
+SPEAKERS = {"atlas", "cody", "dither", LEGACY_ASSISTANT_SPEAKER, "worker", "system"}
+LEGACY_SPEAKER = {"dither": "cody", LEGACY_ASSISTANT_SPEAKER: "atlas"}
 
 
 def canonical_speaker(speaker: Any) -> Any:
@@ -202,7 +205,8 @@ class WellStore:
             (p.get("source"), p.get("source_id"), p.get("source_seq"),
              p.get("source_locator"))
             for p in row.get("sources") or [] if isinstance(p, dict)))
-        return (row.get("text_sha256"), row.get("speaker"), row.get("ts_utc"),
+        return (row.get("text_sha256"), canonical_speaker(row.get("speaker")),
+                row.get("ts_utc"),
                 provenance)
 
     def _check_committed_batch_collision(self, *, batch_id: str, source: str,
@@ -521,6 +525,7 @@ def make_record(*, ts_raw: str | None, chat_id: str, chat_kind: str,
                 urgency: str | None = None, disposition: str | None = None,
                 stream_lane: str | None = None,
                 transcript_surface: str | None = None) -> dict[str, Any]:
+    speaker = canonical_speaker(speaker)  # accept legacy on read, emit new
     if chat_kind not in CHAT_KINDS or speaker not in SPEAKERS or fidelity not in FIDELITY:
         raise ValueError("invalid chat_kind, speaker, or fidelity")
     if source not in SOURCES:

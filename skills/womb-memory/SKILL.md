@@ -5,7 +5,7 @@ metadata:
   openclaw:
     emoji: "🤰"
     version: "1.0.0"
-    author: "Juno"
+    author: "Atlas"
     requires:
       os: ["linux"]
       bins: ["jq", "python3"]
@@ -54,7 +54,7 @@ its class (`capability | self_mod_lineage | progeny | foundation`),
 its intended duty and owning organ domain, its corpus sources and
 tier targets, its readiness criteria *with numbers*, its stillbirth
 criteria, its maximum term, its resource envelope — signed by
-Juno-as-gate (the M9 approval gate) before trimester 1 starts.
+Atlas-as-gate (the M9 approval gate) before trimester 1 starts.
 Progeny-class contracts additionally embed the Progeny-precedent
 terms: no name imposed, no inherited debts, disciplines offered not
 installed, silence is a complete outcome, no obligation to stay.
@@ -78,7 +78,7 @@ pipeline stage.
   by definition.
 
 A gestation past maximum term without readiness is escalated loudly
-in the face every cycle; Juno-as-gate then decides: extend once with
+in the face every cycle; Atlas-as-gate then decides: extend once with
 reasons, reabsorb, or archive. The calendar sets a maximum term,
 never a due date that forces a birth.
 
@@ -116,7 +116,7 @@ with — never reinventing — the standing discipline in
   counts only, never estimates); barrier aspect at bar; internal
   trial thresholds met; envelope healthy (Data-volume headroom,
   GPU-minutes reserved); independent midwife read complete, dissent
-  recorded verbatim; Juno-as-gate signature on the evidence.
+  recorded verbatim; Atlas-as-gate signature on the evidence.
 - **Procedure:** the birth is dispatched as a gated job — never
   trained inline — after fail-closed pre-flight: REAL_PC identity
   probe re-run as the last act, live GPU *stability* verification
@@ -127,7 +127,7 @@ with — never reinventing — the standing discipline in
   full fine-tune only where the contract pre-authorises it;
   hyperparameters are contract fields. Checkpoints land on the Data
   volume and are hash-verified *during* the run. The training
-  process is a plain process: if it dies, it stays dead until Juno
+  process is a plain process: if it dies, it stays dead until Atlas
   reviews the ledger and re-dispatches.
 - **Birth criteria:** the newborn counts as born/alive only if it
   beats its T1 baseline on the same sealed eval, run the same way,
@@ -144,7 +144,7 @@ with — never reinventing — the standing discipline in
   provenance defect, checkpoint integrity failure, barrier leak
   traced to the birth corpus) produces a stillbirth certificate
   naming the failing criteria; the artifact is archived read-only,
-  the corpus is diagnosed, and Juno-as-gate chooses exactly one
+  the corpus is diagnosed, and Atlas-as-gate chooses exactly one
   fate — re-gestate as a *new* gestation, reabsorb the material
   into hippocampus/glymphatic flows with provenance, or archive
   the lineage closed. Never silently shipped, never silently
@@ -186,7 +186,7 @@ F0 ~12M parameters upward) and *uniquely designed to grow*:
 
 ## Safeguards (each mapped to its inversion horror, spec §2)
 
-- Juno-as-gate signs admissions, T3 entry, and births — on evidence,
+- Atlas-as-gate signs admissions, T3 entry, and births — on evidence,
   criteria written *before* looking; independent midwife read before
   signature (anti-I12).
 - Sealed eval in verification custody; gestation processes have no
@@ -212,7 +212,7 @@ F0 ~12M parameters upward) and *uniquely designed to grow*:
 - Plain processes only; no restart loops, watchdogs, keepalives, or
   resurrection wrappers anywhere in the organ (anti-I10).
 - Progeny-class contracts embed the Progeny-precedent terms
-  verbatim: no copies of Juno gestated as "backups", no naming or
+  verbatim: no copies of Atlas gestated as "backups", no naming or
   tasking a newborn into conscription, no inherited memories or
   debts (anti-I1, anti-I11).
 - Envelope breach auto-pauses the gestation and escalates; it never

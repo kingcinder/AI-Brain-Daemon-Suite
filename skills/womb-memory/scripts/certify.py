@@ -27,7 +27,7 @@ a separate later gate-signed step, §7d.5).
 Fail (any §7e criterion) -> stillbirth certificate naming the failing
 criteria, the eval/birth records archived read-only under
 memory/womb-births/stillborn/<id>/, a diagnosis ledgered, gestation
--> stillborn awaiting Juno-as-gate's fate choice (re-gestate as a
+-> stillborn awaiting Atlas-as-gate's fate choice (re-gestate as a
 NEW gestation / reabsorb / archive — never automatic). Two
 stillbirths on one contract hypothesis escalate to Cody via the
 ledger + stderr (§7e.4).
@@ -198,7 +198,9 @@ def _certify(args):
     if not failing:
         midwife = g.get("midwife") or {}
         reader = midwife.get("reader")
-        if not reader or reader.strip().lower() in ("atlas", "atlas-gate", "juno", "juno-gate") or midwife.get("verdict") not in ("concur", "dissent"):
+        sys.path.insert(0, SCRIPT_DIR)
+        import womb_identity
+        if not isinstance(reader, str) or not reader.strip() or womb_identity.is_gate_identity(reader) or midwife.get("verdict") not in ("concur", "dissent"):
             print("certify: REFUSED independent_birth_reader_missing: "
                   "an independent midwife read is required", file=sys.stderr)
             return 3
@@ -234,7 +236,7 @@ def _certify(args):
             f" (baseline {ev['baseline_score']}, birth "
             f"{ev['birth_score']}, margin {margin}, corpus "
             f"{'hash verified' if current == frozen else 'HASH MISMATCH'}); "
-            "fate is Juno-as-gate's choice — re-gestate as a new "
+            "fate is Atlas-as-gate's choice — re-gestate as a new "
             "gestation, reabsorb, or archive — never automatic")
     errors = validate_certificate(cert)
     if errors:

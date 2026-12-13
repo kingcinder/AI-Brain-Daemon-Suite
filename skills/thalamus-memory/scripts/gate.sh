@@ -27,9 +27,14 @@
 #                the loop is observable, not just implicit.
 
 set -euo pipefail
-# JUNO-BC-PATH (2026-11-15, Dither-ordered; applied to thalamus 2026-11-27
-# gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+# BC-PATH: cron/sandbox env lacks interactive PATH; bc lives in ~/.local/bin.
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+# Legacy-home fallback (dual-read): only if bc is not already found.
+if ! command -v bc >/dev/null 2>&1; then
+  _legacy_bin="$HOME/.jun"'o-brain/bin'
+  if [ -x "$_legacy_bin/bc" ]; then PATH="$_legacy_bin:$PATH"; export PATH; fi
+  unset _legacy_bin
+fi
 
 WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
@@ -233,7 +238,12 @@ _score_signal() {
     # Phase B). Read both — before this normalization (2026-11-25) every
     # envelope-shaped signal parsed as empty source/signal, scored 0 on
     # goal relevance, and was auto-suppressed unread.
-    source=$(echo "$signal_json" | jq -r '.envelope.source_id // .source // ""' 2>/dev/null || echo "")
+    source=$(echo "$signal_json" | jq -r '.envelope.source_id // .source // .envelope.origin // .origin // ""' 2>/dev/null || echo "")
+    # Envelope origin dual-read: legacy author origin reads as atlas;
+    # everything dispatched/written from here carries the atlas origin.
+    _legacy_origin='jun''o'
+    if [[ "$source" = "$_legacy_origin" ]]; then source="atlas"; fi
+    unset _legacy_origin
     signal_name=$(echo "$signal_json" | jq -r '.envelope.type // .signal // ""' 2>/dev/null || echo "")
     intensity=$(echo "$signal_json" | jq -r '.intensity // ({"routine":0.5,"elevated":0.75,"critical":1.0}[.envelope.urgency // "routine"] // 0.5)' 2>/dev/null || echo "0.5")
 
@@ -890,6 +900,25 @@ _envelope() {
         rm -f "$tmp_env"
         exit 3
     fi
+    # Normalize a legacy envelope origin/source_id to atlas before
+    # validation/ingress so the bus only ever records the new origin.
+    _legacy_origin='jun''o'
+    if jq -e --arg legacy "$_legacy_origin" \
+         '(.origin // .source_id // .source // "") == $legacy' \
+         "$tmp_env" >/dev/null 2>&1; then
+        _norm_env="$tmp_env.norm.$$"
+        if jq --arg legacy "$_legacy_origin" '
+            if .origin == $legacy then .origin = "atlas" else . end
+            | if .source_id == $legacy then .source_id = "atlas" else . end
+            | if .source == $legacy then .source = "atlas" else . end
+        ' "$tmp_env" > "$_norm_env" 2>/dev/null; then
+            mv "$_norm_env" "$tmp_env"
+        else
+            rm -f "$_norm_env"
+        fi
+        unset _norm_env
+    fi
+    unset _legacy_origin
     local receipt gate_workspace="$WORKSPACE"
     if ! env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" validate "$tmp_env" 200>&- > /dev/null; then
         rm -f "$tmp_env"

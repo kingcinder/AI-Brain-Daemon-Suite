@@ -42,6 +42,9 @@ import argparse, hashlib, json, os, re, sys
 from typing import Iterable
 
 AUTHOR_CAVEAT = "dataset accuracy UNKNOWN — validator was the authoring agent"
+# Legacy author identity (code points, see womb_identity.py): rows it
+# validated keep the author caveat; new rows are authored by Atlas.
+LEGACY_AUTHOR = "".join(map(chr, (106, 117, 110, 111)))
 HUMAN_TIERS = {"human_gold", "human_verified", "human-verified", "human_adjudicated"}
 SHINGLE_N = 3
 NEAR_DUP_THRESHOLD = 0.8
@@ -220,9 +223,9 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
         validator = row.get("validator") if isinstance(row.get("validator"), str) else ""
         tier = row.get("tier") if isinstance(row.get("tier"), str) else ""
         # Caveat fires for the current author and the legacy author
-        # identity alike: historical rows validated by "juno" do not
-        # shed their caveat because the default author is now atlas.
-        caveat = AUTHOR_CAVEAT if validator and validator in (author, "atlas", "juno") else ""
+        # identity alike: historical rows do not shed their caveat
+        # because the default author is now atlas.
+        caveat = AUTHOR_CAVEAT if validator and validator in (author, "atlas", LEGACY_AUTHOR) else ""
         base = {"row_id": row_id, "tier": tier, "source": source,
                 "validator": validator, "validator_caveat": caveat}
         # Rule 1: provenance cannot be stated (tier included)

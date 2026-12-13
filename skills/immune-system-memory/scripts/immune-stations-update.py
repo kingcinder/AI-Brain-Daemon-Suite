@@ -6,9 +6,9 @@
 #     and the aspect is placed on the fix queue (memory/immune-fix-queue.json)
 #   - a stationed aspect that now passes: station cleared (pass-through)
 #   - a failing aspect with no station: new station, cellsAccumulated = 1
-# Repairs themselves stay Juno's gated, checklist-bound work — this script
+# Repairs themselves stay Atlas's gated, checklist-bound work — this script
 # detects, accumulates, and escalates. It never treats.
-# Juno Moneta, 2026-11-24.
+# Atlas Moneta, 2026-11-24.
 import hashlib, json, os, re, sys, tempfile
 from datetime import datetime
 

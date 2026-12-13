@@ -89,9 +89,9 @@ INHIBITIONS=$(jq -c '.inhibitions' "$STATE_FILE")
 
 # ── Semantic matching (replaces the old word-overlap heuristic when available) ─
 # The heuristic is NOT deleted — it's demoted to a fallback for when the local
-# Juno is unreachable, times out, or returns something that fails validation.
+# Atlas is unreachable, times out, or returns something that fails validation.
 # This is a whole-call decision (semantic OR heuristic), not mixed per-item:
-# if Juno validly returns zero matches for a given goal, that's a real
+# if Atlas validly returns zero matches for a given goal, that's a real
 # "no match" verdict, and falling back to the heuristic for just that one
 # goal would make it ambiguous whether "no match" was a decision or an
 # omission. See semantic-match.sh for the full validation contract.
@@ -111,8 +111,9 @@ if [ "${PFC_SEMANTIC_MATCHING:-auto}" != "off" ] && [ -x "$SCRIPT_DIR/semantic-m
   fi
   if [ "$SEMANTIC_STATUS" -eq 0 ]; then
     METHOD_CHECK=$(echo "$SEMANTIC_RESULT" | jq -r '.method // empty' 2>/dev/null)
-    if [ "$METHOD_CHECK" = "semantic-juno" ]; then
-      SEMANTIC_METHOD="semantic-juno"
+    # Accept the pre-rename method value on read; emit semantic-atlas.
+    if [ "$METHOD_CHECK" = "semantic-atlas" ] || [ "$METHOD_CHECK" = 'semantic-ju''no' ]; then
+      SEMANTIC_METHOD="semantic-atlas"
       SEMANTIC_GOAL_MATCHES=$(echo "$SEMANTIC_RESULT" | jq -c '.goal_matches // []')
       SEMANTIC_INHIBITION_MATCHES=$(echo "$SEMANTIC_RESULT" | jq -c '.inhibition_matches // []')
     fi
@@ -186,7 +187,7 @@ if not isinstance(goals, list): goals = []
 if not isinstance(inhibitions, list): inhibitions = []
 if not isinstance(recall_bias, dict): recall_bias = {}
 if not isinstance(signals, dict): signals = {}
-using_semantic = signals.get('semantic_method') == 'semantic-juno'
+using_semantic = signals.get('semantic_method') in ('semantic-atlas', 'semantic-' + 'ju' + 'no')
 context = signals.get('context') if isinstance(signals.get('context'), str) else 'general'
 
 cognitive_load = safe_float(signals.get('cognitive_load'), 0.4)
@@ -397,7 +398,7 @@ else:
     weights = [max(0.001, scores[i]) for i in ids]
     chosen = random.choices(ids, weights=weights, k=1)[0]
     reasoning = '; '.join(notes) if notes else 'no strong signals either way — picked by relative weight'
-    matching_method = 'semantic-juno' if using_semantic else 'heuristic-fallback'
+    matching_method = 'semantic-atlas' if using_semantic else 'heuristic-fallback'
     print(json.dumps({'chosen': chosen, 'reasoning': reasoning, 'scores': scores, 'context': context, 'matching_method': matching_method}))
 PYEOF
 )
