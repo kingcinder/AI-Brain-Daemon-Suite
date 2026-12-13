@@ -78,10 +78,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install dependencies (jq, shellcheck)
+      - name: Install dependencies (bc, jq, shellcheck)
         run: |
           sudo apt-get update
-          sudo apt-get install -y jq shellcheck
+          sudo apt-get install -y bc jq shellcheck
 
       - name: Set up Python for Womb fixtures
         uses: actions/setup-python@v5
