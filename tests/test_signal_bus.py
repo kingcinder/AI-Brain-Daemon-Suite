@@ -90,7 +90,7 @@ class BusTests(unittest.TestCase):
             return result.stdout
 
         first = json.loads(invoke("--envelope", event))
-        self.assertEqual(json.loads(invoke("--envelope", event)), first)
+        self.assertEqual(json.loads(invoke("--envelope", event)), dict(first, duplicate=True, scored=False))
         first.pop("ingress")
         self.assertEqual(json.loads(invoke("--stdin", {"envelope": event})), first)
         invoke("--process")
@@ -121,6 +121,15 @@ class BusTests(unittest.TestCase):
         self.assertEqual(self.cursor.read_bytes(), before)
         for name in ("thalamus-gate", "thalamus-gate.next", "subscriber.reader.lock"):
             self.assertNotEqual(invoke(self.cursor.with_name(name), "").returncode, 0)
+
+    def test_legacy_score_file_blocks_replay_without_asserting_success(self):
+        legacy = self.path.parent / ".scored-signal-ids"
+        legacy.write_bytes(b"old\n")
+        for stage in ("ingress", "gate"):
+            with self.assertRaisesRegex(ValueError, "reconciliation"):
+                bus.transition(self.path, {"signal_id": "old"}, stage)
+        self.assertIsNone(bus.transition(self.path, {"signal_id": "older"}, "gate"))
+        self.assertEqual(legacy.read_bytes(), b"old\n")
 
     def test_interrupted_claim_never_replays(self):
         event = {"signal_id": "one", "value": 1}

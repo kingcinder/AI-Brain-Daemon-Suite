@@ -180,6 +180,8 @@ def transition(path, event, stage, result=None):
     if (not isinstance(key, str) or not key.strip() or len(key) > 256
             or event.get("signal_id", key) != key):
         raise ValueError("invalid signal identity")
+    if "\n" in key or "\r" in key:
+        raise ValueError("invalid multiline identity")
     payload = json.dumps(event, allow_nan=False, sort_keys=True, separators=(",", ":"))
     digest = hashlib.sha256(payload.encode()).hexdigest()
     root = path.parent / ".signal-effects"
@@ -189,6 +191,13 @@ def transition(path, event, stage, result=None):
     with (root / ".lock").open("a+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state = json.loads(record.read_bytes()) if record.exists() else {"digest": digest}
+        # The earlier ID-only journal was written before dispatch and cannot
+        # certify the payload or its outcome. Preserve it and refuse replay.
+        legacy = path.parent / ".scored-signal-ids"
+        if result is None and stage not in state and legacy.exists():
+            with legacy.open(encoding="utf-8") as stream:
+                if any(line.rstrip("\r\n") == key for line in stream):
+                    raise ValueError("legacy signal requires reconciliation")
         if state["digest"] != digest:
             raise ValueError("conflicting signal identity")
         if result is None:
