@@ -61,6 +61,25 @@ An isolated archive of the consolidated checkout received the turn-boundary dire
 
 The rider passed git apply --check, application and Bash syntax validation. In the Linux guest, the extracted block ran adjudication then packet generation with explicit workspace and 30-second limits. Forced timeouts were nonfatal but could leave no exit diagnostic. No live heartbeat or telemetry was started. The first guest run encountered Windows CRLF in patched files. After LF normalization the POSIX refusal suite passed 39 checks and skipped foundation parent-hash checks because the guest lacks PyTorch. These checks do not attest host authorization or establish custody.
 
+## Consolidated offline results
+
+The [current task ledger](status.json) supersedes interim task dispositions in closeout.json. It is pinned to source 67c36478b72fdfddba378e4e863c378aa0455cbf. [PR CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49049663655), [push CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49049660001) and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49049663541) passed. Locate the evidence commit with `git log -1 --format=%H -- docs_dev/harness-finishout/status.json`. No post-merge result or independent approval is implied.
+
+GitHub cancelled the gate at 14f3e68 when f3cde8d landed. At f3cde8d both scheduled gate jobs failed daemon validation because gate.sh lost execute permission. The successor restores that permission, preserves the duplicate response marker and refuses automatic replay of legacy ID-only claims. The [delivery report](../signal-flow-audit/delivery-receipts.md) includes measured overhead and the limitations of retention.
+
+The offline guest repeated the focused Phase 6 test and ten complete fresh-workspace Phase 6 runs at 14f3e68. All five focused tests and 15 checks in each complete run passed. The selected archive paths had no diff through 67c3647. These repetitions do not establish that the historical failure had only one cause.
+
+The [combined run](overlay-linux.txt) used an isolated archive of 67c3647 with the turn-boundary directory from dd63588, Womb file changes from f631c42 and 0a49dd8, and a temporary application of the rider. It did not combine Git histories. The two forced 124 results are expected timeout diagnostics. The test substituted a shell function for timeout only on the failure pass. No full live pulse ran. The parent-hash group skipped for missing PyTorch. On Windows, pytest with a fresh base directory separately passed 12 turn-boundary checks and 16 lifecycle and custody checks. An earlier default pytest directory had an inaccessible pytest-current link. The lifecycle test uses a dictionary containing an identifier and synthetic records. No model was launched for that test.
+
+### Compatibility and scope
+
+| Check | Observation | Boundary |
+| --- | --- | --- |
+| Same revision, manifest and flow version 1 | `python -I docs_dev/harness-finishout/compare_contracts.py` compared 22 packages, 52 distinct skill test paths and 77 flows with a fresh archive. Three negative controls were rejected. | JSON key order and formatting are normalized. Array order is significant. No general schema migration or installed-host comparison. |
+| Full and selective cycles | Eleven consumers produced bounded receipts. Matched controls changed only the tested reader outputs. | Ordinary mixed-writer coverage is partial. Only VTA has a direct concurrent firsthand/recall fixture here. |
+| Recall proposal controls | Eight exact matches from nine positives, zero emissions on ten other cases. | Explicit controls covered all nine. Literal matching remains separately opt-in. No independent quality claim. |
+| Instrument calibration | [Independent branch](https://github.com/kingcinder/AI-Brain-Daemon-Suite/tree/7819032f269f234132782be9403c313100a60f4f/docs_dev/rev6-inert-diagnostics) records exact finite comparisons and negative controls. | Inert values only. No tensor-level, cross-backend, model inheritance or identity claim. |
+
 ## Open work
 
-Source recovery remains partial. The remaining writer, recall, routing, custody and integration requirements need separate evidence. No live queue, model or deployment was exercised. No live acceptance is claimed.
+Preserve the recovered streams until the original Git metadata can be reconciled. Audit installed writers and prompts, review mixed-writer coverage and set storage and latency budgets. The [live runbook](../womb/evidence/memory-well-live-acceptance-runbook.md) starts with host identity and read-only inventory. The original private probes and an authorized 24-hour observation including a real replacement are outstanding. No private records, credentials, deployment, live activation or custody transfer are part of this evidence.
