@@ -92,7 +92,8 @@ def source_entry(path: Path, source_ts: Any, generated: datetime, threshold: int
 def load_json(path: Path) -> tuple[Any | None, str | None]:
     try:
         with path.open("r", encoding="utf-8") as handle:
-            return json.load(handle), None
+            value = json.load(handle)
+            return (value, None) if isinstance(value, dict) else (None, "parse")
     except FileNotFoundError:
         return None, "missing"
     except (OSError, UnicodeError, json.JSONDecodeError):

@@ -178,3 +178,61 @@ def test_flags_window_clears_old_findings_after_fifty_clean_turns(tmp_path):
     assert flags["refrain_hit"] is False
     assert flags["refrain_patterns"] == []
     assert flags["turns_processed_total"] == 56
+
+
+def test_duplicate_processes_and_interrupted_final_projection(tmp_path):
+    import concurrent.futures
+    import subprocess
+    import sys
+    ws = fixture_workspace(tmp_path)
+    turns = fixture_turns(tmp_path)
+    cmd = [sys.executable, str(SKILL_DIR / "scripts/turn_adjudicator.py"),
+           "--workspace", str(ws), "--turns-dir", str(turns)]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda _: subprocess.run(cmd, check=True, timeout=20, capture_output=True),
+                                range(4)))
+    assert sum(b"processed 6 new" in item.stdout for item in results) == 1
+    assert len(read_ledger(ws)) == 6
+    mem = ws / "memory"
+    ledger = mem / "turn-adjudication-ledger.jsonl"
+    before = ledger.read_bytes()
+    flags = mem / "turn-flags.json"
+    watermark = mem / "turn-adjudicator-watermark.json"
+    expected = json.loads(watermark.read_bytes())
+    watermark.unlink()
+    flags.unlink()
+    assert adjudicator_module.run_adjudicator(ws, turns) == 0
+    assert json.loads(watermark.read_bytes()) == expected
+    assert json.loads(flags.read_bytes())["turns_processed_total"] == 6
+    assert ledger.read_bytes() == before
+
+
+def test_partial_ledger_preserved_for_review(tmp_path):
+    import pytest
+    ws = fixture_workspace(tmp_path)
+    ledger = ws / "memory/turn-adjudication-ledger.jsonl"
+    ledger.write_bytes(b'{"signal_id":')
+    with pytest.raises(ValueError, match="partial"):
+        adjudicator_module.run_adjudicator(ws, fixture_turns(tmp_path))
+    assert ledger.read_bytes() == b'{"signal_id":'
+
+
+def test_wrong_json_shape_is_unknown(tmp_path):
+    ws = fixture_workspace(tmp_path)
+    (ws / "memory/helm-health.json").write_text("[]", encoding="utf8")
+    queue = packet_module.build_packet(ws)["sections"]["queue"]
+    assert queue["stale"] and queue["sources"][0]["error"] == "parse"
+
+
+def test_quoted_refrain_is_diagnostic_only(tmp_path):
+    ws = fixture_workspace(tmp_path)
+    turns = fixture_turns(tmp_path)
+    path = turns / "conv_005_refrain.json"
+    row = json.loads(path.read_bytes())
+    row["text"] = 'We are discussing the phrase "' + row["text"] + '" as an example.'
+    path.write_text(json.dumps(row), encoding="utf8")
+    adjudicator_module.run_adjudicator(ws, turns)
+    record = next(x for x in read_ledger(ws) if x["signal_id"] == row["signal_id"])
+    assert record["refrain_hits"]
+    assert not record["loop_detected"]
+    assert not set(record).intersection({"action", "veto", "relapse"})

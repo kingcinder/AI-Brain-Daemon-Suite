@@ -70,7 +70,7 @@ def jaccard(left: set[tuple[str, ...]], right: set[tuple[str, ...]]) -> float:
 def load_refrains() -> list[str]:
     try:
         patterns = json.loads(REFRAINS_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeError, json.JSONDecodeError):
         return []
     return [normalize_text(item) for item in patterns if isinstance(item, str) and item.strip()]
 
@@ -133,15 +133,18 @@ def read_ledger(ledger_path: Path) -> tuple[list[dict[str, Any]], set[str]]:
     try:
         with ledger_path.open("r", encoding="utf-8") as handle:
             for line in handle:
+                if not line.endswith("\n"):
+                    raise ValueError("partial adjudication ledger, review required")
                 if not line.strip():
                     continue
                 try:
                     row = json.loads(line)
                 except json.JSONDecodeError:
-                    continue
-                if isinstance(row, dict) and row.get("signal_id") is not None:
-                    rows.append(row)
-                    seen.add(str(row["signal_id"]))
+                    raise ValueError("invalid adjudication ledger") from None
+                if not isinstance(row, dict) or row.get("signal_id") is None or str(row["signal_id"]) in seen:
+                    raise ValueError("missing or duplicate adjudication identity")
+                rows.append(row)
+                seen.add(str(row["signal_id"]))
     except FileNotFoundError:
         pass
     return rows, seen
@@ -151,7 +154,7 @@ def load_watermark(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
         return value if isinstance(value, dict) else {}
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeError, json.JSONDecodeError):
         return {}
 
 
@@ -180,6 +183,19 @@ def write_flags(flags_path: Path, ledger_rows: list[dict[str, Any]]) -> None:
 def run_adjudicator(workspace: Path, turns_dir: Path) -> int:
     mem = workspace / "memory"
     mem.mkdir(parents=True, exist_ok=True)
+    # OS releases the lock on interruption. Acquire before reading any cursor.
+    with (mem / ".turn-adjudication.lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        return _adjudicate_locked(mem, turns_dir)
+
+
+def _adjudicate_locked(mem: Path, turns_dir: Path) -> int:
     ledger_path = mem / "turn-adjudication-ledger.jsonl"
     watermark_path = mem / "turn-adjudicator-watermark.json"
     flags_path = mem / "turn-flags.json"
@@ -219,6 +235,17 @@ def run_adjudicator(workspace: Path, turns_dir: Path) -> int:
             if source_turn and source_turn.get("role") == "juno":
                 previous_by_chat[str(source_turn.get("chat", ""))] = ngrams(words(str(source_turn.get("text", ""))), 5)
 
+        latest = ledger_rows[-1]["signal_id"]
+        if all(str(row["signal_id"]) in turns_by_id for row in ledger_rows):
+            restored = {
+                "last_signal_id": latest,
+                "last_ts": turns_by_id[str(latest)].get("ts"),
+                "processed_count": len(ledger_rows),
+                "prev_juno_5grams": [{"chat": chat, "grams": [list(g) for g in grams]}
+                                     for chat, grams in sorted(previous_by_chat.items())],
+            }
+            atomic_write(watermark_path, json.dumps(restored, ensure_ascii=False, indent=2) + "\n")
+
     for path, turn in turns:
         if turn.get("role") != "juno":
             continue
@@ -248,7 +275,9 @@ def run_adjudicator(workspace: Path, turns_dir: Path) -> int:
         }
         atomic_write(watermark_path, json.dumps(watermark_value, ensure_ascii=False, indent=2) + "\n")
 
-    if processed:
+    # A previous pulse can die after the last ledger fsync and before
+    # publishing flags. Recover that projection without a duplicate verdict.
+    if processed or (ledger_rows and load_watermark(flags_path).get("turns_processed_total") != len(ledger_rows)):
         write_flags(flags_path, ledger_rows)
     print(f"turn-adjudicator: processed {processed} new Juno turns; total {len(ledger_rows)}")
     return processed
