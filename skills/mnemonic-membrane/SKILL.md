@@ -44,3 +44,11 @@ Basal Ganglia action selection can break a greedy tie when the marker exists and
 Run `python3 scripts/recall_cycle.py --workspace "$WORKSPACE" --status CYCLE_ID` from this skill directory. Exit 0 identifies a complete receipt. Exit 2 covers missing, incomplete or invalid receipts. The command returns cycle and organ statuses without reading memory content or dispatching work. A dispatch in progress is uncertain. Reconcile the cycle ID with the organ's retained response record before drawing conclusions. An expired record does not prove that no effect occurred. Do not replay an uncertain effect.
 
 If evidence does not support a proposed correction, keep the existing interpretation unchanged and record the review outcome separately. Reversion uses a new version and must retain the previous interpretation and its replacement hash.
+
+### Read-only recall proposals
+
+The default recall command is unchanged. In an authorized fixture with both .mnemonic-membrane-enabled and .mnemonic-proposals-enabled regular files, add `--propose CYCLE_ID` to the recall command to request a data-only proposal instead of the interpretation. Remove the proposals marker to disable suggestions. This option never starts a cycle, writes a receipt, invokes a provider or receives live conversation logs.
+
+The literal-v1 rules accept up to three complete, unquoted clauses in at most 512 characters from one interpreted memory. They cover explicit emotion, conflict, uncertainty about a known option, skill readiness and trust direction. Unrecognized clauses, repeated organs, stale versions, missing target state and unsupported evidence cause abstention. Other organs require explicit classified input. A separate reviewer must decide whether any suggestion is justified. Do not pipe output directly to a writer.
+
+The frozen 19-case synthetic set at 14f3e68 yielded eight exact suggestions, eleven abstentions and no incorrect emissions. Explicit controls covered all nine positives. Literal matching missed one paraphrased emotion. Precision was 8/8, positive coverage 8/9 and negative emissions 0/10. These are development fixtures designed by the implementer. They do not establish independent quality or benefit over the explicit control. No automatic classifier, provider integration, or rollout is enabled.

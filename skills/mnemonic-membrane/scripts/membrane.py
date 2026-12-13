@@ -208,6 +208,7 @@ def main():
     p.add_argument("memory_id")
     for name in ("salience", "relevance", "arousal"):
         p.add_argument("--"+name, type=float, required=True)
+    p.add_argument("--propose", metavar="CYCLE_ID", help="only emit a read-only response proposal")
     p.add_argument("--repetitions", type=int, required=True)
     p = sub.add_parser("surface")
     p.add_argument("memory_id")
@@ -222,6 +223,9 @@ def main():
         elif args.mode == "recall":
             result = recall(args.workspace, args.memory_id, args.salience,
                             args.relevance, args.arousal, args.repetitions)
+            if args.propose is not None:
+                from recall_proposal import propose
+                result = propose(args.workspace, result, args.propose, args.salience, args.relevance, args.arousal)
         else:
             result = surface(args.workspace, args.archive, args.memory_id)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
