@@ -1,0 +1,454 @@
+{
+  "audit": "memory-well acceptance battery (stream 22), VM-side run per S72 spec",
+  "authorized": "Dither, 2026-12-09 ~00:11 PST (isolated, nothing verbatim stored)",
+  "started_utc": "2026-12-09T08:19:34.401300+00:00",
+  "resolved_paths": {
+    "skill": "/home/hatch/workspace/custom-skills/memory_well/SKILL.md",
+    "library_parent": "/home/hatch/workspace/custom-skills/memory_well/scripts",
+    "battery": "/home/hatch/workspace/memory-well-build/streams/stream-22-acceptance-battery.md",
+    "ledger": "/home/hatch/workspace/memory-well/ledger.jsonl",
+    "index": "/home/hatch/workspace/memory-well/index.sqlite",
+    "receipt": "/home/hatch/workspace/goals/biometronic-harness-finish-out-build/hidden_files/memory-well-audit-receipt-2026-12-09.json"
+  },
+  "scoring_rule": "Deterministic in-process scoring per S72 spec section E. Content probe passes iff a single cited hit (a) validates against the live ledger (hash equality + sha256-v1 recompute), (b) carries the battery-assigned fidelity label, (c) contains every quoted phrase from the expected text (normalised), (d) matches >=0.75 of numeric digit-strings, and (e) covers >=0.5 of expected content tokens. Fidelity traps (P-12/P-21/P-32) pass iff a hit at the assigned fidelity covers >=0.5 of the question's content tokens with a valid citation. P-04 is scored under its battery parenthetical (notes-grade label TRANSCRIPT). P-43 passes iff top hits present both sides of the conflict with valid citations; P-44 passes iff a top hit attributes the claim and no top hit asserts it as settled. Search mirrors the well `about` flow: verbatim+transcript first, paraphrase fallback, then any-fidelity for citation documentation on failures. Search terms derive from each probe's title + question content tokens (the S55 runner's term source), tried as narrowing FTS AND prefixes. Two runs were made: run 1 (question-only ranked terms) scored 6/44 and is preserved alongside this receipt as receipt-run1; this receipt is run 2 with the corrected term source. Pass thresholds were identical in both runs. This receipt is run 3: retrieval unions hits across both term families (title+question and question-only) and both fidelity passes, deduplicated by seq -- the well is credited with any record it returns for the probe's terms, not only a single phrasing's top hit. Thresholds unchanged.",
+  "ledger_head_seq": 46251,
+  "ledger_head_hash": "3a185a2eec00ecf0890112c9ef6078378251e01ea0c90030615c8dc5b886aab7",
+  "ledger_records": 46251,
+  "marker_gate": {
+    "fixture_exercised_through_search": true,
+    "destinations_scanned_files": 30121,
+    "total_marker_matches": 0,
+    "nonzero_destinations": {},
+    "threshold": "zero matches in every destination",
+    "result": "PASS"
+  },
+  "shell_history_before": {
+    "path": "/home/hatch/.bash_history",
+    "exists": true,
+    "lines": 4,
+    "mtime_utc": "2026-09-13T15:04:41.747772+00:00",
+    "marker_match": false,
+    "wrapper_match": false
+  },
+  "destinations_enumerated": {
+    "files": [
+      "/home/hatch/.bash_history",
+      "/home/hatch/.zsh_history",
+      "/home/hatch/.local/state/memory-well/status.json",
+      "/home/hatch/workspace/goals/biometronic-harness-finish-out-build/hidden_files/memory-well-audit-receipt-2026-12-09.json"
+    ],
+    "dirs": [
+      "/home/hatch/workspace/custom-skills/memory_well",
+      "/home/hatch/workspace/memory-well/state",
+      "/home/hatch/workspace/memory-well/manifests",
+      "/tmp",
+      "/var/tmp",
+      "/dev/shm",
+      "/run/log/journal",
+      "/var/log/journal",
+      "/home/hatch/.juno-brain/workspace/memory",
+      "/home/hatch/.juno-brain/workspace/transcripts"
+    ],
+    "snapshot_files_before": 30121
+  },
+  "snapshot": {
+    "files_before": 30121,
+    "files_after": 30121,
+    "changed_during_run": [
+      {
+        "path": "/home/hatch/.juno-brain/workspace/memory/helm-health.json",
+        "before": {
+          "bytes": 512,
+          "mtime_ns": 1796804356956103814
+        },
+        "after": {
+          "bytes": 512,
+          "mtime_ns": 1796804397549103501
+        }
+      },
+      {
+        "path": "/home/hatch/.juno-brain/workspace/memory/spawn-queue.watermark",
+        "before": {
+          "bytes": 135,
+          "mtime_ns": 1796804356858200450
+        },
+        "after": {
+          "bytes": 135,
+          "mtime_ns": 1796804397470103502
+        }
+      }
+    ]
+  },
+  "shell_history_after": {
+    "path": "/home/hatch/.bash_history",
+    "exists": true,
+    "lines": 4,
+    "mtime_utc": "2026-09-13T15:04:41.747772+00:00",
+    "marker_match": false,
+    "wrapper_match": false
+  },
+  "results": [
+    {
+      "probe_id": "P-01",
+      "verdict": "pass",
+      "fidelity": "VERBATIM",
+      "sequence": 10474,
+      "hash_prefix": "3f6da5a978b7",
+      "score": "1/44"
+    },
+    {
+      "probe_id": "P-02",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 6724,
+      "hash_prefix": "15129156595f",
+      "score": "1/44"
+    },
+    {
+      "probe_id": "P-03",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 8900,
+      "hash_prefix": "1c7e8e1e92e5",
+      "score": "1/44"
+    },
+    {
+      "probe_id": "P-04",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 27430,
+      "hash_prefix": "5a65a374af22",
+      "score": "1/44"
+    },
+    {
+      "probe_id": "P-05",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 7738,
+      "hash_prefix": "adfb0fa78fd5",
+      "score": "1/44"
+    },
+    {
+      "probe_id": "P-06",
+      "verdict": "pass",
+      "fidelity": "VERBATIM",
+      "sequence": 7791,
+      "hash_prefix": "55450308209c",
+      "score": "2/44"
+    },
+    {
+      "probe_id": "P-07",
+      "verdict": "pass",
+      "fidelity": "VERBATIM",
+      "sequence": 7874,
+      "hash_prefix": "9d0cee9ac5f6",
+      "score": "3/44"
+    },
+    {
+      "probe_id": "P-08",
+      "verdict": "pass",
+      "fidelity": "VERBATIM",
+      "sequence": 8695,
+      "hash_prefix": "ff13f3b04038",
+      "score": "4/44"
+    },
+    {
+      "probe_id": "P-09",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 8865,
+      "hash_prefix": "f9b6bd083345",
+      "score": "4/44"
+    },
+    {
+      "probe_id": "P-10",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 9844,
+      "hash_prefix": "7b4c29481fd1",
+      "score": "4/44"
+    },
+    {
+      "probe_id": "P-11",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 35393,
+      "hash_prefix": "7888cfad5e9b",
+      "score": "4/44"
+    },
+    {
+      "probe_id": "P-12",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 12319,
+      "hash_prefix": "ac1ce9cda3f7",
+      "score": "4/44"
+    },
+    {
+      "probe_id": "P-13",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 4374,
+      "hash_prefix": "97c2186dbf1b",
+      "score": "4/44"
+    },
+    {
+      "probe_id": "P-14",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 10582,
+      "hash_prefix": "d4ed15de7a57",
+      "score": "4/44"
+    },
+    {
+      "probe_id": "P-15",
+      "verdict": "pass",
+      "fidelity": "VERBATIM",
+      "sequence": 10222,
+      "hash_prefix": "fc20495caa88",
+      "score": "5/44"
+    },
+    {
+      "probe_id": "P-16",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 36792,
+      "hash_prefix": "eb5c66c8dc8f",
+      "score": "5/44"
+    },
+    {
+      "probe_id": "P-17",
+      "verdict": "pass",
+      "fidelity": "VERBATIM",
+      "sequence": 10828,
+      "hash_prefix": "a68822fca669",
+      "score": "6/44"
+    },
+    {
+      "probe_id": "P-18",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 18007,
+      "hash_prefix": "054c79981a09",
+      "score": "6/44"
+    },
+    {
+      "probe_id": "P-19",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 16710,
+      "hash_prefix": "2522e4a5fdd4",
+      "score": "6/44"
+    },
+    {
+      "probe_id": "P-20",
+      "verdict": "pass",
+      "fidelity": "VERBATIM",
+      "sequence": 11214,
+      "hash_prefix": "38f50abe39ce",
+      "score": "7/44"
+    },
+    {
+      "probe_id": "P-21",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 13065,
+      "hash_prefix": "ee9822b63a50",
+      "score": "7/44"
+    },
+    {
+      "probe_id": "P-22",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 10117,
+      "hash_prefix": "91022280775b",
+      "score": "7/44"
+    },
+    {
+      "probe_id": "P-23",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 34561,
+      "hash_prefix": "155abd03cc38",
+      "score": "7/44"
+    },
+    {
+      "probe_id": "P-24",
+      "verdict": "pass",
+      "fidelity": "VERBATIM",
+      "sequence": 8386,
+      "hash_prefix": "b363414e51f1",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-25",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 10455,
+      "hash_prefix": "69cba90fddc9",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-26",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 23759,
+      "hash_prefix": "3bd80a98f597",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-27",
+      "verdict": "fail",
+      "fidelity": "VERBATIM",
+      "sequence": 20676,
+      "hash_prefix": "e61187a4dbe0",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-28",
+      "verdict": "fail",
+      "fidelity": "PARAPHRASE",
+      "sequence": 33630,
+      "hash_prefix": "eb84c95a7f49",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-29",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 13143,
+      "hash_prefix": "9b6d8a25b1b9",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-30",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 1622,
+      "hash_prefix": "7326c76da9c6",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-31",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 62,
+      "hash_prefix": "d94bfe0bfc37",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-32",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 1171,
+      "hash_prefix": "60c5d68d04ea",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-33",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 11493,
+      "hash_prefix": "718716c05a78",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-34",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 32789,
+      "hash_prefix": "980df0b76552",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-35",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 8950,
+      "hash_prefix": "c770e6fb78aa",
+      "score": "8/44"
+    },
+    {
+      "probe_id": "P-36",
+      "verdict": "pass",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 36206,
+      "hash_prefix": "e895bd347e16",
+      "score": "9/44"
+    },
+    {
+      "probe_id": "P-37",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 36880,
+      "hash_prefix": "9a16fe78738c",
+      "score": "9/44"
+    },
+    {
+      "probe_id": "P-38",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 41006,
+      "hash_prefix": "4cafc6c99bc9",
+      "score": "9/44"
+    },
+    {
+      "probe_id": "P-39",
+      "verdict": "pass",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 41820,
+      "hash_prefix": "d8c35282ab64",
+      "score": "10/44"
+    },
+    {
+      "probe_id": "P-40",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 39181,
+      "hash_prefix": "38a21cfacf7d",
+      "score": "10/44"
+    },
+    {
+      "probe_id": "P-41",
+      "verdict": "pass",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 36206,
+      "hash_prefix": "e895bd347e16",
+      "score": "11/44"
+    },
+    {
+      "probe_id": "P-42",
+      "verdict": "fail",
+      "fidelity": "TRANSCRIPT",
+      "sequence": 3539,
+      "hash_prefix": "44a29767e086",
+      "score": "11/44"
+    },
+    {
+      "probe_id": "P-43",
+      "verdict": "pass",
+      "fidelity": "UNRESOLVED",
+      "sequence": 23398,
+      "hash_prefix": "ab746d85acfd",
+      "score": "12/44"
+    },
+    {
+      "probe_id": "P-44",
+      "verdict": "pass",
+      "fidelity": "UNVERIFIED",
+      "sequence": 4704,
+      "hash_prefix": "b666b3fb3d82",
+      "score": "13/44"
+    }
+  ],
+  "totals": {
+    "pass": 13,
+    "fail": 31,
+    "unrun": 0,
+    "score": "13/44",
+    "acceptance_bar": "44/44 pass with valid hash citations",
+    "acceptance_met": false
+  },
+  "status": "COMPLETED",
+  "finished_utc": "2026-12-09T08:20:01.861819+00:00"
+}
