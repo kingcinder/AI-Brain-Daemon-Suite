@@ -28,7 +28,7 @@
 # Corpus versions are immutable once written: a new cycle writes a
 # new version directory, never an edit.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import hashlib
 import importlib.util
 import json

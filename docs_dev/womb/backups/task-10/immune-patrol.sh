@@ -3,9 +3,9 @@
 # run inside each heartbeat cycle (order of operations step 2, after the pulse
 # is read and before any drain or repair). Writes one verdict block to stdout
 # and appends it to the patrol log. Changes nothing. Ever.
-# Juno Moneta, 2026-11-24.
+# Atlas, 2026-11-24.
 set -u
-WS="$HOME/.juno-brain/workspace"
+WS="$HOME/.atlas-brain/workspace"
 NOW=$(date '+%Y-%m-%d %H:%M:%S %Z')
 now_epoch=$(date +%s)
 warn=0
@@ -53,10 +53,10 @@ for organ in "${!ORGAN_STATE[@]}"; do
 done
 # 4c. The spinal cord: the openclaw shim must be findable the way the
 # daemon looks for it — on the harness PATH, not just on disk.
-if PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH" command -v openclaw >/dev/null 2>&1; then
+if PATH="$HOME/.atlas-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH" command -v openclaw >/dev/null 2>&1; then
   line "spinal cord (openclaw shim): present on harness PATH"
 else line "spinal cord (openclaw shim): NOT FOUND on harness PATH — WARNING"; warn=1; fi
-# 4d. Spawn queue depth (unacked entries are undrained Juno turns)
+# 4d. Spawn queue depth (unacked entries are undrained Atlas turns)
 qd=$(~/.local/bin/openclaw drain:next --limit 200 2>/dev/null | grep -c '' || echo '?')
 line "spawn queue unacked: $qd"
 # 5. Backlogs (existence + age; growth judged across patrols in IMMUNE_STATE.md)
@@ -70,7 +70,7 @@ for f in pending-memories.json pending-emotions.json pending-held.json pending-c
   else line "backlog $f: absent"; fi
 done
 # 6. Organs enumerated
-n=$(ls "$WS/skills" | wc -l); line "organ directories enumerated: $n (heart included in Juno's count — Dither gave it to her 2026-11-24)"
+n=$(ls "$WS/skills" | wc -l); line "organ directories enumerated: $n (heart included in Atlas's count — Dither gave it to her 2026-11-24)"
 # 6b. The heart itself, patrolled like anything else (Dither, 2026-11-24)
 age_check "$WS/memory/heartbeat-state.json" "heart (heartbeat organ state)" 93600
 if [ "$warn" -eq 0 ]; then echo "VERDICT: all aspects at bar."; else echo "VERDICT: WARNINGS OPEN — see IMMUNE_STATE.md for diagnoses."; fi

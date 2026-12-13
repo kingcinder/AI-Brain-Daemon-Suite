@@ -1,7 +1,7 @@
 #!/bin/bash
 # birth-run.sh — the Womb's parturition dispatch (plan Task 6, spec
 # §7c). FAIL CLOSED, always:
-#   exit 3 = REFUSED (no/invalid Juno-gate birth signature, stored
+#   exit 3 = REFUSED (no/invalid Atlas-gate birth signature, stored
 #     readiness not at_term, corpus hash no longer matches the frozen
 #     hash, or the corpus is the spike's fallback corpus —
 #     reason spike_real_corpus_pending — while the real-corpus spike
@@ -29,7 +29,7 @@
 #      python3), WOMB_PROBES (probe prompts file, >= 256 lines).
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-$HOME/.atlas-brain/workspace}"
 export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
 exec python3 - "$@" <<'PYEOF'
 import importlib.util, json, os, re, subprocess, sys
@@ -111,9 +111,9 @@ def main():
     if sig.get("gestation_id") != gid:
         refuse(gid, "birth_signature_invalid",
                f"signature gestation_id {sig.get('gestation_id')!r} != {gid!r}")
-    if sig.get("signed_by") != "juno-gate":
+    if sig.get("signed_by") != "atlas-gate":
         refuse(gid, "birth_signature_invalid",
-               f"signed_by {sig.get('signed_by')!r} != 'juno-gate'")
+               f"signed_by {sig.get('signed_by')!r} != 'atlas-gate'")
     if not sig.get("at") or not sig.get("readiness_round"):
         refuse(gid, "birth_signature_invalid",
                "signature record missing 'at' or 'readiness_round'")

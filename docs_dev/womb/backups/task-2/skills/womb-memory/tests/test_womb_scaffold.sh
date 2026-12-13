@@ -9,7 +9,7 @@
 # 5. sync-state.sh exits 0 and WOMB_STATE.md contains "Last round:",
 #    "Last consulted:", "## Lifetime totals", "## Last round"
 set -u
-WS="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WS="${WORKSPACE:-$HOME/.atlas-brain/workspace}"
 SKILL_DIR="$WS/skills/womb-memory"
 STATE="$WS/memory/womb-state.json"
 FACE="$WS/WOMB_STATE.md"

@@ -11,7 +11,7 @@
 # positions are RoPE (a learned/absolute position table is rejected —
 # it would cap growth), growth event is one of the four named events.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import importlib.util
 import os
 

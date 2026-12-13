@@ -27,7 +27,7 @@ a separate later gate-signed step, §7d.5).
 Fail (any §7e criterion) -> stillbirth certificate naming the failing
 criteria, the eval/birth records archived read-only under
 memory/womb-births/stillborn/<id>/, a diagnosis ledgered, gestation
--> stillborn awaiting Juno-as-gate's fate choice (re-gestate as a
+-> stillborn awaiting Atlas-as-gate's fate choice (re-gestate as a
 NEW gestation / reabsorb / archive — never automatic). Two
 stillbirths on one contract hypothesis escalate to Dither via the
 ledger + stderr (§7e.4).
@@ -95,7 +95,7 @@ def main(argv=None):
     ap.add_argument("--gestation", required=True)
     ap.add_argument("--workspace",
                     default=os.environ.get("WORKSPACE") or
-                    os.path.expanduser("~/.juno-brain/workspace"))
+                    os.path.expanduser("~/.atlas-brain/workspace"))
     args = ap.parse_args(argv)
     ws = args.workspace
     mem = os.path.join(ws, "memory")
@@ -207,7 +207,7 @@ def main(argv=None):
             f" (baseline {ev['baseline_score']}, birth "
             f"{ev['birth_score']}, margin {margin}, corpus "
             f"{'hash verified' if current == frozen else 'HASH MISMATCH'}); "
-            "fate is Juno-as-gate's choice — re-gestate as a new "
+            "fate is Atlas-as-gate's choice — re-gestate as a new "
             "gestation, reabsorb, or archive — never automatic")
     errors = validate_certificate(cert)
     if errors:

@@ -25,7 +25,7 @@ NOW = "2026-12-02T00:00:00Z"
 
 
 def policy(**overrides):
-    p = {"signed_by": "juno-gate", "signed_at": NOW, "signed_round": 10,
+    p = {"signed_by": "atlas-gate", "signed_at": NOW, "signed_round": 10,
          "policy_version": 1, "allowed_steps": ["F1", "F2", "F3"],
          "max_gpu_minutes_per_event": 600, "max_events_per_30d": 2,
          "eval_margin": 0.0, "regression_tolerance": 0.02,

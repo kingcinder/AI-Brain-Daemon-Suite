@@ -24,7 +24,7 @@
 # --selftest trains the tiny fixture config for 20 steps on CPU and
 # exits 0; it is the only mode the test suite exercises.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import argparse
 import hashlib
 import importlib.util
