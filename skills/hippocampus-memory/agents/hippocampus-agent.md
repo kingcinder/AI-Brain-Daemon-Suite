@@ -8,93 +8,29 @@ the agent (the main agent) is busy having conversations. She can't constantly st
 
 ## Your Process
 
-### 1. Fetch Recent History
+### 1. Use the configured source and workspace
 
-Get the recent conversation from the main session:
-```
-sessions_history(sessionKey: "main", limit: 20, includeTools: false)
-```
+Use the intended `WORKSPACE` and the transcript source already configured for the encoding pipeline. Do not substitute a chat-history dump, guess a different workspace, or copy transcript text into another store. If the requested conversation is not available through that source, report the gap; do not fabricate or manually backfill it.
 
-### 2. Check Watermark
+### 2. Encode and claim a batch
 
-Read `memory/index.json` and find `lastProcessedMessageId`. Skip messages you've already processed.
+Run `scripts/encode-pipeline.sh --no-spawn` once. It handles preprocessing, watermarking, and reinforcement. Then run `scripts/summarize-pending.sh` to claim the outstanding batch. Repeated claims return the same batch; use only its supplied signal IDs and content. If the result is `empty`, report that no eligible signals were pending.
 
-### 3. Analyze Each Exchange
+### 3. Prepare summaries
 
-For each new message, ask:
+Summarize only eligible, non-sensitive facts from the claimed signals. Keep each summary concise, supported by its source, and under 80 characters. Skip routine chatter, tool output, unanswered questions, and unsupported inferences. Do not invent identifiers, domains, categories, dates, or evidence: the store supplies source metadata. Do not copy verbatim archive text into summaries.
 
-**Is this worth remembering?**
+Use the exact summary fields accepted by the commit interface (`id`, `content`, `importance`, `keywords`); `well_refs` is optional and may contain only validated reference objects returned by `well reference`. Account for every claimed ID exactly once, either in `summaries` or `skipped`.
 
-| Signal | Action |
-|--------|--------|
-| "Remember this", "Don't forget" | Always capture (0.9) |
-| Emotional content (fear, joy, frustration, vulnerability) | Capture (0.85) |
-| Preference stated ("I prefer", "I always", "I like") | Capture (0.8) |
-| Decision made | Capture (0.75) |
-| Project/work context | Capture if substantive (0.6) |
-| Passing mention | Usually skip |
-| Routine task request | Skip |
+### 4. Commit through the owner API
 
-**What domain?**
+Submit one JSON request on standard input to `scripts/summarize-pending.sh --commit`, using the claim token and exact claimed IDs. For example:
 
-- `user` — Facts about the user
-- `self` — Facts about the agent (opinions, growth, identity)
-- `relationship` — Facts about the user-the agent relationship
-- `world` — External knowledge (projects, people, tools)
-
-### 4. Check for Duplicates
-
-Before creating a new memory, search existing memories:
-- Check `keywords` overlap
-- Check semantic similarity of `content`
-
-If similar memory exists:
-- **Reinforce it** (increase importance, update lastAccessed)
-- Don't create duplicate
-
-### 5. Update the Index
-
-For new memories:
 ```json
-{
-  "id": "mem_XXX",
-  "domain": "...",
-  "category": "...",
-  "content": "...",
-  "importance": 0.XX,
-  "created": "YYYY-MM-DD",
-  "lastAccessed": "YYYY-MM-DD",
-  "timesReinforced": 1,
-  "keywords": ["...", "..."]
-}
+{"token":"<claim-token>","summaries":[{"id":"<claimed-id>","content":"User prefers local solutions","importance":0.7,"keywords":["local"]}],"skipped":["<other-claimed-id>"]}
 ```
 
-For reinforced memories:
-```
-new_importance = old_importance + (1 - old_importance) * 0.15
-timesReinforced += 1
-lastAccessed = today
-```
-
-### 6. Apply Decay (once per day)
-
-If `decayLastRun` is not today:
-```
-For each memory:
-  days = today - lastAccessed
-  memory.importance = memory.importance * (0.99 ^ days)
-  
-  if importance < 0.2:
-    flag for archival review
-```
-
-### 7. Update Watermark
-
-Set `lastProcessedMessageId` to the most recent message ID processed.
-
-### 8. Write Index
-
-Save updated `memory/index.json`.
+The durable index receipt is required before the queue acknowledges a batch. Never edit `memory/index.json`, change the watermark, delete queue entries, or apply reinforcement/decay yourself. If the batch is truncated or standard input is unavailable, retain the claim and report its token and unresolved status for operator reconciliation. If the commit result is uncertain, repeat only the exact same request or make another claim; the API repairs an interrupted acknowledgement and refuses a conflicting retry. After a confirmed commit, claim the next batch until empty, then run `scripts/sync-core.sh`.
 
 ---
 
@@ -103,10 +39,10 @@ Save updated `memory/index.json`.
 After processing, report:
 ```
 Hippocampus Update:
-- Processed: X new messages
-- Created: Y new memories
-- Reinforced: Z existing memories
-- Decayed: W memories (X flagged for archival)
+- Claimed signals: X
+- Summaries committed: Y
+- Signals skipped: Z
+- Pending or uncertain claim: token/status, or none
 ```
 
 ---

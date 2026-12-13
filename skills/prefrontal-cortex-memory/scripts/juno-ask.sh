@@ -26,8 +26,12 @@
 #                        "Argument list too long" past it (S1 fix 2026-12-03).
 #   --user <text>        User prompt (required, or --user-file)
 #   --user-file <path>   Read the user prompt from a file (see --system-file)
-#   --timeout <secs>     Queue wait bound per attempt. Default: $JUNO_TIMEOUT or 60
-#   --retries <n>        Re-enqueue attempts after the first try. Default: $JUNO_RETRIES or 0
+#   --timeout <secs>     Total attempt budget: enqueue, deferred registration,
+#                        result waits and polling pauses. Default: $JUNO_TIMEOUT or 60
+#   --retries <n>        Re-enqueue after a known-ID no-answer outcome. Each
+#                        attempt gets a fresh budget; explicit retries provide
+#                        at-least-once behavior and can duplicate queued work.
+#                        Default: $JUNO_RETRIES or 0
 #   --json               Ask Juno for JSON-mode output. Callers must still
 #                        validate the response, never trust it blindly.
 #
@@ -57,12 +61,39 @@ while [[ $# -gt 0 ]]; do
     --system-file) SYSTEM_FILE="$2"; shift 2 ;;
     --user) USER_PROMPT="$2"; shift 2 ;;
     --user-file) USER_FILE="$2"; shift 2 ;;
-    --timeout) TIMEOUT="$2"; shift 2 ;;
-    --retries) RETRIES="$2"; shift 2 ;;
+    --timeout)
+      if [[ $# -lt 2 ]]; then echo "❌ juno-ask.sh: --timeout requires positive integer seconds" >&2; exit 2; fi
+      TIMEOUT="$2"; shift 2 ;;
+    --retries)
+      if [[ $# -lt 2 ]]; then echo "❌ juno-ask.sh: --retries requires a non-negative integer" >&2; exit 2; fi
+      RETRIES="$2"; shift 2 ;;
     --json) JSON_MODE=true; shift ;;
     *) shift ;;
   esac
 done
+
+# Validate timers before reading stdin or contacting the queue. Canonicalize
+# decimal input so Bash arithmetic never interprets leading zeroes as octal.
+if [[ ! "$TIMEOUT" =~ ^[0-9]+$ ]] || [[ ! "$RETRIES" =~ ^[0-9]+$ ]]; then
+  echo "❌ juno-ask.sh: timeout must be positive integer seconds and retries a non-negative integer" >&2
+  exit 2
+fi
+VALIDATED_LIMITS=$(python3 -c '
+import math, sys, time
+try:
+    timeout, retries = int(sys.argv[1]), int(sys.argv[2])
+    finite_timeout = math.isfinite(float(timeout))
+except (ValueError, OverflowError):
+    sys.exit(1)
+if (timeout <= 0 or retries < 0 or retries > sys.maxsize or not finite_timeout
+        or timeout * 1000000000 > sys.maxsize - time.monotonic_ns()):
+    sys.exit(1)
+print(timeout, retries)
+' "$TIMEOUT" "$RETRIES") || {
+  echo "❌ juno-ask.sh: timeout must be positive and representable; retries must fit a non-negative process counter" >&2
+  exit 2
+}
+read -r TIMEOUT RETRIES <<< "$VALIDATED_LIMITS"
 
 # Only read from stdin if explicitly requested via --system-stdin. Auto-detecting
 # "is stdin piped" via [ ! -t 0 ] is NOT safe here: plenty of non-interactive
@@ -92,10 +123,11 @@ fi
 # ── Helm queue: the only path ─────────────────────────────────────────────
 # The request is enqueued for a Juno agent turn: the shim (openclaw)
 # appends it to the suite queue as type "juno", Juno answers through the
-# results channel, and this script prints her response. The wait is
-# BOUNDED by --timeout / JUNO_QUEUE_WAIT (default 60s): on timeout, or if
-# the queue is unavailable, the script exits 1 and the caller's existing
-# fallback engages — a job never hangs waiting for a drain.
+# results channel, and this script prints her response. Each attempt's total
+# budget is BOUNDED by --timeout / JUNO_QUEUE_WAIT (default 60s), including
+# enqueue, optional deferred registration, result checks and polling pauses.
+# A no-ID enqueue is uncertain and is not retried; known-ID result timeouts
+# may be retried when configured. Failures exit 1 for the caller's fallback.
 OC_BIN="$(command -v openclaw 2>/dev/null || echo "$HOME/.local/bin/openclaw")"
 WS_DIR="${BRAIN_WORKSPACE:-${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.juno-brain/workspace}}}"
 
@@ -159,37 +191,194 @@ register_placed_ask() {
     echo "⚠️  juno-ask.sh: WARNING — could not register ask $QID in deferred record $_file (ask proceeds)." >&2
   fi
 }
+
+register_placed_ask_bounded() {
+  local _file="${JUNO_ASK_DEFERRED_FILE:-}"
+  [ -n "$_file" ] || return 0
+  [ -n "${JUNO_ASK_WINDOW_START:-}" ] || return 0
+  [ -n "${JUNO_ASK_WINDOW_COUNT:-}" ] || return 0
+  local _program
+  _program="$(declare -f register_placed_ask)
+register_placed_ask"
+  run_bounded "$DEADLINE_NS" empty env \
+    QID="$QID" \
+    JUNO_ASK_DEFERRED_FILE="$_file" \
+    JUNO_ASK_WINDOW_START="$JUNO_ASK_WINDOW_START" \
+    JUNO_ASK_WINDOW_COUNT="$JUNO_ASK_WINDOW_COUNT" \
+    JUNO_ASK_PLACED_AT="${JUNO_ASK_PLACED_AT:-}" \
+    bash -c "$_program"
+}
+
+# Deadlines use CLOCK_MONOTONIC. Each synchronous shim runs in a fresh process
+# group so it and any ordinary children can be stopped at the attempt limit.
+# stdin_mode is "pipe" for enqueue and "empty" for result polling.
+attempt_deadline_ns() {
+  python3 -c '
+import sys, time
+deadline = time.monotonic_ns() + int(sys.argv[1]) * 1000000000
+if deadline > sys.maxsize:
+    sys.exit(1)
+print(deadline)
+' "$TIMEOUT"
+}
+
+remaining_ns() {
+  python3 -c 'import sys,time; print(max(0, int(sys.argv[1]) - time.monotonic_ns()))' "$1"
+}
+
+bounded_pause() {
+  python3 -c '
+import sys, time
+deadline, max_pause = int(sys.argv[1]), float(sys.argv[2])
+remaining = deadline - time.monotonic_ns()
+if remaining > 0:
+    time.sleep(min(max_pause, remaining / 1000000000))
+' "$1" "$2"
+}
+
+run_bounded() {
+  local deadline_ns="$1" stdin_mode="$2"
+  shift 2
+  python3 -c '
+import os, signal, subprocess, sys, time
+
+deadline = int(sys.argv[1])
+stdin_mode = sys.argv[2]
+command = sys.argv[3:]
+if not command or stdin_mode not in ("pipe", "empty"):
+    sys.exit(2)
+input_bytes = sys.stdin.buffer.read() if stdin_mode == "pipe" else None
+proc = None
+finished = False
+cleaning = False
+
+def terminate_group():
+    if proc is None:
+        return
+    for caught in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(caught, signal.SIG_IGN)
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except OSError:
+        pass
+    try:
+        proc.wait(timeout=0.1)
+    except (subprocess.TimeoutExpired, OSError):
+        pass
+    for pipe in (proc.stdin, proc.stdout, proc.stderr):
+        if pipe is not None:
+            try:
+                pipe.close()
+            except (OSError, ValueError):
+                pass
+
+def stop_group():
+    global cleaning
+    if cleaning:
+        return
+    cleaning = True
+    terminate_group()
+
+def stop_on_signal(signum, _frame):
+    global cleaning
+    if cleaning:
+        return
+    cleaning = True
+    terminate_group()
+    raise SystemExit(128 + signum)
+
+for caught in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    signal.signal(caught, stop_on_signal)
+
+try:
+    if deadline - time.monotonic_ns() <= 0:
+        sys.exit(124)
+    proc = subprocess.Popen(
+        command,
+        stdin=subprocess.PIPE if stdin_mode == "pipe" else subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
+
+    started_communicate = False
+    while True:
+        remaining = deadline - time.monotonic_ns()
+        if remaining <= 0:
+            sys.exit(124)
+        # Chunk very long configured waits so platform selector APIs do not
+        # receive oversized timeouts; every chunk uses the same deadline.
+        wait_for = min(remaining / 1000000000, 86400.0)
+        try:
+            output, errors = proc.communicate(
+                input=input_bytes if not started_communicate and stdin_mode == "pipe" else None,
+                timeout=wait_for,
+            )
+            started_communicate = True
+            if time.monotonic_ns() > deadline:
+                sys.exit(124)
+            sys.stdout.buffer.write(output)
+            sys.stderr.buffer.write(errors)
+            finished = True
+            sys.exit(proc.returncode if proc.returncode >= 0 else 128 - proc.returncode)
+        except subprocess.TimeoutExpired:
+            started_communicate = True
+finally:
+    # This also runs on catchable signals and unexpected Python exceptions.
+    # SIGKILL cannot be trapped; isolated descendants are killed with the group.
+    if proc is not None and not finished:
+        stop_group()
+' "$deadline_ns" "$stdin_mode" "$@"
+}
+
 while [ "$ATTEMPT" -le "$RETRIES" ]; do
-  QID=$(printf '%s' "$REQ_JSON" | WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:enqueue 2>/dev/null)
+  # One fresh deadline per enqueue attempt; retries do not share a budget.
+  DEADLINE_NS=$(attempt_deadline_ns) || { echo "❌ juno-ask.sh: could not start monotonic timer" >&2; exit 1; }
+  QID=$(printf '%s' "$REQ_JSON" | run_bounded "$DEADLINE_NS" pipe \
+    env WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:enqueue 2>/dev/null)
+  ENQUEUE_RC=$?
+  if [ -z "$QID" ]; then
+    echo "⚠️  juno-ask.sh: UNCERTAIN — enqueue returned no ask id (shim exit ${ENQUEUE_RC}); it may have committed. Not retrying to avoid duplicate work." >&2
+    exit 1
+  fi
   if [ -n "$QID" ]; then
-    register_placed_ask || true
-    # C-12: real elapsed-time accounting. Each juno:result poll itself
-    # takes time (it re-reads the queue/results files, slower under
-    # load), so the old fixed "+3s per poll" counter under-counted the
-    # true wait — a nominal 120s bound was really "40 polls" of
-    # unbounded length. Measure against the wall clock instead.
-    START_TS=$(date +%s)
-    TIMED_OUT=false
+    register_placed_ask_bounded
+    REGISTER_RC=$?
+    if [ "$REGISTER_RC" -ne 0 ]; then
+      echo "⚠️  juno-ask.sh: WARNING — deferred registration failed or reached the attempt deadline (rc=$REGISTER_RC); ask remains queued." >&2
+    fi
+    # Reserve part of the same attempt budget for a final result check. The
+    # boundary check is preserved without a post-deadline grace poll.
+    RESERVE_NS=$(python3 -c 'import sys; print(min(int(sys.argv[1]) * 250000000, 250000000))' "$TIMEOUT")
+    POLL_DEADLINE_NS=$((DEADLINE_NS - RESERVE_NS))
+    ALLOW_FINAL_POLL=true
     while :; do
-      OUT=$(WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:result "$QID" 2>/dev/null)
+      POLL_REMAINING=$(remaining_ns "$POLL_DEADLINE_NS") || POLL_REMAINING=0
+      [ "$POLL_REMAINING" -gt 0 ] || break
+      OUT=$(run_bounded "$POLL_DEADLINE_NS" empty \
+        env WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:result "$QID" 2>/dev/null)
       QRC=$?
       if [ "$QRC" -eq 0 ]; then
         printf '%s' "$OUT"
         exit 0
       fi
-      [ "$QRC" -eq 4 ] && break
-      if [ $(( $(date +%s) - START_TS )) -ge "$TIMEOUT" ]; then
-        TIMED_OUT=true
+      if [ "$QRC" -eq 4 ]; then
+        ALLOW_FINAL_POLL=false
         break
       fi
-      sleep 3
+      # A timed-out result shim has reached the polling boundary. Otherwise
+      # wait at most three seconds and never cross it.
+      if [ "$QRC" -eq 124 ] && [ "$(remaining_ns "$POLL_DEADLINE_NS")" -eq 0 ]; then
+        break
+      fi
+      bounded_pause "$POLL_DEADLINE_NS" 3
     done
-    # Grace re-check: one final poll before declaring timeout, so an
-    # answer whose merge landed right at the boundary is not lost (the
-    # recurring "answer landed N seconds late" failure shape).
-    if [ "$TIMED_OUT" = true ]; then
-      OUT=$(WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:result "$QID" 2>/dev/null)
-      if [ $? -eq 0 ]; then
+
+    if [ "$ALLOW_FINAL_POLL" = true ] && [ "$(remaining_ns "$DEADLINE_NS")" -gt 0 ]; then
+      OUT=$(run_bounded "$DEADLINE_NS" empty \
+        env WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:result "$QID" 2>/dev/null)
+      FINAL_RC=$?
+      if [ "$FINAL_RC" -eq 0 ]; then
         printf '%s' "$OUT"
         exit 0
       fi

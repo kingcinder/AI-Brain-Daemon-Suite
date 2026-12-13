@@ -118,13 +118,22 @@ chmod +x "$WS/bin/fake-drainer.sh"
 DRAINER_PID=""
 start_drainer() {
   touch "$WS/drainer.on"
-  bash "$WS/bin/fake-drainer.sh" "$WS" &
+  setsid bash "$WS/bin/fake-drainer.sh" "$WS" &
   DRAINER_PID=$!
 }
 stop_drainer() {
   rm -f "$WS/drainer.on"
   if [ -n "${DRAINER_PID:-}" ]; then
-    wait "$DRAINER_PID" 2>/dev/null
+    local pid="$DRAINER_PID"
+    kill -TERM -- "-$pid" 2>/dev/null || true
+    for _ in 1 2 3 4; do
+      kill -0 -- "-$pid" 2>/dev/null || break
+      sleep 0.05
+    done
+    if kill -0 -- "-$pid" 2>/dev/null; then
+      kill -KILL -- "-$pid" 2>/dev/null || true
+    fi
+    wait "$pid" 2>/dev/null || true
     DRAINER_PID=""
   fi
 }
@@ -298,6 +307,16 @@ if [ "$DEFAULT_PROVIDER" = "juno" ]; then
   pass "SPAWN_PROVIDER defaults to juno"
 else
   fail "SPAWN_PROVIDER default (got $DEFAULT_PROVIDER)"
+fi
+
+# ── 7. Adversarial timeout and cleanup fixtures ─────────────────────────────
+section "phase6-deadline-fixtures"
+if python3 -I "$ROOT/tests/test_phase6_fixture.py" -v >"$WS/phase6-fixture-tests.log" 2>&1; then
+  cat "$WS/phase6-fixture-tests.log"
+  pass "bounded fixture publication, timeout, and cleanup tests"
+else
+  cat "$WS/phase6-fixture-tests.log"
+  fail "bounded fixture publication, timeout, and cleanup tests"
 fi
 
 # ── Summary ─────────────────────────────────────────────────────────────────

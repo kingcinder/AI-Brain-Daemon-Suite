@@ -256,15 +256,25 @@ daemon's JOBS table via `deep-brain-kernel.py --check` (minute uniqueness +
 every direct job's script present, executable, and non-empty, with `WORKSPACE`
 pointed at the checkout and `DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK=1` so the
 runner's missing shim isn't counted against the gate), runs the per-skill
-unit suite (`tests/run_skill_unit_tests.sh`), then executes the
-manifest-driven sweep (`scripts/run-declared-tests.sh --quiet`). A PR that
-breaks any module's declared test — or declares a test path that doesn't
-exist — fails the gate before merge. The same commands run locally as a single command:
-`scripts/ci-gate.sh` replays the gate step-for-step with the exact CI
-environment (`WORKSPACE` pointed at the checkout and
-`DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK=1` for `--check`, plus an isolated scratch
-workspace for the sweep, mirroring CI's `runner.temp`), so a green local gate
-is a green CI run; no special CI wiring exists beyond the manifests themselves.
+unit suite (`tests/run_skill_unit_tests.sh`), ten bounded Phase 6 harness runs
+in fresh workspaces, Turn Boundary pytest fixtures, the manifest-driven sweep
+(`scripts/run-declared-tests.sh --quiet`), and ShellCheck. A PR that breaks
+any check, any module's declared test, or declares a missing test path fails
+before merge. `scripts/ci-gate.sh` runs shell, manifest, daemon, unit, and
+declared-test checks with CI-like workspace settings; it does not run the ten
+Phase 6 repetitions, Turn Boundary pytest, or ShellCheck. Run those separately
+for local parity using the workflow's configured ShellCheck paths:
+
+```bash
+for attempt in {1..10}; do timeout --signal=TERM --kill-after=5s 120s bash tests/run_phase6_harness.sh; done
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q skills/turn-boundary/tests
+failures=0
+while IFS= read -r -d '' f; do
+  out=$(shellcheck -S warning "$f" 2>/dev/null || true)
+  if [ -n "$out" ]; then printf '%s\n' "$out"; failures=$((failures + 1)); fi
+done < <(find core scripts -name '*.sh' -print0; find skills -path '*/scripts/*.sh' -print0; printf '%s\0' install.sh uninstall.sh)
+test "$failures" -eq 0
+```
 
 A second schedule entry (`47 4 * * 1`, weekly) adds the **deep verify**:
 `scripts/deep-verify.sh` runs the self-mod proposal pipeline's own sandbox

@@ -12,7 +12,7 @@ name: Verification Gate
 #     pipeline is drift-checked on a cadence too, not just at PR time
 #   - workflow_dispatch: run the gate manually from the Actions tab
 #
-# Every run executes the same four commands:
+# Every run executes these seven checks:
 #   1. Validates every capability-manifest.json (schema + registry rules)
 #   2. Validates the daemon JOBS table (deep-brain-kernel.py --check): every
 #      minute globally unique, every direct job's script present + executable
@@ -20,20 +20,28 @@ name: Verification Gate
 #      scheduled minute or breaks a job target fails before it can brick the
 #      daemon.
 #   3. Runs the per-skill unit suite (tests/test_*.sh)
-#   4. Runs the verification region's manifest-driven sweep — every test each
+#   4. Repeats the isolated Phase 6 harness ten times; it creates and cleans
+#      a fresh workspace per run, exercising bounded queue and worker failure
+#      semantics without calling a live Juno turn.
+#   5. Runs the Turn Boundary offline fixture suite with pytest. This suite is
+#      Python-based, while the manifest runner currently invokes every
+#      declared path through Bash; keep this as an explicit CI check rather
+#      than adding an incompatible Python path to a capability manifest.
+#   6. Runs the verification region's manifest-driven sweep — every test each
 #      module declared in its `tests` array — so a PR that breaks any declared
 #      test (or declares a test that doesn't exist) fails before merge.
+#   7. Runs ShellCheck on the core script surface.
 #
-# The weekly deep verify adds a fifth step (scripts/deep-verify.sh): a no-op
+# The weekly deep verify adds an eighth step (scripts/deep-verify.sh): a no-op
 # probe proposal is run through evaluate-proposal.sh's sandbox gate — the
 # regression sweep + daemon job-table check applied to a patched sandbox copy
 # of HEAD — and must be ACCEPTED. The probe has no test coverage and no job
 # impact, so acceptance means every declared test is green AND the job table
 # is intact on the default branch, even with no PR open.
 #
-# The same commands run locally as one command — scripts/ci-gate.sh (and
-# scripts/deep-verify.sh for the weekly fifth step) — so a green local gate is
-# a green CI run.
+# Run the existing shell and manifest checks with scripts/ci-gate.sh. For
+# parity, run `python3 -m pytest -q skills/turn-boundary/tests` and repeat
+# `bash tests/run_phase6_harness.sh` ten times; the latter creates fresh dirs.
 # See skills/verification-memory/SKILL.md → "CI Integration".
 
 on:
@@ -63,8 +71,8 @@ jobs:
   verification:
     name: Manifest-driven verification sweep
     runs-on: ubuntu-latest
-    # Headroom over the sweep's worst case (21 declared tests × 300s per-test),
-    # plus the weekly deep verify's sandbox gate (another full sweep + --check).
+    # Headroom for the declared sweep and Turn Boundary fixtures, plus the
+    # weekly deep verify's sandbox gate (another full sweep + --check).
     timeout-minutes: 120
     steps:
       - name: Checkout
@@ -103,6 +111,18 @@ jobs:
 
       - name: Skill unit tests (tests/test_*.sh)
         run: bash tests/run_skill_unit_tests.sh
+
+      - name: Phase 6 bounded fixture repeatability (10 fresh workspaces)
+        run: |
+          for attempt in {1..10}; do
+            echo "Phase 6 run ${attempt}/10"
+            timeout --signal=TERM --kill-after=5s 120s bash tests/run_phase6_harness.sh
+          done
+
+      - name: Turn Boundary offline fixtures
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: python3 -m pytest -q skills/turn-boundary/tests
 
       - name: Manifest-driven verification sweep (every module's declared tests)
         env:
