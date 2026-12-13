@@ -47,6 +47,20 @@ GitHub CI and Verification Gate passed at [509c4cb](https://github.com/kingcinde
 
 The isolated guest [test log](delivery-linux.txt) covers 38 Python tests, 12 organ shell tests, nine delivery tests and the 20 verification-region assertions. The first verification-region attempt lacked /dev/fd in the guest, preventing Bash process substitution. The corrected guest links it to /proc/self/fd. The route fixture invokes recipient handlers with synthetic arguments and test manifests. It does not exercise every producer or the full dispatch path. No claim of exactly-once effects, downstream consumption or live migration is made.
 
+## Organ and queue checks
+
+The route fixture exercised 39 registered paths through 12 handlers at de59dd1. The queue journal at 066ff25 and the effect guard at c1a8f45 passed CI and Verification Gate. Seven queue fixtures cover concurrent append, partial writes, recovery, cursor replacement and conflicting IDs. Direct ingress, repeated ingress, stdin, scan and cursor loss produced one score. A pending effect requires manual review. ID-less rows have no deduplication guarantee. Scheduled retry of a suppressed signal is a separate scoring attempt. A completed gate record does not establish broadcast delivery or recipient completion.
+
+At [2f7a475](https://github.com/kingcinder/AI-Brain-Daemon-Suite/commit/2f7a4756d6c3a2243a5530cb7b56ef791e8e7388), [CI](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49047895295) and [Verification Gate](https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49047895188) passed. The guest passed 38 memory tests and nine delivery tests. The full cycle checks state deltas and counters, cooldown, conditional readers and separate recall contributions. It exercises competing requests, invalid labels, disabled entrypoints and interrupted snapshot replacement for each organ. The selective case changes only the Claustrum response and cycle receipt. Only the VTA mixed firsthand and recall race has a dedicated concurrent fixture here. Explicit skill links allow rehearsal to break a greedy tie while preserving the no-go threshold.
+
+The roster fixture checks the 19 documented packages and three supporting skills. It verifies declared test paths and the eleven shell entrypoints. The immune fixture covers clean, held and quarantined records, a three-observation escalation and a clear observation. No additional modification or remediation permissions were granted.
+
+## Separate review fixtures
+
+An isolated archive of the consolidated checkout received the turn-boundary directory at 887b405 and selected Womb and telemetry changes from f631c42 and 72fffae. These branches remain separate. Windows Python 3.12.10 with pytest plugin autoload disabled passed all eight turn-boundary, two identity and five read-only custody checks. An earlier run reported all tests passing but errored during pytest teardown. The isolated rerun exited zero.
+
+The rider passed git apply --check, application and Bash syntax validation. In the Linux guest, the extracted block ran adjudication then packet generation with explicit workspace and 30-second limits. Forced timeouts were nonfatal but could leave no exit diagnostic. No live heartbeat or telemetry was started. The first guest run encountered Windows CRLF in patched files. After LF normalization the POSIX refusal suite passed 39 checks and skipped foundation parent-hash checks because the guest lacks PyTorch. These checks do not attest host authorization or establish custody.
+
 ## Open work
 
 Source recovery remains partial. The remaining writer, recall, routing, custody and integration requirements need separate evidence. No live queue, model or deployment was exercised. No live acceptance is claimed.

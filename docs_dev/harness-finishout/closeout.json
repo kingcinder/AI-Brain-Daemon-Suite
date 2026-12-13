@@ -317,5 +317,31 @@
     "delivery_cases": 9,
     "organ_shell_tests": 12,
     "python_tests": 38
+  },
+  "integration_checkpoint": {
+    "commit": "2f7a4756d6c3a2243a5530cb7b56ef791e8e7388",
+    "checks": {
+      "ci_pr": 49047895295,
+      "ci_push": 49047891302,
+      "verification": 49047895188
+    },
+    "recall_organs_tested": 11,
+    "routes_exercised": 39,
+    "bus_tests": 7,
+    "memory_tests": 38,
+    "delivery_tests": 9,
+    "live_acceptance": false
+  },
+  "review_fixtures": {
+    "isolated_overlay": [
+      "f631c42",
+      "887b405",
+      "72fffae"
+    ],
+    "pytest_pass": 15,
+    "linux_refusal_pass": 39,
+    "linux_parent_hash": "skipped_missing_torch",
+    "rider_timeout_diagnostic": "missing_at_887b405",
+    "merged": false
   }
 }
