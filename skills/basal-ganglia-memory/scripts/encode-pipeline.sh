@@ -13,11 +13,12 @@
 # Usage: ./scripts/encode-pipeline.sh [--no-spawn]
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace (default: ~/workspace/harness)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 # Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
 # (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
 # has not been written since. The live transcript shape is the corpus
@@ -303,8 +304,8 @@ else:
     if os.path.exists(PENDING_FILE):
         try:
             _existing = json.load(open(PENDING_FILE)).get('pending', []) or []
-        except Exception:
-            _existing = []
+        except Exception as e:
+            raise SystemExit(f'pending file corrupt, refusing to overwrite backlog: {e}')
     _seen = {e.get('signal_id') for e in _existing if isinstance(e, dict)}
     pending = _existing + [e for e in pending if e.get('signal_id') not in _seen]
     with open(PENDING_FILE, 'w') as f:
@@ -321,7 +322,7 @@ PYTHON
 # ═══════════════════════════════════════════════════════════════
 echo ""
 echo "🔖 Step 4: Advancing watermark..."
-"$SKILL_DIR/update-watermark.sh" --from-signals
+WORKSPACE="$WORKSPACE" "$SKILL_DIR/update-watermark.sh" --from-signals
 
 # ═══════════════════════════════════════════════════════════════
 # STEP 5: Sync state + dashboard
@@ -333,7 +334,10 @@ WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/sync-state.sh" || true
 # ═══════════════════════════════════════════════════════════════
 # STEP 6: Report + hand off to Juno for classification
 # ═══════════════════════════════════════════════════════════════
-PENDING_COUNT=$(python3 -c "import json; d=json.load(open('$PENDING_FILE')); print(len(d.get('pending',[])))" 2>/dev/null || echo "0")
+if ! PENDING_COUNT=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d.get("pending",[])))' "$PENDING_FILE" 2>/dev/null); then
+    echo "❌ pending file is unreadable/corrupt ($PENDING_FILE) — leaving it in place, NOT treating it as empty" >&2
+    exit 1
+fi
 
 echo ""
 if [ "$PENDING_COUNT" -eq 0 ]; then

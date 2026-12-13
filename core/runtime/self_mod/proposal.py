@@ -8,6 +8,8 @@ the status machine — never the judgment.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -57,12 +59,18 @@ class Approval:
     revoked: bool = False
     revoked_at: str | None = None
     revoke_note: str = ""
+    # Hash of the proposal content this approval was given for
+    # (Proposal.content_hash at approval time). An approval for other
+    # content — or a legacy approval with no hash — does not authorize
+    # applying mutated content (P6 C2).
+    content_hash: str = ""
 
     def to_dict(self) -> dict:
         return {"approver": self.approver, "statement": self.statement,
                 "at": self.at, "revoked": self.revoked,
                 "revoked_at": self.revoked_at,
-                "revoke_note": self.revoke_note}
+                "revoke_note": self.revoke_note,
+                "content_hash": self.content_hash}
 
     @classmethod
     def from_dict(cls, d: dict) -> "Approval":
@@ -70,7 +78,8 @@ class Approval:
                    at=d.get("at") or utc_now_iso(),
                    revoked=d.get("revoked", False),
                    revoked_at=d.get("revoked_at"),
-                   revoke_note=d.get("revoke_note", ""))
+                   revoke_note=d.get("revoke_note", ""),
+                   content_hash=d.get("content_hash", "") or "")
 
 
 @dataclass
@@ -103,6 +112,7 @@ class Proposal:
     tier: Tier | None = None
     hard_rule_flags: tuple[str, ...] = ()
     gate_requirement: str | None = None  # set by gate(): "dyther"|"self"|"self_notify"
+    verified_hash: str | None = None     # content_hash at verify() success
     status: str = "draft"
     approvals: list[Approval] = field(default_factory=list)
     agent_checks: list[dict] = field(default_factory=list)  # pending/resolved
@@ -135,6 +145,7 @@ class Proposal:
             "tier": self.tier.value if self.tier else None,
             "hard_rule_flags": list(self.hard_rule_flags),
             "gate_requirement": self.gate_requirement,
+            "verified_hash": self.verified_hash,
             "status": self.status,
             "approvals": [a.to_dict() for a in self.approvals],
             "agent_checks": self.agent_checks,
@@ -154,6 +165,7 @@ class Proposal:
         p.tier = Tier(d["tier"]) if d.get("tier") else None
         p.hard_rule_flags = tuple(d.get("hard_rule_flags", ()))
         p.gate_requirement = d.get("gate_requirement")
+        p.verified_hash = d.get("verified_hash")
         p.status = d.get("status", "draft")
         p.approvals = [Approval.from_dict(a)
                        for a in d.get("approvals", [])]
@@ -172,6 +184,25 @@ class Proposal:
         self.history.append({"at": utc_now_iso(), "to": new_status,
                              "note": note})
 
+    def content_hash(self) -> str:
+        """SHA-256 binding approvals/verification to exactly what would
+        be applied: scope, target, change_kind, description, new
+        content, verification and rollback plans. Mutating any of
+        these after approval/verification changes the hash and the
+        old approval no longer authorizes the new content."""
+        bound = {
+            "scope": self.scope, "target": self.target,
+            "change_kind": self.change_kind, "change": self.change,
+            "rationale": self.rationale,
+            "prompt_source": self.prompt_source,
+            "verification_plan": self.verification_plan,
+            "rollback_plan": self.rollback_plan,
+            "new_content": self.new_content,
+        }
+        blob = json.dumps(bound, sort_keys=True, separators=(",", ":"),
+                          ensure_ascii=False, default=str)
+        return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
     # -- approvals ----------------------------------------------------------
     # Recording vs. authorization are separate: these methods record who
     # said what; the pipeline gate decides whether a recorded approval
@@ -182,14 +213,16 @@ class Proposal:
             raise ValueError("self-approval must carry a statement — "
                              "silence is never approval")
         self.approvals.append(Approval(approver="self",
-                                       statement=statement.strip()))
+                                       statement=statement.strip(),
+                                       content_hash=self.content_hash()))
 
     def approve_dyther(self, statement: str) -> None:
         if not statement or not statement.strip():
             raise ValueError("Dyther's approval must carry a statement — "
                              "silence is never approval")
         self.approvals.append(Approval(approver="dyther",
-                                       statement=statement.strip()))
+                                       statement=statement.strip(),
+                                       content_hash=self.content_hash()))
 
     def revoke_approval(self, approver: str, note: str = "") -> None:
         """Explicitly revoke this approver's approval(s). Approvals never
@@ -211,12 +244,16 @@ class Proposal:
                              f"approval revoked: {approver}"})
 
     def dyther_approved(self) -> bool:
+        """Active Dyther approval FOR THE CURRENT CONTENT (hash-bound)."""
+        h = self.content_hash()
         return any(a.approver == "dyther" and not a.revoked
-                   for a in self.approvals)
+                   and a.content_hash == h for a in self.approvals)
 
     def self_approved(self) -> bool:
+        """Active self-approval FOR THE CURRENT CONTENT (hash-bound)."""
+        h = self.content_hash()
         return any(a.approver == "self" and not a.revoked
-                   for a in self.approvals)
+                   and a.content_hash == h for a in self.approvals)
 
     # -- agent checks --------------------------------------------------------
     def record_agent_check(self, description: str, passed: bool | None,

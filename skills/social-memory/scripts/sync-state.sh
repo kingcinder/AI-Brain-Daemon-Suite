@@ -1,6 +1,7 @@
 #!/bin/bash
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 STATE_FILE="$WORKSPACE/memory/social-state.json"
 OUTPUT_FILE="$WORKSPACE/SOCIAL_STATE.md"
 [ ! -f "$STATE_FILE" ] && { echo "❌ No social state found"; exit 1; }

@@ -87,13 +87,19 @@ export WORKSPACE="$WS"
 
 # ── Test 1: --list prints the declared test table ────────────────────────
 echo "Test 1: --list discovers declared tests from manifests"
-LIST=$("$VM/run-declared-tests.sh" --list)
-if echo "$LIST" | grep -q "fake-a.*test_fake_a.sh" && \
+# --list is fail-closed: the executive fixture declares a missing test,
+# so list must exit 1 and mark it MISSING while still listing all three.
+set +e
+LIST=$("$VM/run-declared-tests.sh" --list 2>&1)
+LIST_RC=$?
+set -e
+if [ "$LIST_RC" -eq 1 ] && \
+   echo "$LIST" | grep -q "fake-a.*test_fake_a.sh" && \
    echo "$LIST" | grep -q "fake-b.*test_fake_b.sh" && \
-   echo "$LIST" | grep -q "executive-function.*test_exec_fake.sh"; then
-    pass "list shows all three declared tests"
+   echo "$LIST" | grep -q "executive-function.*test_exec_fake.sh.*MISSING"; then
+    pass "list shows all three declared tests, missing marked, rc=1"
 else
-    fail "list missing declared tests: $LIST"
+    fail "list contract broken (rc=$LIST_RC): $LIST"
 fi
 
 # ── Test 2: full sweep — one pass, one fail, one missing → exit 1 ────────
@@ -180,18 +186,18 @@ else
     fail "VERIFICATION_STATE.md missing"
 fi
 
-# ── Test 8: no tests declared → exit 0 with no-op ────────────────────────
-echo "Test 8: sweep with no declared tests is a no-op success"
+# ── Test 8: no tests declared → fail closed (P5-17/M18) ─────────────────
+echo "Test 8: sweep with no declared tests fails closed"
 EMPTY="$TMP/empty"
 mkdir -p "$EMPTY/skills" "$TMP/ws2/memory"
 set +e
 SUITE_ROOT="$EMPTY" WORKSPACE="$TMP/ws2" "$VM/run-declared-tests.sh" >/dev/null 2>&1
 RC=$?
 set -e
-if [ "$RC" -eq 0 ]; then
-    pass "no-manifest suite exits 0"
+if [ "$RC" -eq 1 ]; then
+    pass "no-manifest suite exits 1 (never a green empty sweep)"
 else
-    fail "no-manifest suite should exit 0 (rc=$RC)"
+    fail "no-manifest suite should exit 1 (rc=$RC)"
 fi
 
 # ── Test 9: report ledger carries per-module breakdown ─────────────────

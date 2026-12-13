@@ -1,7 +1,8 @@
 #!/bin/bash
 # Glymphatic: render GLYMPHATIC_STATE.md from glymphatic-state.json
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/glymphatic-state.json"
 OUTPUT_FILE="$WORKSPACE/GLYMPHATIC_STATE.md"
 [ ! -f "$STATE_FILE" ] && { echo "❌ No glymphatic state found"; exit 1; }

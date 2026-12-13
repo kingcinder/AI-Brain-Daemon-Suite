@@ -3,9 +3,10 @@
 # Reviews recent daily notes and suggests what to consolidate
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 MEMORY_DIR="$WORKSPACE/memory"
 
 # ── Closed-loop: after consolidation, signal PFC to reflect on what changed ──

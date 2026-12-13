@@ -9,24 +9,32 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 MEM="$WORKSPACE/memory"
 WS="$MEM/workspace.json"
 
-mkdir -p "$MEM"
-exec 200>"$WS.lock"
-flock 200
-
+# Parse strictly before taking the lock.
 SOURCE=""; SIGNAL=""; ACTION=""; GATE_SCORE="0"
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --source)     SOURCE="$2"; shift 2 ;;
-        --signal)     SIGNAL="$2"; shift 2 ;;
-        --action)     ACTION="$2"; shift 2 ;;
-        --gate-score) GATE_SCORE="$2"; shift 2 ;;
-        *) shift ;;
+        --source|--signal|--action|--gate-score)
+            [[ $# -ge 2 ]] || { echo "broadcast.sh: $1 requires a value" >&2; exit 2; }
+            case "$1" in
+                --source) SOURCE="$2" ;;
+                --signal) SIGNAL="$2" ;;
+                --action) ACTION="$2" ;;
+                --gate-score) GATE_SCORE="$2" ;;
+            esac
+            shift 2 ;;
+        *) echo "broadcast.sh: unknown argument '$1'" >&2; exit 2 ;;
     esac
 done
+[[ "$GATE_SCORE" =~ ^-?[0-9]*\.?[0-9]+$ ]] || { echo "broadcast.sh: --gate-score must be numeric" >&2; exit 2; }
+
+mkdir -p "$MEM"
+exec 200>"$WS.lock"
+flock -w "${THALAMUS_LOCK_TIMEOUT:-10}" 200 || { echo "broadcast.sh: timed out waiting for lock" >&2; exit 75; }
 
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 

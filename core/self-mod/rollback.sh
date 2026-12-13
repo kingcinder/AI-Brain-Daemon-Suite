@@ -15,7 +15,7 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 PID=""
 RECORD=""
 REASON="manual"
@@ -31,10 +31,22 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# proposal_id becomes a path component (backups/<id>/, deploys/<id>.json,
+# proposals/<id>.json) — validate with the shared pathguard definition
+# before any filesystem use.
+valid_pid() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
+}
+
+if [ -n "$PID" ]; then
+  valid_pid "$PID" || { echo "rollback: invalid proposal id" >&2; exit 1; }
+fi
 if [ -n "$RECORD" ] && [ -f "$RECORD" ]; then
   PID=$(jq -r .proposal_id "$RECORD")
 elif [ -z "$PID" ] && [ -f "$WORKSPACE/memory/self-mod/deploys/LATEST" ]; then
   PID=$(cat "$WORKSPACE/memory/self-mod/deploys/LATEST")
+  valid_pid "$PID" || { echo "rollback: invalid proposal id in LATEST" >&2; exit 1; }
   RECORD="$WORKSPACE/memory/self-mod/deploys/${PID}.json"
 fi
 
@@ -44,6 +56,7 @@ fi
 [ -f "$RECORD" ] || { echo "rollback: deploy record not found for $PID" >&2; exit 1; }
 
 PID=$(jq -r .proposal_id "$RECORD")
+valid_pid "$PID" || { echo "rollback: invalid proposal id in deploy record" >&2; exit 1; }
 BACKUP=$(jq -r .backup_dir "$RECORD")
 PRE_SNAP=$(jq -r .pre_snapshot "$RECORD")
 SUITE_ROOT=$(jq -r '.suite_root // empty' "$RECORD")
@@ -59,16 +72,37 @@ if ! rwlock_write_acquire "$LOCK_DIR" 120 20; then
 fi
 trap 'rwlock_write_release "$LOCK_DIR" || true' EXIT
 
+# A crafted backup/record must not restore or delete Immutable Core or
+# out-of-suite paths: every rel from the backup tree is re-checked in
+# lexical + resolved form before touching the suite.
+safe_rel() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c '
+import pathguard, sys
+from pathlib import Path
+suite, rel = Path(sys.argv[1]).resolve(), sys.argv[2]
+imm = pathguard.load_immutable(Path(sys.argv[3]))
+lex = pathguard.lexical_rel(rel)
+canon = pathguard.canonical_rel(suite, rel)
+ok = canon is not None and not lex.startswith("/") and lex != ".." \
+    and not lex.startswith("../") \
+    and not any(pathguard.is_immutable(f, imm) or f == "core/self-mod"
+                or f.startswith("core/self-mod/") for f in {lex, canon})
+sys.exit(0 if ok else 1)
+' "$SUITE_ROOT" "$1" "$SELF_DIR/immutable-paths.list"
+}
+
 restored_files=0
 if [ -d "$BACKUP" ]; then
   while IFS= read -r -d '' f; do
     rel="${f#"$BACKUP"/}"
     if [[ "$rel" == *.missing ]]; then
+      safe_rel "${rel%.missing}" || { echo "rollback: refusing unsafe backup path: $rel" >&2; continue; }
       # original was missing — remove deployed file if present
       target_rel="${rel%.missing}"
       rm -f "$SUITE_ROOT/$target_rel" 2>/dev/null || true
       continue
     fi
+    safe_rel "$rel" || { echo "rollback: refusing unsafe backup path: $rel" >&2; continue; }
     dest="$SUITE_ROOT/$rel"
     mkdir -p "$(dirname "$dest")"
     cp -a "$f" "$dest"

@@ -29,7 +29,7 @@ criteria, the eval/birth records archived read-only under
 memory/womb-births/stillborn/<id>/, a diagnosis ledgered, gestation
 -> stillborn awaiting Juno-as-gate's fate choice (re-gestate as a
 NEW gestation / reabsorb / archive — never automatic). Two
-stillbirths on one contract hypothesis escalate to Dither via the
+stillbirths on one contract hypothesis escalate to Cody via the
 ledger + stderr (§7e.4).
 
 CLI: certify.py --gestation <id> [--workspace <path>]
@@ -94,8 +94,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="certify.py")
     ap.add_argument("--gestation", required=True)
     ap.add_argument("--workspace",
-                    default=os.environ.get("WORKSPACE") or
-                    os.path.expanduser("~/.juno-brain/workspace"))
+                    default=os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or
+                    os.path.expanduser("~/workspace/harness"))
     args = ap.parse_args(argv)
     mem = os.path.join(args.workspace, "memory")
     sys.path.insert(0, SCRIPT_DIR)
@@ -118,7 +118,7 @@ def _certify(args):
     import womb_ledger
 
     def ledger(event, **fields):
-        rec = {"ts": now(), "event": event}
+        rec = {"ts": now(), "action": event, "event": event}
         rec.update(fields)
         womb_ledger.append(ledger_path, [rec])
 
@@ -198,7 +198,7 @@ def _certify(args):
     if not failing:
         midwife = g.get("midwife") or {}
         reader = midwife.get("reader")
-        if not reader or reader == "juno-gate" or midwife.get("verdict") not in ("concur", "dissent"):
+        if not reader or reader.strip().lower() in ("atlas", "atlas-gate", "juno", "juno-gate") or midwife.get("verdict") not in ("concur", "dissent"):
             print("certify: REFUSED independent_birth_reader_missing: "
                   "an independent midwife read is required", file=sys.stderr)
             return 3
@@ -354,7 +354,7 @@ def _certify(args):
             ledger("stillbirth_escalation", gestation_id=gid,
                    stillbirths_on_hypothesis=len(same_hypothesis),
                    note="two stillbirths on one contract hypothesis — "
-                        "escalated to Dither with the full ledger (§7e.4)")
+                        "escalated to Cody with the full ledger (§7e.4)")
             print("certify: ESCALATION — two stillbirths on one "
                   "contract hypothesis; see womb-ledger.jsonl "
                   "(stillbirth_escalation)", file=sys.stderr)

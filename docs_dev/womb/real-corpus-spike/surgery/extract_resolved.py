@@ -18,7 +18,8 @@ PRAGMA query_only, and is never written to.
 Exit codes: 0 extracted · 2 integrity/schema gate failed · 3 ambiguous
 discovery · 4 usage error.
 """
-import argparse, hashlib, json, os, sqlite3, sys
+import argparse, hashlib, json, os, sqlite3, sys, tempfile
+from urllib.parse import quote
 from collections import Counter
 
 EXPECTED_COUNT = 1185
@@ -112,11 +113,27 @@ def main():
     if not args.dry_run and not (args.out and args.manifest):
         die(4, "--out and --manifest are required unless --dry-run")
 
+    # Output-path collision guard: --out/--manifest must never alias the
+    # source DB or each other (opening them "w" would truncate the DB
+    # despite the read-only connection, or silently overwrite the JSONL).
+    def _same_path(a, b):
+        if os.path.realpath(a) == os.path.realpath(b):
+            return True
+        return (os.path.exists(a) and os.path.exists(b)
+                and os.path.samefile(a, b))
+    for flag, path in (("--out", args.out), ("--manifest", args.manifest)):
+        if path and _same_path(path, args.db):
+            die(4, f"{flag} {path!r} resolves to the source DB — refused")
+        if path and not os.path.isdir(os.path.dirname(os.path.abspath(path))):
+            die(4, f"{flag} parent directory does not exist: {path!r}")
+    if args.out and args.manifest and _same_path(args.out, args.manifest):
+        die(4, "--out and --manifest resolve to the same file — refused")
+
     overrides = {f: getattr(args, f"{f}_col") for f in
                  ("passage", "source", "label", "status", "validator", "tier", "text")}
     quarantined = DEFAULT_QUARANTINED_SOURCES - set(args.allow_quarantined_source)
 
-    con = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{quote(os.path.abspath(args.db))}?mode=ro", uri=True)
     con.execute("PRAGMA query_only=ON")
 
     # ---- Gate 1: integrity. A damaged original is refused; only a real
@@ -138,7 +155,8 @@ def main():
     usable = []
     problems = {}
     for t in candidates:
-        cols = [r[1] for r in con.execute(f'PRAGMA table_info("{t}")')]
+        cols = [r[1] for r in con.execute(
+            'PRAGMA table_info("%s")' % t.replace('"', '""'))]
         binding, err = bind_columns(cols, overrides)
         if err:
             problems[t] = err
@@ -172,11 +190,12 @@ def main():
                 passage_text[rid] = txt
 
     # ---- Extraction.
-    qcol = lambda c: f'"{c}"'
+    qcol = lambda c: '"' + c.replace('"', '""') + '"'
     sel = {f: binding[f] for f in ("passage", "source", "label", "status",
                                    "validator", "tier", "text") if binding[f]}
     cols_sql = ", ".join(qcol(c) for c in sel.values())
-    rows = con.execute(f'SELECT rowid, {cols_sql} FROM "{table}"').fetchall()
+    rows = con.execute(
+        f'SELECT rowid, {cols_sql} FROM {qcol(table)}').fetchall()
     colidx = {f: i + 1 for f, i in zip(sel.keys(), range(len(sel)))}
 
     out_rows, rejected = [], Counter()
@@ -218,8 +237,17 @@ def main():
         if stored_tier is not None and str(stored_tier).strip() != TIER:
             rejected["tier_mismatch"] += 1
             continue
+        # Rule: provenance statable — source_id and validator must be
+        # present (non-null, non-empty) on EVERY path, including the
+        # status-column path; null provenance is never emitted (spec
+        # §3 rule 5, §4 output shape).
+        validator = get("validator")
+        if (source_id is None or not str(source_id).strip()
+                or validator is None or not str(validator).strip()):
+            rejected["provenance_incomplete"] += 1
+            continue
         # Rule: source not quarantined.
-        if source_id is not None and str(source_id) in quarantined:
+        if str(source_id) in quarantined:
             rejected["source_quarantined"] += 1
             continue
         # Rule: passage linkage — real text or a resolvable passage row.
@@ -229,14 +257,21 @@ def main():
         if not text:
             rejected["passage_unlinked"] += 1
             continue
-        seen_keys[(str(passage_key), str(label).strip())] += 1
+        # Rule: duplicate (passage_id, label) rows are rejected, never
+        # emitted — duplicates must not pad a shortfall into a MATCH
+        # (spec §5: shortfalls reported, never padded). First wins.
+        dup_key = (str(passage_key), str(label).strip())
+        if seen_keys[dup_key]:
+            rejected["duplicate_row"] += 1
+            continue
+        seen_keys[dup_key] += 1
         out_rows.append({
             "passage_id": passage_key,
             "source_id": source_id,
             "text": text,
             "label": str(label).strip(),
             "tier": TIER,
-            "validator": get("validator"),
+            "validator": validator,
             "validator_caveat": VALIDATOR_CAVEAT,
             "provenance": {
                 "source_db": args.db,
@@ -246,7 +281,7 @@ def main():
             },
         })
 
-    duplicates = sum(c - 1 for c in seen_keys.values() if c > 1)
+    duplicates = int(rejected.get("duplicate_row", 0))
     by_label = Counter(r["label"] for r in out_rows)
     n = len(out_rows)
     verdict = "MATCH" if n == EXPECTED_COUNT else \
@@ -285,11 +320,28 @@ def main():
     if args.dry_run:
         print(json.dumps(manifest, indent=2))
         return
-    with open(args.out, "w", encoding="utf-8") as f:
-        for r in out_rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    with open(args.manifest, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2, ensure_ascii=False)
+    # Atomic write: stage both outputs beside their targets, then rename,
+    # so a crash cannot leave a partial JSONL beside a stale manifest.
+    staged = []
+    try:
+        for target in (args.out, args.manifest):
+            fd, tmp = tempfile.mkstemp(
+                dir=os.path.dirname(os.path.abspath(target)),
+                prefix=".extract_resolved.", suffix=".tmp")
+            staged.append((tmp, target))
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                if target == args.out:
+                    for r in out_rows:
+                        f.write(json.dumps(r, ensure_ascii=False) + "\n")
+                else:
+                    json.dump(manifest, f, indent=2, ensure_ascii=False)
+        for tmp, target in staged:
+            os.replace(tmp, target)
+    except BaseException:
+        for tmp, _ in staged:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        raise
     print(f"extracted={n} rejected={manifest['rejected_total']} "
           f"verdict={verdict} (expected {EXPECTED_COUNT})")
 

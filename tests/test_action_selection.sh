@@ -4,6 +4,8 @@
 set -euo pipefail
 
 PASS=0; FAIL=0
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SCRIPT="$ROOT/skills/basal-ganglia-memory/scripts/action-select.sh"
 WS=$(mktemp -d)
 trap 'rm -rf "$WS"' EXIT
 export WORKSPACE="$WS"
@@ -18,8 +20,8 @@ echo ""
 # ── Test 1: basic selection picks the highest-scored option ────────────────
 echo "Test 1: greedy selection with three options"
 echo '{"habits":[],"suppressions":[]}' > "$WS/memory/habit-state.json"
-chmod +x skills/basal-ganglia-memory/scripts/action-select.sh
-OUT=$(bash skills/basal-ganglia-memory/scripts/action-select.sh \
+[ -x "$SCRIPT" ] || { echo "FAIL: $SCRIPT not executable"; exit 1; }
+OUT=$(bash "$SCRIPT" \
   --options '[{"id":"a","label":"ship code","score":0.7},{"id":"b","label":"drink coffee","score":0.4},{"id":"c","label":"take a nap","score":0.5}]' \
   --epsilon 0.0 2>/dev/null)
 CHOSEN=$(echo "$OUT" | jq -r '.chosen.id')
@@ -31,37 +33,44 @@ fi
 
 # ── Test 2: per-option habit bias shifts the winner ────────────────────────
 echo "Test 2: habit bias on option 'b' shifts the winner"
+# Control: same scores, no habit -> a (0.62) beats b (0.60).
+echo '{"habits":[],"suppressions":[]}' > "$WS/memory/habit-state.json"
+OUTC=$(bash "$SCRIPT" \
+  --options '[{"id":"a","label":"ship code","score":0.62},{"id":"b","label":"drink coffee","score":0.6},{"id":"c","label":"take a nap","score":0.2}]' \
+  --epsilon 0.0 2>/dev/null)
+CHOSENC=$(echo "$OUTC" | jq -r '.chosen.id')
+[ "$CHOSENC" = "a" ] && pass "control (no habit): a wins" || fail "control: expected a, got $CHOSENC"
 echo '{"habits":[{"label":"drink coffee","strength":0.9}],"suppressions":[]}' > "$WS/memory/habit-state.json"
-OUT2=$(bash skills/basal-ganglia-memory/scripts/action-select.sh \
-  --options '[{"id":"a","label":"ship code","score":0.7},{"id":"b","label":"drink coffee","score":0.6},{"id":"c","label":"take a nap","score":0.2}]' \
+OUT2=$(bash "$SCRIPT" \
+  --options '[{"id":"a","label":"ship code","score":0.62},{"id":"b","label":"drink coffee","score":0.6},{"id":"c","label":"take a nap","score":0.2}]' \
   --epsilon 0.0 2>/dev/null)
 CHOSEN2=$(echo "$OUT2" | jq -r '.chosen.id')
 ADJ_B=$(echo "$OUT2" | jq -r '.adjusted_scores[] | select(.id=="b") | .adjusted')
 if [ "$CHOSEN2" = "b" ]; then
-    pass "strong habit (0.9) lifts b above a ($ADJ_B adjusted)"
+    pass "strong habit (0.9) shifts winner a->b ($ADJ_B adjusted)"
 else
-    # If a still wins, b's adjusted must be below 0.7
-    ADJ_A=$(echo "$OUT2" | jq -r '.adjusted_scores[] | select(.id=="a") | .adjusted')
-    pass "a still wins; b adjusted=$ADJ_B vs a=$ADJ_A (habit insufficient to overcome gap)"
+    fail "habit did not shift winner: chose $CHOSEN2, b adjusted=$ADJ_B"
 fi
 
-# ── Test 3: losers are recorded as suppressions ────────────────────────────
-echo "Test 3: losers recorded in habit-state.json suppressions"
+# ── Test 3: losers recorded in selectionLog, NOT suppressions ─────────────
+# (P2/F5: writing losers into .suppressions evicted real suppressions.)
+echo "Test 3: losers recorded in habit-state.json selectionLog"
 echo '{"habits":[],"suppressions":[]}' > "$WS/memory/habit-state.json"
-bash skills/basal-ganglia-memory/scripts/action-select.sh \
+bash "$SCRIPT" \
   --options '[{"id":"a","label":"ship code","score":0.8},{"id":"b","label":"drink coffee","score":0.3},{"id":"c","label":"take a nap","score":0.2}]' \
   --epsilon 0.0 2>/dev/null >/dev/null
-SUPP_COUNT=$(jq '.suppressions | length' "$WS/memory/habit-state.json" 2>/dev/null || echo "0")
-if [ "$SUPP_COUNT" -eq 2 ]; then
-    pass "2 losers recorded as suppressions"
+SUPP_COUNT=$(jq '.selectionLog | length' "$WS/memory/habit-state.json" 2>/dev/null || echo "0")
+REAL_SUPP=$(jq '.suppressions | length' "$WS/memory/habit-state.json" 2>/dev/null || echo "0")
+if [ "$SUPP_COUNT" -eq 2 ] && [ "$REAL_SUPP" -eq 0 ]; then
+    pass "2 losers recorded in selectionLog, suppressions untouched"
 else
-    fail "expected 2 suppressions, got $SUPP_COUNT"
+    fail "expected 2 selectionLog / 0 suppressions, got $SUPP_COUNT / $REAL_SUPP"
 fi
 
 # ── Test 4: epsilon=1.0 forces exploration (non-deterministic choice) ──────
 echo "Test 4: epsilon=1.0 forces exploration"
 echo '{"habits":[],"suppressions":[]}' > "$WS/memory/habit-state.json"
-OUT4=$(bash skills/basal-ganglia-memory/scripts/action-select.sh \
+OUT4=$(bash "$SCRIPT" \
   --options '[{"id":"a","label":"ship code","score":0.9},{"id":"b","label":"drink coffee","score":0.1}]' \
   --epsilon 1.0 2>/dev/null)
 METHOD=$(echo "$OUT4" | jq -r '.method')
@@ -73,7 +82,7 @@ fi
 
 # ── Test 5: bash -n ────────────────────────────────────────────────────────
 echo "Test 5: bash -n"
-bash -n skills/basal-ganglia-memory/scripts/action-select.sh && pass "bash -n ok" || fail "bash -n FAIL"
+bash -n "$SCRIPT" && pass "bash -n ok" || fail "bash -n FAIL"
 
 echo ""
 echo "Results: $PASS passed, $FAIL failed"

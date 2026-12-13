@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Status line 'Ready for implementation planning' is stale: implemented (`neuromod_update` Job in `deep-brain-kernel.py`, `memory/neuromod-state.json` exists). Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Integrative State Layer (A) — Design Spec
 
 **Date:** 2026-08-08

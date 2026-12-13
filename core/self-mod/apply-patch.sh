@@ -21,7 +21,13 @@
 #   * any write to an Immutable Core path (from immutable-paths.list),
 #     including through a symlink that resolves onto an immutable file, and
 #   * patch_unified diffs whose headers name a file outside the suite or an
-#     immutable path.
+#     immutable path — checked on the RESOLVED path (traversal aliases and
+#     symlinks included), not the header spelling, and
+#   * any write to grader/test-harness machinery, and proposals whose
+#     proposal_id is not a single safe path component.
+# Module-ownership remains check-target's gate; this writer re-checks the
+# immutable/grader/containment invariants that must hold even if a caller
+# skipped the gate.
 
 set -euo pipefail
 
@@ -74,6 +80,38 @@ if IMMUTABLE_SRC is None:
     print(json.dumps({"ok": False, "error": "immutable-paths.list not found — refusing to write (fail closed)"}))
     sys.exit(1)
 
+if prop.get("proposal_id") is not None and not pathguard.valid_proposal_id(prop.get("proposal_id")):
+    print(json.dumps({"ok": False, "error": "invalid_proposal_id"}))
+    sys.exit(1)
+
+# Grader machinery (declared tests etc.) is never a legal write target,
+# even for a caller that skipped check-target.
+DECLARED_TESTS = pathguard.declared_test_paths(suite)
+
+
+def _reject_reason(rel):
+    """None if rel may be written, else the rejection reason. Both the
+    lexical-canonical spelling and the fully resolved path must be safe:
+    aliases ('skills/x/../../core/self-mod/...') and symlinks onto
+    immutable/grader files are refused, not just literal spellings."""
+    lex = pathguard.lexical_rel(rel)
+    canon = pathguard.canonical_rel(suite, rel)
+    if canon is None or lex.startswith("/") or lex == ".." or lex.startswith("../"):
+        return "outside_suite_root"
+    for form in {lex, canon}:
+        if pathguard.is_immutable(form, IMMUTABLE) or form == "core/self-mod" \
+                or form.startswith("core/self-mod/"):
+            return "immutable_core"
+    # An existing capability manifest is grader config; creating a new
+    # module's manifest (none exists yet) stays legal.
+    manifest_is_grader = (suite / canon).is_file()
+    for form in {lex, canon}:
+        if pathguard.is_grader_path(form, DECLARED_TESTS,
+                                    manifest_is_grader=manifest_is_grader):
+            return "grader_target"
+    return None
+
+
 targets = prop.get("target_paths") or prop.get("targets") or []
 if prop.get("target"):
     targets = [prop["target"]] + list(targets)
@@ -89,10 +127,9 @@ if prop.get("patch_unified"):
     # (patch -p1 applies whatever the diff says, ignoring target_paths).
     bad = []
     for pt in pathguard.patch_targets(patch_text):
-        if pathguard.resolve_in_suite(suite, pt) is None:
-            bad.append({"target": pt, "reason": "outside_suite_root"})
-        elif pathguard.is_immutable(pt, IMMUTABLE):
-            bad.append({"target": pt, "reason": "immutable_core"})
+        reason = _reject_reason(pt)
+        if reason is not None:
+            bad.append({"target": pt, "reason": reason})
     if bad:
         print(json.dumps({"ok": False, "error": "patch_unified_target_rejected", "rejected": bad}))
         sys.exit(1)
@@ -126,17 +163,11 @@ def _write(rel, body):
     resolves outside the suite or onto an Immutable Core path (checked on the
     RESOLVED path, so a symlink pointing at an immutable file is refused)."""
     rel = pathguard.norm(rel)
+    reason = _reject_reason(rel)
+    if reason is not None:
+        print(json.dumps({"ok": False, "error": f"{reason}: {rel}"}))
+        sys.exit(1)
     dest = (suite / rel).resolve()
-    try:
-        dest.relative_to(suite)
-    except ValueError:
-        print(json.dumps({"ok": False, "error": f"outside suite: {rel}"}))
-        sys.exit(1)
-    # Immutable check on the resolved path (symlink target), plus the literal
-    # rel path — both must be safe.
-    if pathguard.resolved_is_immutable(suite, dest, IMMUTABLE) or pathguard.is_immutable(rel, IMMUTABLE):
-        print(json.dumps({"ok": False, "error": f"immutable core: {rel}"}))
-        sys.exit(1)
     if dry:
         applied.append(rel)
         return

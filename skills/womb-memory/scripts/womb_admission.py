@@ -11,6 +11,7 @@ import tempfile
 
 import gestation
 import womb_bars
+import womb_identity
 import womb_ledger
 from womb_lots import LotIntake, recalls, recount_lot
 
@@ -50,7 +51,7 @@ def _screen_resolution(row):
 
 
 def counsel(memory, member, contract, manifests, reviewer, *, at=None):
-    if not isinstance(reviewer, str) or not reviewer.strip() or reviewer == "juno-gate":
+    if not isinstance(reviewer, str) or not reviewer.strip() or womb_identity.is_gate_identity(reviewer):
         raise ValueError("counselor_requires_independent_reviewer")
     memory = Path(memory)
     registry = womb_bars.load_registry()
@@ -104,7 +105,7 @@ def verify_admission(memory, member, contract, manifests, report, signature):
     for key, value in event.items():
         if key != "action" and signature.get(key) != value:
             raise ValueError(f"admission_signature_mismatch:{key}")
-    if (signature.get("signed_by") != "juno-gate"
+    if (not womb_identity.is_gate_signer(signature.get("signed_by"))
             or not signature.get("at") or report["signed_by"] == signature["signed_by"]):
         raise ValueError("admission_signature_not_independent")
     return {**event, "ts": signature["at"], "signature": signature, "lots": manifests}

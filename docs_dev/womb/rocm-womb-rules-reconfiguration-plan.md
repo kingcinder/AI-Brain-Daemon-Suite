@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Cited source `~/workspace/rocm-womb-rules-codex-prompt-2026-12-06.md` is absent; 41 unchecked boxes but `gpu-envelope-rocm.md` records S0–S4 passing 2026-12-07 — plan appears executed, not a current queue. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # ROCm Reconfiguration of the Womb Rule Set — Expanded Plan
 
 > **Source:** user-supplied `2026-12-06-rocm-womb-rules-reconfiguration-plan.md` (SHA-256 `6b728a612a1316dece3d97c9cfcfff2fc6fb3410759e7b64d0a32fb173580855`). This repo copy improves navigation and resolves sequencing ambiguities; it preserves the source's scope and evidence rules.

@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** 'Final Re-Verification' dated 2026-12-01 (run 2026-12-02) predates the ROCm stack-of-record change, Dec 5–7 finish-out, and the current 22-skill roster; 'Final' no longer holds — see later evidence under `docs_dev/womb/evidence/`. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Womb Organ — Verification Report (Final Re-Verification)
 
 Date: 2026-12-01 (run 2026-12-02T07:01Z) · Verifier: independent re-verification stream

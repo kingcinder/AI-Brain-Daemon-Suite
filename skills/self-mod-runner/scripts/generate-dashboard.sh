@@ -6,7 +6,9 @@
 # a "no data yet" state instead.
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+# Canonical workspace default, same as every other organ script (X-01).
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 SELF_MOD_DIR="$WORKSPACE/memory/self-mod"
@@ -74,18 +76,23 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  // Stored-XSS guard: every state-derived string is escaped before it
+  // reaches innerHTML (text and attribute contexts alike).
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g,
+    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
   const s = state.self_mod || {};
-  const streak = s.streak || 0;
-  const target = s.streakTarget || 20;
+  const streak = num(s.streak, 0);
+  const target = num(s.streakTarget, 20) || 20;
   const fill = document.getElementById('smStreakFill');
   const val = document.getElementById('smStreakVal');
   if (fill) fill.style.width = Math.min(100, Math.round((streak / target) * 100)) + '%';
   if (val) val.textContent = streak + ' / ' + target;
   const rm = document.getElementById('smReview');
   if (rm) rm.textContent = s.reviewMode || '—';
-  const t = document.getElementById('smTask'); if (t) t.textContent = (s.taskSuccess || 0).toFixed(2);
-  const l = document.getElementById('smLatency'); if (l) l.textContent = (s.latency || 0).toFixed(2);
-  const k = document.getElementById('smKv'); if (k) k.textContent = (s.kv || 0).toFixed(2);
+  const t = document.getElementById('smTask'); if (t) t.textContent = num(s.taskSuccess, 0).toFixed(2);
+  const l = document.getElementById('smLatency'); if (l) l.textContent = num(s.latency, 0).toFixed(2);
+  const k = document.getElementById('smKv'); if (k) k.textContent = num(s.kv, 0).toFixed(2);
   const p = document.getElementById('smProposals'); if (p) p.textContent = s.proposals || 0;
   const d = document.getElementById('smDeploys'); if (d) d.textContent = s.deploys || 0;
   const r = document.getElementById('smRuns'); if (r) r.textContent = s.runs || 0;
@@ -101,7 +108,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     if (ev === 'autonomy.gate.deploy_blocked') return '<span class="prov-badge p-blocked">🚫 blocked</span>';
     if (ev === 'autonomy.gate.deploy_allowed') return '<span class="prov-badge p-allowed">✅ allowed</span>';
     if (ev === 'autonomy.mode.decided') return '<span class="prov-badge p-decided">⚖️ mode</span>';
-    return '<span class="prov-badge" style="color:var(--text-muted)">' + ev + '</span>';
+    return '<span class="prov-badge" style="color:var(--text-muted)">' + esc(ev) + '</span>';
   };
   const provDetail = (e) => {
     const dt = e.detail || {};
@@ -126,9 +133,9 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     wrap.innerHTML = events.slice().reverse().map(e => {
       const ts = e.ts ? String(e.ts).slice(5, 16).replace('T', ' ') : '';
       return '<div class="prov-row">' + provBadge(e.event) +
-        '<span class="prov-detail" title="' + (e.event || '') + '">' + provDetail(e) + '</span>' +
-        '<span class="prov-actor">' + (e.actor || '') + '</span>' +
-        '<span class="prov-ts">' + ts + '</span></div>';
+        '<span class="prov-detail" title="' + esc(e.event || '') + '">' + esc(provDetail(e)) + '</span>' +
+        '<span class="prov-actor">' + esc(e.actor || '') + '</span>' +
+        '<span class="prov-ts">' + esc(ts) + '</span></div>';
     }).join('');
   };
   renderProv(s.provenanceEvents || []);

@@ -13,6 +13,7 @@ mkdir -p "$WS/memory/self-mod/proposals"
 
 PASS=0; FAIL=0
 pass() { echo "  ✅ $1"; PASS=$((PASS+1)); }
+gt() { python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) > float(sys.argv[2]) else 1)' "$1" "$2"; }
 fail() { echo "  ❌ $1"; FAIL=$((FAIL+1)); }
 
 # ── Helper: create a test proposal ──────────────────────────────────────────
@@ -41,7 +42,7 @@ RESULT=$(WORKSPACE="$WS" bash "$ROOT/core/self-mod/rank-candidates.sh" \
   --suite-root "$ROOT" --workspace "$WS" --files "$WS/memory/self-mod/proposals/prop_base.json" --top-k 1 2>/dev/null)
 BASE_U=$(echo "$RESULT" | python3 -c "import json,sys; r=json.load(sys.stdin); print(r['ranked'][0]['pre_utility'])" 2>/dev/null || echo "0")
 echo "  baseline U=$BASE_U"
-[ "$(echo "$BASE_U > 0" | bc -l 2>/dev/null || echo 1)" = "1" ] && pass "baseline U is positive ($BASE_U)" || fail "baseline U not positive: $BASE_U"
+gt "$BASE_U" 0 && pass "baseline U is positive ($BASE_U)" || fail "baseline U not positive: $BASE_U"
 
 # ── Test 2: Verification failure boost ──────────────────────────────────────
 echo "Test 2: Verification failure boost"
@@ -61,7 +62,7 @@ RESULT2=$(WORKSPACE="$WS" bash "$ROOT/core/self-mod/rank-candidates.sh" \
   --suite-root "$ROOT" --workspace "$WS" --files "$WS/memory/self-mod/proposals/prop_thalamus.json" --top-k 1 2>/dev/null)
 BOOSTED_U=$(echo "$RESULT2" | python3 -c "import json,sys; r=json.load(sys.stdin); print(r['ranked'][0]['pre_utility'])" 2>/dev/null || echo "0")
 echo "  boosted U=$BOOSTED_U (baseline was $BASE_U)"
-[ "$(echo "$BOOSTED_U > $BASE_U" | bc -l 2>/dev/null || echo 0)" = "1" ] && pass "verification boost applied ($BOOSTED_U > $BASE_U)" || fail "verification boost not applied: $BOOSTED_U <= $BASE_U"
+gt "$BOOSTED_U" "$BASE_U" && pass "verification boost applied ($BOOSTED_U > $BASE_U)" || fail "verification boost not applied: $BOOSTED_U <= $BASE_U"
 
 # ── Test 3: ACC error lesson boost ──────────────────────────────────────────
 echo "Test 3: ACC error lesson boost"
@@ -77,7 +78,7 @@ RESULT3=$(WORKSPACE="$WS" bash "$ROOT/core/self-mod/rank-candidates.sh" \
 ACC_U=$(echo "$RESULT3" | python3 -c "import json,sys; r=json.load(sys.stdin); print(r['ranked'][0]['pre_utility'])" 2>/dev/null || echo "0")
 echo "  ACC-boosted U=$ACC_U"
 # The description contains "timeout" which matches an ACC lesson
-[ "$(echo "$ACC_U > $BASE_U" | bc -l 2>/dev/null || echo 0)" = "1" ] && pass "ACC lesson boost applied ($ACC_U > $BASE_U)" || echo "  ⏭ ACC boost may not match (model-dependent pattern matching)"
+gt "$ACC_U" "$BASE_U" && pass "ACC lesson boost applied ($ACC_U > $BASE_U)" || fail "ACC lesson boost not applied: $ACC_U <= $BASE_U"
 
 # ── Test 4: Cerebellum calibration boost ────────────────────────────────────
 echo "Test 4: Cerebellum calibration boost"
@@ -95,7 +96,7 @@ RESULT4=$(WORKSPACE="$WS" bash "$ROOT/core/self-mod/rank-candidates.sh" \
   --suite-root "$ROOT" --workspace "$WS" --files "$WS/memory/self-mod/proposals/prop_basal.json" --top-k 1 2>/dev/null)
 CAL_U=$(echo "$RESULT4" | python3 -c "import json,sys; r=json.load(sys.stdin); print(r['ranked'][0]['pre_utility'])" 2>/dev/null || echo "0")
 echo "  calibration-boosted U=$CAL_U (basal-ganglia precision=0.2)"
-[ "$(echo "$CAL_U > $BASE_U" | bc -l 2>/dev/null || echo 0)" = "1" ] && pass "calibration boost applied ($CAL_U > $BASE_U)" || fail "calibration boost not applied: $CAL_U <= $BASE_U"
+gt "$CAL_U" "$BASE_U" && pass "calibration boost applied ($CAL_U > $BASE_U)" || fail "calibration boost not applied: $CAL_U <= $BASE_U"
 
 # ── Test 5: Combined boosts rank highest ────────────────────────────────────
 echo "Test 5: Combined boosts make target proposal rank #1"
@@ -114,4 +115,4 @@ echo
 echo "─────────────────────────────────────────"
 echo "Closed-Loop Ranking Tests: $PASS passed, $FAIL failed"
 echo "─────────────────────────────────────────"
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

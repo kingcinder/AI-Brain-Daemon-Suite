@@ -24,7 +24,7 @@
 #              aibrain-dashboard.service).
 #
 # Env:
-#   WORKSPACE                    Defaults to $HOME/.juno-brain/workspace.
+#   WORKSPACE                    Defaults to $HOME/workspace/harness.
 #   DASHBOARD_PORT               Fixed port. Default 8123.
 #   DASHBOARD_HOST               Bind address. Default 127.0.0.1 (loopback).
 #   DASHBOARD_REFRESH_SECONDS    Auto-refresh poll interval. Default 5.
@@ -44,7 +44,7 @@ PY_SUITE_ROOT="$SUITE_ROOT"
 if command -v cygpath >/dev/null 2>&1; then
     PY_SUITE_ROOT="$(cygpath -aw "$SUITE_ROOT")"
 fi
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 HOST="${DASHBOARD_HOST:-127.0.0.1}"
 PORT="${DASHBOARD_PORT:-8123}"
 REFRESH_SECONDS="${DASHBOARD_REFRESH_SECONDS:-5}"
@@ -57,15 +57,26 @@ usage() {
     exit 2
 }
 
+# Identity check (F7): a pidfile is a claim, not proof. Only a live process
+# whose cmdline names dashboard-server.py counts as ours — a reused pid
+# must never be killed, and a foreign server on the port must not make a
+# dead pidfile look alive (that made stop() kill strangers / never succeed).
+pid_is_ours() {
+    local pid="$1"
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    kill -0 "$pid" 2>/dev/null || return 1
+    if [ -r "/proc/$pid/cmdline" ]; then
+        tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q 'dashboard-server\.py'
+        return $?
+    fi
+    return 0  # no /proc (MSYS): liveness only, identity unverifiable there
+}
+
 running_pid() {
     [ -f "$PID_FILE" ] || return 1
     local pid
     pid="$(cat "$PID_FILE" 2>/dev/null || true)"
-    [ -n "$pid" ] || return 1
-    kill -0 "$pid" 2>/dev/null && return 0
-    # Windows Python PIDs are not always visible to MSYS kill(1); confirm the
-    # actual HTTP listener before treating the recorded process as live.
-    curl -sf -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null
+    pid_is_ours "$pid"
 }
 
 ensure_dashboard() {
@@ -89,7 +100,7 @@ start() {
     # If something else already answers on this port (e.g. a leftover ad-hoc
     # `python3 -m http.server`, or another instance we can't track), say so
     # instead of silently failing to bind and timing out below.
-    if curl -sf -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
+    if curl -sf --max-time 2 -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
         echo "serve-dashboard: port $PORT already serves a dashboard (untracked) — stop that server or pick another DASHBOARD_PORT" >&2
         return 1
     fi
@@ -109,7 +120,7 @@ start() {
 
     # Wait up to ~10s for the PID file and an HTTP 200.
     for _ in $(seq 1 40); do
-        if [ -f "$PID_FILE" ] && curl -sf -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
+        if running_pid && curl -sf --max-time 2 -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
             echo "serve-dashboard: 🧠 Brain Dashboard live at http://$HOST:$PORT/brain-dashboard.html (pid $(cat "$PID_FILE"), auto-refresh ${REFRESH_SECONDS}s)"
             echo "serve-dashboard: log: $LOG_FILE"
             return 0
@@ -126,6 +137,8 @@ stop() {
     if running_pid; then
         local pid
         pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+        # Re-verify identity immediately before signalling (F7).
+        pid_is_ours "$pid" || { rm -f "$PID_FILE"; echo "serve-dashboard: not running (stale pidfile cleared)"; return 0; }
         kill "$pid" 2>/dev/null || true
         if command -v taskkill.exe >/dev/null 2>&1; then
             # MSYS rewrites Windows switches like /PID as filesystem paths
@@ -160,7 +173,7 @@ launch_detached() {
 }
 
 status() {
-    if running_pid && curl -sf -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
+    if running_pid && curl -sf --max-time 2 -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
         echo "serve-dashboard: RUNNING — http://$HOST:$PORT/brain-dashboard.html (pid $(cat "$PID_FILE"))"
         return 0
     fi
@@ -182,7 +195,7 @@ case "$CMD" in
     start) start ;;
     stop) stop ;;
     status) status ;;
-    restart) stop >/dev/null; start ;;
+    restart) stop >/dev/null || true; start ;;
     foreground) foreground ;;
     *) usage ;;
 esac

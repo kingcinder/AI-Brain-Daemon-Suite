@@ -6,7 +6,9 @@ set -e
 # JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+# Canonical workspace default, same as every other organ script (X-01).
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/social-state.json"
@@ -33,6 +35,11 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  // Stored-XSS guard: every state-derived string is escaped before it
+  // reaches innerHTML (text and attribute contexts alike).
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g,
+    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
   const s = state.social;
   document.getElementById('relCount').textContent = (s.relationships || []).length;
   document.getElementById('humanCount').textContent = (s.relationships || []).filter(r => r.type === 'human').length;
@@ -41,7 +48,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const relEl = document.getElementById('relList');
   if (s.relationships && s.relationships.length) {
     s.relationships.forEach(r => {
-      relEl.innerHTML += `<div class="dim"><span class="dim-icon">${r.type === 'ai_agent' ? '🤖' : '🧑'}</span><span class="dim-name">${r.name}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round((r.trust||0.5)*100)}%;background:#10b981"></div></div><span class="dim-val">${(r.trust||0.5).toFixed(2)}</span></div>`;
+      relEl.innerHTML += `<div class="dim"><span class="dim-icon">${r.type === 'ai_agent' ? '🤖' : '🧑'}</span><span class="dim-name">${esc(r.name)}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(num(r.trust,0.5)*100)}%;background:#10b981"></div></div><span class="dim-val">${num(r.trust,0.5).toFixed(2)}</span></div>`;
     });
   } else {
     relEl.innerHTML = '<div class="empty">No relationships recorded yet</div>';
@@ -49,7 +56,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
 
   const loopEl = document.getElementById('loopList');
   if (s.openLoops && s.openLoops.length) {
-    s.openLoops.forEach(l => { loopEl.innerHTML += `<div class="flag-item"><strong>${l.name}</strong> — ${l.description}</div>`; });
+    s.openLoops.forEach(l => { loopEl.innerHTML += `<div class="flag-item"><strong>${esc(l.name)}</strong> — ${esc(l.description)}</div>`; });
   } else {
     loopEl.innerHTML = '<div class="empty">Nothing pending</div>';
   }
@@ -57,9 +64,10 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const sp = document.getElementById('speList');
   if (s.recentSPE && s.recentSPE.length) {
     s.recentSPE.slice().reverse().forEach(e => {
-      const cls = e.spe >= 0 ? 'badge-chunked' : 'badge-critical';
-      const sign = e.spe >= 0 ? '+' : '';
-      sp.innerHTML += `<div class="list-item"><div class="badge ${cls}">SPE ${sign}${e.spe.toFixed(2)}</div><div class="list-text">${e.id}</div><div class="list-sub">expected ${e.expected.toFixed(2)} → outcome ${e.outcome.toFixed(2)}</div></div>`;
+      const spe = num(e.spe, 0);
+      const cls = spe >= 0 ? 'badge-chunked' : 'badge-critical';
+      const sign = spe >= 0 ? '+' : '';
+      sp.innerHTML += `<div class="list-item"><div class="badge ${cls}">SPE ${sign}${spe.toFixed(2)}</div><div class="list-text">${esc(e.id)}</div><div class="list-sub">expected ${num(e.expected,0).toFixed(2)} → outcome ${num(e.outcome,0).toFixed(2)}</div></div>`;
     });
   } else {
     sp.innerHTML = '<div class="empty">No social prediction errors — interactions matched expectations.</div>';

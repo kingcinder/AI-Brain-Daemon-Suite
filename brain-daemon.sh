@@ -45,14 +45,15 @@
 #                                  every script path exists, then exit 0
 #                                  without starting the loop
 #
-# ENV: WORKSPACE (standard across the whole suite, default ~/.openclaw/workspace)
+# ENV: BRAIN_WORKSPACE, else WORKSPACE (standard across the whole suite,
+# default ~/workspace/harness — the live harness home bootstrap/systemd pin)
 
 set -u
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
-# Suite scripts split across both env names (WORKSPACE / OPENCLAW_WORKSPACE).
-# The daemon is the single launcher: unify them here so every job sees one workspace.
-export OPENCLAW_WORKSPACE="$WORKSPACE"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+# The daemon is the single launcher: unify every env name here so every job
+# sees one workspace (OPENCLAW_WORKSPACE is a compat export, never an input).
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 # Queue asks (juno-ask.sh) default to a 30s wait, which the keeper's ~20s
 # merge cycle plus any drainer latency cannot reliably meet; 240s makes
 # daemon-driven encoders (ACC conflicts/errors) servable by the 15-min
@@ -247,8 +248,14 @@ mkdir -p "$PIDS_DIR"
 # external SIGTERMs at replacements and none could be boot-paired: the
 # receipts carried the signal and nothing else.
 BOOT_ID=$(cut -c1-8 /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)
-trap 'log "received SIGTERM — shutting down (boot=$BOOT_ID ppid=$PPID)"; exit 0' TERM
-trap 'log "received SIGINT — shutting down (boot=$BOOT_ID ppid=$PPID)"; exit 0' INT
+shutdown_daemon() {
+  log "received SIG$1 — shutting down (boot=$BOOT_ID ppid=$PPID)"
+  # Kill tick sleep / job children so exit is immediate, not tick-bound.
+  pkill -TERM -P $$ 2>/dev/null || true
+  exit 0
+}
+trap 'shutdown_daemon TERM' TERM
+trap 'shutdown_daemon INT' INT
 
 log "brain-daemon.sh starting. WORKSPACE=$WORKSPACE, tick=${TICK_SECONDS}s boot=$BOOT_ID"
 
@@ -327,9 +334,19 @@ run_job() {
   if [ -f "$pid_file" ]; then
     local existing_pid
     existing_pid=$(cat "$pid_file" 2>/dev/null || echo "")
+    # Identity check (F7): a bare kill -0 trusts PID reuse — a recycled pid
+    # would block this job forever. Only a live process whose cmdline names
+    # this daemon or the job target counts as still running; anything else
+    # is a stale pidfile and is cleared.
     if [ -n "$existing_pid" ] && kill -0 "$existing_pid" 2>/dev/null; then
-      warn "$name: still running from a previous tick (pid $existing_pid) — skipping this firing"
-      return
+      if [ -r "/proc/$existing_pid/cmdline" ] && \
+         ! tr '\0' ' ' < "/proc/$existing_pid/cmdline" 2>/dev/null | grep -qE 'brain-daemon\.sh|'"$target"; then
+        warn "$name: stale pidfile (pid $existing_pid is not this job — PID reuse?) — clearing"
+        rm -f "$pid_file"
+      else
+        warn "$name: still running from a previous tick (pid $existing_pid) — skipping this firing"
+        return
+      fi
     fi
   fi
 
@@ -382,19 +399,25 @@ run_job() {
 
 # Initialize: mark "now" as already-serviced for every job so a fresh start
 # (or restart after downtime) never fires a backlog of missed windows.
-INIT_HOUR=$(TZ=America/Los_Angeles date +"%H" | sed 's/^0//'); [ -z "$INIT_HOUR" ] && INIT_HOUR=0
-INIT_MIN=$(TZ=America/Los_Angeles date +"%M" | sed 's/^0//'); [ -z "$INIT_MIN" ] && INIT_MIN=0
+# Dedupe key MUST include the date (F7): a bare HH:MM key never resets, so
+# a daily/weekly job matched its own stored key every later day and fired
+# exactly once per daemon lifetime. The %z offset also distinguishes the
+# repeated fall-back DST hour. One date call: separate H/M/dow calls can
+# straddle midnight and mix two days in one tick.
+read -r INIT_DATE INIT_HOUR INIT_MIN INIT_OFF <<< "$(TZ=America/Los_Angeles date +"%Y-%m-%d %H %M %z")"
+INIT_HOUR=$(echo "$INIT_HOUR" | sed 's/^0//'); [ -z "$INIT_HOUR" ] && INIT_HOUR=0
+INIT_MIN=$(echo "$INIT_MIN" | sed 's/^0//'); [ -z "$INIT_MIN" ] && INIT_MIN=0
 while IFS='|' read -r name kind hours minutes target days; do
   [ -z "$name" ] && continue
-  LAST_FIRED_KEY["$name"]="${INIT_HOUR}:${INIT_MIN}"
+  LAST_FIRED_KEY["$name"]="${INIT_DATE} ${INIT_HOUR}:${INIT_MIN} ${INIT_OFF}"
 done <<< "$JOBS"
-log "initialized — will not fire for the current minute (${INIT_HOUR}:${INIT_MIN}), only from the next matching minute forward"
+log "initialized — will not fire for the current minute (${INIT_DATE} ${INIT_HOUR}:${INIT_MIN}), only from the next matching minute forward"
 
 while true; do
-  NOW_HOUR=$(TZ=America/Los_Angeles date +"%H" | sed 's/^0//'); [ -z "$NOW_HOUR" ] && NOW_HOUR=0
-  NOW_MIN=$(TZ=America/Los_Angeles date +"%M" | sed 's/^0//'); [ -z "$NOW_MIN" ] && NOW_MIN=0
-  NOW_DOW=$(TZ=America/Los_Angeles date +%u)
-  CURRENT_KEY="${NOW_HOUR}:${NOW_MIN}"
+  read -r NOW_DATE NOW_HOUR NOW_MIN NOW_DOW NOW_OFF <<< "$(TZ=America/Los_Angeles date +"%Y-%m-%d %H %M %u %z")"
+  NOW_HOUR=$(echo "$NOW_HOUR" | sed 's/^0//'); [ -z "$NOW_HOUR" ] && NOW_HOUR=0
+  NOW_MIN=$(echo "$NOW_MIN" | sed 's/^0//'); [ -z "$NOW_MIN" ] && NOW_MIN=0
+  CURRENT_KEY="${NOW_DATE} ${NOW_HOUR}:${NOW_MIN} ${NOW_OFF}"
 
   # Check system pressure once per tick (not once per job) — cheap, and
   # keeps every job in this tick judged against the same reading.
@@ -433,5 +456,9 @@ while true; do
     fi
   done <<< "$JOBS"
 
-  sleep "$TICK_SECONDS"
+  # Interruptible sleep: a foreground sleep defers the TERM/INT traps until
+  # it returns (daemon appeared to ignore SIGTERM, needed kill -9). Background
+  # sleep + wait lets the trap fire immediately.
+  sleep "$TICK_SECONDS" &
+  wait $!
 done

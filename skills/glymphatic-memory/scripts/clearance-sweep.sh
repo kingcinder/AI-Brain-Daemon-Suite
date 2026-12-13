@@ -6,7 +6,8 @@
 # Usage: clearance-sweep.sh [--no-spawn]   (flag accepted, ignored —
 # the sweep never spawns; it is a single deterministic pass)
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 export WORKSPACE
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 python3 "$SCRIPT_DIR/clearance-sweep.py"

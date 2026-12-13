@@ -12,7 +12,16 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+# proposal_id becomes proposals/<id>.json — it must be a single safe path
+# component (pathguard.valid_proposal_id, the shared definition), never a
+# traversal spelling like ../escaped that writes outside the store.
+valid_pid() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
+}
+
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STORE="$WORKSPACE/memory/self-mod/proposals"
 INDEX="$STORE/index.jsonl"
 
@@ -42,10 +51,12 @@ cmd_add() {
   local raw_file
   raw_file=$(mktemp)
   printf '%s' "$raw" > "$raw_file"
-  python3 - "$STORE" "$INDEX" "$raw_file" <<'PY'
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$STORE" "$INDEX" "$raw_file" <<'PY' || { rm -f "$raw_file"; exit 1; }
 import json, sys, hashlib
 from pathlib import Path
 from datetime import datetime, timezone
+
+import pathguard
 
 store = Path(sys.argv[1])
 index = Path(sys.argv[2])
@@ -58,6 +69,9 @@ prop.setdefault("status", "queued")
 prop.setdefault("created_at", now)
 prop.setdefault("updated_at", now)
 pid = prop["proposal_id"]
+if not pathguard.valid_proposal_id(pid):
+    print(json.dumps({"ok": False, "error": "invalid_proposal_id"}))
+    sys.exit(1)
 path = store / f"{pid}.json"
 path.write_text(json.dumps(prop, indent=2, sort_keys=True) + "\n")
 with open(index, "a") as f:
@@ -75,7 +89,7 @@ PY
   # rejecting gate must never break the store; all hook output goes to
   # memory/self-mod/gate-ingress.log, stdout stays byte-identical.
   {
-    local _pid _pfile _class _urgency _dest _gate _root _env_tmp
+    local _pid _pfile _class _urgency _dest _gate _root _env_tmp _src _origin
     _pid=$(tail -n 1 "$INDEX" 2>/dev/null | jq -r '.proposal_id // empty' 2>/dev/null || true)
     _pfile="$STORE/${_pid}.json"
     _root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -100,13 +114,28 @@ PY
         defect-fix|defect_fix|critical-fix) _urgency="critical"; _dest="helm-queue" ;;
         *) _urgency="routine"; _dest="self-mod-proposals" ;;
       esac
+      # Origin/source preserve the proposer: .origin if it is a valid
+      # envelope origin, else derived from .source ("atlas"/"juno"/
+      # "organ" pass through; any other named source is an organ-side
+      # producer, kept verbatim as source_id). Never hardcode juno.
+      _src=$(jq -r '.source // "proposal-store"' "$_pfile")
+      _origin=$(jq -r '.origin // ""' "$_pfile")
+      case "$_origin" in
+        external|organ|atlas|juno|job|supra) ;;
+        *)
+          case "$_src" in
+            atlas|juno|external|job|supra) _origin="$_src" ;;
+            *) _origin="organ" ;;
+          esac
+          ;;
+      esac
       _env_tmp=$(mktemp)
       jq -nc --arg sid "env_${_pid#prop_}" --arg cls "$_class" \
          --arg urg "$_urgency" --arg dst "$_dest" \
-         --arg src "$(jq -r '.source // "proposal-store"' "$_pfile")" \
+         --arg src "$_src" --arg origin "$_origin" \
          --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
          --arg ref "$_pfile" --arg pid "$_pid" \
-         '{signal_id:$sid, origin:"juno", source_id:"proposal-store",
+         '{signal_id:$sid, origin:$origin, source_id:$src,
            ts:$ts, type:("proposal." + $cls), urgency:$urg,
            destination:$dst,
            provenance:{parents:[$pid], evidence:[$src]},
@@ -163,6 +192,7 @@ cmd_get() {
     esac
   done
   [ -n "$id" ] || { echo "get requires --id" >&2; exit 2; }
+  valid_pid "$id" || { echo "invalid proposal id: $id" >&2; exit 2; }
   local f="$STORE/$id.json"
   [ -f "$f" ] || { echo "not found: $id" >&2; exit 1; }
   cat "$f"
@@ -178,6 +208,7 @@ cmd_set_status() {
     esac
   done
   [ -n "$id" ] && [ -n "$status" ] || { echo "set-status requires --id and --status" >&2; exit 2; }
+  valid_pid "$id" || { echo "invalid proposal id: $id" >&2; exit 2; }
   python3 - "$STORE/$id.json" "$status" "$INDEX" <<'PY'
 import json, sys
 from pathlib import Path

@@ -10,6 +10,7 @@ import uuid
 
 import womb_admission
 import womb_bars
+import womb_identity
 import womb_ledger
 
 ROLE = ("womb", "loin")
@@ -272,7 +273,7 @@ class ContactStore:
                 or staged.get("contact_attempt") != attempt
                 or staged.get("terms_hash") != record["terms_hash"]
                 or staged.get("contribution_hash") != record["descendant_contribution"]["sha256"]
-                or signature.get("signed_by") != "juno-gate" or not signature.get("at")
+                or not womb_identity.is_gate_signer(signature.get("signed_by")) or not signature.get("at")
                 or signature.get("staging_hash") != _hash(content)
                 or not isinstance(proposed, list) or len(proposed) != 2):
             raise ValueError("contact_start_receipt_unverified")

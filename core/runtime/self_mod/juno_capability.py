@@ -59,9 +59,23 @@ class JunoSelfMod:
             raise ContractError(f"unknown self-mod scope {scope!r}")
         if scope == "cron":
             return None
-        norm = target.replace("\\", "/").lstrip("/")
-        if not norm or norm.startswith("/") or ".." in norm.split("/"):
+        raw = target.replace("\\", "/")
+        # Absolute targets are rejected, never silently stripped/rewritten.
+        if raw.startswith("/"):
+            raise ContractError(f"target rejected (absolute): {target!r}")
+        norm = raw
+        if not norm or ".." in norm.split("/"):
             raise ContractError(f"target rejected: {target!r}")
+        if scope == "memory":
+            # Daily logs / journal history are append-only (module
+            # docstring): never rewrite targets, at any depth.
+            import re as _re
+            parts = [p.casefold() for p in norm.split("/") if p not in ("", ".")]
+            if "journal" in parts or (
+                    parts and _re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md",
+                                            parts[-1])):
+                raise ContractError(
+                    f"memory target is append-only history: {target!r}")
         root = self._scoped_root(scope)
         resolved = (root / norm).resolve()
         try:

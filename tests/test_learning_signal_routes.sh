@@ -32,7 +32,7 @@ WS_PY="$(path_to_python "$WS")"
 # Export BOTH workspace vars: insula's update-state.sh prefers
 # OPENCLAW_WORKSPACE, everything else prefers WORKSPACE. Exporting both once
 # guarantees the test is fully self-contained and can never touch the live
-# ~/.juno-brain/workspace.
+# ~/workspace/harness.
 export WORKSPACE="$WS_PY"
 export OPENCLAW_WORKSPACE="$WS_PY"
 mkdir -p "$WS/memory"

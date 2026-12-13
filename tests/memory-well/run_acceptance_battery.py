@@ -4,6 +4,12 @@
 This runner never emits or stores turn text. It checks read-only index/ledger
 metadata for every defined probe. Answer correctness remains a separate
 session-level acceptance check and is always reported BLOCKED here.
+
+Exit code is fail-closed: 0 only if the index/ledger match, every probe
+passes structurally, AND no answer acceptance is blocked. Since this
+runner always reports acceptance BLOCKED, it exits 2 by default; pass
+--allow-blocked-acceptance for an explicitly report-only structural run
+(structural/index failures still exit 2). Never wire the flag into a gate.
 """
 from __future__ import annotations
 
@@ -56,12 +62,25 @@ def run(root: pathlib.Path, battery: pathlib.Path) -> dict:
     ledger = root / "ledger.jsonl"
     index = root / "index.sqlite"
     rows: dict[int, str] = {}
-    head_seq, head_hash = 0, "0" * 64
     with ledger.open("rb") as stream:
         for line in stream:
+            if not line.strip():
+                raise ValueError("blank line in ledger")
             row = json.loads(line)
-            rows[int(row["seq"])] = row["hash"]
-            head_seq, head_hash = int(row["seq"]), row["hash"]
+            seq, digest = row.get("seq"), row.get("hash")
+            if isinstance(seq, bool) or not isinstance(seq, int) or seq < 1:
+                raise ValueError(f"bad ledger seq: {seq!r}")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError(f"bad ledger hash at seq {seq}")
+            if seq in rows:
+                raise ValueError(f"duplicate ledger seq {seq}")
+            rows[seq] = digest
+    if not rows:
+        raise ValueError("empty ledger")
+    head_seq = max(rows)
+    head_hash = rows[head_seq]
+    if sorted(rows) != list(range(1, head_seq + 1)):
+        raise ValueError("ledger seqs are not contiguous from 1 to head")
 
     db = sqlite3.connect(f"file:{index.as_posix()}?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
@@ -125,12 +144,19 @@ def main() -> int:
     parser.add_argument("--root", type=pathlib.Path, required=True)
     parser.add_argument("--battery", type=pathlib.Path, required=True)
     parser.add_argument("--results", type=pathlib.Path, required=True)
+    parser.add_argument("--allow-blocked-acceptance", action="store_true",
+                        help="report-only: do not fail solely because answer "
+                             "acceptance is BLOCKED (never use in a gate)")
     args = parser.parse_args()
     result = run(args.root, args.battery)
     args.results.parent.mkdir(parents=True, exist_ok=True)
     args.results.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in result.items() if k != "results"}, sort_keys=True))
-    return 0 if result["index_counts_and_head_match"] else 2
+    ok = (result["index_counts_and_head_match"]
+          and result["structural_fail"] == 0
+          and result["structural_pass"] == result["probes_total"] > 0
+          and (args.allow_blocked_acceptance or result["acceptance_blocked"] == 0))
+    return 0 if ok else 2
 
 
 if __name__ == "__main__":

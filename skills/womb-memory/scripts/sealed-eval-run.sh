@@ -13,7 +13,7 @@
 # Usage: sealed-eval-run.sh <gestation-id>
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
 WOMB_SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export WOMB_SCRIPT_DIR
@@ -37,7 +37,7 @@ import womb_ledger
 
 
 def ledger(event, **fields):
-    rec = {"ts": now(), "event": event}
+    rec = {"ts": now(), "action": event, "event": event}
     rec.update(fields)
     womb_ledger.append(LEDGER, [rec])
 
@@ -136,7 +136,7 @@ def main():
                     break
                 v = row.get("validator")
                 if v:
-                    caveat = AUTHOR_CAVEAT if v == "juno" else \
+                    caveat = AUTHOR_CAVEAT if v in ("atlas", "juno") else \
                         f"validator {v} — independent of the authoring agent"
                     break
     eval_rec = {"gestation_id": gid,

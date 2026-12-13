@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/load-state.sh — Human-readable conflict state for session context
 
-WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/conflict-state-io.sh" || exit 1

@@ -18,6 +18,57 @@ from datetime import datetime
 from typing import Optional
 
 
+def parse_spec(spec: str, hi: int) -> set[int] | None:
+    """Parse a cron-spec field. Returns the set of matching values, or
+    None for "*" (match all). Grammar: comma-separated items, each
+    "*", "N", "N-M", optionally with "/step" ("*/15", "9-17/2").
+    Leading zeros are fine ("01" == 1).
+
+    Invalid specs RAISE ValueError — the old string-membership matcher
+    silently never fired for "01", ranges like "9-17", or garbage,
+    which is the worst failure mode for a scheduler (P6 H8)."""
+    if not isinstance(spec, str) or not spec.strip():
+        raise ValueError(f"schedule spec must be a non-empty string: {spec!r}")
+    spec = spec.strip()
+    if spec == "*":
+        return None
+    values: set[int] = set()
+    for item in spec.split(","):
+        item = item.strip()
+        if not item:
+            raise ValueError(f"empty item in schedule spec {spec!r}")
+        base, slash, step_s = item.partition("/")
+        step = 1
+        if slash:
+            if not step_s.isdigit() or int(step_s) < 1:
+                raise ValueError(f"bad step in schedule spec item {item!r}")
+            step = int(step_s)
+        if base == "*":
+            lo, hi_v = 0, hi
+        elif "-" in base:
+            lo_s, _, hi_s = base.partition("-")
+            if not (lo_s.isdigit() and hi_s.isdigit()):
+                raise ValueError(f"bad range in schedule spec item {item!r}")
+            lo, hi_v = int(lo_s), int(hi_s)
+            if lo > hi_v:
+                raise ValueError(f"reversed range in schedule spec item {item!r}")
+        elif base.isdigit():
+            lo = hi_v = int(base)
+        else:
+            raise ValueError(f"bad schedule spec item {item!r} in {spec!r}")
+        if lo < 0 or hi_v > hi:
+            raise ValueError(
+                f"schedule spec item {item!r} out of range 0..{hi}")
+        values.update(range(lo, hi_v + 1, step))
+    if not values:
+        raise ValueError(f"schedule spec matches nothing: {spec!r}")
+    return values
+
+
+def validate_spec(spec: str, hi: int) -> None:
+    parse_spec(spec, hi)
+
+
 @dataclass
 class Job:
     name: str
@@ -33,11 +84,20 @@ class Job:
                                    # calls or a final answer immediately
     last_fired_key: Optional[str] = field(default=None, repr=False)
 
+    def __post_init__(self) -> None:
+        # Fail at construction, not silently-never at dispatch time.
+        parse_spec(self.days, 6)
+        parse_spec(self.hours, 23)
+        parse_spec(self.minutes, 59)
 
-def _spec_matches(spec: str, value: int) -> bool:
-    if spec == "*":
-        return True
-    return str(value) in {s.strip() for s in spec.split(",")}
+
+def _spec_matches(spec: str, value: int, hi: int = 59) -> bool:
+    """True if `value` matches `spec`. `hi` is the field maximum
+    (6 days / 23 hours / 59 minutes) used for "*" ranges and bounds;
+    the default keeps legacy two-arg callers working. Invalid specs
+    raise ValueError (see parse_spec)."""
+    parsed = parse_spec(spec, hi)
+    return parsed is None or value in parsed
 
 
 def _job_key(moment: datetime) -> str:
@@ -57,9 +117,9 @@ def due_now(job: Job, moment: datetime) -> bool:
     key = _job_key(moment)
     if job.last_fired_key == key:
         return False
-    return (_spec_matches(job.days, moment.weekday())
-            and _spec_matches(job.hours, moment.hour)
-            and _spec_matches(job.minutes, moment.minute))
+    return (_spec_matches(job.days, moment.weekday(), 6)
+            and _spec_matches(job.hours, moment.hour, 23)
+            and _spec_matches(job.minutes, moment.minute, 59))
 
 
 class ScheduleTable:
@@ -86,12 +146,26 @@ class ScheduleTable:
         job.last_fired_key = _job_key(moment)
 
     def minute_collisions(self) -> dict[str, list[str]]:
-        """Map minute-spec -> job names where >1 job shares the spec.
+        """Map minute value -> job names where >1 job can fire that minute.
 
         The suite's convention is globally unique minute values per table
-        (see BRAIN_DAEMON_SCHEDULE.md); this reports violations.
-        """
-        by_minute: dict[str, list[str]] = {}
+        (see BRAIN_DAEMON_SCHEDULE.md); this reports violations. Compared
+        by parsed minute VALUES, not spec strings: "5,10" vs "5" collides
+        at minute 5 even though the strings differ. A "*" minutes spec
+        collides with every other job at every minute it uses (reported
+        per concrete minute of the other jobs; two "*" jobs collide at
+        all 60)."""
+        by_minute: dict[int, list[str]] = {}
+        star_jobs: list[str] = []
         for j in self.jobs:
-            by_minute.setdefault(j.minutes, []).append(j.name)
-        return {m: names for m, names in by_minute.items() if len(names) > 1}
+            parsed = parse_spec(j.minutes, 59)
+            if parsed is None:
+                star_jobs.append(j.name)
+            else:
+                for m in parsed:
+                    by_minute.setdefault(m, []).append(j.name)
+        for name in star_jobs:
+            for m in range(60):
+                by_minute.setdefault(m, []).append(name)
+        return {str(m): names for m, names in sorted(by_minute.items())
+                if len(names) > 1}

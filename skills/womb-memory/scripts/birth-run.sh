@@ -33,7 +33,7 @@ PY_SCRIPT_DIR="$SCRIPT_DIR"
 if command -v cygpath >/dev/null 2>&1; then
     PY_SCRIPT_DIR="$(cygpath -w "$SCRIPT_DIR")"
 fi
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE WOMB_SCRIPT_DIR="$PY_SCRIPT_DIR"
 exec "${WOMB_PYTHON:-python3}" - "$@" <<'PYEOF'
 import importlib.util, json, os, re, shutil, subprocess, sys
@@ -46,6 +46,7 @@ LEDGER = os.path.join(MEM, "womb-ledger.jsonl")
 SCRIPT_DIR = os.environ["WOMB_SCRIPT_DIR"]
 sys.path.insert(0, SCRIPT_DIR)
 import womb_bars
+import womb_identity
 import womb_ledger
 CODYPX = os.environ.get("WOMB_CODYPX_EXEC") or os.path.expanduser("~/workspace/bin/codypc-exec")
 TIMEOUT = int(os.environ.get("WOMB_PROBE_TIMEOUT", "30"))
@@ -57,7 +58,7 @@ def now():
 
 
 def ledger(event, **fields):
-    rec = {"ts": now(), "event": event}
+    rec = {"ts": now(), "action": event, "event": event}
     rec.update(fields)
     os.makedirs(MEM, exist_ok=True)
     womb_ledger.append(LEDGER, [rec])
@@ -144,9 +145,9 @@ def main():
     if sig.get("gestation_id") != gid:
         refuse(gid, "birth_signature_invalid",
                f"signature gestation_id {sig.get('gestation_id')!r} != {gid!r}")
-    if sig.get("signed_by") != "juno-gate":
+    if not womb_identity.is_gate_signer(sig.get("signed_by")):
         refuse(gid, "birth_signature_invalid",
-               f"signed_by {sig.get('signed_by')!r} != 'juno-gate'")
+               f"signed_by {sig.get('signed_by')!r} is not the gate signer")
     if not sig.get("at") or not sig.get("readiness_round"):
         refuse(gid, "birth_signature_invalid",
                "signature record missing 'at' or 'readiness_round'")
@@ -322,10 +323,10 @@ def main():
     # Machine facts (Ghost Spectre Windows install, probed fresh
     # 2026-12-01 by the real-corpus stream + the pre-flight repair
     # stream; see docs_dev/womb/real-corpus-spike/real-spike-results.md):
-    #   COMPUTERNAME is DESKTOP-B6NEHFT (the Linux-era hostname 'a1'
+    #   COMPUTERNAME is DESKTOP-D5EBT8P (the Linux-era hostname 'a1'
     #   and the C:\Users\cody\Documents\nvr-emulator anchor are GONE —
     #   the guard anchors rotted, the machine did not change).
-    #   Identity evidence set: hostname DESKTOP-B6NEHFT + CPU
+    #   Identity evidence set: hostname DESKTOP-D5EBT8P + CPU
     #   'AMD Ryzen 7 3700X' + user 'cody' + GPU pair Quadro K600 /
     #   RX 5700 XT + the WA LAW genie tree in Documents.
     #   There is NO D: drive on this install (letters C,E,G,H,I,J,K).
@@ -521,8 +522,8 @@ def main():
 
     # REAL_PC, re-probed as the FINAL pre-flight act (Review Focus #2),
     # with the light identity command (no hashing). Identity evidence
-    # set for the Ghost Spectre Windows install (2026-12-01): hostname
-    # DESKTOP-B6NEHFT, Ryzen 7 3700X, user cody, the Quadro K600 /
+    # set for the current Windows install: hostname
+    # DESKTOP-D5EBT8P, Ryzen 7 3700X, user cody, the Quadro K600 /
     # RX 5700 XT pair, and the WA LAW genie tree. A machine lacking
     # any element fails — including this house's own Linux-era ghost
     # (hostname 'a1' no longer proves anything).
@@ -533,7 +534,7 @@ def main():
             k, v = line.split("=", 1)
             idv[k.strip()] = v.strip()
     pf("real_pc_identity",
-       idv.get("HOSTNAME", "").lower() == "desktop-b6nehft"
+       idv.get("HOSTNAME", "").lower() == "desktop-d5ebt8p"
        and "Ryzen 7 3700X" in idv.get("CPU_NAME", "")
        and idv.get("USER_NAME") == "cody"
        and idv.get("GPU_5700XT") == "OK"
@@ -543,7 +544,7 @@ def main():
        f"hostname={idv.get('HOSTNAME')!r}, cpu={idv.get('CPU_NAME')!r}, "
        f"user={idv.get('USER_NAME')!r}, gpu_5700xt={idv.get('GPU_5700XT')!r}, "
        f"gpu_k600={idv.get('GPU_K600')!r}, genie_tree={idv.get('GENIE_TREE')!r} "
-       "(need DESKTOP-B6NEHFT + Ryzen 7 3700X + cody + K600/5700 XT "
+       "(need DESKTOP-D5EBT8P + Ryzen 7 3700X + cody + K600/5700 XT "
        "pair + WA LAW genie tree)")
 
     # ---- Dispatch (exit 0): file the gated job record; never train.

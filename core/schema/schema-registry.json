@@ -48,6 +48,10 @@
     "concurrency/semaphore.sh",
     "sandbox/sandbox-run.sh",
     "executive-load/calc-executive-load.sh",
-    "self-modification-pipeline"
+    "self-modification-pipeline",
+    "gate/*",
+    "signaling/*",
+    "provenance/*",
+    "snapshot/*"
   ]
 }

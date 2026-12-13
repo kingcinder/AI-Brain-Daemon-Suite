@@ -16,7 +16,7 @@
 #        (isolated scratch WORKSPACE, mirroring CI's
 #         runner.temp/verification-workspace — the sweep writes verification
 #         state, appends to the report ledger, and publishes signals, none of
-#         which may touch the live brain's ~/.juno-brain/workspace)
+#         which may touch the live brain's ~/workspace/harness)
 #
 # Fails fast on the first red step, exactly like a failing CI job; exit 0
 # means the same four commands just went green in the same order CI runs them.

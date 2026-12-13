@@ -6,7 +6,8 @@ set -e
 # JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/index.json"
@@ -36,13 +37,15 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = v => Number(v) || 0;
   const s = state.hippocampus;
   document.getElementById('memCount').textContent = s.memoryCount;
   document.getElementById('coreCount').textContent = s.coreCount;
   const el = document.getElementById('topMemories');
   if (s.topMemories && s.topMemories.length) {
     s.topMemories.forEach(m => {
-      el.innerHTML += `<div class="list-item"><div class="list-text">${m.text}</div><div class="list-sub">importance ${m.importance.toFixed(2)}</div></div>`;
+      el.innerHTML += `<div class="list-item"><div class="list-text">${esc(m.text)}</div><div class="list-sub">importance ${num(m.importance).toFixed(2)}</div></div>`;
     });
   } else {
     el.innerHTML = '<div class="empty">No memories yet.</div>';
@@ -50,7 +53,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const ct = document.getElementById('corticalThemes');
   if (s.corticalThemes && s.corticalThemes.length) {
     s.corticalThemes.forEach(t => {
-      ct.innerHTML += `<div class="dim"><span class="dim-name">${t.theme}<span class="dim-sub">${t.traceCount} traces replayed</span></span><div class="dim-bar"><div class="dim-fill" style="width:${Math.min(100, Math.round(t.weight*100))}%;background:#a855f7"></div></div><span class="dim-val">${t.weight.toFixed(2)}</span></div>`;
+      ct.innerHTML += `<div class="dim"><span class="dim-name">${esc(t.theme)}<span class="dim-sub">${esc(t.traceCount)} traces replayed</span></span><div class="dim-bar"><div class="dim-fill" style="width:${Math.min(100, Math.max(0, Math.round(num(t.weight)*100)))}%;background:#a855f7"></div></div><span class="dim-val">${num(t.weight).toFixed(2)}</span></div>`;
     });
   } else {
     ct.innerHTML = '<div class="empty">No cortical themes yet — consolidation has not replayed episodic traces.</div>';

@@ -57,7 +57,7 @@ the direction of its expansion.
 ### Stage 1 — Experience synthesis (current)
 
 The Suite operates *as* a persistent-skill collective under an external
-harness. Its 19 skill packages — named after brain regions as an
+harness. Its skill packages (19-organ roster; 22 skill directories on disk as of 2026-12-12 — see README count note) — named after brain regions as an
 organizational metaphor, with the actual functional grounding of each mapping
 documented in NEUROSCIENCE_MAPPING.md rather than asserted by the names
 themselves — encode, decay, consolidate, and reflect on experience; the Integrative State
@@ -130,9 +130,9 @@ or skipping regression gates).
 
 | Vision element | Current implementation |
 |---|---|
-| Persistent skills | `skills/` — 19 skill packages (organ skills incl. the two ACC organs, executive, verification, immune system, self-mod runner) with persistent state |
+| Persistent skills | `skills/` — 22 skill packages (19-organ roster incl. the two ACC organs, executive, verification, immune system, self-mod runner; plus womb, memory-well, mnemonic-membrane) with persistent state |
 | Experience synthesis | Per-skill encode/decay/consolidate pipelines + **Integrative State Layer** (global neuromod vector, shared workspace snapshot, cross-region modulation) + the conversation wire feeding the agent's own turns to the organs |
-| Scheduling + supervision | `brain-daemon.sh` (live; 25-job table) + `bin/helm-keeper`, under the `systemd/` units; `deep-brain-kernel.py` (async scheduler, PSI, GPU VRAM, cgroups, pidfd tracking) in the tree from the September line |
+| Scheduling + supervision | `brain-daemon.sh` (live; 31-job table) + `bin/helm-keeper`, under the `systemd/` units; `deep-brain-kernel.py` (async scheduler, PSI, GPU VRAM, cgroups, pidfd tracking) in the tree from the September line |
 | Executive function | `core/executive/` — goals, isolated reflection, load gating |
 | Self-directed evolution | `core/self-mod/` — propose → rank → evaluate → deploy → rollback → monitor → graduation |
 | Bounded autonomy | `core/self-mod/immutable-paths.list`, capability manifests, regression harnesses |

@@ -11,11 +11,12 @@
 # Runs at most once per day (checks decayLastRun).
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
 BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../../core/runtime" && pwd)" || exit 1
@@ -42,21 +43,21 @@ echo "Habit/procedure decay: 3% per day inactive"
 echo "Suppression decay:     0.5% per day since last reinforced"
 echo ""
 
-LAST_DECAY=$(python3 -c "import json; print(json.load(open('$STATE_FILE')).get('decayLastRun') or 'never')" 2>/dev/null || echo "never")
+LAST_DECAY=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("decayLastRun") or "never")' "$STATE_FILE" 2>/dev/null || echo "never")
 if [ "$LAST_DECAY" = "$TODAY" ]; then
     echo "⏸️  Decay already ran today ($LAST_DECAY). Skipping."
     exit 0
 fi
 
-python3 << PYTHON
-import json
+STATE_FILE="$STATE_FILE" TODAY="$TODAY" python3 << 'PYTHON'
+import json, os
 from datetime import datetime, date, timezone
 
-STATE_FILE = "$STATE_FILE"
+STATE_FILE = os.environ["STATE_FILE"]
 HABIT_DECAY = 0.97       # 3%/day
 SUPPRESSION_DECAY = 0.995  # 0.5%/day
 PRUNE_THRESHOLD = 0.2
-TODAY = date.today()
+TODAY = date.fromisoformat(os.environ['TODAY'])  # shell UTC date: one clock for the decayLastRun gate and the math
 
 with open(STATE_FILE) as f:
     state = json.load(f)
@@ -150,5 +151,5 @@ echo ""
 echo "Done. Backup saved to: $BACKUP"
 
 # Log + resync
-"$SKILL_DIR/log-event.sh" decay decayLastRun="$TODAY" >/dev/null 2>&1 || true
+WORKSPACE="$WORKSPACE" "$SKILL_DIR/log-event.sh" decay decayLastRun="$TODAY" >/dev/null 2>&1 || echo "⚠️ decay event log failed" >&2
 WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/sync-state.sh" || true

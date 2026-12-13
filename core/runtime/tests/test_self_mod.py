@@ -83,6 +83,30 @@ class SelfModTest(unittest.TestCase):
                 assert_mutable_target(target)
             self.assertIsNotNone(is_immutable_target(target), target)
 
+    def test_immutable_alias_spellings_and_gate(self):
+        for target in ("core/gate/envelope.py",
+                       "core//gate/envelope.py",
+                       "core/x/../gate/envelope.py",
+                       "CORE/GATE/ENVELOPE.PY",
+                       "core/signaling/signal_bus.py",
+                       "memory/journal/2026-09-10.md",
+                       "memory:journal/2026-09-10.md"):
+            self.assertIsNotNone(is_immutable_target(target), target)
+
+    def test_approval_bound_to_content_hash(self):
+        p = make_proposal("p-hash", scope="memory",
+                          target="conventions.md", change_kind="text")
+        self.pipe.submit(p)
+        self.pipe.verify(p)
+        p.approve_self("looks good")
+        self.assertTrue(p.self_approved())
+        # Mutate after approval+verify: approval no longer authorizes.
+        p.new_content = "tampered content\n"
+        self.assertFalse(p.self_approved())
+        from core.runtime.self_mod.pipeline import GateRefused
+        with self.assertRaises(GateRefused):
+            self.pipe.gate(p)
+
     def test_immutable_rejected_at_submit(self):
         # traversal is refused at construction...
         with self.assertRaises(ValueError):

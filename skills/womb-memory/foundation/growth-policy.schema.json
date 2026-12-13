@@ -31,7 +31,7 @@
       "type": "string"
     },
     "signed_by": {
-      "const": "juno-gate"
+      "enum": ["atlas-gate", "juno-gate"]
     },
     "signed_round": {
       "minimum": 0,

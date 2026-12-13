@@ -46,8 +46,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-WORKSPACE = Path(os.environ.get("WORKSPACE") or os.environ.get("OPENCLAW_WORKSPACE")
-                 or Path.home() / ".juno-brain" / "workspace")
+WORKSPACE = Path(os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+                 or Path.home() / "workspace" / "harness")
 MEM = WORKSPACE / "memory"
 OUT_DIR = Path(os.environ.get("ECHO_LOOP_OUT_DIR") or MEM)
 STATE_PATH = OUT_DIR / "echo-loop-state.json"
@@ -183,28 +183,42 @@ def parse_transcript_line(line):
 
 
 def read_new(path, offsets, key):
+    """Return (new_text, new_offset): only complete (newline-terminated)
+    lines are consumed, so a partial last line is re-read next batch once
+    finished. A leading partial line is dropped only when the start does
+    not sit on a line boundary (first-sight tail seek / truncation) —
+    never when resuming from a stored offset, which would lose the first
+    complete line of every batch."""
     try:
         size = path.stat().st_size
     except Exception:
         return "", offsets.get(key, 0)
     start = offsets.get(key)
-    if start is None or start > size:
+    if start is None or not isinstance(start, int) or start < 0 or start > size:
         start = max(0, size - TAIL_BYTES)
     with open(path, "rb") as fh:
         fh.seek(start)
         data = fh.read()
-        # Drop a leading partial line ONLY when the watermark does not
-        # sit on a line boundary (byte before the offset is not "\n").
-        # process-stream.py drops unconditionally and loses one complete
-        # line per batch; a dispute turn lost that way would silently
-        # disarm CHECK_FIRST, so this checker checks the boundary.
+        on_boundary = start == 0
         if start > 0:
             fh.seek(start - 1)
-            if fh.read(1) != b"\n":
-                nl = data.find(b"\n")
-                if nl >= 0:
-                    data = data[nl + 1:]
-    return data.decode("utf-8", "replace"), size
+            on_boundary = fh.read(1) == b"\n"
+    consumed = 0
+    if not on_boundary:
+        nl = data.find(b"\n")
+        if nl < 0:
+            return "", start  # no complete line yet; wait for more bytes
+        consumed = nl + 1
+        data = data[consumed:]
+    if data and not data.endswith(b"\n"):
+        nl = data.rfind(b"\n")
+        if nl < 0:
+            return "", start + consumed
+        consumed += nl + 1
+        data = data[:nl + 1]
+    else:
+        consumed += len(data)
+    return data.decode("utf-8", "replace"), start + consumed
 
 
 def feed():

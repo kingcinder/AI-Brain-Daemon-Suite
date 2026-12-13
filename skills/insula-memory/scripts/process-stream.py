@@ -35,8 +35,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-WORKSPACE = Path(os.environ.get("WORKSPACE") or os.environ.get("OPENCLAW_WORKSPACE")
-                 or Path.home() / ".juno-brain" / "workspace")
+WORKSPACE = Path(os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+                 or Path.home() / "workspace" / "harness")
 MEM = WORKSPACE / "memory"
 STATE_PATH = MEM / "process-stream-state.json"
 FEATURES_PATH = MEM / "process-stream-features.jsonl"
@@ -148,7 +148,8 @@ def nudge_insula(feat, counts):
         d_coh -= 0.03
     if feat["repair"] > 0 and counts.get("unbackedClaims", 0) == 0:
         d_coh += 0.02
-    env = dict(os.environ, OPENCLAW_WORKSPACE=str(WORKSPACE))
+    env = dict(os.environ, BRAIN_WORKSPACE=str(WORKSPACE),
+               WORKSPACE=str(WORKSPACE), OPENCLAW_WORKSPACE=str(WORKSPACE))
     for channel, delta in (("friction", d_friction), ("cognitiveLoad", d_load),
                            ("selfCoherence", d_coh)):
         if abs(delta) < 0.005:
@@ -325,22 +326,42 @@ TAIL_BYTES = 512_000  # first sight of a source: start at most this far back
 
 
 def read_new(path, offsets):
-    """Return (new_text, new_offset) for a file, byte-offset watermarked."""
+    """Return (new_text, new_offset): only complete (newline-terminated)
+    lines are consumed, so a partial last line is re-read next batch once
+    finished. A leading partial line is dropped only when the start does
+    not sit on a line boundary (first-sight tail seek / truncation) —
+    never when resuming from a stored offset, which would lose the first
+    complete line of every batch."""
     try:
         size = path.stat().st_size
     except Exception:
         return "", offsets.get(str(path), 0)
     start = offsets.get(str(path))
-    if start is None or start > size:
+    if start is None or not isinstance(start, int) or start < 0 or start > size:
         start = max(0, size - TAIL_BYTES)
     with open(path, "rb") as fh:
         fh.seek(start)
         data = fh.read()
-    if start > 0:
+        on_boundary = start == 0
+        if start > 0:
+            fh.seek(start - 1)
+            on_boundary = fh.read(1) == b"\n"
+    consumed = 0
+    if not on_boundary:
         nl = data.find(b"\n")
-        if nl >= 0:
-            data = data[nl + 1:]
-    return data.decode("utf-8", "replace"), size
+        if nl < 0:
+            return "", start  # no complete line yet; wait for more bytes
+        consumed = nl + 1
+        data = data[consumed:]
+    if data and not data.endswith(b"\n"):
+        nl = data.rfind(b"\n")
+        if nl < 0:
+            return "", start + consumed
+        consumed += nl + 1
+        data = data[:nl + 1]
+    else:
+        consumed += len(data)
+    return data.decode("utf-8", "replace"), start + consumed
 
 
 def feed():
@@ -349,12 +370,11 @@ def feed():
 
     def collect(path, fn):
         text, new_off = read_new(path, offsets)
-        if text:
-            for line in text.splitlines():
-                line = line.strip()
-                if line:
-                    fn(line, events)
-            offsets[str(path)] = new_off
+        for line in text.splitlines():
+            line = line.strip()
+            if line:
+                fn(line, events)
+        offsets[str(path)] = new_off
 
     def from_results(line, out):
         try:
@@ -412,11 +432,15 @@ def feed():
     collect(MEM / "daemon-job-output.log", from_daemon_log)
     collect(WORKSPACE / "transcripts" / "corpus" / "juno-conversation.jsonl",
             from_transcript)
-    save_json(WATERMARK_PATH, offsets)
     if not events:
+        save_json(WATERMARK_PATH, offsets)
         print(json.dumps({"source": "feed", "events": 0}))
         return
-    print(json.dumps(process_batch(events, "feed")))
+    # Watermark advances only AFTER the batch succeeds: a crash mid-batch
+    # must re-read these events, never lose them.
+    result = process_batch(events, "feed")
+    save_json(WATERMARK_PATH, offsets)
+    print(json.dumps(result))
 
 
 def tap():

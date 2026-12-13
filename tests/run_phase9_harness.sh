@@ -12,9 +12,9 @@
 #   * auto_mode + full_review → deploys (as before).
 #   * --defer-gate NEVER defers under M9 — steward_mode + full_review runs
 #     and deploys; no deferred summary, no autonomy.gate.deferred event.
-#   * steward_mode + full_review → Juno approves: deploys, with provenance
-#     autonomy.gate.deploy_allowed carrying approver:"juno" /
-#     reason:"juno_approval_gate"; no deploy_blocked event.
+#   * steward_mode + full_review → Atlas approves: deploys, with provenance
+#     autonomy.gate.deploy_allowed carrying approver:"atlas" /
+#     reason:"atlas_approval_gate"; no deploy_blocked event.
 #   * steward_mode + relaxed_review → deploys (unchanged).
 #   * Missing autonomy-state.json → still reports steward_mode as the
 #     evidence default, but blocks nothing: the proposal deploys.
@@ -287,8 +287,8 @@ fi
 rm -f "$PROPA"
 rm -rf "$WA"
 
-# ── M9: steward_mode + full_review → Juno approves, deploy proceeds ─────────
-section "M9-steward-full-review-juno-approves"
+# ── M9: steward_mode + full_review → Atlas approves, deploy proceeds ────────
+section "M9-steward-full-review-atlas-approves"
 # Fresh workspace slice to avoid deploy pollution from the auto_mode run
 W2=$(mktemp -d)
 mkdir -p "$W2/memory/self-mod"
@@ -321,9 +321,9 @@ PIPE2=$(WORKSPACE="$W2" bash "$SM/run-pipeline.sh" \
 }
 rm -f /tmp/p9_stew_err.$$
 if echo "$PIPE2" | jq -e '(.deploy.skipped != true) and .deploy.proposal_id=="prop_m9_steward"' >/dev/null; then
-  pass "steward_mode + full_review: Juno approved — pipeline deployed"
+  pass "steward_mode + full_review: Atlas approved — pipeline deployed"
 else
-  fail "steward_mode + full_review: Juno approved — pipeline deployed ($PIPE2)"
+  fail "steward_mode + full_review: Atlas approved — pipeline deployed ($PIPE2)"
 fi
 if echo "$PIPE2" | jq -e '.autonomy_mode=="steward_mode" and .review_mode=="full_review"' >/dev/null; then
   pass "summary reports autonomy_mode=steward_mode + review_mode=full_review"
@@ -335,11 +335,11 @@ if grep -q 'hello-v2-steward' "$SUITE/skills/demo-mod/scripts/hello.sh"; then
 else
   fail "steward full_review: proposal content not applied"
 fi
-# Juno's gate decision is a provenance event, carrying her as approver.
-if grep -q 'autonomy.gate.deploy_allowed' "$W2/memory/provenance/events.jsonl" 2>/dev/null && grep -q 'juno_approval_gate' "$W2/memory/provenance/events.jsonl" 2>/dev/null; then
-  pass "steward full_review: provenance autonomy.gate.deploy_allowed with juno_approval_gate logged"
+# Atlas's gate decision is a provenance event, carrying her as approver.
+if grep -q 'autonomy.gate.deploy_allowed' "$W2/memory/provenance/events.jsonl" 2>/dev/null && grep -q 'atlas_approval_gate' "$W2/memory/provenance/events.jsonl" 2>/dev/null; then
+  pass "steward full_review: provenance autonomy.gate.deploy_allowed with atlas_approval_gate logged"
 else
-  fail "steward full_review: deploy_allowed/juno provenance missing ($(cat "$W2/memory/provenance/events.jsonl" 2>/dev/null || echo 'no events file'))"
+  fail "steward full_review: deploy_allowed/atlas provenance missing ($(cat "$W2/memory/provenance/events.jsonl" 2>/dev/null || echo 'no events file'))"
 fi
 if [ -f "$W2/memory/provenance/events.jsonl" ] && grep -q 'autonomy.gate.deploy_blocked' "$W2/memory/provenance/events.jsonl" 2>/dev/null; then
   fail "steward full_review: deploy_blocked event written under M9"

@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Addendum to the superseded pre-implementation womb plan; unchecked boxes are not a current work queue. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Womb Plan Addendum A — Automatic Growth + Experience Integration + the Harness Realized in the LLM
 
 > **For agentic workers:** This addendum amends `plan.md`. Where this addendum and plan.md conflict, this addendum wins. Read both; the spec (`brainstorm.md`) still travels with them.

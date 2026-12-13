@@ -17,7 +17,9 @@ set -euo pipefail
 # gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
+[[ $# -eq 0 ]] || { echo "neuromod-update.sh: unknown argument '$1'" >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 MEM="$WORKSPACE/memory"
 OUT="$MEM/neuromod-state.json"
@@ -25,7 +27,7 @@ NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 mkdir -p "$MEM"
 exec 200>"$OUT.lock"
-flock 200
+flock -w "${THALAMUS_LOCK_TIMEOUT:-10}" 200 || { echo "neuromod-update.sh: timed out waiting for lock" >&2; exit 75; }
 
 # ── read_field <file> <jq filter> <default> — fail-open reader ─────────
 read_field() {

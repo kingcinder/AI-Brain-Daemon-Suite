@@ -19,7 +19,7 @@
         "required": ["name", "type", "source"],
         "properties": {
           "name": { "type": "string" },
-          "type": { "type": "string", "enum": ["state_file", "inference_call", "scalar", "event"] },
+          "type": { "type": "string", "enum": ["state_file", "inference_call", "scalar", "event", "queue"] },
           "source": { "type": "string", "description": "Path or identifier of the input origin, e.g. 'pfc-state.json'" },
           "required": { "type": "boolean", "default": true }
         }
@@ -32,7 +32,7 @@
         "required": ["name", "type", "target"],
         "properties": {
           "name": { "type": "string" },
-          "type": { "type": "string", "enum": ["state_write", "log_entry", "scalar", "event"] },
+          "type": { "type": "string", "enum": ["state_write", "log_entry", "scalar", "event", "queue_entry"] },
           "target": { "type": "string" }
         }
       }
@@ -71,8 +71,7 @@
     },
     "immutable": {
       "type": "boolean",
-      "const": false,
-      "description": "Hardcoded false for any module carrying this manifest — modules in the Immutable Core list do not receive manifests at all."
+      "description": "Must agree with core/self-mod/immutable-paths.list (enforced by validate-manifest.sh): true only for a manifest in a wholly-immutable directory (e.g. core/gate), which declares capabilities/tests for the verification sweep and is still rejected as a self-mod target; false everywhere else."
     }
   }
 }

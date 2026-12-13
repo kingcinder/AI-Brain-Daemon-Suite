@@ -14,7 +14,8 @@
 
 set -u
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 export WORKSPACE
 
 OC_BIN="$(command -v openclaw 2>/dev/null || echo "$HOME/.local/bin/openclaw")"
@@ -23,4 +24,4 @@ if [ ! -x "$OC_BIN" ]; then
   exit 1
 fi
 
-"$OC_BIN" sessions:spawn --label hippocampus_weekly_consolidation --task "Run hippocampus WEEKLY CONSOLIDATION (Sunday): 1. Read this week's daily notes and memory/index.json in ~/.openclaw/workspace/memory 2. Follow skills/hippocampus-memory/prompts/consolidation-guide.md: pattern separation across the week, merge duplicates, strengthen repeated themes, decay stale one-offs per the guide 3. Check emotional-signals from amygdala-memory and preserve high-charge memories verbatim 4. Run python3 skills/hippocampus-memory/scripts/index_store.py snapshot. Submit only validated importance changes via adjust as documented in SKILL.md. Report proposed merges for review. Never rewrite the index 5. Sync state: ~/.openclaw/workspace/skills/hippocampus-memory/scripts/sync-core.sh 6. Report what was consolidated, merged, and decayed"
+"$OC_BIN" sessions:spawn --label hippocampus_weekly_consolidation --task "Run hippocampus WEEKLY CONSOLIDATION (Sunday): 1. Read this week's daily notes and memory/index.json in $WORKSPACE/memory 2. Follow skills/hippocampus-memory/prompts/consolidation-guide.md: pattern separation across the week, merge duplicates, strengthen repeated themes, decay stale one-offs per the guide 3. Check emotional-signals from amygdala-memory and preserve high-charge memories verbatim 4. Run python3 skills/hippocampus-memory/scripts/index_store.py snapshot. Submit only validated importance changes via adjust as documented in SKILL.md. Report proposed merges for review. Never rewrite the index 5. Sync state: $WORKSPACE/skills/hippocampus-memory/scripts/sync-core.sh 6. Report what was consolidated, merged, and decayed"

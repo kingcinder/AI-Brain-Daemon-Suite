@@ -8,7 +8,7 @@ set -e
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 mkdir -p "$WORKSPACE/run" || exit 1
 exec 200>"$WORKSPACE/run/mnemonic-amygdala-recall.lock" || exit 1

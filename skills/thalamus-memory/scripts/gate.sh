@@ -31,7 +31,8 @@ set -euo pipefail
 # gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 CORE_DIR="$(cd "$SKILL_DIR/../../core" && pwd)"
@@ -42,29 +43,88 @@ SIGNAL_LOG="$WORKSPACE/memory/brain-signals.jsonl"
 CHECKPOINT_DIR="$WORKSPACE/memory/.signal-checkpoints"
 GATE_CHECKPOINT="$CHECKPOINT_DIR/thalamus-gate"
 
-mkdir -p "$CHECKPOINT_DIR" "$(dirname "$STATE_FILE")"
-
-# Serialize read-modify-write against decay.sh and concurrent gate
-# invocations (thalamus_gate + signal_dispatch jobs, manual runs) — all
-# write thalamus-state.json.
-exec 200>"$STATE_FILE.lock"
-flock 200
-
+# ── Parse args strictly BEFORE taking any lock or touching state ───────
+# Unknown flags, missing values, conflicting modes, and stray feedback
+# options are usage errors (exit 2), never a silent --process run.
 MODE="process"
-
+MODE_SET=0
+BOOST_GOAL=""; FEEDBACK_KIND=""; FEEDBACK_TARGET=""
+FEEDBACK_WEIGHT=""; FEEDBACK_FROM=""
+_usage_error() {
+    echo "gate.sh: $1" >&2
+    echo "usage: gate.sh [--process|--stdin|--envelope|--status|--boost-goal <desc>|--feedback <attend|release> <target> [--weight <0-1>] [--from <skill>]]" >&2
+    exit 2
+}
+_set_mode() {
+    [[ "$MODE_SET" -eq 0 ]] || _usage_error "conflicting mode flags"
+    MODE="$1"; MODE_SET=1
+}
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --process)    MODE="process"; shift ;;
-        --stdin)      MODE="stdin"; shift ;;
-        --envelope)   MODE="envelope"; shift ;;
-        --status)     MODE="status"; shift ;;
-        --boost-goal) MODE="boost"; BOOST_GOAL="$2"; shift 2 ;;
-        --feedback)   MODE="feedback"; FEEDBACK_KIND="$2"; FEEDBACK_TARGET="$3"; shift 3 ;;
-        --weight)     FEEDBACK_WEIGHT="$2"; shift 2 ;;
-        --from)       FEEDBACK_FROM="$2"; shift 2 ;;
-        *) shift ;;
+        --process)    _set_mode process; shift ;;
+        --stdin)      _set_mode stdin; shift ;;
+        --envelope)   _set_mode envelope; shift ;;
+        --status)     _set_mode status; shift ;;
+        --boost-goal)
+            _set_mode boost
+            [[ $# -ge 2 && -n "$2" ]] || _usage_error "--boost-goal requires a non-empty value"
+            BOOST_GOAL="$2"; shift 2 ;;
+        --feedback)
+            _set_mode feedback
+            [[ $# -ge 3 && -n "$2" && -n "$3" ]] || _usage_error "--feedback requires <attend|release> <target>"
+            [[ "$2" = "attend" || "$2" = "release" ]] || _usage_error "unknown feedback kind '$2' (expected attend|release)"
+            FEEDBACK_KIND="$2"; FEEDBACK_TARGET="$3"; shift 3 ;;
+        --weight)
+            [[ -z "$FEEDBACK_WEIGHT" ]] || _usage_error "duplicate --weight"
+            [[ $# -ge 2 && "$2" =~ ^[0-9]*\.?[0-9]+$ ]] || _usage_error "--weight requires a numeric value"
+            FEEDBACK_WEIGHT="$2"; shift 2 ;;
+        --from)
+            [[ -z "$FEEDBACK_FROM" ]] || _usage_error "duplicate --from"
+            [[ $# -ge 2 && -n "$2" ]] || _usage_error "--from requires a value"
+            FEEDBACK_FROM="$2"; shift 2 ;;
+        *) _usage_error "unknown argument '$1'" ;;
     esac
 done
+if [[ "$MODE" != "feedback" && ( -n "$FEEDBACK_WEIGHT" || -n "$FEEDBACK_FROM" ) ]]; then
+    _usage_error "--weight/--from are only valid with --feedback"
+fi
+
+# ── Read stdin BEFORE the lock ──────────────────────────────────────────
+# A slow/absent producer must never hold the gate lock (it wedged decay.sh
+# and every other gate invocation). Buffer the whole payload first.
+STDIN_PAYLOAD=""
+ENVELOPE_TMP=""
+if [[ "$MODE" = "stdin" ]]; then
+    STDIN_PAYLOAD=$(cat)
+elif [[ "$MODE" = "envelope" ]]; then
+    ENVELOPE_TMP=$(mktemp)
+    trap 'rm -f "$ENVELOPE_TMP"' EXIT
+    cat > "$ENVELOPE_TMP"
+fi
+
+# ── Lock (bounded wait) ─────────────────────────────────────────────────
+# Serialize read-modify-write against decay.sh and concurrent gate
+# invocations (thalamus_gate + signal_dispatch jobs, manual runs) — all
+# write thalamus-state.json. --status is read-only: shared lock, and it
+# creates nothing (no dirs, no lock file, no state file).
+LOCK_TIMEOUT="${GATE_LOCK_TIMEOUT:-10}"
+[[ "$LOCK_TIMEOUT" =~ ^[0-9]+(\.[0-9]+)?$ ]] || LOCK_TIMEOUT=10
+if [[ "$MODE" = "status" ]]; then
+    if [[ -f "$STATE_FILE.lock" ]]; then
+        exec 200<"$STATE_FILE.lock"
+        if ! flock -s -w "$LOCK_TIMEOUT" 200; then
+            echo "gate.sh: timed out after ${LOCK_TIMEOUT}s waiting for shared state lock" >&2
+            exit 75
+        fi
+    fi
+else
+    mkdir -p "$CHECKPOINT_DIR" "$(dirname "$STATE_FILE")"
+    exec 200>"$STATE_FILE.lock"
+    if ! flock -w "$LOCK_TIMEOUT" 200; then
+        echo "gate.sh: timed out after ${LOCK_TIMEOUT}s waiting for state lock" >&2
+        exit 75
+    fi
+fi
 
 # ── Initialize state if missing ─────────────────────────────────────────
 _init_state() {
@@ -143,11 +203,11 @@ _get_neuromod() {
     # Reads once per call; called from within _score_signal (a pipeline
     # subshell), so state set here cannot be hoisted to _process.
     if [[ -x "$SCRIPT_DIR/get-neuromod.sh" ]]; then
-        NEURO_NA=$("$SCRIPT_DIR/get-neuromod.sh" --get noradrenaline 2>/dev/null || echo "0.5")
-        NEURO_DA=$("$SCRIPT_DIR/get-neuromod.sh" --get dopamine 2>/dev/null || echo "0.5")
-        NEURO_ACH=$("$SCRIPT_DIR/get-neuromod.sh" --get acetylcholine 2>/dev/null || echo "0.5")
-        NEURO_CORT=$("$SCRIPT_DIR/get-neuromod.sh" --get cortisol 2>/dev/null || echo "0.5")
-        NEURO_SP=$("$SCRIPT_DIR/get-neuromod.sh" --get sleepPressure 2>/dev/null || echo "0")
+        NEURO_NA=$("$SCRIPT_DIR/get-neuromod.sh" --get noradrenaline 200>&- 2>/dev/null || echo "0.5")
+        NEURO_DA=$("$SCRIPT_DIR/get-neuromod.sh" --get dopamine 200>&- 2>/dev/null || echo "0.5")
+        NEURO_ACH=$("$SCRIPT_DIR/get-neuromod.sh" --get acetylcholine 200>&- 2>/dev/null || echo "0.5")
+        NEURO_CORT=$("$SCRIPT_DIR/get-neuromod.sh" --get cortisol 200>&- 2>/dev/null || echo "0.5")
+        NEURO_SP=$("$SCRIPT_DIR/get-neuromod.sh" --get sleepPressure 200>&- 2>/dev/null || echo "0")
         NEURO_PRESENT=$([[ -f "$WORKSPACE/memory/neuromod-state.json" ]] && echo "1" || echo "0")
         # Absent vector = NO stress: cortisol must read 0 (so the out-of-focus
         # suppression factor is (1 - 0.25*0) = 1.0), NOT the 0.5 baseline —
@@ -365,7 +425,13 @@ _dispatch() {
             reason: "gate score below threshold",
             raw: $raw
         }]' "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE" || return 1
+        # Propagate queue-write failure: caller marks scored only on success.
         return 0
+    fi
+
+    if [[ ! -x "$route_script" ]]; then
+        echo "thalamus: route script missing/not executable: $route_script" >&2
+        return 1
     fi
 
     # Integrative State Layer: broadcast the passing signal to the global
@@ -384,9 +450,12 @@ _dispatch() {
         dispatch_intensity=$(echo "scale=4; $intensity * 0.5" | bc 2>/dev/null || echo "$intensity")
     fi
 
-    # Look up target routes and dispatch
-    if [[ -x "$route_script" ]]; then
-        "$route_script" 2>/dev/null | while IFS='|' read -r src sig tgt script args; do
+    # Look up target routes and dispatch. Capture pipeline failure
+    # explicitly (receipt-prepare failure in the loop subshell) so the
+    # caller can leave the signal unmarked/uncommitted for retry.
+    # fd 200 (gate lock) is closed for external children: a daemonized
+    # descendant must never keep the lock alive past gate exit.
+    if ! "$route_script" 200>&- 2>/dev/null | while IFS='|' read -r src sig tgt script args; do
             [[ "$src" = "$source" && "$sig" = "$signal_name" ]] || continue
 
             # Resolve template placeholders
@@ -412,7 +481,7 @@ _dispatch() {
             local receipt_dir="$WORKSPACE/memory/thalamus-delivery-receipts"
             local receipt_helper="$SCRIPT_DIR/delivery-receipts.py"
             local receipt_id
-            if ! receipt_id=$(python3 "$receipt_helper" prepare "$receipt_dir" "$source" "$signal_name" "$tgt" "$script" "$raw_signal"); then
+            if ! receipt_id=$(python3 "$receipt_helper" prepare "$receipt_dir" "$source" "$signal_name" "$tgt" "$script" "$raw_signal" 200>&-); then
                 echo "thalamus: delivery receipt registration failed for $tgt/$script" >&2
                 return 1
             fi
@@ -425,17 +494,112 @@ _dispatch() {
             # Keep the gate lock out of the worker: some handlers call the gate.
             ( exec 200>&-
               python3 "$receipt_helper" run "$receipt_dir" "$receipt_id" "$target_path" "${dispatch_args[@]}" ) &
-        done
+        done; then
+        echo "thalamus: dispatch failed for $source/$signal_name" >&2
+        return 1
     fi
+    return 0
 }
 
 # ── Process pending signals ─────────────────────────────────────────────
+
+# ── Scored signal_id dedup (Atlas, 2026-12-12) ─────────────────────────
+# Envelope ingress scores immediately; the bus scan must not score the
+# same signal_id again. Durable set, one id per line.
+SCORED_IDS_FILE="$WORKSPACE/memory/.scored-signal-ids"
+# Bound the set: past the cap, keep the newest half. The bus checkpoint
+# normally prevents rescans, so pruning only weakens dedup for manual
+# resubmits of ancient ids — preferable to unbounded growth + grep cost.
+SCORED_IDS_MAX="${GATE_SCORED_IDS_MAX:-20000}"
+[[ "$SCORED_IDS_MAX" =~ ^[0-9]+$ ]] || SCORED_IDS_MAX=20000
+_signal_id_of() { echo "$1" | jq -r '.envelope.signal_id // .signal_id // empty' 2>/dev/null; }
+# One id per line means an id containing a newline would poison the set
+# (pre-marking the victim id on the next line). Ids are therefore a
+# strict charset, 1-128 chars, enforced on every ingress path.
+_valid_signal_id() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$ ]]; }
+_already_scored() { _valid_signal_id "$1" && [[ -f "$SCORED_IDS_FILE" ]] && grep -qxF -- "$1" "$SCORED_IDS_FILE" || return 1; }
+_mark_scored() {
+    _valid_signal_id "$1" || return 0
+    mkdir -p "$(dirname "$SCORED_IDS_FILE")"
+    printf '%s\n' "$1" >> "$SCORED_IDS_FILE"
+    local n keep tmp
+    n=$(wc -l < "$SCORED_IDS_FILE")
+    if [[ "$n" -gt "$SCORED_IDS_MAX" ]]; then
+        keep=$((SCORED_IDS_MAX / 2)); [[ "$keep" -ge 1 ]] || keep=1
+        tmp="$SCORED_IDS_FILE.tmp.$$"
+        tail -n "$keep" "$SCORED_IDS_FILE" > "$tmp" && mv "$tmp" "$SCORED_IDS_FILE"
+        echo "thalamus: pruned scored-signal-ids $n -> $keep (cap $SCORED_IDS_MAX); ancient resubmits may re-score" >&2
+    fi
+    return 0
+}
+
+# ── Bus scan with poison-line quarantine ───────────────────────────────
+# signal_bus.scan raises on a non-JSON / non-object bus line, and the
+# cursor never advances past it — one poison line wedges every later
+# signal forever. On scan failure, retry with the same bus primitives
+# (writer lock, checkpoint start, generation marker) but skip+log the
+# poison lines so the cursor commits past them. Any other failure
+# (corrupt checkpoint, log changed mid-scan) still fails loudly.
+_scan_bus() {
+    local bus="$CORE_DIR/signaling/signal_bus.py" out="$1"
+    if python3 "$bus" scan "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$GATE_CHECKPOINT.next" 200>&- > "$out"; then
+        return 0
+    fi
+    echo "thalamus: bus scan failed; retrying with poison-line quarantine" >&2
+    python3 - "$CORE_DIR/signaling" "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$GATE_CHECKPOINT.next" 200>&- > "$out" <<'PYEOF'
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import signal_bus as sb
+path, checkpoint, pending = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
+with sb.writer(path) as (stream, _):
+    initial = sb.marker(stream, stream.seek(0, os.SEEK_END))
+    count, offset = sb.start(stream, checkpoint)
+    reader = os.fdopen(os.dup(stream.fileno()), "rb")
+with reader:
+    reader.seek(offset)
+    while offset < initial[2]:
+        raw = reader.readline(initial[2] - offset)
+        if not raw.endswith(b"\n"):
+            break
+        count += 1
+        offset += len(raw)
+        if not raw.strip():
+            continue
+        try:
+            event = json.loads(raw)
+            if not isinstance(event, dict):
+                raise ValueError("not an object")
+        except ValueError:
+            print(f"thalamus: quarantining poison bus line {count}", file=sys.stderr)
+            continue
+        sys.stdout.buffer.write(raw)
+    sys.stdout.buffer.flush()
+    if sb.marker(reader, initial[2]) != initial:
+        raise SystemExit("signal log changed during scan")
+    cursor = sb.marker(reader, offset)
+sb.replace(pending, (str(count) + "\n" + json.dumps(cursor) + "\n").encode())
+PYEOF
+}
+
+# ── Score exactly once per signal_id (Codex gate claim + Atlas dedup) ──
+# gate-begin durably claims the signal identity before any effect and
+# returns the prior scored envelope for an identical resubmit; a
+# conflicting payload or an interrupted (unfinished) claim fails loudly
+# for reconciliation instead of replaying. On dispatch failure the claim
+# is left unfinished on purpose: the signal is neither marked scored nor
+# gate-finished, so it cannot be silently deduped away or replayed.
 _score_once() {
     local action source signal_name intensity gate_score
     local raw_signal="$1" bus="$CORE_DIR/signaling/signal_bus.py"
-    scored=$(python3 "$bus" gate-begin "$SIGNAL_LOG" <<< "$raw_signal")
+    scored=$(python3 "$bus" gate-begin "$SIGNAL_LOG" 200>&- <<< "$raw_signal")
     if [[ -n "$scored" ]]; then
-        if [[ "$MODE" == envelope ]]; then
+        # Envelope resubmits and plain --stdin signals report the
+        # duplicate explicitly; an envelope-shaped --stdin replay
+        # returns the prior scored envelope verbatim.
+        if [[ "$MODE" == envelope ]] \
+           || { [[ "$MODE" == stdin ]] \
+                && [[ -z "$(echo "$raw_signal" | jq -r '.envelope.signal_id // empty' 2>/dev/null)" ]]; }; then
             scored=$(jq -c '. + {duplicate:true, scored:false}' <<< "$scored")
         fi
         return 0
@@ -447,10 +611,20 @@ _score_once() {
     intensity=$(echo "$scored" | jq -r '.intensity' 2>/dev/null || echo "0.5")
     gate_score=$(echo "$scored" | jq -r '.gateScore' 2>/dev/null || echo "0")
 
+    # Mark scored only AFTER dispatch succeeds: a crash/failure before
+    # this point leaves the signal unmarked and the cursor uncommitted,
+    # so the rescan retries it instead of skipping it as scored.
+    # (Deterministic receipt ids make the retry safe for signal_id
+    # signals: already-claimed deliveries are not replayed.)
+    if ! _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$raw_signal"; then
+        echo "thalamus: dispatch failed for $source/$signal_name; gate claim left pending for reconciliation" >&2
+        return 1
+    fi
+    python3 "$bus" gate-finish "$SIGNAL_LOG" "$scored" 200>&- <<< "$raw_signal"
+    local _sid
+    _sid=$(_signal_id_of "$raw_signal")
+    _mark_scored "$_sid"
     _update_stats "$action"
-    _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$raw_signal"
-
-    python3 "$bus" gate-finish "$SIGNAL_LOG" "$scored" <<< "$raw_signal"
 }
 
 _process() {
@@ -477,8 +651,12 @@ _process() {
             '[.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 0) <= $now) | .raw // empty] | .[]' \
             "$STATE_FILE" 2>/dev/null || true)
         tmp_r="$STATE_FILE.tmp.$$"
+        # Keep only parseable future retryAfter. The fallback must match
+        # the expiry test above (// 0): with // 9999999999 a malformed
+        # retryAfter counted as expired for re-scoring but was kept in
+        # the queue, re-scoring forever on every gate run.
         jq --argjson now "$now_epoch" \
-            '.suppressedQueue = [.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 9999999999) > $now)]' \
+            '.suppressedQueue = [.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 0) > $now)]' \
             "$STATE_FILE" > "$tmp_r" && mv "$tmp_r" "$STATE_FILE"
         while IFS= read -r raw_line; do
             [[ -z "$raw_line" ]] && continue
@@ -489,21 +667,38 @@ _process() {
             rsignal=$(echo "$rscored" | jq -r '.signal' 2>/dev/null || echo "")
             rintensity=$(echo "$rscored" | jq -r '.intensity' 2>/dev/null || echo "0.5")
             rscore=$(echo "$rscored" | jq -r '.gateScore' 2>/dev/null || echo "0")
-            _update_stats "$raction"
             _dispatch "$rsource" "$rsignal" "$raction" "$rintensity" "$rscore" "$raw_line"
+            _update_stats "$raction"
         done <<< "$retry_raws"
     fi
 
     local bus="$CORE_DIR/signaling/signal_bus.py"
     local next_cursor="$GATE_CHECKPOINT.next"
+    # Buffer the scan snapshot first: a poison line must not leave a
+    # half-processed snapshot with an uncommitted cursor (see _scan_bus).
+    local scan_out
+    scan_out=$(mktemp)
+    if ! _scan_bus "$scan_out"; then
+        rm -f "$scan_out"
+        echo "thalamus: bus scan failed; cursor not advanced" >&2
+        return 1
+    fi
     # Register every matching delivery before committing this snapshot.
-    python3 "$bus" scan "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor" | while IFS= read -r line; do
+    while IFS= read -r line <&3; do
         [[ -z "$line" ]] && continue
+        local _sid; _sid=$(_signal_id_of "$line")
+        if [[ -n "$_sid" ]] && ! _valid_signal_id "$_sid"; then
+            # Never echo the id itself: it may contain newlines.
+            echo "thalamus: skipping bus line with invalid signal_id" >&2
+            continue
+        fi
+        if _already_scored "$_sid"; then continue; fi
 
         _score_once "$line"
-    done
+    done 3< "$scan_out"
+    rm -f "$scan_out"
 
-    python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor"
+    python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor" 200>&-
     rm -f -- "$next_cursor"
 
     # Update last run timestamp
@@ -515,9 +710,32 @@ _process() {
 _stdin_process() {
     _init_state
     _ensure_relay
-    local raw_signal
-    raw_signal=$(cat)
+    # Payload was buffered before the lock was taken (see top of script).
+    local raw_signal="$STDIN_PAYLOAD"
     [[ -z "$raw_signal" ]] && return 0
+
+    # Same validation + dedup as the envelope path: --stdin must not be
+    # a side channel around signal_id checks or double-scoring.
+    if ! printf '%s' "$raw_signal" | jq -e 'type == "object"' > /dev/null 2>&1; then
+        echo '{"rejected":true,"reasons":["stdin signal is not a JSON object"]}' >&2
+        exit 3
+    fi
+    local _sid
+    _sid=$(_signal_id_of "$raw_signal")
+    if [[ -n "$_sid" ]] && ! _valid_signal_id "$_sid"; then
+        echo '{"rejected":true,"reasons":["invalid signal_id: must match [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}"]}' >&2
+        exit 3
+    fi
+    # Plain (non-envelope) stdin signals carry no canonical envelope
+    # identity, so they dedup by signal_id alone. Envelope-shaped
+    # replays go through _score_once, whose gate claim is digest-checked
+    # and returns the prior scored envelope verbatim.
+    local _plain_id
+    _plain_id=$(echo "$raw_signal" | jq -r 'if (.envelope.signal_id // null) == null then (.signal_id // empty) else empty end' 2>/dev/null)
+    if _already_scored "$_plain_id"; then
+        jq -nc --arg id "$_plain_id" '{signal_id: $id, duplicate: true, scored: false}'
+        return 0
+    fi
 
     local scored
     _score_once "$raw_signal"
@@ -527,7 +745,8 @@ _stdin_process() {
 
 # ── Status display ──────────────────────────────────────────────────────
 _status() {
-    _init_state
+    # Read-only: never _init_state here — a missing state file is reported,
+    # not created (session-startup callers must not mutate the workspace).
     echo "🚦 Thalamus Attention Gate"
     echo "═══════════════════════════"
     echo ""
@@ -648,9 +867,8 @@ _boost() {
 _envelope() {
     _init_state
     _ensure_relay
-    local tmp_env
-    tmp_env=$(mktemp)
-    cat > "$tmp_env"
+    # Envelope was buffered to ENVELOPE_TMP before the lock was taken.
+    local tmp_env="$ENVELOPE_TMP"
     if [[ ! -s "$tmp_env" ]]; then
         echo '{"rejected":true,"reasons":["empty envelope"]}' >&2
         rm -f "$tmp_env"
@@ -662,8 +880,27 @@ _envelope() {
         rm -f "$tmp_env"
         exit 3
     fi
+    # Validate + dedup BEFORE ingress: ingress appends to the bus and
+    # enqueues critical helm tasks, so a duplicate checked only after
+    # ingress still duplicated both. `validate` is side-effect free.
+    local _esid
+    _esid=$(jq -r '.signal_id // empty' "$tmp_env" 2>/dev/null || true)
+    if [[ -n "$_esid" ]] && ! _valid_signal_id "$_esid"; then
+        echo '{"rejected":true,"reasons":["invalid signal_id: must match [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}"]}' >&2
+        rm -f "$tmp_env"
+        exit 3
+    fi
     local receipt gate_workspace="$WORKSPACE"
-    if ! receipt=$(env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" ingress "$tmp_env"); then
+    if ! env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" validate "$tmp_env" 200>&- > /dev/null; then
+        rm -f "$tmp_env"
+        exit 3
+    fi
+    # No _already_scored early return here: ingress itself is
+    # claim-idempotent (identical resubmit returns the prior receipt
+    # with no bus append or helm re-enqueue; a conflicting payload or
+    # legacy-only id is rejected for reconciliation), and _score_once
+    # returns the prior scored envelope flagged duplicate.
+    if ! receipt=$(env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" ingress "$tmp_env" 200>&-); then
         rm -f "$tmp_env"
         exit 3
     fi
@@ -691,12 +928,18 @@ esac
 # state-mutating modes. --status is read-only and called frequently (e.g.
 # session startup per AGENTS.md); it must not rebuild the dashboard.
 if [ "$MODE" != "status" ]; then
+    # Release the state lock BEFORE rendering: the render (sync-state +
+    # dashboard builder) can block on its own locks and must not wedge
+    # decay.sh / concurrent gate runs behind the state lock.
+    flock -u 200 2>/dev/null || true
+    exec 200>&-
     # Face render (F3 fix 2026-12-03): gate.sh is the organ's scheduled round;
     # it must render THALAMUS_STATE.md via sync-state.sh — previously only
     # install.sh did, so the face froze 2026-11-28 while thalamus-state.json
-    # kept advancing. sync-state.sh also rebuilds the dashboard fragment.
-    WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}" bash "$SCRIPT_DIR/sync-state.sh" >/dev/null 2>&1 || true
-    [ -x "$SCRIPT_DIR/generate-dashboard.sh" ] && bash "$SCRIPT_DIR/generate-dashboard.sh" >/dev/null 2>&1 || true
+    # kept advancing. sync-state.sh also rebuilds the dashboard fragment,
+    # so this single call is the whole render (no second generate-dashboard).
+    env WORKSPACE="$WORKSPACE" BRAIN_WORKSPACE="$WORKSPACE" \
+        bash "$SCRIPT_DIR/sync-state.sh" </dev/null >/dev/null 2>&1 || true
 fi
 
 exit 0

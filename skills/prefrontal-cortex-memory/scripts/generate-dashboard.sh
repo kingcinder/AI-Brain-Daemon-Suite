@@ -7,7 +7,9 @@ set -e
 # JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+# Canonical workspace default, same as every other organ script (X-01).
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/pfc-state.json"
@@ -32,15 +34,20 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  // Stored-XSS guard: every state-derived string is escaped before it
+  // reaches innerHTML (text and attribute contexts alike).
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g,
+    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
   const s = state.prefrontal;
-  const load = s.executiveLoad || 0;
+  const load = num(s.executiveLoad, 0);
   document.getElementById('loadFill').style.width = Math.round(load*100) + '%';
   document.getElementById('loadVal').textContent = load.toFixed(2);
 
   const goalEl = document.getElementById('goalList');
   if (s.goals && s.goals.length) {
     s.goals.sort((a,b) => (b.priority||0) - (a.priority||0)).forEach(g => {
-      goalEl.innerHTML += `<div class="list-item"><span class="badge">${Math.round((g.priority||0.5)*100)}%</span><span class="list-text">${g.description}</span></div>`;
+      goalEl.innerHTML += `<div class="list-item"><span class="badge">${Math.round(num(g.priority,0.5)*100)}%</span><span class="list-text">${esc(g.description)}</span></div>`;
     });
   } else {
     goalEl.innerHTML = '<div class="empty">No active goals</div>';
@@ -48,7 +55,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
 
   const inhEl = document.getElementById('inhibitionList');
   if (s.inhibitions && s.inhibitions.length) {
-    s.inhibitions.forEach(i => { inhEl.innerHTML += `<span class="sup-tag" title="${i.reason||''}">🚫 ${i.pattern}</span>`; });
+    s.inhibitions.forEach(i => { inhEl.innerHTML += `<span class="sup-tag" title="${esc(i.reason||'')}">🚫 ${esc(i.pattern)}</span>`; });
   } else {
     inhEl.innerHTML = '<div class="empty">No active inhibitions</div>';
   }
@@ -56,7 +63,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const decEl = document.getElementById('decisionList');
   if (s.decisions && s.decisions.length) {
     s.decisions.forEach(d => {
-      decEl.innerHTML += `<div class="list-item"><span class="badge">${d.context||'general'}</span><div><span class="list-text">chose <strong>${d.chosen||'—'}</strong></span><div class="list-sub">${d.reasoning||''}</div></div></div>`;
+      decEl.innerHTML += `<div class="list-item"><span class="badge">${esc(d.context||'general')}</span><div><span class="list-text">chose <strong>${esc(d.chosen||'—')}</strong></span><div class="list-sub">${esc(d.reasoning||'')}</div></div></div>`;
     });
   } else {
     decEl.innerHTML = '<div class="empty">No decisions logged yet</div>';

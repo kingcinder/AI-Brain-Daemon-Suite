@@ -142,7 +142,7 @@ def train(config, rows, out_dir, steps=20, init_from=None,
     model = fm.FoundationLM.from_config(config)
     if init_from:
         ckpt = torch.load(init_from, map_location="cpu",
-                          weights_only=False)
+                          weights_only=True)
         model.load_state_dict(ckpt["state_dict"])
     opt = torch.optim.AdamW(model.parameters(), lr=lr)
     ids, weights = _rows_to_batch(rows, config["vocab_size"], encode=encode)

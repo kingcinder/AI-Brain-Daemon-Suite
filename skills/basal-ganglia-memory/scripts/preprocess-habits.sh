@@ -17,12 +17,12 @@
 #   preprocess-habits.sh --limit N      # Limit to the last N signals
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 #   AGENT_ID  - Agent ID for transcript lookup (default: main)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 AGENT_ID="${AGENT_ID:-main}"
 TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.openclaw/agents/$AGENT_ID/sessions}"
 OUTPUT="$WORKSPACE/memory/habit-signals.jsonl"

@@ -13,6 +13,16 @@
 #   * patch_unified diff headers (the files `patch -p1` actually touches)
 # so a proposal cannot smuggle an immutable-core or out-of-suite write
 # through a payload field the gate didn't inspect.
+#
+# Every target is checked in BOTH lexical-canonical form ('..' collapsed)
+# and fully resolved form (symlinks followed) — never the raw spelling,
+# which let traversal aliases like skills/x/../../core/self-mod/... pass.
+# The named module must OWN the target: the target must live under the
+# directory of a capability manifest declaring that module (a manifest for
+# some other module authorizes nothing). Grader/test-harness files (tests/,
+# the verification sweep runner + sealed suite, manifest-declared tests,
+# existing capability manifests) are never legal targets. proposal_id and
+# module names are validated as single safe path components.
 
 set -euo pipefail
 
@@ -57,8 +67,10 @@ module = module_arg
 prop = None
 files_map = {}
 new_module = False
+proposal_id = None
 if proposal_path:
     prop = json.loads(Path(proposal_path).read_text())
+    proposal_id = prop.get("proposal_id")
     module = module or prop.get("module") or ""
     tps = prop.get("target_paths") or prop.get("targets") or []
     if isinstance(tps, str):
@@ -85,7 +97,14 @@ NEW_MOD_MANIFEST = None  # validated manifest dict once accepted
 NEW_MOD_REJECT = None    # (target, reason) if the proposed manifest is invalid
 if new_module:
     man_rel = f"skills/{module}/capability-manifest.json"
-    if man_rel not in files_map:
+    if not pathguard.valid_module_name(module):
+        NEW_MOD_REJECT = (man_rel, "invalid_module")
+    elif (suite / "skills" / module / "capability-manifest.json").is_file():
+        # new_module must be actually new: claiming it for an existing
+        # module would bypass the live manifest's immutable/schema checks
+        # with a proposed manifest of the proposer's own writing.
+        NEW_MOD_REJECT = (man_rel, "new_module_already_exists")
+    elif man_rel not in files_map:
         NEW_MOD_REJECT = (man_rel, "new_module_missing_manifest")
     else:
         try:
@@ -106,9 +125,22 @@ if new_module:
             else:
                 for t in tests:
                     tp = (t or {}).get("path", "")
+                    if not tp:
+                        continue
+                    # A declared test becomes grader machinery once the
+                    # module lands, so its path gets the same discipline:
+                    # inside the suite, not immutable, and either the new
+                    # module's own test or the shared tests/ harness.
+                    tp_lex = pathguard.lexical_rel(str(tp))
+                    if (tp_lex.startswith("/") or tp_lex == ".."
+                            or tp_lex.startswith("../")
+                            or pathguard.is_immutable(tp_lex, immutable)
+                            or not (tp_lex.startswith(f"skills/{module}/")
+                                    or tp_lex.startswith("tests/"))):
+                        errs.append(f"declared_test_not_shipped:{tp}")
                     # A declared test must be shippable: either it comes in the
                     # proposal's files map, or it already exists in the suite.
-                    if tp and tp not in files_map and not (suite / tp).is_file():
+                    elif tp not in files_map and not (suite / tp_lex).is_file():
                         errs.append(f"declared_test_not_shipped:{tp}")
             if errs:
                 NEW_MOD_REJECT = (man_rel, "new_module_invalid_manifest:" + ",".join(errs))
@@ -116,21 +148,41 @@ if new_module:
                 NEW_MOD_MANIFEST = cand
 
 
-def find_manifest(mod: str, rel: str):
-    # Prefer skills/<module>/capability-manifest.json
-    candidates = []
-    if mod:
-        candidates.append(suite / "skills" / mod / "capability-manifest.json")
-        candidates.append(suite / "core" / mod / "capability-manifest.json")
-    # Infer skill dir from path
-    parts = Path(rel).parts
-    if len(parts) >= 2 and parts[0] == "skills":
-        candidates.append(suite / "skills" / parts[1] / "capability-manifest.json")
-    if len(parts) >= 2 and parts[0] == "core":
-        candidates.append(suite / "core" / parts[1] / "capability-manifest.json")
-    for c in candidates:
-        if c.is_file():
-            return c
+# ── Live manifest registry: ownership is per manifest ─────────────────────
+# A module owns exactly the directory containing a capability manifest that
+# declares it (skills/<dir>/ or core/<dir>/). Naming a module authorizes
+# targets under its own directory only — previously any valid module name
+# authorized any non-immutable file in the suite (brain-daemon.sh, tests/,
+# the grader, other modules), because the manifest was looked up by module
+# name and never compared against the target.
+MANIFESTS = []  # {path, rel, dir, data, error}
+for _base in ("skills", "core"):
+    _root = suite / _base
+    if not _root.is_dir():
+        continue
+    for _man in sorted(_root.glob("*/capability-manifest.json")):
+        _entry = {"path": _man, "rel": _man.relative_to(suite).as_posix(),
+                  "dir": _man.parent.relative_to(suite).as_posix(),
+                  "data": None, "error": None}
+        try:
+            _entry["data"] = json.loads(_man.read_text())
+        except Exception as e:
+            _entry["error"] = str(e)
+        MANIFESTS.append(_entry)
+
+DECLARED_TESTS = set()
+for _entry in MANIFESTS:
+    for _t in (_entry["data"] or {}).get("tests") or []:
+        _p = (_t or {}).get("path", "") if isinstance(_t, dict) else ""
+        if _p:
+            DECLARED_TESTS.add(pathguard.lexical_rel(str(_p)))
+
+
+def owning_manifest(rel: str):
+    """Manifest whose directory contains rel (strictly under it), or None."""
+    for entry in MANIFESTS:
+        if rel.startswith(entry["dir"] + "/"):
+            return entry
     return None
 
 
@@ -146,47 +198,96 @@ def patch_unified_targets(diff: str):
 rejected = []
 accepted = []
 
+# proposal_id / module become filesystem path components downstream
+# (proposals/<id>.json, backups/<id>/, skills/<module>/); reject traversal
+# spellings at the gate instead of letting each consumer re-derive safety.
+if proposal_id is not None and not pathguard.valid_proposal_id(proposal_id):
+    rejected.append({"target": None, "reason": "invalid_proposal_id",
+                     "source": "proposal_id"})
+if module and not pathguard.valid_module_name(module):
+    rejected.append({"target": None, "reason": "invalid_module",
+                     "source": "module"})
 
-def check_rel(rel: str, source: str):
-    rel = pathguard.norm(rel)
-    if pathguard.resolve_in_suite(suite, rel) is None:
-        rejected.append({"target": rel, "reason": "outside_suite_root", "source": source})
+
+def check_rel(raw: str, source: str):
+    # Check the path a write would actually land on, in both spellings that
+    # matter: lexical-canonical ('..' collapsed, what patch/content writes
+    # name) and fully resolved (symlinks followed). The raw spelling is
+    # never checked — aliases must not change the verdict.
+    lex = pathguard.lexical_rel(raw)
+    canon = pathguard.canonical_rel(suite, raw)
+    if canon is None or lex.startswith("/") or lex == ".." or lex.startswith("../"):
+        rejected.append({"target": lex or raw, "reason": "outside_suite_root", "source": source})
         return
-    if pathguard.is_immutable(rel, immutable):
-        rejected.append({"target": rel, "reason": "immutable_core", "source": source})
-        return
-    # Must not be under core/self-mod even if list missed
-    if rel.startswith("core/self-mod/") or rel == "core/self-mod":
-        rejected.append({"target": rel, "reason": "immutable_core", "source": source})
-        return
+    for form in {lex, canon}:
+        if pathguard.is_immutable(form, immutable) or form == "core/self-mod" \
+                or form.startswith("core/self-mod/"):
+            rejected.append({"target": canon, "reason": "immutable_core", "source": source})
+            return
+    new_mod_dir = f"skills/{module}/" if module else None
+    in_new_module = bool(new_module and NEW_MOD_MANIFEST is not None
+                         and lex.startswith(new_mod_dir)
+                         and canon.startswith(new_mod_dir))
+    if not in_new_module:
+        # Grader/test-harness files are never legal targets (see
+        # pathguard.is_grader_path). A valid new module's own manifest and
+        # tests are exempt: they are not yet any live grader.
+        for form in {lex, canon}:
+            if pathguard.is_grader_path(form, DECLARED_TESTS):
+                rejected.append({"target": canon, "reason": "grader_target", "source": source})
+                return
     # M6: a brand-new module has no manifest in the live tree yet — its files
-    # (manifest, scripts, tests) all live under skills/<module>/ and are accepted
-    # iff the proposed manifest validated above. Every target must be inside the
-    # new module's directory; immutable guards still apply (checked above).
-    if new_module and NEW_MOD_MANIFEST is not None and rel.startswith(f"skills/{module}/"):
-        accepted.append({"target": rel, "module": module,
+    # (manifest, scripts, tests) all live under skills/<module>/ and are
+    # accepted iff the proposed manifest validated above.
+    if in_new_module:
+        accepted.append({"target": canon, "module": module,
                          "manifest": f"skills/{module}/capability-manifest.json",
                          "new_module": True, "source": source})
         return
-    man = find_manifest(module, rel)
-    if man is None:
-        if NEW_MOD_REJECT is not None:
-            rejected.append({"target": rel, "reason": NEW_MOD_REJECT[1], "source": source})
-        else:
-            rejected.append({"target": rel, "reason": "missing_capability_manifest", "source": source})
+    if module:
+        if not pathguard.valid_module_name(module):
+            rejected.append({"target": canon, "reason": "invalid_module", "source": source})
+            return
+        owned = [e for e in MANIFESTS
+                 if (e["data"] or {}).get("module") == module]
+        if not owned:
+            if NEW_MOD_REJECT is not None:
+                rejected.append({"target": canon, "reason": NEW_MOD_REJECT[1], "source": source})
+            elif owning_manifest(canon) is not None:
+                # Target belongs to a different module than the one named.
+                rejected.append({"target": canon, "reason": "module_does_not_own_target", "source": source})
+            else:
+                rejected.append({"target": canon, "reason": "missing_capability_manifest", "source": source})
+            return
+        # Both spellings must land inside a directory this module owns:
+        # lexical form is what gets named, resolved form is what gets
+        # written through symlinks.
+        man = next((e for e in owned if canon.startswith(e["dir"] + "/")), None)
+        if man is None or not any(lex.startswith(e["dir"] + "/") for e in owned):
+            rejected.append({"target": canon, "reason": "module_does_not_own_target", "source": source})
+            return
+    else:
+        man = owning_manifest(canon)
+        if man is None:
+            if NEW_MOD_REJECT is not None:
+                rejected.append({"target": canon, "reason": NEW_MOD_REJECT[1], "source": source})
+            else:
+                rejected.append({"target": canon, "reason": "missing_capability_manifest", "source": source})
+            return
+        if not lex.startswith(man["dir"] + "/"):
+            rejected.append({"target": canon, "reason": "module_does_not_own_target", "source": source})
+            return
+    if man["error"] is not None:
+        rejected.append({"target": canon, "reason": f"invalid_manifest: {man['error']}", "source": source})
         return
-    try:
-        m = json.loads(man.read_text())
-    except Exception as e:
-        rejected.append({"target": rel, "reason": f"invalid_manifest: {e}", "source": source})
-        return
+    m = man["data"]
     if m.get("immutable") is not False:
-        rejected.append({"target": rel, "reason": "manifest_immutable_not_false", "source": source})
+        rejected.append({"target": canon, "reason": "manifest_immutable_not_false", "source": source})
         return
     if m.get("schema") != 1:
-        rejected.append({"target": rel, "reason": "manifest_schema_not_1", "source": source})
+        rejected.append({"target": canon, "reason": "manifest_schema_not_1", "source": source})
         return
-    accepted.append({"target": rel, "module": m.get("module"), "manifest": str(man.relative_to(suite)), "source": source})
+    accepted.append({"target": canon, "module": m.get("module"), "manifest": man["rel"], "source": source})
 
 
 # ── Build the full set of paths this proposal could write ─────────────────
@@ -214,12 +315,12 @@ if prop and prop.get("patch_unified"):
 for rel, source in check_list:
     check_rel(rel, source)
 
-ok = len(rejected) == 0 and len(accepted) > 0
-if new_module and NEW_MOD_REJECT is not None and ok:
-    # Belt-and-braces: a rejected proposed manifest must fail the gate even if
-    # some other target slipped through an accept path above.
-    ok = False
+if new_module and NEW_MOD_REJECT is not None and \
+        not any(r.get("reason") == NEW_MOD_REJECT[1] for r in rejected):
+    # Belt-and-braces: a rejected proposed manifest must fail the gate even
+    # if every target slipped through some other accept path above.
     rejected.append({"target": NEW_MOD_REJECT[0], "reason": NEW_MOD_REJECT[1]})
+ok = len(rejected) == 0 and len(accepted) > 0
 if len(check_list) == 0:
     ok = False
     rejected.append({"target": None, "reason": "no_targets"})

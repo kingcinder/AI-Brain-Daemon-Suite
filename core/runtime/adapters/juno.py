@@ -77,8 +77,11 @@ class JunoMemoryStore(MemoryStore):
     # -- path resolution --------------------------------------------------
     def _resolve(self, relpath: str) -> Path:
         # Traversal safety (contract §1): reject, never rewrite.
-        norm = relpath.replace(os.sep, "/").lstrip("/")
-        if not norm or norm.startswith(("/", "~")) or ".." in norm.split("/"):
+        raw = relpath.replace(os.sep, "/")
+        if raw.startswith("/"):
+            raise MemoryViolation(f"path rejected (absolute): {relpath!r}")
+        norm = raw
+        if not norm or norm.startswith("~") or ".." in norm.split("/"):
             raise MemoryViolation(f"path rejected: {relpath!r}")
         base = self._base_for(norm)
         target = (base / norm).resolve()
@@ -115,7 +118,7 @@ class JunoMemoryStore(MemoryStore):
         base = self._resolve(prefix)
         if not base.is_dir():
             return []
-        norm = prefix.replace(os.sep, "/").lstrip("/")
+        norm = prefix.replace(os.sep, "/")
         root_for = self._base_for(norm)
         return sorted(str(p.relative_to(root_for))
                       for p in base.rglob("*") if p.is_file())

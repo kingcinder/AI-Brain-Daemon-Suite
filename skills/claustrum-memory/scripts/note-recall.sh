@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 mkdir -p "$WORKSPACE/run"
 exec 201>"$WORKSPACE/run/mnemonic-claustrum-recall.lock"
 flock 201

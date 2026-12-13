@@ -67,7 +67,7 @@ import subprocess
 import sys
 
 HOME = os.path.expanduser("~")
-SRC = os.path.join(HOME, ".juno-brain", "workspace", "brain-dashboard.html")
+SRC = os.path.join(os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or os.path.join(HOME, "workspace", "harness"), "brain-dashboard.html")
 EXEC = os.path.join(HOME, "workspace", "bin", "codypc-exec")
 DESKTOP = r"C:\Users\cody\Desktop"
 DEST = DESKTOP + r"\brain-dashboard.html"

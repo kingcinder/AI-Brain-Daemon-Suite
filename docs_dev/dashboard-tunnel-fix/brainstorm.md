@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Historical brainstorm for the superseded dashboard-tunnel-fix plan; paths therein are capture-time, not current. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Brainstorm — dashboard tunnel down, doctor's repair failed
 Date: 2026-11-27 ~09:18 PST. Method: the skill tree (brainstorming
 root; clusters become branches). Domain routine: fault_isolation_repair

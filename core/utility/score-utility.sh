@@ -19,7 +19,7 @@ while [[ $# -gt 0 ]]; do
     --resource-cost) RC="$2"; shift 2 ;;
     --error-rate) ER="$2"; shift 2 ;;
     --regression-penalty) RP="$2"; shift 2 ;;
-    *) shift ;;
+    *) echo "score-utility: unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
@@ -29,7 +29,7 @@ if [ -z "$TS" ] || [ -z "$RC" ] || [ -z "$ER" ] || [ -z "$RP" ]; then
 fi
 
 python3 - "$TS" "$RC" "$ER" "$RP" "$WEIGHTS_FILE" <<'PY'
-import json, sys
+import json, math, sys
 ts, rc, er, rp = map(float, sys.argv[1:5])
 weights_path = sys.argv[5]
 try:
@@ -40,6 +40,16 @@ try:
     d = float(w["delta_regression_penalty"])
 except Exception:
     a, b, g, d = 0.40, 0.15, 0.25, 0.20
+
+# Non-finite input must never score: clamp(NaN) silently became 1.0
+# (max/min with NaN), turning a NaN task-success into a perfect score.
+for _name, _val in (("task_success", ts), ("resource_cost", rc),
+                    ("error_rate", er), ("regression_penalty", rp),
+                    ("alpha", a), ("beta", b), ("gamma", g), ("delta", d)):
+    if not math.isfinite(_val):
+        print(json.dumps({"error": f"non-finite {_name}: {_val!r}"}),
+              file=sys.stderr)
+        sys.exit(2)
 
 # Clamp components to [0,1]
 def clamp(x):

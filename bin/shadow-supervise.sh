@@ -68,7 +68,7 @@ start_daemon() {
   # Adopt before launch (defect found 2026-11-09, Phase 3b): if a real
   # instance is already running but the pidfile is stale/corrupt, adopt it
   # and heal the pidfile — NEVER launch a duplicate alongside it.
-  pid=$(pgrep -f "workspace-shadow/brain-daemon.sh" | head -1 || true)
+  pid=$(pgrep -u "$(id -u)" -f "workspace-shadow/brain-daemon.sh" | head -1 || true)
   if [ -n "$pid" ]; then
     write_pidfile "$DAEMON_PID_FILE" "$pid"
     echo "daemon already running (pid $pid, adopted)"
@@ -77,7 +77,7 @@ start_daemon() {
   setsid env WORKSPACE="$SHADOW" BRAIN_WORKSPACE="$SHADOW" OPENCLAW_WORKSPACE="$SHADOW" \
     bash "$SHADOW/brain-daemon.sh" >> "$DAEMON_LOG" 2>&1 < /dev/null &
   sleep 2
-  pid=$(pgrep -f "workspace-shadow/brain-daemon.sh" | head -1 || true)
+  pid=$(pgrep -u "$(id -u)" -f "workspace-shadow/brain-daemon.sh" | head -1 || true)
   if [ -n "$pid" ]; then
     write_pidfile "$DAEMON_PID_FILE" "$pid"
     echo "[$(ts)] daemon started (pid $pid) boot=$BOOT" >> "$LOG_DIR/supervisor.log"
@@ -96,7 +96,7 @@ start_keeper() {
     return 0
   fi
   # Adopt before launch — see start_daemon (2026-11-09 Phase 3b defect).
-  pid=$(pgrep -f "helm-keeper-shadow" | head -1 || true)
+  pid=$(pgrep -u "$(id -u)" -f "helm-keeper-shadow" | head -1 || true)
   if [ -n "$pid" ]; then
     write_pidfile "$KEEPER_PID_FILE" "$pid"
     echo "keeper already running (pid $pid, adopted)"
@@ -105,7 +105,7 @@ start_keeper() {
   setsid env WORKSPACE="$SHADOW" BRAIN_WORKSPACE="$SHADOW" OPENCLAW_WORKSPACE="$SHADOW" \
     python3 "$HOME/.juno-brain/bin/helm-keeper-shadow" >> "$KEEPER_LOG" 2>&1 < /dev/null &
   sleep 2
-  pid=$(pgrep -f "helm-keeper-shadow" | head -1 || true)
+  pid=$(pgrep -u "$(id -u)" -f "helm-keeper-shadow" | head -1 || true)
   if [ -n "$pid" ]; then
     write_pidfile "$KEEPER_PID_FILE" "$pid"
     echo "[$(ts)] keeper started (pid $pid) boot=$BOOT" >> "$LOG_DIR/supervisor.log"
@@ -122,7 +122,11 @@ stop_one() { # stop_one <pidfile> <name> <cmdline-marker>
   if pid=$(alive "$f" "$marker"); then
     kill -TERM "$pid" 2>/dev/null || true
     sleep 1
-    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null || true
+    # Re-verify identity before SIGKILL (F7): the pid may have exited and
+    # been recycled during the grace second.
+    if alive "$f" "$marker" >/dev/null; then
+      kill -KILL "$pid" 2>/dev/null || true
+    fi
     echo "[$(ts)] $name stopped (pid $pid) boot=$BOOT" >> "$LOG_DIR/supervisor.log"
     echo "$name stopped (pid $pid)"
   else
@@ -137,8 +141,9 @@ case "${1:-}" in
   start) start_daemon; start_keeper ;;
   stop) stop_one "$DAEMON_PID_FILE" daemon "workspace-shadow/brain-daemon.sh"; stop_one "$KEEPER_PID_FILE" keeper "helm-keeper-shadow" ;;
   status)
-    if pid=$(alive "$DAEMON_PID_FILE" "workspace-shadow/brain-daemon.sh"); then echo "daemon: running (pid $pid)"; else echo "daemon: NOT RUNNING"; fi
-    if pid=$(alive "$KEEPER_PID_FILE" "helm-keeper-shadow"); then echo "keeper: running (pid $pid)"; else echo "keeper: NOT RUNNING"; fi
-    ;;
+    rc=0
+    if pid=$(alive "$DAEMON_PID_FILE" "workspace-shadow/brain-daemon.sh"); then echo "daemon: running (pid $pid)"; else echo "daemon: NOT RUNNING"; rc=1; fi
+    if pid=$(alive "$KEEPER_PID_FILE" "helm-keeper-shadow"); then echo "keeper: running (pid $pid)"; else echo "keeper: NOT RUNNING"; rc=1; fi
+    exit $rc ;;
   *) echo "usage: $0 start|start-daemon|start-keeper|stop|status" >&2; exit 2 ;;
 esac

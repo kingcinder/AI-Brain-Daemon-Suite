@@ -12,8 +12,8 @@ from collections import Counter, defaultdict
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from .ledger import (WellStore, make_record, now_utc, parse_timestamp,
-                     whole_run_lock)
+from .ledger import (WellStore, canonical_speaker, make_record, now_utc,
+                     parse_timestamp, whole_run_lock)
 
 HOME = pathlib.Path(os.environ.get("WELL_SOURCE_HOME", "/home/hatch"))
 SESSION_ID = os.environ.get("WELL_SESSION_ID", "7948eb86-dabb-4588-b1a0-28f99aab5b02")
@@ -43,11 +43,18 @@ def _turn_text(message: dict[str, Any]) -> tuple[str, str | None]:
 
 
 def _speaker(role: Any) -> tuple[str, Any]:
+    """Attribute a source role for NEW ingest: cody / atlas.
+
+    Legacy labels in source data (dither/juno) map to cody/atlas for new
+    records, with the original preserved in speaker_raw. Records already
+    in the ledger keep their dither/juno speaker and remain valid and
+    searchable (ledger.SPEAKERS / cli speaker expansion preserve them).
+    """
     raw = role
-    if raw in ("user", "human", "dither"):
-        return "dither", raw
-    if raw in ("assistant", "juno"):
-        return "juno", raw
+    if raw in ("user", "human", "cody", "dither"):
+        return "cody", raw
+    if raw in ("assistant", "atlas", "juno"):
+        return "atlas", raw
     if raw in ("worker", "subagent"):
         return "worker", raw
     return "system", raw
@@ -92,7 +99,9 @@ def repair_speaker_labels(root: pathlib.Path, seqs: set[int]) -> dict[str, Any]:
             if row.get("speaker_raw") == raw_role:
                 continue
             expected_speaker, expected_raw = _speaker(raw_role)
-            if row.get("speaker") != expected_speaker or row.get("speaker_raw") not in ("unknown", expected_raw):
+            # Old records may carry the legacy label (dither/juno) for the
+            # same person; either attribution is the known defect shape.
+            if canonical_speaker(row.get("speaker")) != expected_speaker or row.get("speaker_raw") not in ("unknown", expected_raw):
                 raise ValueError(f"seq {seq} speaker label is not the known ingestion defect")
             row["speaker_raw"] = expected_raw
             changed += 1
@@ -114,7 +123,10 @@ def repair_speaker_labels(root: pathlib.Path, seqs: set[int]) -> dict[str, Any]:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             last = (manifest.get("seq_range") or {}).get("last")
             if last is not None:
+                first = manifest["seq_range"]["first"]
                 manifest["hash_range"]["head_hash_after"] = hash_by_seq[last]
+                manifest["hash_range"]["prev_hash_before"] = (
+                    GENESIS if first == 1 else hash_by_seq[first - 1])
             data = line_bytes(manifest).rstrip(b"\n")
             temp = manifest_path.with_suffix(".json.tmp")
             with temp.open("wb") as target:
@@ -520,22 +532,39 @@ def backfill(root: pathlib.Path) -> dict[str, Any]:
                     "resumed_pending": True}
         inventory_path = root / "inventory.md"
         inventory_path.write_text(census(), encoding="utf-8")
-        batch_id = dt.datetime.now(dt.timezone.utc).strftime("b%Y%m%dT%H%M%SZ") + "-legacy_store-001"
+        # Suffix past a same-second committed batch instead of colliding.
+        stamp = dt.datetime.now(dt.timezone.utc).strftime("b%Y%m%dT%H%M%SZ-legacy_store-")
+        batch_id = next(f"{stamp}{number:03d}" for number in range(1, 1000)
+                        if not (store.manifests / f"batch-{stamp}{number:03d}.json").exists())
         records, counts, gaps, locators, dedup = _source_batch_candidates(batch_id)
-        for index, row in enumerate(records, 1):
+        for row in records:
             for provenance in row["sources"]:
                 provenance["batch_id"] = batch_id
-        counts["turns_extracted"] = len(records) + dedup.get("message_id", 0) + dedup.get("eseq", 0)
-        manifest = WellStore(root).append_batch(batch_id=batch_id, source="legacy_store",
-            records=records, gaps=gaps, input_counts=counts,
+        # MW-01: dedup against the ledger, not only within the candidate
+        # set, so a backfill re-run is idempotent instead of duplicating
+        # every record (and the hardcoded gap) under a fresh batch_id.
+        accepted, ledger_merged, conflicts, gaps, _seqs = \
+            _dedup_backfill_records(store, records, gaps)
+        within_merged = dedup.get("message_id", 0) + dedup.get("eseq", 0)
+        if not accepted and not gaps and store.head()[0]:
+            head_seq, head_hash = store.head()
+            return {"batch_id": batch_id, "record_count": 0, "gap_count": 0,
+                    "head_hash": head_hash, "head_seq": head_seq,
+                    "merged_into_existing": within_merged + ledger_merged,
+                    "already_backfilled": True}
+        counts["turns_extracted"] = len(accepted) + within_merged + ledger_merged
+        manifest = store.append_batch(batch_id=batch_id, source="legacy_store",
+            records=accepted, gaps=gaps, input_counts=counts,
             dedup_counts={"by_message_id": dedup.get("message_id", 0),
-                          "by_eseq": dedup.get("eseq", 0), "by_composite": dedup.get("composite", 0),
-                          "no_match": dedup.get("no_match", 0)},
-            merged_into_existing=dedup.get("message_id", 0) + dedup.get("eseq", 0),
-            text_conflicts=dedup.get("text_conflict", 0), source_locators=locators,
+                          "by_eseq": dedup.get("eseq", 0),
+                          "by_composite": ledger_merged,
+                          "no_match": len(accepted) - conflicts},
+            merged_into_existing=within_merged + ledger_merged,
+            text_conflicts=conflicts, source_locators=locators,
             notes=["Backfill covers measured local-file sources only.",
                    "Runtime DB, sidechat, voice ingress, connector mail, codypc, and paraphrase sources remain unmeasured."])
-        return {"batch_id": batch_id, "record_count": len(records), "gap_count": len(gaps),
+        return {"batch_id": batch_id, "record_count": len(accepted), "gap_count": len(gaps),
+                "merged_into_existing": within_merged + ledger_merged,
                 "head_hash": manifest["hash_range"]["head_hash_after"]}
 
 
@@ -550,6 +579,236 @@ def _publish_capture_status(root: pathlib.Path, watermark: dict[str, Any]) -> No
                   target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         target.write("\n"); target.flush(); os.fsync(target.fileno())
     os.replace(status_tmp, capture_status)
+
+
+def _choose_sweep_batch_id(root: pathlib.Path, stamp: dt.datetime,
+                           turns_path: pathlib.Path) -> str:
+    """Pick a batch_id for this sweep without ever dropping its records.
+
+    The id is derived from the sweep timestamp alone, so two distinct
+    sweeps in the same second collide. A committed id is suffixed
+    (-002, -003, ...); a staged-but-unfinished id may only be resumed by
+    the sweep that staged it, and a foreign staged id errors instead of
+    letting append_batch replay the staged rows over this sweep's.
+    """
+    manifests = root / "manifests"
+    for number in range(1, 1000):
+        batch_id = stamp.strftime("b%Y%m%dT%H%M%SZ-wiresweep-") + f"{number:03d}"
+        pending = manifests / "staging" / f"{batch_id}.pending.json"
+        if pending.exists():
+            try:
+                metadata = json.loads(pending.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise RuntimeError(
+                    f"staged batch {batch_id} is unreadable; refusing to "
+                    "ingest over it") from exc
+            if str(turns_path) in (metadata.get("source_locators") or []):
+                return batch_id  # resume/cleanup of this sweep's own batch
+            raise RuntimeError(
+                f"unfinished batch {batch_id} from another sweep must "
+                "resume first; refusing to drop this sweep's records")
+        if (manifests / f"batch-{batch_id}.json").exists():
+            continue  # committed: suffix, never silently reuse
+        return batch_id
+    raise RuntimeError("exhausted sweep batch_id suffixes for one timestamp")
+
+
+def _identity_keys(provenance: dict[str, Any]) -> tuple[str | None, int | None]:
+    source_id = provenance.get("source_id")
+    if not isinstance(source_id, str) or not source_id:
+        source_id = None
+    source_seq = provenance.get("source_seq")
+    if not isinstance(source_seq, int) or isinstance(source_seq, bool) \
+            or provenance.get("source") not in {"runtime_db", "wiresweep"}:
+        source_seq = None
+    return source_id, source_seq
+
+
+def _dedup_sweep_records(root: pathlib.Path, records: list[dict[str, Any]],
+                         gaps: list[dict[str, Any]], batch_id: str
+                         ) -> tuple[list[dict[str, Any]], Counter, int, list[dict[str, Any]]]:
+    """Dedup sweep records against the ledger and within the batch.
+
+    Identity is the established one (see _same_identity): message id, or
+    eseq among runtime_db/wiresweep provenance. Same identity + same text
+    merges into the existing row (counted, not re-appended); same
+    identity + different text is appended as a text conflict with a gap,
+    and later copies of either version merge instead of multiplying.
+    Records with no identity cannot be proven duplicates and are kept.
+    Aggregate/conflict gaps already registered for the same bounds are
+    not re-registered. Returns (accepted, dedup_counts, conflicts, gaps).
+    """
+    store = WellStore(root)
+    head_seq = store.head()[0]
+    # identity -> [(text_sha256, seq)] for every known version
+    by_id: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    by_eseq: dict[int, list[tuple[str, int]]] = defaultdict(list)
+
+    def index(row: dict[str, Any], seq: int) -> None:
+        for provenance in row.get("sources") or []:
+            source_id, source_seq = _identity_keys(provenance)
+            if source_id:
+                by_id[source_id].append((row["text_sha256"], seq))
+            if source_seq is not None:
+                by_eseq[source_seq].append((row["text_sha256"], seq))
+
+    for row in store.records():
+        index(row, row["seq"])
+
+    accepted: list[dict[str, Any]] = []
+    dedup: Counter = Counter()
+    conflicts = 0
+    conflict_gaps: list[dict[str, Any]] = []
+    for record in records:
+        source_id, source_seq = _identity_keys(record["sources"][0])
+        id_versions = by_id.get(source_id, []) if source_id else []
+        eseq_versions = by_eseq.get(source_seq, []) if source_seq is not None else []
+        merged_by = None
+        if any(text_sha == record["text_sha256"] for text_sha, _ in id_versions):
+            merged_by = "by_message_id"
+        elif any(text_sha == record["text_sha256"] for text_sha, _ in eseq_versions):
+            merged_by = "by_eseq"
+        if merged_by:
+            dedup[merged_by] += 1
+            continue
+        seq = head_seq + len(accepted) + 1
+        versions = id_versions or eseq_versions
+        if versions:
+            conflicts += 1
+            conflict_gaps.append({
+                "kind": "text_conflict", "chat_id": "main", "chat_kind": "main",
+                "bounds": {"ts_from": None, "ts_to": None,
+                           "eseq_from": source_seq, "eseq_to": source_seq,
+                           "msg_ids": [source_id] if source_id else []},
+                "expected_count": 1,
+                "reason": "Sweep identity already in the well with different "
+                          f"text; hashes {versions[0][0]} and {record['text_sha256']}.",
+                "evidence_locator": record["sources"][0]["source_locator"],
+                "linked_seqs": sorted({versions[0][1], seq}),
+                "discovered_by": batch_id, "discovered_at": now_utc(),
+                "status": "open", "filled_by": []})
+        else:
+            dedup["no_match"] += 1
+        accepted.append(record)
+        index(record, seq)
+
+    def gap_key(gap: dict[str, Any]) -> str:
+        return json.dumps({"kind": gap.get("kind"), "bounds": gap.get("bounds"),
+                           "expected_count": gap.get("expected_count")},
+                          sort_keys=True, default=str)
+
+    seen_gaps: set[str] = set()
+    if store.gaps.exists():
+        with store.gaps.open(encoding="utf-8") as stream:
+            for line in stream:
+                if line.strip():
+                    seen_gaps.add(gap_key(json.loads(line)))
+    kept_gaps = []
+    for gap in [*gaps, *conflict_gaps]:
+        key = gap_key(gap)
+        if key in seen_gaps:
+            continue
+        seen_gaps.add(key)
+        kept_gaps.append(gap)
+    return accepted, dedup, conflicts, kept_gaps
+
+
+def _dedup_backfill_records(store: WellStore, records: list[dict[str, Any]],
+                            gaps: list[dict[str, Any]]
+                            ) -> tuple[list[dict[str, Any]], int, int, list[dict[str, Any]], list[int]]:
+    """Dedup backfill candidates against the existing ledger (MW-01).
+
+    Identity keys, strongest first: provenance (source, source_id),
+    (chat, eseq) for runtime_db/wiresweep, exact (source, source_locator),
+    and composite (chat, canonical speaker, ts_utc, text_sha256) so a
+    re-run over the same sources merges even where no message id exists
+    (corpus lines) and even across the dither->cody / juno->atlas
+    relabel. Same identity + same text merges; same identity + different
+    text is kept once as a text conflict (later copies of either version
+    merge). Gaps already registered for the same kind+bounds+expected
+    (incl. the hardcoded paraphrase-only gap) are not re-registered, and
+    text-conflict gap linked_seqs are remapped to real ledger seqs.
+    Returns (accepted, merged_count, new_conflict_count, gaps, seq_by_index)
+    where seq_by_index maps each candidate index to its ledger seq.
+    """
+    head_seq = store.head()[0]
+    # key -> [(text_sha256, seq)]
+    index: dict[tuple, list[tuple[str, int]]] = defaultdict(list)
+
+    def keys(row: dict[str, Any]) -> list[tuple]:
+        result: list[tuple] = []
+        for provenance in row.get("sources") or []:
+            if not isinstance(provenance, dict):
+                continue
+            source_id, source_seq = _identity_keys(provenance)
+            if source_id:
+                result.append(("id", provenance.get("source"), source_id))
+            if source_seq is not None:
+                result.append(("eseq", row.get("chat_id"), source_seq))
+            locator = provenance.get("source_locator")
+            if isinstance(locator, str) and locator:
+                result.append(("locator", provenance.get("source"), locator))
+        result.append(("composite", row.get("chat_id"),
+                       canonical_speaker(row.get("speaker")),
+                       row.get("ts_utc"), row.get("text_sha256")))
+        return result
+
+    def add(row: dict[str, Any], seq: int) -> None:
+        for key in keys(row):
+            entry = (row["text_sha256"], seq)
+            if entry not in index[key]:
+                index[key].append(entry)
+
+    for row in store.records():
+        add(row, row["seq"])
+
+    accepted: list[dict[str, Any]] = []
+    merged = 0
+    conflicts = 0
+    seq_by_index: list[int] = []
+    for record in records:
+        versions: list[tuple[str, int]] = []
+        for key in keys(record):
+            versions.extend(index.get(key, []))
+        same = [seq for text_sha, seq in versions
+                if text_sha == record["text_sha256"]]
+        if same:
+            merged += 1
+            seq_by_index.append(same[0])
+            continue
+        seq = head_seq + len(accepted) + 1
+        if versions:
+            conflicts += 1
+        accepted.append(record)
+        seq_by_index.append(seq)
+        add(record, seq)
+
+    def gap_key(gap: dict[str, Any]) -> str:
+        return json.dumps({"kind": gap.get("kind"), "bounds": gap.get("bounds"),
+                           "expected_count": gap.get("expected_count")},
+                          sort_keys=True, default=str)
+
+    seen_gaps: set[str] = set()
+    if store.gaps.exists():
+        with store.gaps.open(encoding="utf-8") as stream:
+            for line in stream:
+                if line.strip():
+                    seen_gaps.add(gap_key(json.loads(line)))
+    kept_gaps: list[dict[str, Any]] = []
+    for gap in gaps:
+        key = gap_key(gap)
+        if key in seen_gaps:
+            continue
+        seen_gaps.add(key)
+        gap = dict(gap)
+        if gap.get("kind") == "text_conflict":
+            # Candidates were numbered from 1 assuming an empty ledger.
+            gap["linked_seqs"] = sorted({
+                seq_by_index[seq - 1] for seq in gap.get("linked_seqs") or []
+                if isinstance(seq, int) and 1 <= seq <= len(seq_by_index)})
+        kept_gaps.append(gap)
+    return accepted, merged, conflicts, kept_gaps, seq_by_index
+
 
 
 def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
@@ -599,7 +858,7 @@ def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
                 raise ValueError("cannot derive sweep timestamp for batch id")
             stamp = dt.datetime(*map(int, match.groups()), tzinfo=dt.timezone.utc)
         stamp = stamp.astimezone(dt.timezone.utc)
-        batch_id = stamp.strftime("b%Y%m%dT%H%M%SZ-wiresweep-001")
+        batch_id = _choose_sweep_batch_id(root, stamp, turns_path)
         records: list[dict[str, Any]] = []
         gaps: list[dict[str, Any]] = []
         counts = Counter(items_seen=len(turns) + len(skipped),
@@ -658,10 +917,16 @@ def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
                 "discovered_at": now_utc(), "status": "open", "filled_by": []})
         if counts["turns_extracted"] != len(records):
             raise ValueError("sweep extraction counts do not reconcile")
+        accepted, dedup, text_conflicts, gaps = _dedup_sweep_records(
+            root, records, gaps, batch_id)
+        merged = dedup.get("by_message_id", 0) + dedup.get("by_eseq", 0)
         manifest = WellStore(root).append_batch(batch_id=batch_id, source="wiresweep",
-            records=records, gaps=gaps, input_counts=dict(counts),
-            dedup_counts={"by_message_id": 0, "by_eseq": 0, "by_composite": 0,
-                          "no_match": len(records)}, source_locators=[str(turns_path), str(results_path)],
+            records=accepted, gaps=gaps, input_counts=dict(counts),
+            dedup_counts={"by_message_id": dedup.get("by_message_id", 0),
+                          "by_eseq": dedup.get("by_eseq", 0), "by_composite": 0,
+                          "no_match": dedup.get("no_match", 0)},
+            merged_into_existing=merged, text_conflicts=text_conflicts,
+            source_locators=[str(turns_path), str(results_path)],
             notes=["Fidelity fixed at transcript for wire-sweep copies."])
         completed.append(run_key)
         completed = completed[-5000:]
@@ -676,7 +941,9 @@ def capture_sweep(root: pathlib.Path, turns_path: pathlib.Path,
         os.replace(temp, state)
         _publish_capture_status(root, watermark)
         return {"run": run_key, "status": "captured", "batch_id": batch_id,
-                "records": len(records), "gaps": len(gaps), "head_seq": WellStore(root).head()[0]}
+                "records": len(accepted), "extracted": len(records),
+                "merged_into_existing": merged, "text_conflicts": text_conflicts,
+                "gaps": len(gaps), "head_seq": WellStore(root).head()[0]}
 
 
 def main() -> int:

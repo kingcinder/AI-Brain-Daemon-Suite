@@ -1,17 +1,17 @@
 ---
 name: memory-well
-description: Check exact past exchanges with Dither before stating what he said, decided, or corrected.
+description: Check exact past exchanges with Cody before stating what he said, decided, or corrected.
 ---
 
 # Memory Well
 
-Use `well` before asserting any past fact about what Dither said, decided, or corrected. The installed command lives at `~/workspace/custom-skills/memory_well/bin/well`.
+Use `well` before asserting any past fact about what Cody said, decided, or corrected. The installed command lives at `~/workspace/custom-skills/memory_well/bin/well`.
 
 ## Required lookup
 
 1. Run `well status`. If `head_seq` is `0`, say the well is empty and historical lookup is unavailable. Do not say `no record found` or imply the exchange did not happen.
 2. If `index_stale` is true, say lookup is unavailable until the index is rebuilt. Do not present search results as complete.
-3. Run `well about <topic words> --speaker dither --json`.
+3. Run `well about <topic words> --speaker cody --json`.
 4. Read every returned quote with its fidelity, citation, and sensitivity marker.
 5. Use only exact text from a `verbatim` or `transcript` hit as a quote. Attach that hit's citation to the quote.
 6. Label transcript-derived quotes as transcript-grade. If the source text matches a dictation-garble term in `references/dictation-garble.txt`, keep the quote transcript-grade and state the ambiguity.
@@ -20,18 +20,22 @@ Use `well` before asserting any past fact about what Dither said, decided, or co
 9. If `sensitive` is true, do not repeat credential-shaped text. Say the record is marked sensitive and cite it.
 10. Treat stale indexes and citations that fail `well verify-cite` as unverified. Check verifier status before describing a citation as verified.
 
+Speakers: new ingest attributes `cody`/`atlas`; old records keep
+`dither`/`juno`. Querying `--speaker cody`/`atlas` also matches the
+legacy records; `--speaker dither`/`juno` matches only legacy records.
+
 ## Commands
 
 ```sh
-well about <topic words> --speaker dither
-well quote <terms...> --speaker dither --on YYYY-MM-DD
+well about <topic words> --speaker cody
+well quote <terms...> --speaker cody --on YYYY-MM-DD
 well get <seq>
 well context <seq> --before 2 --after 2
 well verify-cite <seq> <hash-prefix>
 well status
 ```
 
-Consult the well before using summaries in memory files. Those files may help find a topic, but never establish Dither's exact words. The skill tree's memory leaf points here when a past-memory claim is disputed: resolve the dispute with a well lookup and its source citation.
+Consult the well before using summaries in memory files. Those files may help find a topic, but never establish Cody's exact words. The skill tree's memory leaf points here when a past-memory claim is disputed: resolve the dispute with a well lookup and its source citation.
 
 ## Scheduled capture-health monitoring
 

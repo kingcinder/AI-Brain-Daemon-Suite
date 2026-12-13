@@ -1,35 +1,36 @@
 #!/bin/bash
 # sync-state.sh — Generate HEARTBEAT_STATE.md for session injection
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/heartbeat-state.json"
 OUTPUT_FILE="$WORKSPACE/HEARTBEAT_STATE.md"
 [ ! -f "$STATE_FILE" ] && { echo "❌ No heartbeat state found"; exit 1; }
 
-python3 -c "
-import json
-state = json.load(open('$STATE_FILE'))
+python3 - "$STATE_FILE" "$OUTPUT_FILE" <<'PYEOF'
+import json, sys
+state = json.load(open(sys.argv[1]))
+output_file = sys.argv[2]
 lines = ['# 💓 Heartbeat', '']
-lines.append(f\"Beats so far: {state.get('beatCount', 0)} | Last beat: {state.get('lastBeat') or 'never'}\")
-lines.append(f\"Last chosen action: {state.get('lastChosenAction') or 'none'}\")
+lines.append(f"Beats so far: {state.get('beatCount', 0)} | Last beat: {state.get('lastBeat') or 'never'}")
+lines.append(f"Last chosen action: {state.get('lastChosenAction') or 'none'}")
 lines.append('')
-active = [p for p in state.get('projects', []) if p.get('status') == 'active']
+active = [p for p in state.get('projects', []) if isinstance(p, dict) and p.get('status') == 'active']
 if active:
     lines.append('## Active Projects')
     for p in active:
-        lines.append(f\"- [{p['type']}] {p['title']}\" + (f\" — {p['note']}\" if p.get('note') else ''))
+        lines.append(f"- [{p.get('type','')}] {p.get('title','')}" + (f" — {p['note']}" if p.get('note') else ''))
     lines.append('')
 hist = state.get('actionHistory', [])[:5]
 if hist:
     lines.append('## Recent Actions')
     for h in hist:
         tag = ' (skipped)' if h.get('skipped') else ''
-        lines.append(f\"- {h['action']}{tag}: {h.get('note','')}\")
-with open('$OUTPUT_FILE', 'w') as f:
+        lines.append(f"- {h.get('action','')}{tag}: {h.get('note','')}")
+with open(output_file, 'w') as f:
     f.write('\n'.join(lines) + '\n')
-print('✅ Synced to $OUTPUT_FILE')
-"
-
+print(f'✅ Synced to {output_file}')
+PYEOF
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ -f "$SCRIPT_DIR/generate-dashboard.sh" ]; then
     "$SCRIPT_DIR/generate-dashboard.sh" 2>/dev/null || true

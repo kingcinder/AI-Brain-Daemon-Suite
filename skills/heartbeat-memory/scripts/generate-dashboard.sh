@@ -2,7 +2,8 @@
 # generate-dashboard.sh — Write heartbeat's own dashboard fragment, then call
 # the shared dashboard-builder.sh. Reads ONLY heartbeat's own state file.
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/heartbeat-state.json"
@@ -32,6 +33,7 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.heartbeat;
   document.getElementById('beatCount').textContent = s.beatCount || 0;
   document.getElementById('lastAction').textContent = s.lastAction || '—';
@@ -41,7 +43,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const projEl = document.getElementById('projectList');
   if (s.projects && s.projects.length) {
     s.projects.forEach(p => {
-      projEl.innerHTML += `<div class="list-item"><span class="badge">${p.type}</span><span class="list-text">${p.title}${p.note ? ' — ' + p.note : ''}</span></div>`;
+      projEl.innerHTML += `<div class="list-item"><span class="badge">${esc(p.type)}</span><span class="list-text">${esc(p.title)}${p.note ? ' — ' + esc(p.note) : ''}</span></div>`;
     });
   } else {
     projEl.innerHTML = '<div class="empty">No active projects registered</div>';
@@ -50,8 +52,8 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const actEl = document.getElementById('actionList');
   if (s.recentActions && s.recentActions.length) {
     s.recentActions.forEach(a => {
-      const badge = a.skipped ? '<span class="badge">skipped</span>' : `<span class="badge badge-chunked">${a.action}</span>`;
-      actEl.innerHTML += `<div class="list-item">${badge}<span class="list-text">${a.note || ''}</span></div>`;
+      const badge = a.skipped ? '<span class="badge">skipped</span>' : `<span class="badge badge-chunked">${esc(a.action)}</span>`;
+      actEl.innerHTML += `<div class="list-item">${badge}<span class="list-text">${esc(a.note || '')}</span></div>`;
     });
   } else {
     actEl.innerHTML = '<div class="empty">No beats logged yet</div>';
@@ -66,15 +68,14 @@ DATA_JSON=$(jq -n \
   --arg lastUpdated "$(jq -r '.lastUpdated // "never"' "$STATE_FILE")" --arg lastConsultedAt "$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")" \
   '{installed: true, beatCount: $beatCount, lastAction: $lastAction, lastBeat: $lastBeat, projects: $projects, recentActions: $recentActions, options: $options, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
 
-echo "$HTML" > /tmp/heartbeat_frag_html.$$
-echo "$SCRIPT" > /tmp/heartbeat_frag_script.$$
-
+FRAG_TMP="$(mktemp -d)"
+trap 'rm -rf "$FRAG_TMP"' EXIT
+echo "$HTML" > "$FRAG_TMP/html"
+echo "$SCRIPT" > "$FRAG_TMP/script"
 jq -n \
   --arg id "heartbeat" --argjson order 75 --arg label "Pulse" --arg icon "💓" \
-  --rawfile html /tmp/heartbeat_frag_html.$$ --rawfile script /tmp/heartbeat_frag_script.$$ \
+  --rawfile html "$FRAG_TMP/html" --rawfile script "$FRAG_TMP/script" \
   --argjson data "$DATA_JSON" \
   '{id:$id, order:$order, label:$label, icon:$icon, html:$html, script:$script, data:$data}' \
   > "$FRAGMENTS_DIR/heartbeat.json"
-
-rm -f /tmp/heartbeat_frag_html.$$ /tmp/heartbeat_frag_script.$$
 "$SCRIPT_DIR/dashboard-builder.sh" --focus heartbeat

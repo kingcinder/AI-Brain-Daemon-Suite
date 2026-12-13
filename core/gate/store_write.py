@@ -54,8 +54,8 @@ except Exception:
     # without its sibling): resolve the workspace locally, same rules.
     def workspace():
         return (os.environ.get("BRAIN_WORKSPACE")
-                or os.environ.get("WORKSPACE")
-                or os.path.expanduser("~/.juno-brain/workspace"))
+                or os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+                or os.path.expanduser("~/workspace/harness"))
 
 
 def now_iso():
@@ -93,29 +93,51 @@ def load_items(argv_items):
     data = json.loads(raw)
     if isinstance(data, dict):
         return [data]
-    return list(data)
+    if not isinstance(data, list):
+        # A JSON string would become a list of characters and a scalar
+        # would crash; items are objects, anything else is a usage error.
+        raise UsageError("items must be a JSON object or array of objects")
+    if not all(isinstance(it, dict) for it in data):
+        raise UsageError("every item must be a JSON object")
+    return data
+
+
+class UsageError(Exception):
+    pass
 
 
 def parse_args(argv, spec):
+    """Strict parsing: an unknown/misspelled option (e.g. a typo in
+    --require-baseline) or a missing value is a usage error, never
+    silently ignored — silently dropping a protection flag is how I4
+    gets bypassed by a typo."""
     out = {}
     i = 0
     while i < len(argv):
         a = argv[i]
         if a in spec and spec[a]:
+            if i + 1 >= len(argv):
+                raise UsageError(f"missing value for {a}")
             out[a.lstrip("-").replace("-", "_")] = argv[i + 1]
             i += 2
         elif a in spec:
             out[a.lstrip("-").replace("-", "_")] = True
             i += 1
         else:
-            i += 1
+            raise UsageError(f"unknown option: {a}")
     return out
+
+
+def _missing(flag):
+    raise UsageError(f"missing required {flag}")
 
 
 def cmd_merge_list(argv):
     args = parse_args(argv, {"--store": 1, "--list-field": 1, "--key": 1,
                              "--items": 1, "--writer": 1})
-    store = args["store"]
+    store = args.get("store") or _missing("--store")
+    if "items" not in args:
+        _missing("--items")
     field = args.get("list_field", "pending")
     key = args.get("key", "id")
     ws = workspace()
@@ -181,14 +203,17 @@ def cmd_merge_list(argv):
 
 
 def cmd_append_jsonl(argv):
-    args = parse_args(argv, {"--store": 1, "--entry": 1, "--writer": 1})
-    store = args["store"]
+    # --items is the documented spelling; --entry kept as a legacy alias.
+    args = parse_args(argv, {"--store": 1, "--items": 1, "--entry": 1,
+                             "--writer": 1})
+    store = args.get("store") or _missing("--store")
     ws = workspace()
     before = 0
     if os.path.exists(store):
         with open(store, "rb") as f:
             before = sum(1 for _ in f)
-    items = load_items(args["entry"])
+    items = load_items(args.get("items") or args.get("entry")
+                       or _missing("--items"))
     with open(store, "a") as f:
         for it in items:
             f.write(json.dumps(it, sort_keys=True) + "\n")
@@ -207,9 +232,9 @@ def cmd_append_jsonl(argv):
 def cmd_write_record(argv):
     args = parse_args(argv, {"--store": 1, "--record": 1, "--writer": 1,
                              "--require-baseline": 0})
-    store = args["store"]
+    store = args.get("store") or _missing("--store")
     ws = workspace()
-    with open(args["record"]) as f:
+    with open(args.get("record") or _missing("--record")) as f:
         record = json.load(f)
     if args.get("require_baseline"):
         problems = []
@@ -245,4 +270,8 @@ if __name__ == "__main__":
     if fn is None:
         print(__doc__, file=sys.stderr)
         sys.exit(2)
-    sys.exit(fn(sys.argv[2:]))
+    try:
+        sys.exit(fn(sys.argv[2:]))
+    except UsageError as e:
+        print(json.dumps({"error": str(e)}), file=sys.stderr)
+        sys.exit(2)

@@ -284,7 +284,7 @@ run_stubbed() { # run_stubbed <gid>
 #     check -> dispatch (exit 0), birth record filed, -> birthing
 python3 "$TMP/build_fixture.py" "$WORKSPACE" g10 "$REAL_TIER" 1 at_term "$SCRIPTS"
 sign g10
-write_ev "DESKTOP-B6NEHFT" "OK" 1
+write_ev "DESKTOP-D5EBT8P" "OK" 1
 out="$(run_stubbed g10)"; rc=$?
 [ $rc -eq 0 ]; check "10: stubbed happy path -> exit 0 (dispatched)" $?
 [ -f "$WORKSPACE/memory/womb-births/g10.birth-record.json" ]; check "10: birth record written" $?
@@ -308,7 +308,7 @@ echo "$out" | grep -q "real_pc_identity"; check "11: stderr names real_pc_identi
 #     emits NO BASE_* markers at all: absent evidence fails closed.
 python3 "$TMP/build_fixture.py" "$WORKSPACE" g12 "$REAL_TIER" 1 at_term "$SCRIPTS"
 sign g12
-write_ev "DESKTOP-B6NEHFT" "OK" 0
+write_ev "DESKTOP-D5EBT8P" "OK" 0
 out="$(run_stubbed g12)"; rc=$?
 [ $rc -eq 2 ]; check "12: missing base evidence -> exit 2 (pre-flight)" $?
 echo "$out" | grep -q "base_model_integrity"; check "12: stderr names base_model_integrity" $?
@@ -425,7 +425,7 @@ run_found() { # run_found <gid>
   "$TMP/parent-g13.ckpt" "$TMP/probes-g13.txt" > "$TMP/hash-g13.txt" 2>"$TMP/build-g13.err"
 if [ ! -s "$TMP/hash-g13.txt" ]; then cat "$TMP/build-g13.err" >&2; fi
 sign g13
-write_ev "DESKTOP-B6NEHFT" "OK" 1
+write_ev "DESKTOP-D5EBT8P" "OK" 1
 out="$(run_found g13)"; rc=$?
 [ $rc -eq 0 ]; check "13: foundation real parent hash -> exit 0 (dispatched)" $?
 TRUE_HASH="$(sha256sum "$TMP/parent-g13.ckpt" | cut -d' ' -f1)"

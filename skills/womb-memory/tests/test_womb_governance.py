@@ -159,3 +159,23 @@ def test_expansion_without_negative_control_refuses_training():
         require_preservation(registry, record, "parent", "expanded")
     require_preservation(registry, {**record, "negative_control": True}, "parent", "expanded")
 
+
+def test_ledger_event_action_unified_write_and_read(tmp_path):
+    ledger = tmp_path / "womb-ledger.jsonl"
+    # Historical event-only row on disk.
+    ledger.write_text('{"ts": "t", "event": "legacy_birth"}\n')
+    womb_ledger.append(ledger, [{"action": "new_action"},
+                                {"event": "new_event"}])
+    raw = [json.loads(line) for line in ledger.read_text().splitlines()]
+    # New writes carry both keys; the legacy row is not rewritten.
+    assert raw[0] == {"ts": "t", "event": "legacy_birth"}
+    assert raw[1]["action"] == raw[1]["event"] == "new_action"
+    assert raw[2]["action"] == raw[2]["event"] == "new_event"
+    # Reads normalize both historical shapes.
+    records, _ = womb_ledger.read(ledger)
+    assert [(r["action"], r["event"]) for r in records] == [
+        ("legacy_birth", "legacy_birth"), ("new_action", "new_action"),
+        ("new_event", "new_event")]
+    # Conflicting keys fail closed, never silently pick one.
+    with pytest.raises(ValueError, match="ledger_action_event_conflict"):
+        womb_ledger.append(ledger, [{"action": "a", "event": "b"}])

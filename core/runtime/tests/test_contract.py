@@ -218,6 +218,20 @@ class SafetyKernelTest(unittest.TestCase):
                   "deep-brain-kernel.py"):
             self.assertFalse(self.rt.check_immutable(p), p)
 
+    def test_immutable_alias_spellings_and_gate(self):
+        for p in ("core/gate/envelope.py", "core/gate/store_write.py",
+                  "core/signaling/signal_bus.py",
+                  "core/provenance/log-provenance.sh",
+                  "core/snapshot/snapshot.sh",
+                  "core//runtime/contract.py",
+                  "core/./runtime/contract.py",
+                  "core/x/../runtime/contract.py",
+                  "CORE/RUNTIME/CONTRACT.PY",
+                  "core//gate/envelope.py",
+                  "/abs/root/core/gate/envelope.py",
+                  "memory/journal/2026-09-10.md"):
+            self.assertTrue(self.rt.check_immutable(p), p)
+
     def test_autonomy_fail_safe(self):
         # Missing/invalid evidence => steward_mode, never auto.
         self.assertEqual(self.rt.autonomy_mode({}), "steward_mode")
@@ -298,8 +312,11 @@ class DirectJobTest(unittest.TestCase):
         spec = job.spec()
         self.assertEqual(spec.id, "hippocampus_decay")
         self.assertEqual(spec.kind, "direct")
-        self.assertEqual(spec.days, "3")
-        self.assertEqual(spec.hours, "2")
+        # Kernel Job(...) positional fields are hours="3", minutes="2",
+        # days default "*": daily 03:02, NOT weekday-3 every minute.
+        self.assertEqual(spec.days, "*")
+        self.assertEqual(spec.hours, "3")
+        self.assertEqual(spec.minutes, "2")
         self.assertEqual(spec.task, "skills/hippocampus-memory/scripts/decay.sh")
 
     def test_base_run_script_raises(self):
@@ -406,6 +423,40 @@ class ScheduleTableTest(unittest.TestCase):
                      target="t")
         table = ScheduleTable([a, b, c])
         self.assertEqual(table.minute_collisions(), {"5": ["a", "b"]})
+
+    def test_spec_leading_zero_range_step(self):
+        from datetime import datetime
+        job = SchedJob(name="r", kind="direct", hours="9-17",
+                       minutes="01,30", target="t")
+        self.assertTrue(due_now(job, datetime(2026, 9, 10, 9, 1)))
+        self.assertTrue(due_now(job, datetime(2026, 9, 10, 17, 30)))
+        self.assertFalse(due_now(job, datetime(2026, 9, 10, 18, 1)))
+        step = SchedJob(name="s", kind="direct", hours="*",
+                        minutes="*/15", target="t")
+        self.assertTrue(due_now(step, datetime(2026, 9, 10, 3, 45)))
+        self.assertFalse(due_now(step, datetime(2026, 9, 10, 3, 46)))
+
+    def test_spec_invalid_raises_not_silent(self):
+        for kwargs in ({"hours": "25"}, {"minutes": "abc"},
+                       {"minutes": "17-9"}, {"days": "7"},
+                       {"minutes": ""}, {"hours": "9-"}):
+            base = {"name": "x", "kind": "direct", "hours": "*",
+                    "minutes": "5", "target": "t"}
+            base.update(kwargs)
+            with self.assertRaises(ValueError, msg=str(kwargs)):
+                SchedJob(**base)
+        with self.assertRaises(ContractError):
+            JobSpec(id="x", kind="direct", minutes="99").validate()
+        with self.assertRaises(ContractError):
+            JobSpec(id="x", kind="direct", max_steps=True).validate()
+
+    def test_minute_collisions_by_value_not_string(self):
+        a = SchedJob(name="a", kind="direct", hours="*",
+                     minutes="5,10", target="t")
+        b = SchedJob(name="b", kind="direct", hours="*",
+                     minutes="05", target="t")
+        self.assertEqual(ScheduleTable([a, b]).minute_collisions(),
+                         {"5": ["a", "b"]})
 
     def test_kernel_table_loads_into_schedule_table(self):
         # The extraction is behavior-identical: the kernel's own JOBS table

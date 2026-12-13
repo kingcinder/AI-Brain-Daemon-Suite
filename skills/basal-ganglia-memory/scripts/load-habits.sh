@@ -5,7 +5,7 @@
 # Built 2026-11-13 under Dither's full-integration order — basal-ganglia was
 # the one organ with no reader at all. Mirrors the sibling load-* pattern.
 set -euo pipefail
-WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.juno-brain/workspace}}}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
 mkdir -p "$WORKSPACE/run" || exit 1
 exec 200>"$WORKSPACE/run/mnemonic-basal_ganglia-recall.lock" || exit 1

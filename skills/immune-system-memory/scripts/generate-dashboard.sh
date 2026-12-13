@@ -5,7 +5,8 @@
 # Pattern follows hippocampus's generator. Juno Moneta, 2026-11-24.
 set -e
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 mkdir -p "$FRAGMENTS_DIR"
@@ -32,6 +33,8 @@ if os.path.exists(hlog):
     if lines: pulse = lines[-1]
 status = {}
 for s in stations:
+    if not isinstance(s, dict) or not s.get('aspect'):
+        continue
     status[s['aspect']] = {'state': s.get('repairState', 'stationed'),
                            'cells': s.get('cellsAccumulated', 1),
                            'threshold': s.get('repairThreshold', 3),
@@ -71,6 +74,7 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.immuneSystem;
   document.getElementById('immuneOpen').textContent = s.openWarnings;
   document.getElementById('immuneVerdict').textContent = s.verdict.replace('VERDICT: ', '');
@@ -89,8 +93,8 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   function dot(aspect, x, y, label) {
     const v = st[aspect];
     const c = color(aspect);
-    const extra = v ? ` — ${v.cells}/${v.threshold} cells` : '';
-    return `<g><circle cx="${x}" cy="${y}" r="13" fill="${c}" opacity="0.9"><title>${label}${extra}</title></circle><text x="${x + 20}" y="${y + 4}" fill="currentColor" font-size="12">${label}${extra}</text></g>`;
+    const extra = v ? ` — ${esc(v.cells)}/${esc(v.threshold)} cells` : '';
+    return `<g><circle cx="${x}" cy="${y}" r="13" fill="${c}" opacity="0.9"><title>${esc(label)}${extra}</title></circle><text x="${x + 20}" y="${y + 4}" fill="currentColor" font-size="12">${esc(label)}${extra}</text></g>`;
   }
   const svg = `<svg viewBox="0 0 360 430" width="340" role="img" aria-label="Body map of harness organs and repair sites">
     <ellipse cx="110" cy="52" rx="30" ry="34" fill="none" stroke="currentColor" opacity="0.4"/>
@@ -109,7 +113,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const el = document.getElementById('immuneStations');
   if (s.stations && s.stations.length) {
     s.stations.forEach(x => {
-      el.innerHTML += `<div class="list-item"><div class="list-text">${x.aspect} — ${x.status}</div><div class="list-sub">bar: ${x.bar} · last report: ${x.lastReport} · cells ${x.cellsAccumulated}/${x.repairThreshold} · ${x.repairState}</div></div>`;
+      el.innerHTML += `<div class="list-item"><div class="list-text">${esc(x.aspect)} — ${esc(x.status)}</div><div class="list-sub">bar: ${esc(x.bar)} · last report: ${esc(x.lastReport)} · cells ${esc(x.cellsAccumulated)}/${esc(x.repairThreshold)} · ${esc(x.repairState)}</div></div>`;
     });
   } else {
     el.innerHTML = '<div class="empty">All clear — no stations open.</div>';

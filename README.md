@@ -42,11 +42,22 @@ code and audit trail for it are retained in the tree (see
 | [`SETUP_COMMANDS.md`](SETUP_COMMANDS.md) | Host-level setup and verification steps for the daemon engines. |
 | [`AGENTS.md`](AGENTS.md) | Project rules: immutable core, layout, and standing verification discipline. |
 
-## The 19 organs
+## The organs
 
 Each organ is a skill package under `skills/` with persistent state,
-encode/decay (or equivalent) passes, and a dashboard fragment. One-line
-roles:
+encode/decay (or equivalent) passes, and a dashboard fragment.
+
+Count note (verified 2026-12-12): the roster table below is the original
+19 organs. The tree now carries 22 skill directories — the 19 plus
+`womb-memory` (organ 20), `memory-well`, and `mnemonic-membrane`
+(experimental; no scheduler). 20 of the 22 skill directories carry a
+`capability-manifest.json` (`immune-system-memory` and
+`mnemonic-membrane` do not); with the 2 core manifests
+(`core/executive/`, `core/gate/`) there are 22 manifests in total. The
+helm pulse counts skill directories, so it reports organs 22/22. Whether
+`memory-well` and `mnemonic-membrane` count as organs in the roster is a
+taxonomy decision for the owner; the counts above are the disk truth
+either way. One-line roles for the original 19:
 
 | Skill | Role |
 |---|---|
@@ -96,7 +107,7 @@ are kept separate rather than merged.
 ## Architecture
 
 **Daemon (`brain-daemon.sh`).** The live scheduler. A single JOBS table of
-25 `direct` jobs (see [`BRAIN_DAEMON_SCHEDULE.md`](BRAIN_DAEMON_SCHEDULE.md)),
+31 `direct` jobs (see [`BRAIN_DAEMON_SCHEDULE.md`](BRAIN_DAEMON_SCHEDULE.md)),
 every job on a minute no other job uses, with PSI-based backpressure.
 `brain-daemon.sh --check` validates the table (script paths, minute
 uniqueness) without starting anything. The tree also carries
@@ -116,7 +127,7 @@ helm health record (queue depth, deadletter count).
 main conversation is ingressed as a gated envelope (`core/gate/envelope.py`)
 onto the signal bus (`memory/brain-signals.jsonl`); the thalamus gate
 scores and routes bus signals to the organs, checkpointed so nothing is
-processed twice. The flow registry (`core/gate/flows.json`, 73 flows) names
+processed twice. The flow registry (`core/gate/flows.json`, 77 flows) names
 every producer/consumer pair, which is what the glymphatic sweep audits for
 orphans. A transcript bridge rewrites the wire payloads into the transcript
 shapes the ACC encoders read. A 15-minute sweep backstops the wire so no
@@ -154,8 +165,8 @@ own activity pass (regulate, bind, beat, decay, clearance-sweep, …) and
 letting the next patrol clear the station — aspects are never faked fresh.
 
 **Heartbeat card and doctor.** An operator-side card (`HEARTBEAT.md`)
-states 11 health checks for the live harness — pulse freshness, 19/19
-organs, queue drained, keeper health, exactly one daemon and one keeper,
+states 11 health checks for the live harness — pulse freshness, 22/22
+organs (skill directories; see count note above), queue drained, keeper health, exactly one daemon and one keeper,
 immune face freshness, immune queue clear, both ACC consultation
 watermarks, and the dashboard tunnel. A checker runs the card every 30
 minutes. On failure, a bounded *doctor* may repair only absence,
@@ -193,9 +204,9 @@ health record, not silently.
 
 | Path | Purpose |
 |---|---|
-| `skills/` | The 19 organ skill packages (see the roster above). |
+| `skills/` | 22 skill packages: the 19-organ roster above plus `womb-memory`, `memory-well`, `mnemonic-membrane` (see count note). |
 | `core/` | The foundation: gate (envelope, flows, wire), self-mod pipeline, executive cycle, agent loop, locks, concurrency, provenance, sandbox, snapshot, schema, dashboard builder, spawn providers, transcripts. |
-| `brain-daemon.sh` | The live scheduler: 25-job table, PSI backpressure, `--check` mode. |
+| `brain-daemon.sh` | The live scheduler: 31-job table, PSI backpressure, `--check` mode. |
 | `deep-brain-kernel.py` | The Python engine from the September line (async scheduler + pressure supervisor). In the tree; not the engine running in the current deployment. |
 | `bin/` | Helm tooling: the keeper, telemetry snapshot/delivery, invariant patrol, organ digest. |
 | `scripts/` | `serve-dashboard.sh` + `dashboard-server.py` (live dashboard), `ci-gate.sh`, `deep-verify.sh`. |

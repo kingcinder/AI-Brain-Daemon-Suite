@@ -84,4 +84,4 @@ echo
 echo "─────────────────────────────────────────"
 echo "Systemd Integration Tests: $PASS passed, $FAIL failed"
 echo "─────────────────────────────────────────"
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

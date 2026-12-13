@@ -99,4 +99,4 @@ if [ "$FAIL" -eq 0 ]; then
 else
   echo "Skill provenance check: $FAIL failure(s) — provenance regression"
 fi
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

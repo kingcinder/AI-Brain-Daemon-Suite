@@ -10,24 +10,35 @@
 #   {"row_id", "decision", "tier", "source", "validator",
 #    "validator_caveat", "reason"}
 # Rules, in order (plan Task 1 Step 4):
-#   1. provenance cannot be stated (missing source or validator) -> refuse
+#   1. provenance cannot be stated (missing/blank source, validator,
+#      or tier) -> refuse. An unstated tier is never admissible.
 #   2. tier claim inconsistent with validator (human tier claimed,
-#      validator is not a human attestation) -> quarantine, reason
-#      tier_laundering. A human tier is admissible ONLY with a human
-#      attestation as validator: validator == "human" or prefixed
-#      "human:" / "human/" (e.g. "human:dither"). ANY other validator
-#      — the author, another agent, an organ — claiming a human tier
-#      is laundering, whoever the agent is (defect fix D1: the old
-#      rule fired only when validator == author, so any other agent
-#      could launder a human tier straight through).
+#      validator is not an ALLOWLISTED human attestation) ->
+#      quarantine. A bare "human" or any self-asserted "human:anyone"
+#      string is forgeable and proves nothing: a human tier is
+#      admissible ONLY when the named attestor (validator
+#      "human:<name>" / "human/<name>") is on an explicit allowlist
+#      supplied by the caller, or configured by the owner via
+#      WOMB_HUMAN_ALLOWLIST (comma-separated names) /
+#      WOMB_HUMAN_ALLOWLIST_FILE (JSON list, {"human_attestors": [...]},
+#      or one name per line). No allowlist configured = fail closed:
+#      every human-tier row is quarantined. ANY other validator — the
+#      author, another agent, an organ — claiming a human tier is
+#      laundering, whoever the agent is (defect fix D1).
 #   3. source outside the contract-named allowed prefixes -> refuse,
-#      reason private_or_uncontracted_source
-#   4. exact or near-duplicate of a sealed fingerprint -> quarantine,
+#      reason private_or_uncontracted_source. No prefixes named at
+#      all also fails closed (feedstock_contract_sources_missing):
+#      an empty contract is not an allow-all.
+#   4. sealed screen unavailable (no fingerprints, or any empty
+#      fingerprint group) -> quarantine, reason
+#      sealed_fingerprints_missing. The placenta fails CLOSED: an
+#      absent/unreadable fingerprint set never admits. Otherwise
+#      exact or near-duplicate of a sealed fingerprint -> quarantine,
 #      reason sealed_contamination. Near-duplicate = max token-shingle
 #      Jaccard >= 0.8 against any single sealed item's shingle-hash set.
 #      Fingerprints are hashes of shingles, never sealed text itself.
 #   5. otherwise admit; validator_caveat set whenever validator == author.
-import argparse, hashlib, json, re, sys
+import argparse, hashlib, json, os, re, sys
 from typing import Iterable
 
 AUTHOR_CAVEAT = "dataset accuracy UNKNOWN — validator was the authoring agent"
@@ -46,14 +57,62 @@ def is_human_tier(tier: str) -> bool:
         t.startswith("human-") or t == "human"
 
 
-def is_human_attestation(validator: str) -> bool:
-    """The tier system's human-attestation convention: the validator
-    is marked human — exactly "human", or prefixed "human:" /
-    "human/" naming the human (e.g. "human:dither"). Every other
-    validator string denotes an agent/organ, never a human."""
-    v = (validator or "").strip().lower()
-    return v == "human" or v.startswith("human:") or \
-        v.startswith("human/")
+def _attestor_name(value) -> str:
+    """Normalise an attestor reference to its bare name: "human:cody",
+    "human/cody" and "cody" all name the same attestor. A bare
+    "human" names nobody and normalises to ""."""
+    v = str(value or "").strip().lower()
+    for prefix in ("human:", "human/"):
+        if v.startswith(prefix):
+            return v[len(prefix):].strip()
+    return "" if v == "human" else v
+
+
+def _looks_human(validator) -> bool:
+    v = str(validator or "").strip().lower()
+    return v == "human" or v.startswith("human:") or v.startswith("human/")
+
+
+def load_human_allowlist(explicit=None) -> set:
+    """The explicit human-attestor allowlist. `explicit` (any iterable
+    of names, including an empty one) wins; otherwise the owner
+    configures WOMB_HUMAN_ALLOWLIST_FILE / WOMB_HUMAN_ALLOWLIST.
+    Nothing configured, or config unreadable/invalid, yields the
+    empty set — fail closed, never allow-any-human."""
+    if explicit is not None:
+        if isinstance(explicit, str):
+            explicit = explicit.split(",")
+        return {name for name in (_attestor_name(v) for v in explicit) if name}
+    path = os.environ.get("WOMB_HUMAN_ALLOWLIST_FILE")
+    if path:
+        try:
+            text = open(path).read()
+            try:
+                data = json.loads(text)
+            except ValueError:
+                data = [line.strip() for line in text.splitlines() if line.strip()]
+            if isinstance(data, dict):
+                data = data.get("human_attestors") or data.get("allowlist") or []
+            if isinstance(data, str):
+                data = data.split(",")
+            return {name for name in (_attestor_name(v) for v in data) if name}
+        except Exception:
+            return set()
+    raw = os.environ.get("WOMB_HUMAN_ALLOWLIST")
+    if raw:
+        return {name for name in (_attestor_name(v) for v in raw.split(",")) if name}
+    return set()
+
+
+def is_human_attestation(validator: str, human_allowlist=None) -> bool:
+    """True only for a NAMED human attestor on the explicit allowlist.
+    "human:anyone" is a self-asserted string any agent can forge, and
+    a bare "human" names nobody; neither attests anything without the
+    allowlist naming that person."""
+    if not _looks_human(validator):
+        return False
+    name = _attestor_name(validator)
+    return bool(name) and name in load_human_allowlist(human_allowlist)
 
 
 def _tokens(text: str) -> list:
@@ -135,39 +194,70 @@ class _SealedIndex:
 
 
 def filter_rows(rows: Iterable[dict], sealed_fingerprints,
-                allowed_source_prefixes=None, author: str = "juno") -> list:
+                allowed_source_prefixes=None, author: str = "atlas",
+                human_allowlist=None) -> list:
     """sealed_fingerprints: either a flat set of shingle hashes (treated as
-    one group) or a list of per-item sets."""
+    one group) or a list of per-item sets. Fail-closed: no fingerprints
+    (or any empty group), no allowed source prefixes, an unstated tier,
+    or a human tier without an allowlisted attestor never admits.
+    human_allowlist: explicit iterable of attestor names; None loads
+    the owner-configured allowlist (see load_human_allowlist)."""
     if isinstance(sealed_fingerprints, (set, frozenset)):
         groups = [set(sealed_fingerprints)] if sealed_fingerprints else []
-    else:
+    elif sealed_fingerprints:
         groups = [set(g) for g in sealed_fingerprints]
-    prefixes = list(allowed_source_prefixes) if allowed_source_prefixes is not None else []
+    else:
+        groups = []
+    sealed_available = bool(groups) and all(groups)
+    prefixes = [p for p in (allowed_source_prefixes or []) if isinstance(p, str) and p]
+    allowlist = load_human_allowlist(human_allowlist)
     sealed_index = _SealedIndex(groups)
     decisions = []
     for row in rows:
+        row = row if isinstance(row, dict) else {}
         row_id = str(row.get("row_id", ""))
-        source = row.get("source") or ""
-        validator = row.get("validator") or ""
-        tier = row.get("tier") or ""
-        caveat = AUTHOR_CAVEAT if validator and validator == author else ""
+        source = row.get("source") if isinstance(row.get("source"), str) else ""
+        validator = row.get("validator") if isinstance(row.get("validator"), str) else ""
+        tier = row.get("tier") if isinstance(row.get("tier"), str) else ""
+        # Caveat fires for the current author and the legacy author
+        # identity alike: historical rows validated by "juno" do not
+        # shed their caveat because the default author is now atlas.
+        caveat = AUTHOR_CAVEAT if validator and validator in (author, "atlas", "juno") else ""
         base = {"row_id": row_id, "tier": tier, "source": source,
                 "validator": validator, "validator_caveat": caveat}
-        # Rule 1: provenance cannot be stated
-        if not source or not validator:
+        # Rule 1: provenance cannot be stated (tier included)
+        if not source.strip() or not validator.strip():
             decisions.append({**base, "decision": "refuse", "reason": "provenance_unstated"})
             continue
-        # Rule 2: tier laundering — human tier claimed without a human
-        # attestation as validator (any agent, not just the author)
-        if is_human_tier(tier) and not is_human_attestation(validator):
-            decisions.append({**base, "decision": "quarantine", "reason": "tier_laundering"})
+        if not tier.strip():
+            decisions.append({**base, "decision": "refuse", "reason": "tier_unstated"})
             continue
-        # Rule 3: source outside contract-named set
-        if prefixes and not any(source.startswith(p) for p in prefixes):
+        if not isinstance(row.get("text"), str) or not row["text"].strip():
+            decisions.append({**base, "decision": "refuse", "reason": "text_unstated"})
+            continue
+        # Rule 2: tier laundering — human tier claimed without an
+        # allowlisted human attestation (any agent, not just the author;
+        # a self-asserted "human:anyone" is not an attestation)
+        if is_human_tier(tier) and not is_human_attestation(validator, allowlist):
+            reason = ("human_attestor_not_allowlisted" if _looks_human(validator)
+                      else "tier_laundering")
+            decisions.append({**base, "decision": "quarantine", "reason": reason})
+            continue
+        # Rule 3: source outside contract-named set; no set named at
+        # all fails closed rather than allowing every source
+        if not prefixes:
+            decisions.append({**base, "decision": "refuse",
+                              "reason": "feedstock_contract_sources_missing"})
+            continue
+        if not any(source.startswith(p) for p in prefixes):
             decisions.append({**base, "decision": "refuse",
                               "reason": "private_or_uncontracted_source"})
             continue
-        # Rule 4: sealed contamination (exact or near-duplicate)
+        # Rule 4: sealed screen must exist before it can clear a row
+        if not sealed_available:
+            decisions.append({**base, "decision": "quarantine",
+                              "reason": "sealed_fingerprints_missing"})
+            continue
         sim = sealed_index.similarity(shingle_hashes(row.get("text", "")))
         if sim >= NEAR_DUP_THRESHOLD:
             decisions.append({**base, "decision": "quarantine",
@@ -178,10 +268,12 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
     return decisions
 
 
-def intake_rows(rows, sealed_fingerprints, lot_intake, *, allowed_source_prefixes, author="juno"):
+def intake_rows(rows, sealed_fingerprints, lot_intake, *, allowed_source_prefixes, author="atlas",
+                human_allowlist=None):
     """Screen corpus intake through both the lot and original placenta rules."""
     rows = list(rows)
-    decisions = filter_rows(rows, sealed_fingerprints, allowed_source_prefixes, author)
+    decisions = filter_rows(rows, sealed_fingerprints, allowed_source_prefixes, author,
+                            human_allowlist=human_allowlist)
     for row, decision in zip(rows, decisions):
         reason = lot_intake.refusal(row)
         if reason:
@@ -204,7 +296,10 @@ def main(argv=None) -> int:
     c.add_argument("--out", required=True)
     c.add_argument("--manifest", required=True)
     c.add_argument("--allowed-source-prefix", action="append", default=[])
-    c.add_argument("--author", default="juno")
+    c.add_argument("--human-attestor", action="append", default=None,
+                   help="allowlisted human attestor name (repeatable); "
+                        "without any, human-tier rows fail closed")
+    c.add_argument("--author", default="atlas")
     args = ap.parse_args(argv)
 
     rows = []
@@ -217,7 +312,8 @@ def main(argv=None) -> int:
     from womb_lots import LotIntake, recalls
 
     decisions = intake_rows(rows, groups, LotIntake(args.lot_store, args.contract, recalls(args.memory)),
-                            allowed_source_prefixes=args.allowed_source_prefix, author=args.author)
+                            allowed_source_prefixes=args.allowed_source_prefix, author=args.author,
+                            human_allowlist=args.human_attestor)
     with open(args.out, "w") as f:
         for d in decisions:
             f.write(json.dumps(d) + "\n")

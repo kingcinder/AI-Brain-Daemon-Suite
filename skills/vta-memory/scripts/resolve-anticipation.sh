@@ -7,7 +7,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
 mkdir -p "$WORKSPACE/run" || exit 1
 exec 200>"$WORKSPACE/run/mnemonic-vta-recall.lock" || exit 1
@@ -62,9 +62,8 @@ fi
 jq --arg item "$ITEM" --arg now "$NOW" \
    '
    .anticipating = [.anticipating[] | select((. | ascii_downcase) != ($item | ascii_downcase))] |
-   .anticipatingMeta = (if .anticipatingMeta then
-     [.anticipatingMeta[] | select((.item | ascii_downcase) != ($item | ascii_downcase))]
-   else [] end) |
+   .anticipatingMeta = ((.anticipatingMeta // [.anticipating[]? | {item: ., addedAt: null}])
+     | map(select((.item | ascii_downcase) != ($item | ascii_downcase)))) |
    .lastUpdated = $now
    ' "$STATE_FILE" > "$STATE_FILE.tmp"
 mv "$STATE_FILE.tmp" "$STATE_FILE"

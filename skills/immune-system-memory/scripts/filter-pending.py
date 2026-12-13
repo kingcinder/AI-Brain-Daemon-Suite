@@ -14,7 +14,8 @@
 # Juno Moneta, 2026-11-24.
 import json, os, re, sys
 
-WS = os.environ.get("WORKSPACE", os.path.expanduser("~/.juno-brain/workspace"))
+WS = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+      or os.path.expanduser("~/workspace/harness"))
 MEM = os.path.join(WS, "memory")
 PENDING = os.path.join(MEM, "pending-memories.json")
 CLEAN_OUT = os.path.join(MEM, "pending-clean.json")

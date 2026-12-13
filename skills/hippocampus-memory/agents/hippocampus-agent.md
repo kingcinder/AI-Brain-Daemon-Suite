@@ -81,7 +81,8 @@ lastAccessed = today
 If `decayLastRun` is not today:
 ```
 For each memory:
-  days = today - lastAccessed
+  # Incremental only — never re-charge days a previous run already decayed.
+  days = today - max(lastAccessed, decayLastRun or lastAccessed)
   memory.importance = memory.importance * (0.99 ^ days)
   
   if importance < 0.2:

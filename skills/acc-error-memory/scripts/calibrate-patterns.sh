@@ -14,7 +14,7 @@ set -e
 INPUT_FILE="${1:?Usage: calibrate-patterns.sh <pending-errors.json> [sample_rate]}"
 SAMPLE_RATE="${2:-0.15}"
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 LEARNED_FILE="$WORKSPACE/memory/learned-patterns.json"
 CALIBRATION_STATE="$WORKSPACE/memory/calibration-state.json"
 
@@ -80,7 +80,7 @@ except (json.JSONDecodeError, FileNotFoundError):
 # now persisted after EVERY sample, so a mid-loop kill leaves every
 # judgment durable, and the ask loop carries a soft time budget after
 # which the run completes with the samples it has.
-workspace = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspace'))
+workspace = (os.environ.get('BRAIN_WORKSPACE') or os.environ.get('WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 memory_dir = os.path.join(workspace, 'memory')
 os.makedirs(memory_dir, exist_ok=True)
 
@@ -181,7 +181,7 @@ def find_juno_ask():
             os.path.join(ws_env, 'skills/prefrontal-cortex-memory/scripts/juno-ask.sh'),
             os.path.join(ws_env, 'skills/anterior-cingulate-memory/scripts/juno-ask.sh'),
         ]
-    home_ws = os.path.expanduser('~/.juno-brain/workspace')
+    home_ws = os.path.expanduser('~/workspace/harness')
     candidates += [
         os.path.join(home_ws, 'skills/prefrontal-cortex-memory/scripts/juno-ask.sh'),
         os.path.join(home_ws, 'skills/anterior-cingulate-memory/scripts/juno-ask.sh'),
@@ -192,6 +192,13 @@ def find_juno_ask():
     return None
 
 JUNO_ASK = find_juno_ask()
+
+def parse_verdict(answer):
+    """Anchored YES/NO verdict (substring matched 'yesterday'/'NOT YES')."""
+    m = re.match(r'[^A-Z]*(YES|NO)\b', (answer or '').upper())
+    if not m:
+        return None
+    return m.group(1) == 'YES'
 
 def juno_classify(assistant_text, user_text):
     """Classify via Juno. Returns True if error, False if not, None if failed."""
@@ -207,7 +214,7 @@ def juno_classify(assistant_text, user_text):
             capture_output=True, text=True, timeout=210
         )
         if result.returncode == 0 and result.stdout.strip():
-            return 'YES' in result.stdout.strip().upper()
+            return parse_verdict(result.stdout.strip())
     except (subprocess.TimeoutExpired, Exception):
         return None
     return None

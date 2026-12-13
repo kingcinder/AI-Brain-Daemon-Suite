@@ -15,7 +15,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 SIGNAL_LOG="$WORKSPACE/memory/brain-signals.jsonl"
 EVENT_LOG="$WORKSPACE/memory/brain-events.jsonl"
 

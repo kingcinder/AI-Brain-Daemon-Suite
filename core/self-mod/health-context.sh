@@ -25,12 +25,12 @@
 #   health-context.sh [--workspace PATH]
 #
 # Env:
-#   WORKSPACE   defaults to $HOME/.openclaw/workspace
+#   WORKSPACE   defaults to $HOME/workspace/harness
 
 set -euo pipefail
 
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --workspace) WORKSPACE="$2"; shift 2 ;;

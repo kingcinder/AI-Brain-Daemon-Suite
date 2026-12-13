@@ -15,7 +15,8 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
 PROMPT_FILE="$SKILL_DIR/prompts/detect-conflicts.md"
@@ -468,10 +469,10 @@ fi
 # the backstop.
 keeper_alive() {
   # NOTE: the keeper lives at $HOME/.juno-brain/bin/helm-keeper, NOT
-  # $WORKSPACE/bin/helm-keeper ($WORKSPACE is ~/.juno-brain/workspace) —
-  # the $WORKSPACE form matches nothing and would defer every round.
+  # under the canonical $WORKSPACE (~/workspace/harness) — deriving it
+  # from dirname(WORKSPACE) matches nothing and would defer every round.
   local _keeper
-  _keeper="$(dirname "$WORKSPACE")/bin/helm-keeper"
+  _keeper="${HELM_KEEPER:-$HOME/.juno-brain/bin/helm-keeper}"
   local _out
   _out=$(ps -eo ppid,args 2>/dev/null) || return 0
   echo "$_out" | awk -v k="$_keeper" '

@@ -33,19 +33,22 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+RECENT=""
+
+# Parse args BEFORE deriving paths: --workspace used to be read after
+# PFC/ACC/OUT were fixed, so it only affected mkdir, not the actual I/O.
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --workspace) WORKSPACE="${2:?--workspace requires a path}"; shift 2 ;;
+    --recent) RECENT="${2:?--recent requires a number}"; shift 2 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+export WORKSPACE
 PFC="$WORKSPACE/memory/pfc-state.json"
 ACC="$WORKSPACE/memory/acc-state.json"
 OUT="$WORKSPACE/memory/acc-calibration.json"
-RECENT=""
-
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --workspace) WORKSPACE="$2"; shift 2 ;;
-    --recent) RECENT="$2"; shift 2 ;;
-    *) shift ;;
-  esac
-done
 
 mkdir -p "$WORKSPACE/memory"
 
@@ -68,7 +71,7 @@ acc = json.loads(acc_path.read_text())
 
 log = pfc.get("decisionLog") or []
 if recent > 0:
-    log = log[:recent]
+    log = log[-recent:]  # most recent N, not the oldest N
 
 # ACC error pattern names (active + resolved) — the "things that went wrong"
 patterns = set()

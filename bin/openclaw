@@ -43,7 +43,7 @@ Durability design:
     acked queue prefix and compacts it away, so the drain is resumable
     across crashes and the queue file stays small.
 Workspace resolution: $BRAIN_WORKSPACE, else $WORKSPACE, else
-$OPENCLAW_WORKSPACE, else ~/.openclaw/workspace.
+~/workspace/harness.
 """
 import fcntl
 import json
@@ -56,11 +56,11 @@ MAX_ATTEMPTS = 3
 
 
 def workspace():
-    for var in ("BRAIN_WORKSPACE", "WORKSPACE", "OPENCLAW_WORKSPACE"):
+    for var in ("BRAIN_WORKSPACE", "WORKSPACE"):
         val = os.environ.get(var)
         if val:
             return val
-    return os.path.expanduser("~/.openclaw/workspace")
+    return os.path.expanduser("~/workspace/harness")
 
 
 def paths():

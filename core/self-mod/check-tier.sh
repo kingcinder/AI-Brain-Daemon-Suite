@@ -12,7 +12,7 @@
 set -euo pipefail
 
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 TIERS_FILE="$SELF_DIR/autonomy-tiers.json"
 STATE_FILE="$WORKSPACE/memory/self-mod/autonomy-tiers-state.json"
 GRAD_FILE="$WORKSPACE/memory/self-mod/graduation-streak.json"
@@ -27,7 +27,7 @@ while [[ $# -gt 0 ]]; do
     --promote) PROMOTE=1; shift ;;
     --demote) DEMOTE=1; shift ;;
     --reason) REASON="$2"; shift 2 ;;
-    *) shift ;;
+    *) echo "check-tier: unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
@@ -46,7 +46,7 @@ if [ ! -f "$STATE_FILE" ]; then
   }' > "$STATE_FILE"
 fi
 
-python3 - "$TIERS_FILE" "$STATE_FILE" "$GRAD_FILE" "$AUTO_STATE" <<'PYEOF'
+RESULT_JSON=$(python3 - "$TIERS_FILE" "$STATE_FILE" "$GRAD_FILE" "$AUTO_STATE" <<'PYEOF'
 import json, sys
 from pathlib import Path
 
@@ -68,7 +68,10 @@ if grad_file.exists():
         grad = json.loads(grad_file.read_text())
     except Exception:
         pass
-state["consecutive_clean"] = max(state.get("consecutive_clean", 0), grad.get("clean_streak", 0))
+# Graduation tracker is authoritative when present: a max() high-water
+# mark would never decrease after a streak reset.
+if "clean_streak" in grad:
+    state["consecutive_clean"] = grad.get("clean_streak", 0)
 
 # Enrich from autonomy-state
 auto = {}
@@ -92,6 +95,15 @@ def check_criteria(state, criteria):
         if actual < required:
             met = False
             reasons.append(f"consecutive_clean: {actual}/{required}")
+
+    if criteria.get("zero_critical_rollbacks"):
+        # No separate critical counter in state; any rollback in the
+        # window fails closed until one exists.
+        if state.get("rollbacks_in_window", 0) > 0:
+            met = False
+            reasons.append(
+                f"zero_critical_rollbacks: rollbacks_in_window="
+                f"{state.get('rollbacks_in_window', 0)}")
 
     if "zero_rollbacks_in_days" in criteria:
         # Simplified: check rollbacks_in_window
@@ -129,8 +141,11 @@ next_tier = str(current_tier + 1)
 promotion_eligible = False
 promotion_reasons = []
 
-if next_tier in tiers:
-    criteria = tiers[next_tier]["graduation_criteria"]
+if next_tier in tiers and current_tier_str in tiers:
+    # autonomy-tiers.json defines graduation_criteria on the tier being
+    # LEFT (tier 0: basic health before any autonomous action), so
+    # promotion checks the CURRENT tier's criteria, not the next tier's.
+    criteria = tiers[current_tier_str]["graduation_criteria"]
     promotion_eligible, promotion_reasons = check_criteria(state, criteria)
 
 # Check if current tier should be demoted (criteria no longer met)
@@ -146,7 +161,10 @@ if current_tier_str in tiers:
             "consecutive_clean_proposals": max(1, prev_criteria.get("consecutive_clean_proposals", 1) // 2),
             "verification_sweep_pass_rate": prev_criteria.get("verification_sweep_pass_rate", 0.5) * 0.9,
         }
-        demotion_needed, demotion_reasons = check_criteria(state, maintenance)
+        _met, demotion_reasons = check_criteria(state, maintenance)
+        demotion_needed = not _met
+        if not demotion_needed:
+            demotion_reasons = []
 
 result = {
     "current_tier": current_tier,
@@ -169,11 +187,23 @@ result = {
 
 print(json.dumps(result, indent=2))
 PYEOF
+)
 
 # ── Tier change audit trail ────────────────────────────────────────────────
 # When --promote or --demote is passed, update the tier state and write a
 # provenance event so the live tier history becomes an auditable record.
 PROVENANCE_SH="$SELF_DIR/../provenance/log-provenance.sh"
+if [ "$PROMOTE" -eq 1 ]; then
+  # --promote is gated on computed eligibility; it was previously
+  # unconditional (promoted with 0 clean / 99 rollbacks / 0.0 pass).
+  # --demote stays an operator override: demoting is the safe direction.
+  ELIGIBLE=$(printf '%s' "$RESULT_JSON" | jq -r '.promotion_eligible')
+  if [ "$ELIGIBLE" != "true" ]; then
+    printf '%s\n' "$RESULT_JSON"
+    echo "check-tier: promotion not eligible: $(printf '%s' "$RESULT_JSON" | jq -c '.promotion_reasons')" >&2
+    exit 1
+  fi
+fi
 if [ "$PROMOTE" -eq 1 ] || [ "$DEMOTE" -eq 1 ]; then
   CURRENT=$(jq -r '.current_tier' "$STATE_FILE" 2>/dev/null || echo 0)
   if [ "$PROMOTE" -eq 1 ]; then
@@ -208,5 +238,11 @@ if [ "$PROMOTE" -eq 1 ] || [ "$DEMOTE" -eq 1 ]; then
       2>/dev/null || true
   fi
 
+  # Report the post-change tier, not the stale pre-change snapshot.
+  printf '%s' "$RESULT_JSON" | jq --argjson tier "$NEW_TIER" \
+    --arg name "$TIER_NAME" \
+    '.current_tier = $tier | .current_tier_name = $name'
   echo "Tier $ACTION: $CURRENT → $NEW_TIER ($TIER_NAME)"
+else
+  printf '%s\n' "$RESULT_JSON"
 fi

@@ -59,7 +59,7 @@ Last audited: 2026-08-24; revised 2026-11-25 for the current deployment.
 
 | Item | Status | Evidence |
 |---|---|---|
-| Option B (daemon job table) | ✅ INTERNALIZED | The live JOBS table is `brain-daemon.sh`'s — 25 jobs, no hermes cron needed (the September kernel table had 30; see `BRAIN_DAEMON_SCHEDULE.md`) |
+| Option B (daemon job table) | ✅ INTERNALIZED | The live JOBS table is `brain-daemon.sh`'s — 31 jobs, no hermes cron needed (the September kernel table had 30; see `BRAIN_DAEMON_SCHEDULE.md`) |
 | Option A (hermes cron) | ⚪ LEGACY — not used | Per-skill `install.sh` scripts can call `hermes cron create` for Option A registration. The live deployment does not use this path; retained in the tree as the legacy registration route. |
 | Skill registration | ⚪ OPTIONAL | `hermes skills list` shows registered skills — informational, not required for daemon operation; the live deployment's skills are read from the workspace directly |
 

@@ -7,7 +7,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../../core/runtime" && pwd)" || exit 1
 export BRAIN_STATE_IO
@@ -62,22 +62,19 @@ if [ ! -f "$STATE_FILE" ]; then
     exit 1
 fi
 
-OLD_WATERMARK=$(python3 -c "import json; print(json.load(open('$STATE_FILE')).get('lastProcessedSignal','(none)'))" 2>/dev/null || echo "(none)")
+OLD_WATERMARK=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("lastProcessedSignal","(none)"))' "$STATE_FILE" 2>/dev/null || echo "(none)")
 
-python3 -c "
-import json
-from datetime import datetime
-
-with open('$STATE_FILE') as f:
+python3 - "$STATE_FILE" "$SPECIFIC_ID" << 'PY'
+import json, os, sys
+from datetime import datetime, timezone
+state_file, specific_id = sys.argv[1], sys.argv[2]
+with open(state_file) as f:
     state = json.load(f)
-
-state['lastProcessedSignal'] = '$SPECIFIC_ID'
-state['lastUpdated'] = datetime.now().isoformat()
-
-import os, sys
+state['lastProcessedSignal'] = specific_id
+state['lastUpdated'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 sys.path.insert(0, os.environ['BRAIN_STATE_IO'])
 from atomic_state import publish
-publish('$STATE_FILE', state)
-"
+publish(state_file, state)
+PY
 
 echo "✅ Watermark updated: $OLD_WATERMARK → $SPECIFIC_ID"

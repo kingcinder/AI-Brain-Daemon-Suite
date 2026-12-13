@@ -3,12 +3,13 @@
 # Outputs formatted memory list for context injection
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 #   THRESHOLD - Minimum importance score (default: 0.7)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 # Explicit recall response; no firsthand execution or ordinary event.
 if [ "${1:-}" = "--recall" ]; then
     shift
@@ -27,18 +28,22 @@ if [ ! -f "$INDEX" ]; then
     exit 0
 fi
 
-python3 << PYTHON
+python3 - "$INDEX" "$THRESHOLD" << 'PYTHON'
 import json
 import os
+import sys
 
-INDEX_PATH = "$INDEX"
-THRESHOLD = $THRESHOLD
+INDEX_PATH = sys.argv[1]
+try:
+    THRESHOLD = float(sys.argv[2])
+except ValueError:
+    print(f"Invalid THRESHOLD: {sys.argv[2]!r}", file=sys.stderr); sys.exit(1)
 
 with open(INDEX_PATH, 'r') as f:
     data = json.load(f)
 
 memories = data.get('memories', [])
-core = [m for m in memories if m['importance'] >= THRESHOLD]
+core = [m for m in memories if isinstance(m, dict) and isinstance(m.get('importance'), (int, float)) and m['importance'] >= THRESHOLD]
 core.sort(key=lambda x: x['importance'], reverse=True)
 
 if not core:

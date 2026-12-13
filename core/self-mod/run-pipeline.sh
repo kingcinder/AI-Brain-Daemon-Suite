@@ -19,12 +19,12 @@
 #   graduation-tracker review-frequency and the persisted autonomy mode
 #   (memory/self-mod/autonomy-state.json, written by deep-brain-kernel.py
 #   --autonomy) and records both in the run summary as evidence. Under the
-#   M9 contract (Dither's order, 2026-11-13) the approval gate is JUNO:
+#   M9 contract (Dither's order, 2026-11-13) the approval gate is ATLAS:
 #   neither the autonomy mode nor the review mode blocks a deploy, and no
 #   proposal is ever queued for human approval. An accepted proposal
-#   (check-target + evaluate green) is approved by Juno and deploys; the
+#   (check-target + evaluate green) is approved by Atlas and deploys; the
 #   decision is recorded as a provenance event
-#   (autonomy.gate.deploy_allowed, approver:"juno"). The verification gates
+#   (autonomy.gate.deploy_allowed, approver:"atlas"). The verification gates
 #   — check-target, evaluate/regression, deploy verification, rollback —
 #   are unchanged: they are proof, not permission. Without this flag,
 #   behavior is unchanged (deploy first accepted proposal, and no gate
@@ -42,7 +42,7 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 TOP_K=""
 PROPOSAL=""
 PROP_DIR=""
@@ -79,7 +79,7 @@ mkdir -p "$WORKSPACE/memory/self-mod/proposals" \
 
 # ── 0. Defer gate: REMOVED under M9 (2026-11-13) ────────────────────────────
 # The weekly cycle formerly deferred the whole run under steward_mode +
-# full_review to wait for human approval. The approval gate is Juno now;
+# full_review to wait for human approval. The approval gate is Atlas now;
 # nothing defers to the human, so --defer-gate is accepted and ignored,
 # and the run always proceeds to baseline/generate/rank/evaluate/deploy.
 
@@ -152,14 +152,14 @@ if [ "$AUTONOMY_GATE" -eq 1 ]; then
     2>/dev/null | jq -r '.review_mode // "full_review"' 2>/dev/null || echo "full_review")
   REVIEW_MODE="${REVIEW_MODE:-full_review}"  # safe default; never empty
   # M9: autonomy mode + review mode are recorded as evidence only. They no
-  # longer gate the deploy — the approval gate is Juno (see header). A
+  # longer gate the deploy — the approval gate is Atlas (see header). A
   # missing/unreadable autonomy-state.json still reports as steward_mode in
   # the summary (a truthful record of the evidence state); it blocks nothing.
   AUTONOMY_MODE=$(jq -r '.mode // "steward_mode"' "$WORKSPACE/memory/self-mod/autonomy-state.json" 2>/dev/null || echo "steward_mode")
   AUTONOMY_MODE="${AUTONOMY_MODE:-steward_mode}"
 fi
 if [ "$NO_DEPLOY" -eq 0 ] && [ -n "$DEPLOY_CANDIDATE" ]; then
-  # M9: Juno is the approval gate. An accepted proposal deploys on her
+  # M9: Atlas is the approval gate. An accepted proposal deploys on her
   # approval — no autonomy mode or review mode can queue it for a human.
   # attach baseline metrics into deploy record path via env file
   DEPLOY_RESULT=$(bash "$SELF_DIR/deploy-proposal.sh" \
@@ -167,13 +167,13 @@ if [ "$NO_DEPLOY" -eq 0 ] && [ -n "$DEPLOY_CANDIDATE" ]; then
     --suite-root "$SUITE_ROOT" \
     --workspace "$WORKSPACE" \
     --skip-eval)
-  # Audit trail: Juno's gate decision is a provenance event. Only when the
+  # Audit trail: Atlas's gate decision is a provenance event. Only when the
   # gate was actually consulted — a no-gate run (--autonomy-gate absent)
   # makes no gate decision and must not pollute the audit trail.
   if [ "$AUTONOMY_GATE" -eq 1 ] && [ -f "$ROOT/core/provenance/log-provenance.sh" ]; then
     WORKSPACE="$WORKSPACE" bash "$ROOT/core/provenance/log-provenance.sh" event \
       --event "autonomy.gate.deploy_allowed" --actor "run-pipeline" \
-      --detail "$(jq -nc --arg p "$DEPLOY_CANDIDATE" --arg m "${REVIEW_MODE:-}" --arg a "${AUTONOMY_MODE:-}" '{proposal:$p, autonomy_mode:$a, review_mode:$m, approver:"juno", reason:"juno_approval_gate"}')" \
+      --detail "$(jq -nc --arg p "$DEPLOY_CANDIDATE" --arg m "${REVIEW_MODE:-}" --arg a "${AUTONOMY_MODE:-}" '{proposal:$p, autonomy_mode:$a, review_mode:$m, approver:"atlas", reason:"atlas_approval_gate"}')" \
       >/dev/null 2>&1 || true
   fi
   # Store baseline metrics on deploy record

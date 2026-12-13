@@ -3,12 +3,13 @@
 # This file gets loaded by OpenClaw as workspace context
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 #   THRESHOLD - Minimum importance score (default: 0.75)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 INDEX="$WORKSPACE/memory/index.json"
 OUTPUT="$WORKSPACE/HIPPOCAMPUS_CORE.md"
 THRESHOLD="${THRESHOLD:-0.75}"
@@ -18,20 +19,23 @@ if [ ! -f "$INDEX" ]; then
     exit 0
 fi
 
-python3 << PYTHON
+python3 - "$INDEX" "$OUTPUT" "$THRESHOLD" << 'PYTHON'
 import json
 import os
+import sys
 from datetime import datetime
 
-INDEX_PATH = "$INDEX"
-OUTPUT_PATH = "$OUTPUT"
-THRESHOLD = $THRESHOLD
+INDEX_PATH, OUTPUT_PATH = sys.argv[1], sys.argv[2]
+try:
+    THRESHOLD = float(sys.argv[3])
+except ValueError:
+    print(f"Invalid THRESHOLD: {sys.argv[3]!r}", file=sys.stderr); sys.exit(1)
 
 with open(INDEX_PATH, 'r') as f:
     data = json.load(f)
 
 memories = data.get('memories', [])
-core = [m for m in memories if m['importance'] >= THRESHOLD]
+core = [m for m in memories if isinstance(m, dict) and isinstance(m.get('importance'), (int, float)) and m['importance'] >= THRESHOLD]
 core.sort(key=lambda x: x['importance'], reverse=True)
 
 # Group by domain

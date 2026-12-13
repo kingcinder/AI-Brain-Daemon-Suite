@@ -12,7 +12,8 @@
 
 set -u
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SKILLS_DIR="$WORKSPACE/skills"
 MEM="$WORKSPACE/memory"
 
@@ -50,20 +51,32 @@ OLDEST="?"
 KEEPER="unknown"
 LAST_DRAIN="never"
 if [ -f "$MEM/helm-health.json" ] && command -v python3 >/dev/null 2>&1; then
-  eval "$(python3 - "$MEM/helm-health.json" <<'PYEOF'
+  # Parse JSON into validated, tab-separated fields — never eval health-file
+  # content (a crafted queue_depth once executed as shell every beat).
+  IFS="$(printf '\t')" read -r QUEUE_DEPTH OLDEST KEEPER LAST_DRAIN <<EOF
+$(python3 - "$MEM/helm-health.json" <<'PYEOF'
 import json, sys, time
 try:
     h = json.load(open(sys.argv[1]))
+    if not isinstance(h, dict):
+        h = {}
 except Exception:
     h = {}
-print('QUEUE_DEPTH=%s' % (h.get('queue_depth', '?')))
+qd = h.get('queue_depth')
+queue = str(qd) if isinstance(qd, int) and not isinstance(qd, bool) and qd >= 0 else '?'
 age = h.get('oldest_unacked_age_s')
-print('OLDEST=%s' % ('%ss' % age if age is not None else 'none'))
-fresh = (time.time() - h.get('epoch', 0)) < 90
-print('KEEPER=%s' % ('ok' if fresh else 'STALE'))
-print('LAST_DRAIN=%s' % (h.get('last_result_ts') or 'never'))
+oldest = ('%ss' % age) if isinstance(age, (int, float)) and not isinstance(age, bool) and age >= 0 else 'none'
+epoch = h.get('epoch')
+fresh = isinstance(epoch, (int, float)) and not isinstance(epoch, bool) and (time.time() - epoch) < 90
+keeper = 'ok' if fresh else 'STALE'
+last = h.get('last_result_ts')
+last = ''.join(c for c in last if c.isprintable() and c not in '\t\r\n')[:64] if isinstance(last, str) and last else 'never'
+print('\t'.join([queue, oldest, keeper, last]))
 PYEOF
-)"
+)
+EOF
+  QUEUE_DEPTH="${QUEUE_DEPTH:-?}"; OLDEST="${OLDEST:-?}"
+  KEEPER="${KEEPER:-unknown}"; LAST_DRAIN="${LAST_DRAIN:-never}"
 fi
 
 # Pulse-first (A-10, 2026-11-28): the line is composed and appended

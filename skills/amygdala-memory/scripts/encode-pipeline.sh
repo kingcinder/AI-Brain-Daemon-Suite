@@ -9,11 +9,12 @@
 # Usage: ./encode-pipeline.sh [--no-spawn]
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace (default: ~/workspace/harness)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 # Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
 # (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
 # has not been written since. The live transcript shape is the corpus
@@ -35,7 +36,7 @@ echo ""
 # STEP 1: Run preprocess
 # ═══════════════════════════════════════════════════════════════
 echo "📥 Step 1: Preprocessing emotional signals..."
-"$SKILL_DIR/scripts/preprocess-emotions.sh"
+WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/preprocess-emotions.sh"
 echo ""
 
 # ═══════════════════════════════════════════════════════════════
@@ -66,7 +67,7 @@ import os
 import re
 from datetime import datetime
 
-WORKSPACE = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspace'))
+WORKSPACE = (os.environ.get('BRAIN_WORKSPACE') or os.environ.get('WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 SIGNALS_FILE = f"{WORKSPACE}/memory/emotional-signals.jsonl"
 STATE_FILE = f"{WORKSPACE}/memory/emotional-state.json"
 PENDING_FILE = f"{WORKSPACE}/memory/pending-emotions.json"
@@ -199,14 +200,17 @@ if pending:
 PYTHON
 
 # Check if we have pending emotions
-PENDING_COUNT=$(python3 -c "import json; d=json.load(open('$PENDING_FILE')); print(len(d.get('pending',[])))" 2>/dev/null || echo "0")
+if ! PENDING_COUNT=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d.get("pending",[])))' "$PENDING_FILE" 2>/dev/null); then
+    echo "❌ pending file is unreadable/corrupt ($PENDING_FILE) — leaving it in place, NOT treating it as empty" >&2
+    exit 1
+fi
 
 if [ "$PENDING_COUNT" -eq 0 ]; then
     echo ""
     echo "✅ No emotional signals need Juno analysis. Updating watermark..."
-    "$SKILL_DIR/scripts/update-watermark.sh" --from-signals
+    WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/update-watermark.sh" --from-signals
     # Regenerate dashboard
-    "$SKILL_DIR/scripts/sync-state.sh" 2>/dev/null || true
+    WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/sync-state.sh" || echo "⚠️ sync-state failed" >&2
     exit 0
 fi
 

@@ -6,7 +6,8 @@ set -e
 # JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
@@ -27,17 +28,19 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = v => Number(v) || 0;
   const s = state.insula;
   const el = document.getElementById('insulaChannels');
   const ch = s.channels || {};
   Object.keys(ch).forEach(k => {
     const v = ch[k];
-    el.innerHTML += `<div class="dim"><span class="dim-name">${k}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(v*100)}%"></div></div><span class="dim-val">${v.toFixed(2)}</span></div>`;
+    el.innerHTML += `<div class="dim"><span class="dim-name">${esc(k)}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.min(100, Math.max(0, Math.round(num(v)*100)))}%"></div></div><span class="dim-val">${num(v).toFixed(2)}</span></div>`;
   });
   const rs = document.getElementById('recentSignals');
   if (s.recentSignals && s.recentSignals.length) {
     s.recentSignals.forEach(sig => {
-      rs.innerHTML += `<div class="list-item"><div class="list-text">${sig.channel}</div><div class="list-sub">${sig.value.toFixed(2)}</div></div>`;
+      rs.innerHTML += `<div class="list-item"><div class="list-text">${esc(sig.channel)}</div><div class="list-sub">${num(sig.value).toFixed(2)}</div></div>`;
     });
   } else {
     rs.innerHTML = '<div class="empty">No recent signals.</div>';
@@ -45,9 +48,9 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const disc = document.getElementById('insulaDisc');
   const ipe = s.interoceptiveDiscrepancy || 0;
   if (s.recentDiscrepancies && s.recentDiscrepancies.length) {
-    disc.innerHTML = `<div class="dim"><span class="dim-name">Composite error<span class="dim-sub">|actual − predicted| mean</span></span><div class="dim-bar"><div class="dim-fill" style="width:${Math.min(100, Math.round(ipe*100))}%;background:#14b8a6"></div></div><span class="dim-val">${ipe.toFixed(3)}</span></div>`;
+    disc.innerHTML = `<div class="dim"><span class="dim-name">Composite error<span class="dim-sub">|actual − predicted| mean</span></span><div class="dim-bar"><div class="dim-fill" style="width:${Math.min(100, Math.max(0, Math.round(num(ipe)*100)))}%;background:#14b8a6"></div></div><span class="dim-val">${num(ipe).toFixed(3)}</span></div>`;
     s.recentDiscrepancies.slice().reverse().forEach(d => {
-      disc.innerHTML += `<div class="list-item"><div class="list-text">${d.channel}</div><div class="list-sub">pred ${d.predicted.toFixed(2)} → actual ${d.actual.toFixed(2)} · err ${d.error.toFixed(3)}</div></div>`;
+      disc.innerHTML += `<div class="list-item"><div class="list-text">${esc(d.channel)}</div><div class="list-sub">pred ${num(d.predicted).toFixed(2)} → actual ${num(d.actual).toFixed(2)} · err ${num(d.error).toFixed(3)}</div></div>`;
     });
   } else {
     disc.innerHTML = '<div class="empty">No interoceptive discrepancies — sensed state matches prediction.</div>';

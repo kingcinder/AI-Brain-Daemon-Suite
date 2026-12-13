@@ -1,7 +1,8 @@
 #!/bin/bash
 # Daemon entry: post-deploy self-mod monitor (Phase 3).
 set -euo pipefail
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [ -x "$WORKSPACE/core/self-mod/monitor.sh" ]; then

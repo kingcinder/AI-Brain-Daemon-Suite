@@ -4,7 +4,7 @@
 # It is copied into the Cathedral organs chapel, the day's memory note,
 # and read by the self-improvement cycle. Read-only: never mutates state.
 set -u
-W="$HOME/.juno-brain/workspace"
+W="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 PST=$(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M PST')
 echo "## Organs — $PST"
 python3 - "$W" <<'PY'

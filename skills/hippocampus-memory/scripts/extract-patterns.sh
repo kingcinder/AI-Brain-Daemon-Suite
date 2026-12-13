@@ -13,19 +13,22 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
-DAYS="${1:-7}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+DAYS=7
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --workspace) [ $# -ge 2 ] || { echo "❌ --workspace needs a path" >&2; exit 1; }; WORKSPACE="$2"; shift 2 ;;
+        --days) [ $# -ge 2 ] || { echo "❌ --days needs a number" >&2; exit 1; }; DAYS="$2"; shift 2 ;;
+        [0-9]*) DAYS="$1"; shift ;;
+        *) echo "❌ unknown argument: $1" >&2; exit 1 ;;
+    esac
+done
+case "$DAYS" in ''|*[!0-9]*) echo "❌ --days must be a positive integer: $DAYS" >&2; exit 1 ;; esac
+[ "$DAYS" -gt 0 ] || { echo "❌ --days must be > 0" >&2; exit 1; }
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/semantic-state.json"
 EVENTS_FILE="$WORKSPACE/memory/hippocampus-events.jsonl"
 PENDING_FILE="$WORKSPACE/memory/pending-memories.json"
-
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --workspace) WORKSPACE="$2"; shift 2 ;;
-        --days) DAYS="$2"; shift 2 ;;
-        *) shift ;;
-    esac
-done
 
 mkdir -p "$WORKSPACE/memory"
 
@@ -39,10 +42,10 @@ EPISODIC_COUNT=0
 
 # Source 1: hippocampus-events.jsonl (daemon-encoded episodic entries)
 if [ -f "$EVENTS_FILE" ]; then
-    CUTOFF=$(python3 -c "import datetime; print((datetime.datetime.utcnow() - datetime.timedelta(days=int('$DAYS'))).strftime('%Y-%m-%d'))" 2>/dev/null || echo "")
+    CUTOFF=$(python3 -c 'import datetime,sys; print((datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=int(sys.argv[1]))).strftime("%Y-%m-%d"))' "$DAYS")
     if [ -n "$CUTOFF" ]; then
         RECENT=$(jq -r --arg cutoff "$CUTOFF" \
-            'select(.timestamp >= $cutoff or .date >= $cutoff) | .summary // .content // .text // .description // empty' \
+            'select(((.timestamp // .date // $cutoff) | tostring) >= $cutoff) | .summary // .content // .text // .description // empty' \
             "$EVENTS_FILE" 2>/dev/null || echo "")
     else
         RECENT=$(tail -200 "$EVENTS_FILE" 2>/dev/null | jq -r '.summary // .content // .text // .description // empty' 2>/dev/null || echo "")
@@ -55,7 +58,7 @@ fi
 # Source 2: pending-memories.json
 PENDING_JSON='[]'
 if [ -f "$PENDING_FILE" ]; then
-    PENDING_JSON=$(jq -c '[.pending // .memories // []]' "$PENDING_FILE" 2>/dev/null || echo '[]')
+    PENDING_JSON=$(jq -c 'if type == "array" then . else (.pending // .memories // []) end' "$PENDING_FILE" 2>/dev/null || echo '[]')
     PCOUNT=$(echo "$PENDING_JSON" | jq 'length' 2>/dev/null || echo "0")
     EPISODIC_COUNT=$((EPISODIC_COUNT + PCOUNT))
 fi
@@ -70,10 +73,12 @@ ANTIPATTERNS='[]'
 
 # Theme extraction: look for recurring nouns/phrases across entries
 if [ "$EPISODIC_COUNT" -gt 0 ]; then
-    EXTRACTED=$(python3 << 'PYTHON'
-import json, os, re, collections
+    EXTRACTED=$(python3 - "$WORKSPACE" "$DAYS" << 'PYTHON'
+import json, os, re, sys, collections
+from datetime import datetime, timedelta, timezone
 
-workspace = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspace'))
+workspace = sys.argv[1]
+cutoff = (datetime.now(timezone.utc) - timedelta(days=int(sys.argv[2]))).strftime('%Y-%m-%d')
 events_file = f"{workspace}/memory/hippocampus-events.jsonl"
 pending_file = f"{workspace}/memory/pending-memories.json"
 
@@ -85,8 +90,12 @@ try:
         for line in f:
             try:
                 d = json.loads(line.strip())
+                stamp = str(d.get('timestamp') or d.get('date') or d.get('ts') or '')
+                if stamp and stamp[:10] < cutoff:
+                    continue  # outside the --days window
                 text = d.get('summary') or d.get('content') or d.get('text') or d.get('description') or ''
-                all_text.append(text)
+                if isinstance(text, str) and text:
+                    all_text.append(text)
             except:
                 pass
 except:
@@ -96,9 +105,13 @@ except:
 try:
     with open(pending_file) as f:
         d = json.load(f)
-        for m in d.get('pending', []) + d.get('memories', []):
+        items = d if isinstance(d, list) else (d.get('pending') or d.get('memories') or [])
+        for m in items:
+            if not isinstance(m, dict):
+                continue
             text = m.get('summary', m.get('text', m.get('content', '')))
-            all_text.append(text)
+            if isinstance(text, str) and text:
+                all_text.append(text)
 except:
     pass
 
@@ -173,6 +186,8 @@ fi
 # ── Write semantic-state.json ────────────────────────────────────────────────
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
+STATE_TMP=$(mktemp "$WORKSPACE/memory/.semantic-state.XXXXXX")
+trap 'rm -f "$STATE_TMP"' EXIT
 jq -n \
     --arg now "$NOW" \
     --argjson themes "$THEMES" \
@@ -191,7 +206,7 @@ jq -n \
         strategies: ($strategies // []),
         antipatterns: ($antipatterns // [])
     }
-}' > "$STATE_FILE"
+}' > "$STATE_TMP" && mv "$STATE_TMP" "$STATE_FILE"
 
 T_COUNT=$(jq '.patterns.themes | length' "$STATE_FILE" 2>/dev/null || echo "0")
 S_COUNT=$(jq '.patterns.strategies | length' "$STATE_FILE" 2>/dev/null || echo "0")

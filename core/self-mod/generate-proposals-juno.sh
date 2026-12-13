@@ -22,7 +22,7 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 MODULE=""
 TARGET_FORCE=""
 DRY=0
@@ -491,7 +491,7 @@ if isinstance(tps, str):
     tps = [tps]
 norm = []
 for t in tps:
-    t = pathguard.norm(str(t))
+    t = pathguard.lexical_rel(str(t))
     if t.startswith(f"skills/{module}/"):
         norm.append(t)
 if not norm:
@@ -505,13 +505,15 @@ fm = prop.get("files")
 if isinstance(fm, dict) and fm:
     gated = {}
     for k, v in fm.items():
-        nk = pathguard.norm(str(k))
+        nk = pathguard.lexical_rel(str(k))
         if not nk.startswith(f"skills/{module}/"):
             print("BAD_FILES_KEY", k, file=sys.stderr)
             sys.exit(5)
         gated[nk] = v
     prop["files"] = gated
-if not str(prop.get("proposal_id", "")).startswith("prop"):
+if not pathguard.valid_proposal_id(prop.get("proposal_id")):
+    # LLM-supplied id is untrusted and becomes proposals/<id>.json
+    # downstream; replace anything that is not a single safe component.
     prop["proposal_id"] = "prop_juno_" + hashlib.sha256(content.encode()).hexdigest()[:12]
 prop["content"] = content if content.endswith("\n") else content + "\n"
 # drop b64 from stored form after decode (keep optional)
@@ -520,11 +522,14 @@ prop.setdefault("estimated_components", {
     "task_success": 0.8, "resource_cost": 0.15, "error_rate": 0.05, "regression_penalty": 0.0
 })
 prop["proposer"] = "generate-proposals-juno"
-prop["source"] = "juno"
+prop["source"] = "atlas"
 prop["juno_generated"] = True
-# immutable guard
+# immutable guard — same list + normalization as the gate (pathguard),
+# not a hand-rolled prefix check that misses gate/signaling/aliases.
+_imm = pathguard.load_immutable(
+    os.path.join(suite, "core", "self-mod", "immutable-paths.list"))
 for t in prop["target_paths"]:
-    if t.endswith("decide.sh") or t.startswith("core/self-mod/") or "/locks/" in t:
+    if pathguard.is_immutable(t, _imm):
         print("IMMUTABLE", t, file=sys.stderr)
         sys.exit(6)
 # minimal validity: shell scripts should start with shebang if .sh

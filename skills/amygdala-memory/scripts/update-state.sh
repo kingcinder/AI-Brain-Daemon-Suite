@@ -7,7 +7,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 # Recall is a separate, attenuated response, not a new external event.
 if [ "${1:-}" = "--recall" ]; then
     shift
@@ -66,34 +66,53 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     *)
-      shift
+      echo "Unknown option: $1" >&2; exit 2
       ;;
   esac
 done
 
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
-# Update dimension directly
+# Update dimension directly. Dimension name reaches jq only via --arg
+# (it was interpolated into the jq program: jq injection). Valence is
+# -1..1; every other dimension is 0..1 (the old clamp forced valence >= 0).
 if [ -n "$DIMENSION" ]; then
+  if ! jq -e --arg dim "$DIMENSION" '.dimensions | has($dim)' "$STATE_FILE" >/dev/null; then
+    echo "❌ Unknown dimension: $DIMENSION" >&2; exit 2
+  fi
+  LO=0; [ "$DIMENSION" = "valence" ] && LO=-1
+  clamp() { awk -v v="$1" -v lo="$LO" 'BEGIN {if(v<lo)printf "%.2f",lo; else if(v>1)printf "%.2f",1; else printf "%.2f",v}'; }
+  is_num() { [[ "$1" =~ ^-?[0-9]+(\.[0-9]+)?$ ]]; }
   if [ -n "$SET_VALUE" ]; then
-    # Clamp between 0 and 1
-    NEW_VAL=$(awk -v val="$SET_VALUE" 'BEGIN {if(val<0)print 0; else if(val>1)print 1; else printf "%.2f", val}')
-    jq ".dimensions.$DIMENSION = $NEW_VAL | .lastUpdated = \"$NOW\"" "$STATE_FILE" > "$STATE_FILE.tmp"
-    mv "$STATE_FILE.tmp" "$STATE_FILE"
+    is_num "$SET_VALUE" || { echo "❌ --set must be numeric: $SET_VALUE" >&2; exit 2; }
+    NEW_VAL=$(clamp "$SET_VALUE")
+    tmp=$(mktemp "$STATE_FILE.tmp.XXXXXX")
+    jq --arg dim "$DIMENSION" --argjson val "$NEW_VAL" --arg now "$NOW" \
+      '.dimensions[$dim] = $val | .lastUpdated = $now' "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
     echo "✅ Set $DIMENSION = $NEW_VAL"
   elif [ -n "$DELTA" ]; then
-    OLD_VAL=$(jq -r ".dimensions.$DIMENSION" "$STATE_FILE")
-    NEW_VAL=$(awk -v old="$OLD_VAL" -v delta="$DELTA" 'BEGIN {v=old+delta; if(v<0)print 0; else if(v>1)print 1; else printf "%.2f", v}')
-    jq ".dimensions.$DIMENSION = $NEW_VAL | .lastUpdated = \"$NOW\"" "$STATE_FILE" > "$STATE_FILE.tmp"
-    mv "$STATE_FILE.tmp" "$STATE_FILE"
+    is_num "$DELTA" || { echo "❌ --delta must be numeric: $DELTA" >&2; exit 2; }
+    OLD_VAL=$(jq -r --arg dim "$DIMENSION" '.dimensions[$dim]' "$STATE_FILE")
+    NEW_VAL=$(clamp "$(awk -v old="$OLD_VAL" -v delta="$DELTA" 'BEGIN {printf "%.4f", old+delta}')")
+    tmp=$(mktemp "$STATE_FILE.tmp.XXXXXX")
+    jq --arg dim "$DIMENSION" --argjson val "$NEW_VAL" --arg now "$NOW" \
+      '.dimensions[$dim] = $val | .lastUpdated = $now' "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
     echo "✅ $DIMENSION: $OLD_VAL → $NEW_VAL (delta: $DELTA)"
+  else
+    echo "❌ --dimension requires --set or --delta" >&2; exit 2
   fi
+  # Keep the auto-injected face in step with the state just written.
+  SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+  WORKSPACE="$WORKSPACE" "$SCRIPT_DIR/sync-state.sh" >/dev/null 2>&1 || echo "⚠️ sync-state failed after dimension update" >&2
   exit 0
 fi
 
 # Log an emotion
 if [ -n "$EMOTION" ]; then
   INTENSITY=${INTENSITY:-0.5}
+  if ! [[ "$INTENSITY" =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! awk -v i="$INTENSITY" 'BEGIN {exit !(i>=0 && i<=1)}'; then
+    echo "❌ --intensity must be a number in 0..1: $INTENSITY" >&2; exit 2
+  fi
   TRIGGER=${TRIGGER:-"unspecified"}
   
   # Create emotion entry (compact JSON for JSONL)
@@ -111,7 +130,8 @@ if [ -n "$EMOTION" ]; then
   apply_delta() {
     local dimension="$1" delta="$2" old value
     old=$(jq -r --arg key "$dimension" '.dimensions[$key]' <<< "$staged")
-    value=$(awk -v old="$old" -v delta="$delta" 'BEGIN {v=old+delta; if(v<0)print 0; else if(v>1)print 1; else printf "%.2f", v}')
+    local lo=0; [ "$dimension" = "valence" ] && lo=-1
+    value=$(awk -v old="$old" -v delta="$delta" -v lo="$lo" 'BEGIN {v=old+delta; if(v<lo)printf "%.2f",lo; else if(v>1)printf "%.2f",1; else printf "%.2f",v}')
     staged=$(jq --arg key "$dimension" --argjson value "$value" '.dimensions[$key] = $value' <<< "$staged")
     echo "✅ $dimension: $old → $value (delta: $delta)"
   }
@@ -229,7 +249,7 @@ if [ -n "$EMOTION" ]; then
     if [ -x "$PUBLISH_SH" ]; then
         "$PUBLISH_SH" --type emotion --source amygdala-memory --signal salience_tag \
             --intensity "$SALIENCE" \
-            --payload "{\"type\":\"$EMOTION\",\"pattern\":\"salience_tag\"}" \
+            --payload "$(jq -cn --arg type "$EMOTION" '{type: $type, pattern: "salience_tag"}')" \
             >/dev/null 2>&1 || true
     fi
     echo "🔖 Salience tag: $EMOTION ($SALIENCE ≥ 0.6)"
@@ -246,4 +266,5 @@ echo "  $0 --dimension <name> --delta <+/-value>"
 echo "  $0 --dimension <name> --set <value>"
 echo ""
 echo "Emotions: joy, sadness, anger, fear, calm, curiosity, connection, loneliness, fatigue, energized"
-echo "Dimensions: valence, arousal, connection, curiosity, energy"
+echo "Dimensions: valence (-1..1), arousal, connection, curiosity, energy (0..1)"
+exit 2

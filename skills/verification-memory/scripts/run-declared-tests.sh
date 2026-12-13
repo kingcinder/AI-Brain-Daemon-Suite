@@ -3,7 +3,7 @@
 # declared in its capability-manifest.json (the suite's proprioception).
 #
 # Discovery is manifest-driven: this script walks skills/*/capability-manifest.json
-# + core/executive/capability-manifest.json (the same set validate-manifest.sh
+# + core/*/capability-manifest.json (the same set validate-manifest.sh
 # --all checks), parses each `tests` entry {path, kind}, and runs every declared
 # test against the suite root. No per-region wiring — add a test to any module's
 # manifest and it becomes part of the next verification pass automatically.
@@ -18,7 +18,7 @@
 #   --timeout N       Per-test timeout in seconds (default 300)
 #
 # Env:
-#   WORKSPACE   Defaults to $HOME/.openclaw/workspace
+#   WORKSPACE   Defaults to $HOME/workspace/harness
 #   SUITE_ROOT  Defaults to the repo root (three dirs up from this script)
 #
 # Exit code: 0 if every declared test passed, 1 otherwise (CI/daemon gate).
@@ -28,7 +28,9 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 SUITE_ROOT="${SUITE_ROOT:-$(cd "$SKILL_DIR/../.." && pwd)}"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+# Children must see the same roots this runner resolved (P5-18).
+export SUITE_ROOT WORKSPACE
 STATE_FILE="$WORKSPACE/memory/verification-state.json"
 REPORT_LOG="$WORKSPACE/memory/verification-report.jsonl"
 delivery_id="${VERIFICATION_DELIVERY_ID:-}"
@@ -43,48 +45,77 @@ LIST_ONLY=0
 QUIET=0
 TIMEOUT_SEC=300
 
+usage() { echo "Usage: $0 [--module <name>] [--list] [--quiet] [--timeout N]" >&2; exit 2; }
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --module) MODULE_FILTER="$2"; shift 2 ;;
+        --module) [ $# -ge 2 ] || usage; MODULE_FILTER="$2"; shift 2 ;;
         --list) LIST_ONLY=1; shift ;;
         --quiet) QUIET=1; shift ;;
-        --timeout) TIMEOUT_SEC="$2"; shift 2 ;;
-        *) shift ;;
+        --timeout) [ $# -ge 2 ] || usage; TIMEOUT_SEC="$2"; shift 2 ;;
+        *) echo "run-declared-tests: unknown argument: $1" >&2; usage ;;
     esac
 done
-
-mkdir -p "$WORKSPACE/memory"
+case "$TIMEOUT_SEC" in
+    ''|*[!0-9]*|0) echo "run-declared-tests: --timeout must be a positive integer (got '$TIMEOUT_SEC')" >&2; exit 2 ;;
+esac
 
 # ── 1. Discover manifests ────────────────────────────────────────────────
 MANIFESTS=()
 for f in "$SUITE_ROOT"/skills/*/capability-manifest.json; do
     [ -f "$f" ] && MANIFESTS+=("$f")
 done
-[ -f "$SUITE_ROOT/core/executive/capability-manifest.json" ] && MANIFESTS+=("$SUITE_ROOT/core/executive/capability-manifest.json")
+for f in "$SUITE_ROOT"/core/*/capability-manifest.json; do
+    [ -f "$f" ] && MANIFESTS+=("$f")
+done
+
+# Corrupt manifests must shrink nothing silently: count and fail (P5-17).
+DISCOVERY_ERRORS=0
+for f in "${MANIFESTS[@]}"; do
+    if ! jq -e '.module and (.tests | type == "array" or . == null)' "$f" >/dev/null 2>&1; then
+        echo "FAIL  corrupt or module-less manifest: $f" >&2
+        DISCOVERY_ERRORS=$((DISCOVERY_ERRORS + 1))
+    fi
+done
 
 if [ "$LIST_ONLY" -eq 1 ]; then
+    # Read-only: no mkdir, no state. Honors --module. Missing declared
+    # files and an empty/unknown-module result exit 1, never 0.
     echo "Declared tests (manifest-driven discovery):"
     echo "--------------------------------------------"
-    declare -A LISTED
+    declare -A LISTED=()
+    LISTED_COUNT=0; MISSING_COUNT=0
     for f in "${MANIFESTS[@]}"; do
-        mod=$(jq -r '.module // "unknown"' "$f" 2>/dev/null)
+        mod=$(jq -r '.module // "unknown"' "$f" 2>/dev/null) || continue
+        if [ -n "$MODULE_FILTER" ] && [ "$mod" != "$MODULE_FILTER" ]; then
+            continue
+        fi
         while IFS=$'\t' read -r path kind; do
             [ -z "$path" ] && continue
-            # Dedupe: executive-function has two manifests declaring the same
-            # phase2/5/6 harnesses — list each path once.
             if [ -z "${LISTED[$path]+_}" ]; then
                 LISTED["$path"]=1
-                printf '%s\t%s\t%s\n' "$mod" "$path" "${kind:-unit}"
+                LISTED_COUNT=$((LISTED_COUNT + 1))
+                if [ -f "$SUITE_ROOT/$path" ]; then
+                    printf '%s\t%s\t%s\n' "$mod" "$path" "${kind:-unit}"
+                else
+                    MISSING_COUNT=$((MISSING_COUNT + 1))
+                    printf '%s\t%s\t%s\tMISSING\n' "$mod" "$path" "${kind:-unit}"
+                fi
             fi
         done < <(jq -r '.tests[]? | [.path, (.kind // "unit")] | @tsv' "$f" 2>/dev/null)
     done
-    exit 0
+    if [ "$LISTED_COUNT" -eq 0 ]; then
+        echo "verification: no declared tests found (module filter: '${MODULE_FILTER:-all}')" >&2
+        exit 1
+    fi
+    [ "$DISCOVERY_ERRORS" -eq 0 ] && [ "$MISSING_COUNT" -eq 0 ] && exit 0 || exit 1
 fi
+
+mkdir -p "$WORKSPACE/memory"
 
 # ── 2. Build the test plan (dedupe by path) ──────────────────────────────
 declare -A PLAN     # path -> "kind"
 declare -A OWNER    # path -> module that declared it (first)
-declare -a ORDER
+declare -a ORDER=()
 for f in "${MANIFESTS[@]}"; do
     mod=$(jq -r '.module // "unknown"' "$f" 2>/dev/null)
     if [ -n "$MODULE_FILTER" ] && [ "$mod" != "$MODULE_FILTER" ]; then
@@ -106,14 +137,20 @@ for f in "${MANIFESTS[@]}"; do
 done
 
 if [ "${#ORDER[@]}" -eq 0 ]; then
-    echo "verification: no declared tests found (module filter: '${MODULE_FILTER:-all}')"
-    exit 0
+    # Fail closed: a typo'd --module, corrupt manifests, or a wrong
+    # SUITE_ROOT must never read as a green sweep (P5-17).
+    echo "verification: no declared tests found (module filter: '${MODULE_FILTER:-all}')" >&2
+    exit 1
+fi
+if [ "$DISCOVERY_ERRORS" -gt 0 ]; then
+    echo "verification: $DISCOVERY_ERRORS corrupt manifest(s); sweep is incomplete" >&2
+    exit 1
 fi
 
 # ── 3. Run the plan ──────────────────────────────────────────────────────
 TOTAL=0; PASSED=0; FAILED=0
 FAILED_PATHS=()
-declare -A MOD_TESTS MOD_PASSED MOD_FAILED   # per-module breakdown for the ledger
+declare -A MOD_TESTS=() MOD_PASSED=() MOD_FAILED=()   # per-module breakdown for the ledger
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 # timeout(1) is GNU coreutils; not guaranteed on macOS (listed in requires.os).
@@ -124,7 +161,7 @@ if command -v timeout >/dev/null 2>&1; then
         if [ "$QUIET" -eq 1 ]; then
             local output rc
             output=$(mktemp)
-            timeout "$TIMEOUT_SEC" bash "$1" >"$output" 2>&1
+            timeout --kill-after=10 "$TIMEOUT_SEC" bash "$1" >"$output" 2>&1
             rc=$?
             if [ "$rc" -ne 0 ]; then
                 echo "--- failing test output: $1 ---" >&2
@@ -134,7 +171,7 @@ if command -v timeout >/dev/null 2>&1; then
             rm -f "$output"
             return "$rc"
         else
-            timeout "$TIMEOUT_SEC" bash "$1"
+            timeout --kill-after=10 "$TIMEOUT_SEC" bash "$1"
         fi
     }
 else
@@ -163,6 +200,15 @@ for path in "${ORDER[@]}"; do
     test_file="$SUITE_ROOT/$path"
     TOTAL=$((TOTAL + 1))
 
+    case "$path" in
+        /*|*../*|*/..|..)
+            FAILED=$((FAILED + 1))
+            MOD_TESTS["$owner"]=$(( ${MOD_TESTS["$owner"]:-0} + 1 ))
+            MOD_FAILED["$owner"]=$(( ${MOD_FAILED["$owner"]:-0} + 1 ))
+            FAILED_PATHS+=("$owner:$path (escapes-suite-root)")
+            echo "FAIL  $owner  $path  (declared path escapes suite root)" >&2
+            continue ;;
+    esac
     if [ ! -f "$test_file" ]; then
         FAILED=$((FAILED + 1))
         MOD_TESTS["$owner"]=$(( ${MOD_TESTS["$owner"]:-0} + 1 ))
@@ -206,7 +252,7 @@ if [ -x "$PUBLISH_SH" ]; then
             --payload "{\"type\":\"tests_passed\",\"pattern\":\"all_declared_tests_green\",\"description\":\"${TOTAL}_tests_passed\"}" >/dev/null 2>&1 || true
     else
         first="${FAILED_PATHS[0]}"
-        first_safe=$(printf '%s' "$first" | cut -d' ' -f1)  # drop trailing "(exit N)"
+        first_safe=$(printf '%s' "$first" | cut -d' ' -f1 | tr -c 'A-Za-z0-9_./:-' '_')  # drop "(exit N)"; no JSON injection via path
         "$PUBLISH_SH" --type verification --source verification-memory \
             --signal test_failure --intensity 0.8 \
             --payload "{\"type\":\"test_failure\",\"pattern\":\"$first_safe\",\"description\":\"${FAILED}_declared_tests_failed\"}" >/dev/null 2>&1 || true
@@ -269,12 +315,14 @@ jq -nc --arg ts "$NOW" --arg filter "${MODULE_FILTER:-all}" \
     --argjson failures "$(printf '%s\n' "${FAILED_PATHS[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
     --argjson modules "$MODULES_JSON" \
     '{ts: $ts, filter: $filter, totals: {tests: $tests, passed: $passed, failed: $failed}, failures: $failures, modules: $modules}' \
-    >> "$REPORT_LOG" 2>/dev/null || true
+    >> "$REPORT_LOG" 2>/dev/null || LEDGER_FAILED=1
 
+LEDGER_FAILED="${LEDGER_FAILED:-0}"
 # ── 5. Regenerate human-readable state + dashboard fragment ─────────────
 [ -x "$SCRIPT_DIR/sync-state.sh" ] && "$SCRIPT_DIR/sync-state.sh" >/dev/null 2>&1 || true
 
-if [ "$FAILED" -gt 0 ]; then
+if [ "$FAILED" -gt 0 ] || [ "$LEDGER_FAILED" -ne 0 ]; then
+    [ "$LEDGER_FAILED" -ne 0 ] && echo "verification: report ledger append FAILED" >&2
     exit 1
 fi
 exit "$ack_failed"

@@ -9,7 +9,7 @@ set -e
 export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 
 if [ ! -f "$STATE_FILE" ]; then
@@ -84,13 +84,13 @@ emoji=$(mood_emoji "$valence" "$arousal")
 echo ""
 echo "🎭 Emotional State  $emoji"
 echo "═══════════════════════════════════════════════"
-printf "Valence:      $(bar $valence -1 1)  %+.2f\n" "$valence"
-printf "Arousal:      $(bar $arousal 0 1)   %.2f\n" "$arousal"
-printf "Connection:   $(bar $connection 0 1)   %.2f  💕\n" "$connection"
-printf "Curiosity:    $(bar $curiosity 0 1)   %.2f  🔍\n" "$curiosity"
-printf "Energy:       $(bar $energy 0 1)   %.2f  ⚡\n" "$energy"
-printf "Trust:        $(bar $trust 0 1)   %.2f  🤝\n" "$trust"
-printf "Anticipation: $(bar $anticipation 0 1)   %.2f  ✨\n" "$anticipation"
+printf "Valence:      $(bar "$valence" -1 1)  %+.2f\n" "$valence"
+printf "Arousal:      $(bar "$arousal" 0 1)   %.2f\n" "$arousal"
+printf "Connection:   $(bar "$connection" 0 1)   %.2f  💕\n" "$connection"
+printf "Curiosity:    $(bar "$curiosity" 0 1)   %.2f  🔍\n" "$curiosity"
+printf "Energy:       $(bar "$energy" 0 1)   %.2f  ⚡\n" "$energy"
+printf "Trust:        $(bar "$trust" 0 1)   %.2f  🤝\n" "$trust"
+printf "Anticipation: $(bar "$anticipation" 0 1)   %.2f  ✨\n" "$anticipation"
 echo "═══════════════════════════════════════════════"
 
 if [ "$recent_label" != "none" ] && [ "$recent_label" != "null" ]; then

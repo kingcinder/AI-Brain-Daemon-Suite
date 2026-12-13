@@ -93,7 +93,7 @@ def verify_preservation(parent_model, child_model, probes):
 
 
 def load_model(ckpt_path):
-    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
     model = fm.FoundationLM.from_config(ckpt["config"])
     model.load_state_dict(ckpt["state_dict"])
     return model

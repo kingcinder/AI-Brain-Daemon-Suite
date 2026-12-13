@@ -32,7 +32,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 AGENT_ROOT="${AGENT_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 TASK=""
 SESSION_ID=""
 MAX_STEPS=8
@@ -147,7 +147,7 @@ call_juno() {
 }
 
 SYSTEM_PROMPT=$(cat << 'PROMPT'
-You are Juno, the AI Brain Suite's own agent. You are given a task and a
+You are Atlas, the AI Brain Suite's own agent. You are given a task and a
 running transcript. Use ONLY the tools listed below — there is no bash,
 shell, or command-line access. To run scripts, use the run_suite_script
 tool. To execute code, gather info, or do any work, use the tools below.

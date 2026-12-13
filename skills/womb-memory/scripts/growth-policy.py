@@ -38,6 +38,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import womb_bars
+import womb_identity
 
 POLICY_PATH_DEFAULT = os.path.join("womb-gate", "growth-policy.json")
 _BARS = womb_bars.load_registry()["bars"]
@@ -59,8 +60,9 @@ def validate_policy(policy, current_round=None):
     errors = []
     if not isinstance(policy, dict):
         return ["policy: must be an object"]
-    if policy.get("signed_by") != "juno-gate":
-        errors.append("policy.signed_by: must be 'juno-gate' — an "
+    if not womb_identity.is_gate_signer(policy.get("signed_by")):
+        errors.append("policy.signed_by: must be 'atlas-gate' (legacy "
+                      "'juno-gate' valid) — an "
                       "unsigned policy means no automatic growth")
     if not policy.get("signed_at"):
         errors.append("policy.signed_at: missing signature timestamp")

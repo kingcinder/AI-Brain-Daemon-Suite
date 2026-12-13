@@ -11,12 +11,16 @@ Description=AI Brain Herdr reverse tunnel — codypc 127.0.0.1:2223 -> VM sshd 1
 
 [Service]
 Type=simple
-WorkingDirectory=/home/hatch/.juno-brain/workspace
+WorkingDirectory=/home/hatch/workspace/harness
 ExecStartPre=/bin/systemctl start systemd-user-sessions.service
 ExecStart=/bin/bash /home/hatch/workspace/bin/herdr-tunnel-run.sh
 Environment=HOME=/home/hatch
-Environment=HTTPS_PROXY=http://hatch-runtime:b439d39163a246ef8e1a4151f673936f@hatch-egress-proxy:3128
-Environment=https_proxy=http://hatch-runtime:b439d39163a246ef8e1a4151f673936f@hatch-egress-proxy:3128
+# Proxy credential lives OUTSIDE the repo (F7 scrub): owner creates
+# ~/.config/aibrain/proxy.env mode 0600 with HTTPS_PROXY=/https_proxy=
+# lines using a ROTATED credential (the previously committed one is in
+# git history and must be treated as compromised). No leading '-' on
+# EnvironmentFile: a missing file fails the unit loudly, not silently.
+EnvironmentFile=/home/hatch/.config/aibrain/proxy.env
 Environment=PATH=/home/hatch/.juno-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
 StandardOutput=append:/home/hatch/.juno-brain/logs/herdr-tunnel.log
 StandardError=append:/home/hatch/.juno-brain/logs/herdr-tunnel.log

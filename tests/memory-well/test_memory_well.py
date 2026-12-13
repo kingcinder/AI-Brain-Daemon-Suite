@@ -506,5 +506,182 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(verification["status"], "PASS", verification)
 
 
+class VerifyThresholdAndSweepDedupTests(unittest.TestCase):
+    """Regression: verify PASS below 100 records; sweep dedup; batch collision."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.temp.name) / "well"
+        self.store = WellStore(self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _sweep(self, minute, turns, skipped=None, stamp=None):
+        turns_path = self.root / f"conversation-wire-sweep-2026-12-08-{minute}-turns.json"
+        results_path = self.root / f"conversation-wire-sweep-2026-12-08-{minute}-results.json"
+        doc = {"turns": turns, "skipped": skipped or []}
+        if stamp:
+            doc["sweep_time_utc"] = stamp
+        turns_path.write_text(json.dumps(doc), encoding="utf-8")
+        results_path.write_text(json.dumps({"results": []}), encoding="utf-8")
+        return turns_path, results_path
+
+    @staticmethod
+    def _turn(eseq, text, msg_id=None):
+        turn = {"role": "user", "ts": "2026-12-08T12:00:00Z",
+                "eseq": eseq, "text": text}
+        if msg_id:
+            turn["msg_id"] = msg_id
+        return turn
+
+    def test_verify_passes_below_100_records_proportionally(self):
+        turns, results = self._sweep("1200", [self._turn(i, f"turn {i}", f"m{i}")
+                                              for i in (1, 2, 3)])
+        capture_sweep(self.root, turns, results)
+        result = verify(self.root)  # default sample_size=100
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["ledger_count"], 3)
+        fidelity = result["fidelity_sample"]
+        self.assertEqual((fidelity["sampled"], fidelity["required"],
+                          fidelity["requested"]), (3, 3, 100))
+
+    def test_verify_passes_empty_valid_well(self):
+        self.store.append_batch(batch_id="b20261208T120000Z-wiresweep-001",
+                                source="wiresweep", records=[])
+        result = verify(self.root)
+        self.assertEqual(result["status"], "PASS", result)
+        self.assertEqual(result["fidelity_sample"]["sampled"], 0)
+        self.assertEqual(result["fidelity_sample"]["required"], 0)
+
+    def test_verify_still_fails_below_100_on_fidelity_defect(self):
+        turns, results = self._sweep("1200", [self._turn(1, "original", "m1")])
+        capture_sweep(self.root, turns, results)
+        doc = json.loads(turns.read_text(encoding="utf-8"))
+        doc["turns"][0]["text"] = "tampered source"
+        turns.write_text(json.dumps(doc), encoding="utf-8")
+        result = verify(self.root)
+        self.assertEqual(result["status"], "FAIL", result)
+        self.assertTrue(result["fidelity_sample"]["defects"])
+
+    def test_sweep_dedups_overlap_within_batch_and_gaps(self):
+        skipped = [{"eseq_from": 50, "eseq_to": 52, "count": 3,
+                    "reason": "aggregate"}]
+        turns, results = self._sweep(
+            "1200", [self._turn(1, "one", "m1"), self._turn(2, "two", "m2"),
+                     self._turn(2, "two", "m2")], skipped=skipped)
+        first = capture_sweep(self.root, turns, results)
+        self.assertEqual((first["records"], first["extracted"],
+                          first["merged_into_existing"]), (2, 3, 1))
+        # Overlapping later sweep: m2 already in the well, m3 is new,
+        # the same aggregate gap must not be re-registered.
+        turns, results = self._sweep(
+            "1201", [self._turn(2, "two", "m2"), self._turn(3, "three", "m3")],
+            skipped=skipped)
+        second = capture_sweep(self.root, turns, results)
+        self.assertEqual((second["records"], second["merged_into_existing"],
+                          second["gaps"]), (1, 1, 0))
+        self.assertEqual([r["text"] for r in self.store.records()],
+                         ["one", "two", "three"])
+        with (self.root / "gaps.jsonl").open(encoding="utf-8") as gaps:
+            self.assertEqual(sum(1 for _ in gaps), 1)
+        manifest = json.loads((self.root / "manifests" /
+                               f"batch-{second['batch_id']}.json").read_text())
+        self.assertEqual(manifest["dedup_counts"]["by_message_id"], 1)
+        self.assertEqual(manifest["output_counts"]["merged_into_existing"], 1)
+        self.assertEqual(verify(self.root)["status"], "PASS")
+
+    def test_sweep_batch_id_collision_suffixes_instead_of_dropping(self):
+        stamp = "2026-12-08T12:00:00Z"
+        turns, results = self._sweep("1200", [self._turn(1, "one", "m1")],
+                                     stamp=stamp)
+        first = capture_sweep(self.root, turns, results)
+        # Distinct run, same sweep timestamp: same derived batch_id.
+        turns, results = self._sweep("1201", [self._turn(2, "two", "m2")],
+                                     stamp=stamp)
+        second = capture_sweep(self.root, turns, results)
+        self.assertEqual(first["batch_id"], "b20261208T120000Z-wiresweep-001")
+        self.assertEqual(second["batch_id"], "b20261208T120000Z-wiresweep-002")
+        self.assertEqual(second["records"], 1)
+        self.assertEqual([r["text"] for r in self.store.records()],
+                         ["one", "two"])
+        self.assertEqual(verify(self.root)["status"], "PASS")
+
+    def test_sweep_text_conflict_appends_with_gap_and_then_merges(self):
+        turns, results = self._sweep("1200", [self._turn(1, "one", "m1")])
+        capture_sweep(self.root, turns, results)
+        turns, results = self._sweep("1201", [self._turn(1, "one edited", "m1")])
+        conflict = capture_sweep(self.root, turns, results)
+        self.assertEqual((conflict["records"], conflict["text_conflicts"]), (1, 1))
+        self.assertEqual([r["text"] for r in self.store.records()],
+                         ["one", "one edited"])
+        gap = json.loads((self.root / "gaps.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual(gap["kind"], "text_conflict")
+        self.assertEqual(gap["linked_seqs"], [1, 2])
+        # Re-sweeping the conflict version merges; it must not multiply.
+        turns, results = self._sweep("1202", [self._turn(1, "one edited", "m1")])
+        again = capture_sweep(self.root, turns, results)
+        self.assertEqual((again["records"], again["merged_into_existing"]), (0, 1))
+        self.assertEqual(self.store.head()[0], 2)
+        self.assertEqual(verify(self.root)["status"], "PASS")
+
+    def test_recapture_after_watermark_loss_merges_not_duplicates(self):
+        turns, results = self._sweep("1200", [self._turn(1, "one")])
+        capture_sweep(self.root, turns, results)
+        (self.root / "state/capture-watermarks"
+         / "conversation-wire-sweep.json").unlink()
+        again = capture_sweep(self.root, turns, results)
+        self.assertEqual(again["batch_id"], "b20261208T120000Z-wiresweep-002")
+        self.assertEqual((again["records"], again["merged_into_existing"]), (0, 1))
+        self.assertEqual(self.store.head()[0], 1)
+        self.assertEqual(verify(self.root)["status"], "PASS")
+
+    def test_foreign_staged_batch_collision_errors_not_drops(self):
+        staging = self.root / "manifests" / "staging"
+        staging.mkdir(parents=True)
+        (staging / "b20261208T120000Z-wiresweep-001.pending.json").write_text(
+            json.dumps({"batch_id": "b20261208T120000Z-wiresweep-001",
+                        "source": "wiresweep",
+                        "source_locators": ["/elsewhere/turns.json"]}),
+            encoding="utf-8")
+        turns, results = self._sweep("1200", [self._turn(1, "one", "m1")])
+        with self.assertRaisesRegex(RuntimeError, "must resume first"):
+            capture_sweep(self.root, turns, results)
+        self.assertEqual(self.store.head()[0], 0)
+
+    def test_verify_main_publishes_pass_and_anchor_below_100(self):
+        turns, results = self._sweep("1200", [self._turn(1, "one", "m1")])
+        capture_sweep(self.root, turns, results)
+        state = self.root / "state"
+        with patch.dict(os.environ, {"WELL_HOME": str(self.root),
+                                     "WELL_STATE": str(state)}), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(verify_main(), 0)
+        status = json.loads((state / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(status["last_status"], "PASS")
+        self.assertEqual(status["verified_head_seq"], 1)
+        self.assertTrue((state / "anchors.jsonl").exists())
+
+    def test_append_batch_collision_errors_instead_of_dropping(self):
+        batch_id = "b20261208T120000Z-corpus-001"
+        record = make_record(ts_raw="2026-12-08T12:00:00Z", chat_id="main",
+            chat_kind="main", speaker="dither", speaker_raw="user", text="hello",
+            fidelity="transcript", source="corpus", source_id=None, source_seq=1,
+            source_locator="corpus.jsonl:1", batch_id=batch_id)
+        self.store.append_batch(batch_id=batch_id, source="corpus", records=[record])
+        # Identical replay stays idempotent.
+        self.store.append_batch(batch_id=batch_id, source="corpus", records=[record])
+        self.assertEqual(self.store.head()[0], 1)
+        # Same batch_id, different record: error, nothing dropped or added.
+        other = make_record(ts_raw="2026-12-08T12:00:00Z", chat_id="main",
+            chat_kind="main", speaker="dither", speaker_raw="user", text="other",
+            fidelity="transcript", source="corpus", source_id=None, source_seq=2,
+            source_locator="corpus.jsonl:2", batch_id=batch_id)
+        with self.assertRaisesRegex(ValueError, "batch_id collision"):
+            self.store.append_batch(batch_id=batch_id, source="corpus",
+                                    records=[other])
+        self.assertEqual([r["text"] for r in self.store.records()], ["hello"])
+
+
 if __name__ == "__main__":
     unittest.main()

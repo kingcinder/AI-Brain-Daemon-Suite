@@ -46,7 +46,7 @@ def _suite_root() -> Path:
 class CodypcMemoryStore(MemoryStore):
     def __init__(self, workspace: Path | str | None = None):
         ws = workspace or os.environ.get("WORKSPACE",
-                                         str(Path.home() / ".juno-brain" / "workspace"))
+                                         str(Path.home() / "workspace" / "harness"))
         self.root = Path(ws).resolve()
 
     def _resolve(self, relpath: str) -> Path:
@@ -154,7 +154,7 @@ class CodypcMind(Mind):
                  provider: str | None = None):
         self.suite_root = Path(suite_root or _suite_root()).resolve()
         self.workspace = str(workspace or os.environ.get(
-            "WORKSPACE", str(Path.home() / ".juno-brain" / "workspace")))
+            "WORKSPACE", str(Path.home() / "workspace" / "harness")))
         self.provider = (provider or os.environ.get("SPAWN_PROVIDER",
                                                     "agentloop")).strip().lower()
         self.shim = self.suite_root / "core" / "spawn" / "spawn-provider.sh"
@@ -167,6 +167,12 @@ class CodypcMind(Mind):
         env["WORKSPACE"] = self.workspace
         env["SPAWN_PROVIDER"] = self.provider
         env["AGENT_MAX_STEPS"] = str(max_steps)
+        # Contract doc claims AGENT_SESSION_ID is set: preserve a
+        # caller-supplied job id, else mint a per-invoke session id so
+        # the loop never falls back to a shared/reused session.
+        if not env.get("AGENT_SESSION_ID"):
+            import uuid
+            env["AGENT_SESSION_ID"] = f"codypc-{uuid.uuid4().hex[:16]}"
         # NOTE: system prompt is folded into the task text — the shim's
         # agentloop/local paths take a single task string.
         task = f"{system}\n\n{prompt}" if system else prompt

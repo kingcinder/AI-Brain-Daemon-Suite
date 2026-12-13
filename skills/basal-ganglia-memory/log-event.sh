@@ -14,11 +14,11 @@
 #   {"ts":"2026-06-15T10:00:00Z","type":"basal-ganglia","event":"reinforce","habit":"habit_001","strength":0.78}
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 LOG_FILE="$WORKSPACE/memory/brain-events.jsonl"
 
 EVENT="$1"
@@ -53,6 +53,8 @@ for pair in pairs:
     if "=" not in pair:
         continue
     key, _, raw = pair.partition("=")
+    if key in entry:
+        continue
 
     # Try to coerce numbers/booleans, otherwise keep as string
     value = raw

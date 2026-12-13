@@ -16,7 +16,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-WORKSPACE = Path(os.environ.get("WORKSPACE", Path.home() / ".juno-brain" / "workspace"))
+WORKSPACE = Path(os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+                 or Path.home() / "workspace" / "harness")
 MEM = WORKSPACE / "memory"
 WINDOW_DAYS = 7
 BLEND_MEASURED = 0.55  # prior keeps 0.45: one quiet window cannot swing a spoke

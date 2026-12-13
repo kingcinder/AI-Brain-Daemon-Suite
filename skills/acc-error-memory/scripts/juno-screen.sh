@@ -37,6 +37,7 @@ export INPUT_FILE
 python3 << 'PYTHON'
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import os
@@ -76,7 +77,7 @@ def find_juno_ask():
             os.path.join(ws, 'skills/prefrontal-cortex-memory/scripts/juno-ask.sh'),
             os.path.join(ws, 'skills/anterior-cingulate-memory/scripts/juno-ask.sh'),
         ]
-    home_ws = os.path.expanduser('~/.juno-brain/workspace')
+    home_ws = os.path.expanduser('~/workspace/harness')
     candidates += [
         os.path.join(home_ws, 'skills/prefrontal-cortex-memory/scripts/juno-ask.sh'),
         os.path.join(home_ws, 'skills/anterior-cingulate-memory/scripts/juno-ask.sh'),
@@ -87,6 +88,14 @@ def find_juno_ask():
     return None
 
 JUNO_ASK = find_juno_ask()
+
+def parse_verdict(answer):
+    """Anchored YES/NO verdict. Substring matching confirmed answers like
+    'yesterday' or 'NOT YES'; anything not starting with YES/NO is unjudged."""
+    m = re.match(r'[^A-Z]*(YES|NO)\b', (answer or '').upper())
+    if not m:
+        return None
+    return m.group(1) == 'YES'
 
 def candidate_key(exchange):
     """Screening-state key for a candidate — MUST match the drain body's
@@ -111,7 +120,7 @@ def load_judged_keys():
     rather than skipping candidates on a guess."""
     state_file = os.environ.get('SCREENING_STATE', '')
     if not state_file:
-        ws = os.environ.get('WORKSPACE', '') or os.path.expanduser('~/.juno-brain/workspace')
+        ws = os.environ.get('WORKSPACE', '') or os.path.expanduser('~/workspace/harness')
         state_file = os.path.join(ws, 'memory', 'errors-screening-state.json')
     try:
         with open(state_file) as f:
@@ -178,9 +187,10 @@ for exchange in to_ask:
 
     answer = classify_exchange(prompt)
 
-    if answer:
+    verdict = parse_verdict(answer) if answer else None
+    if verdict is not None:
         stats['juno'] = stats.get('juno', 0) + 1
-        if 'YES' in answer:
+        if verdict:
             confirmed.append(exchange)
     else:
         # C-01: Juno could not answer — the exchange is UNJUDGED, never

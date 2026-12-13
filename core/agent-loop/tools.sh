@@ -135,7 +135,7 @@ agent_tool_run() {
 
       # Resolve relative to WORKSPACE if not absolute
       local resolved ws
-      ws="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+      ws="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
       if [[ "$script_path" = /* ]]; then
         resolved="$script_path"
       elif [[ "$script_path" == */* ]]; then
@@ -181,7 +181,7 @@ agent_tool_run() {
 
       # Execute: capture output, return as JSON result
       local output
-      output=$(WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}" bash "$resolved" "${script_args[@]}" 2>&1 | head -c 2000) || {
+      output=$(WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}" bash "$resolved" "${script_args[@]}" 2>&1 | head -c 2000) || {
         echo "{\"tool_error\":\"run_suite_script\",\"reason\":\"exit code $?\"}"
         return 0
       }
@@ -231,8 +231,9 @@ cl = float('$conflict_load')
 el = float('$exec_e')
 er = float('$recent_errors')
 et = float('$recent_total') if float('$recent_total') > 0 else 1.0
+import math
 raw = 1.0 - (cl * 0.3) - (el * 0.2) - ((er / et) * 0.5)
-print(max(0.0, min(1.0, round(raw, 3))))
+print(max(0.0, min(1.0, round(raw, 3))) if math.isfinite(raw) else 0.5)
 " 2>/dev/null || echo "0.5")
       printf '{"confidence":%s,"conflictLoad":%s,"executiveLoad":%s,"recentErrors":%s,"note":"synthesized from ACC conflict + PFC load + error history"}' \
         "$confidence" "$conflict_load" "$exec_e" "$recent_errors"

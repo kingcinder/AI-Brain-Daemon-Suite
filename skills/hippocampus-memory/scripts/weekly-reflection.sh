@@ -11,7 +11,8 @@
 
 set -u
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 export WORKSPACE
 
 OC_BIN="$(command -v openclaw 2>/dev/null || echo "$HOME/.local/bin/openclaw")"
@@ -20,4 +21,4 @@ if [ ! -x "$OC_BIN" ]; then
   exit 1
 fi
 
-"$OC_BIN" sessions:spawn --label hippocampus_weekly_reflection --task "Run hippocampus WEEKLY REFLECTION (Sunday, after consolidation): 1. Read this week's consolidated memories and daily notes in ~/.openclaw/workspace/memory 2. Follow skills/hippocampus-memory/prompts/self-reflect.md and prompts/weekly-reflection-event.md: find patterns, themes, growth edges, unresolved loops across the week 3. Note where the week's record disagrees with long-term memory and flag it explicitly rather than smoothing it over 4. Write the reflection into the weekly section of the core memory file 5. Report the three sharpest observations"
+"$OC_BIN" sessions:spawn --label hippocampus_weekly_reflection --task "Run hippocampus WEEKLY REFLECTION (Sunday, after consolidation): 1. Read this week's consolidated memories and daily notes in $WORKSPACE/memory 2. Follow skills/hippocampus-memory/prompts/self-reflect.md and prompts/weekly-reflection-event.md: find patterns, themes, growth edges, unresolved loops across the week 3. Note where the week's record disagrees with long-term memory and flag it explicitly rather than smoothing it over 4. Write the reflection into the weekly section of the core memory file 5. Report the three sharpest observations"

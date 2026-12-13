@@ -119,17 +119,20 @@ logging.basicConfig(
 logging.Formatter.converter = time.gmtime
 log = logging.getLogger("deep-brain-kernel")
 
-WORKSPACE = Path(os.environ.get("WORKSPACE", str(Path.home() / ".juno-brain" / "workspace")))
+WORKSPACE = Path(os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or str(Path.home() / "workspace" / "harness"))
 SKILLS_DIR = WORKSPACE / "skills"
 
 # ROADMAP M3 + Gap-2 follow-on, Juno-direct (2026-11-20): there is exactly
 # one spawn provider — Juno herself, through her internal agentic loop
 # (tool use + session memory, core/agent-loop/agent-loop.sh), dispatched by
-# core/spawn/spawn-provider.sh. Any other SPAWN_PROVIDER value is unknown:
-# warn and use juno — never fail to launch.
+# core/spawn/spawn-provider.sh. "atlas" is accepted as the current helm's
+# name for the same provider (F7): it is kept as the recorded provider
+# label, and mapped to "juno" only in the env handed to the shim, which
+# knows that one name. Any other SPAWN_PROVIDER value is unknown: warn
+# and use juno — never fail to launch.
 SPAWN_PROVIDER = os.environ.get("SPAWN_PROVIDER", "juno").strip().lower()
-if SPAWN_PROVIDER != "juno":
-    log.warning("unknown SPAWN_PROVIDER '%s' — Juno is the only provider; using juno", SPAWN_PROVIDER)
+if SPAWN_PROVIDER not in ("juno", "atlas"):
+    log.warning("unknown SPAWN_PROVIDER '%s' — expected juno|atlas; using juno", SPAWN_PROVIDER)
     SPAWN_PROVIDER = "juno"
 SPAWN_PROVIDER_SHIM = Path(__file__).resolve().parent / "core" / "spawn" / "spawn-provider.sh"
 
@@ -1511,7 +1514,9 @@ async def run_spawn(job: Job, vram_limit: float, spawn_timeout: float,
         task_text = _augment_spawn_task(job.target, active_goals)
         env = os.environ.copy()
         env["WORKSPACE"] = str(WORKSPACE)
-        env["SPAWN_PROVIDER"] = SPAWN_PROVIDER
+        # Shim knows only "juno"; atlas is the same provider under the
+        # current helm name (see SPAWN_PROVIDER note at module top).
+        env["SPAWN_PROVIDER"] = "juno" if SPAWN_PROVIDER == "atlas" else SPAWN_PROVIDER
         # AUDIT Gap 2: Juno spawn jobs get a STABLE session id derived from
         # the job name, so a recurring spawn job (e.g. acc_error_analysis)
         # remembers its prior turns across scheduled runs — session memory
@@ -1774,7 +1779,7 @@ def print_brain_state() -> int:
     import json as _json
     import os as _os
 
-    mem = _os.environ.get("WORKSPACE", _os.path.expanduser("~/.juno-brain/workspace")) + "/memory"
+    mem = (_os.environ.get("BRAIN_WORKSPACE") or _os.environ.get("WORKSPACE") or _os.path.expanduser("~/workspace/harness")) + "/memory"
 
     def read(path, default):
         p = _os.path.join(mem, path)

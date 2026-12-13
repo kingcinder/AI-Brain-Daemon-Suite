@@ -19,7 +19,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 G=""
 Q=""
 I_SEC=""
@@ -83,6 +83,9 @@ from datetime import datetime, timezone
 G = float(os.environ["G"])
 Q = float(os.environ["Q"])
 I = float(os.environ["I_SEC"])
+if not all(math.isfinite(v) and v >= 0 for v in (G, Q, I)):
+    raise SystemExit("calc-executive-load: goals/queue/i-sec must be "
+                     "finite and non-negative")
 tick = int(float(os.environ.get("TICK") or 0))
 
 E_raw = (G * 0.06) + (Q * 0.12) + (I / 25.0)

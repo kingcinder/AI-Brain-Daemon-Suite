@@ -1,0 +1,28 @@
+"""Current Womb identities, with legacy gate-signer compatibility.
+
+New records are authored by Atlas and escalated to Cody; the gate
+signer is ``atlas-gate``. Records already signed ``juno-gate`` remain
+valid (signed history is never rewritten), so every signer check
+accepts both — and every independence check excludes both, plus the
+bare author names, so a legacy identity cannot pose as an
+independent reader/measurer/reviewer either.
+"""
+
+AUTHOR = "atlas"
+OWNER = "cody"
+GATE = "atlas-gate"
+LEGACY_GATE = "juno-gate"
+GATE_SIGNERS = frozenset({GATE, LEGACY_GATE})
+# Identities that are never "independent" of the Womb/gate.
+GATE_IDENTITIES = frozenset({AUTHOR, GATE, "juno", LEGACY_GATE})
+# codypc's current Windows hostname (verified by the stability
+# identity tests); the older DESKTOP-B6NEHFT install is gone.
+EXPECTED_HOST = "DESKTOP-D5EBT8P"
+
+
+def is_gate_signer(value) -> bool:
+    return value in GATE_SIGNERS
+
+
+def is_gate_identity(value) -> bool:
+    return isinstance(value, str) and value.strip().lower() in GATE_IDENTITIES

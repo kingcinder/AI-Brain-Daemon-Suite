@@ -10,8 +10,9 @@ thalamic gate. No side channels.
 
 Mandatory envelope fields (gate rejects any unit missing one):
   signal_id   unique id for this unit
-  origin      external | organ | juno | job | supra
-  source_id   who/what produced it (skill name, job name, "juno", ...)
+  origin      external | organ | atlas | juno | job | supra
+              ("juno" kept for legacy producers; new work is "atlas")
+  source_id   who/what produced it (skill name, job name, "atlas", ...)
   ts          ISO-8601 UTC timestamp
   type        unit type (e.g. "signal", "proposal.defect-fix", "ask")
   urgency     routine | elevated | critical
@@ -32,7 +33,7 @@ Subcommands:
             Prints a receipt JSON. Exit 3 on rejection (nothing routed).
 
 Workspace resolution mirrors the openclaw shim: $BRAIN_WORKSPACE, else
-$WORKSPACE, else $OPENCLAW_WORKSPACE, else ~/.juno-brain/workspace.
+$WORKSPACE, else ~/workspace/harness.
 """
 import json
 import os
@@ -42,17 +43,17 @@ import sys
 
 MANDATORY = ["signal_id", "origin", "source_id", "ts", "type",
              "urgency", "destination", "provenance", "payload_ref"]
-ORIGINS = {"external", "organ", "juno", "job", "supra"}
+ORIGINS = {"external", "organ", "atlas", "juno", "job", "supra"}
 URGENCIES = {"routine", "elevated", "critical"}
 BUILTIN_DESTINATIONS = {"helm-queue", "brain-signals"}
 
 
 def workspace():
-    for var in ("BRAIN_WORKSPACE", "WORKSPACE", "OPENCLAW_WORKSPACE"):
+    for var in ("BRAIN_WORKSPACE", "WORKSPACE"):
         val = os.environ.get(var)
         if val:
             return val
-    return os.path.expanduser("~/.juno-brain/workspace")
+    return os.path.expanduser("~/workspace/harness")
 
 
 def registry_destinations(ws):
@@ -74,6 +75,14 @@ def validate(env, ws):
     for field in MANDATORY:
         if field not in env or env[field] in (None, ""):
             reasons.append(f"missing mandatory field: {field}")
+    if reasons:
+        return reasons
+    # Type-check before set membership: an unhashable origin/urgency/
+    # destination (list/dict) must be a clean rejection, not a TypeError.
+    for _f in ("origin", "urgency", "destination", "signal_id", "source_id",
+               "ts", "type", "payload_ref"):
+        if not isinstance(env[_f], str):
+            reasons.append(f"{_f} must be a string: {env[_f]!r}")
     if reasons:
         return reasons
     if env["origin"] not in ORIGINS:

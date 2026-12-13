@@ -52,6 +52,9 @@ READ_SYSTEM_FROM_STDIN=false
 
 while [[ $# -gt 0 ]]; do
   case $1 in
+    --system|--system-file|--user|--user-file|--timeout|--retries)
+      if [[ $# -lt 2 ]]; then echo "❌ juno-ask.sh: $1 requires a value" >&2; exit 2; fi
+      ;;&
     --system) SYSTEM_PROMPT="$2"; shift 2 ;;
     --system-stdin) READ_SYSTEM_FROM_STDIN=true; shift ;;
     --system-file) SYSTEM_FILE="$2"; shift 2 ;;
@@ -60,9 +63,18 @@ while [[ $# -gt 0 ]]; do
     --timeout) TIMEOUT="$2"; shift 2 ;;
     --retries) RETRIES="$2"; shift 2 ;;
     --json) JSON_MODE=true; shift ;;
-    *) shift ;;
+    *) echo "❌ juno-ask.sh: unknown option: $1" >&2; exit 2 ;;
   esac
 done
+
+# Validate numeric bounds BEFORE the poll loop: a non-numeric TIMEOUT made
+# the [ -ge ] test error on every poll and the loop never timed out.
+if ! [[ "$TIMEOUT" =~ ^[0-9]+$ ]]; then
+  echo "❌ juno-ask.sh: --timeout must be a non-negative integer (got: $TIMEOUT)" >&2; exit 2
+fi
+if ! [[ "$RETRIES" =~ ^[0-9]+$ ]]; then
+  echo "❌ juno-ask.sh: --retries must be a non-negative integer (got: $RETRIES)" >&2; exit 2
+fi
 
 # Only read from stdin if explicitly requested via --system-stdin. Auto-detecting
 # "is stdin piped" via [ ! -t 0 ] is NOT safe here: plenty of non-interactive
@@ -97,7 +109,7 @@ fi
 # the queue is unavailable, the script exits 1 and the caller's existing
 # fallback engages — a job never hangs waiting for a drain.
 OC_BIN="$(command -v openclaw 2>/dev/null || echo "$HOME/.local/bin/openclaw")"
-WS_DIR="${BRAIN_WORKSPACE:-${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.juno-brain/workspace}}}"
+WS_DIR="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 
 if [ ! -x "$OC_BIN" ] || [ ! -d "$WS_DIR/memory" ]; then
   echo "❌ juno-ask.sh: helm queue unavailable (shim or workspace missing) — caller's fallback engages" >&2
@@ -188,8 +200,7 @@ while [ "$ATTEMPT" -le "$RETRIES" ]; do
     # answer whose merge landed right at the boundary is not lost (the
     # recurring "answer landed N seconds late" failure shape).
     if [ "$TIMED_OUT" = true ]; then
-      OUT=$(WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:result "$QID" 2>/dev/null)
-      if [ $? -eq 0 ]; then
+      if OUT=$(WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" juno:result "$QID" 2>/dev/null); then
         printf '%s' "$OUT"
         exit 0
       fi

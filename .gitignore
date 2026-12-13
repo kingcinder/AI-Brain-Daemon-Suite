@@ -25,6 +25,8 @@ id_ed25519*
 *.lock
 *.tmp
 *.bak
+*.bak-aibrain-*
+proxy.env
 
 # Live harness runtime state — never commit the running brain's memory,
 # generated dashboard, or generated organ state faces (2026-11-20 sync)

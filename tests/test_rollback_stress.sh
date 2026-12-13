@@ -103,4 +103,4 @@ echo
 echo "─────────────────────────────────────────"
 echo "Rollback Stress Tests: $PASS passed, $FAIL failed"
 echo "─────────────────────────────────────────"
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

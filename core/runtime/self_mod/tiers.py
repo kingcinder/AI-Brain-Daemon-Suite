@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import enum
 import fnmatch
+import posixpath
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -60,6 +61,12 @@ SUITE_IMMUTABLE_PATTERNS = (
     "core/sandbox/sandbox-run.sh",
     "core/executive-load/calc-executive-load.sh",
     "core/self-mod/*",
+    # Gate/signaling/provenance/snapshot: the machinery every proposal
+    # trusts — never a self-mod target (P6 C1).
+    "core/gate/*",
+    "core/signaling/*",
+    "core/provenance/*",
+    "core/snapshot/*",
 )
 
 IMMUTABLE_PATTERNS = TRUST_ANCHOR_PATTERNS + SUITE_IMMUTABLE_PATTERNS
@@ -70,30 +77,57 @@ class ImmutableTargetError(Exception):
 
 
 def _normalize_target(target: str) -> str:
-    """Strip scope prefixes (``skills:``, ``memory:``, ``cron:``, ``file:``)
+    """Canonical spelling for immutable matching.
+
+    Strips scope prefixes (``skills:``, ``memory:``, ``cron:``, ``file:``)
     so ``skills:core/runtime/contract.py`` and bare
-    ``core/runtime/contract.py`` screen identically."""
-    t = target.strip().replace("\\", "/").lstrip("/")
+    ``core/runtime/contract.py`` screen identically, then lexically
+    collapses ``//``, ``./`` and ``x/../`` components and case-folds —
+    ``core//runtime/contract.py``, ``core/./runtime/contract.py``,
+    ``core/x/../runtime/contract.py`` and ``CORE/RUNTIME/CONTRACT.PY``
+    are the same file on any filesystem this runs on and must screen
+    identically (P6 C4). Leading ``../`` is preserved by normpath; the
+    suffix match in is_immutable_target still catches it."""
+    t = target.strip().replace("\\", "/")
     for scope in ("skills:", "memory:", "cron:", "file:", "plan:"):
-        if t.startswith(scope):
+        if t.lower().startswith(scope):
             t = t[len(scope):]
             break
-    return t.lstrip("/")
+    t = posixpath.normpath(t) if t.strip("/") else t
+    return t.casefold()
 
 
 def is_immutable_target(target: str) -> str | None:
     """Return the matched immutable pattern, or None. Suffix matching
     catches absolute/differently-rooted paths to the same file."""
     norm = _normalize_target(target)
+    # Journal history at any depth (memory/journal/..., x/journal/...):
+    # the "journal/*" pattern alone only anchors at the root.
+    if "journal" in norm.split("/"):
+        return "journal/*"
     for pat in IMMUTABLE_PATTERNS:
-        if fnmatch.fnmatch(norm, pat):
+        pat_cf = pat.casefold()
+        if fnmatch.fnmatchcase(norm, pat_cf):
             return pat
         # Suffix match: any trailing path components equal to the pattern's
-        # literal (non-glob) form.
-        literal = pat.replace("*", "")
+        # literal (non-glob) form (absolute/differently-rooted spellings).
+        literal = pat_cf.replace("*", "")
         if literal and (norm == literal.rstrip("/")
                         or norm.endswith("/" + literal.rstrip("/"))):
             return pat
+        # Glob-directory suffix: .../core/gate/envelope.py under any root.
+        if pat_cf.endswith("/*"):
+            prefix = pat_cf[:-1]  # core/gate/
+            if ("/" + prefix) in ("/" + norm) and \
+                    (norm == prefix.rstrip("/")
+                     or norm.startswith(prefix)
+                     or ("/" + prefix) in ("/" + norm + "/")):
+                # Only when the glob dir is a whole component sequence.
+                parts = norm.split("/")
+                dir_parts = prefix.rstrip("/").split("/")
+                if any(parts[i:i + len(dir_parts)] == dir_parts
+                       for i in range(len(parts) - len(dir_parts) + 1)):
+                    return pat
     return None
 
 

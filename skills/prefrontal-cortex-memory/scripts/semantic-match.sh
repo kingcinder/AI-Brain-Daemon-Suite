@@ -114,17 +114,21 @@ fi
 # gave false positives for values that were NOT in the array. The correct
 # idiom is capturing the value into a variable, then `any(. == $that_var)`
 # over the candidate array.
+# PF-02: indices must be integers (a float like 0.5 crashed decide.sh on
+# goals[0.5]) and duplicate matches are deduped so a repeated match
+# cannot multiply its boost/suppression.
 VALIDATED=$(echo "$CLEANED" | jq -c --argjson options "$OPTIONS_JSON" --argjson goalCount "$GOAL_COUNT" --argjson inhCount "$INHIBITION_COUNT" '
   ($options | map(.id)) as $validIds |
+  def is_index($count): (type == "number") and (. == floor) and (. >= 0) and (. < $count);
   {
-    goal_matches: [ .goal_matches[]? | select(
-        (.goal_index | type == "number") and (.goal_index >= 0) and (.goal_index < $goalCount) and
+    goal_matches: ([ .goal_matches[]? | select(
+        (.goal_index | is_index($goalCount)) and
         (.option_id | type == "string") and (.option_id as $oid | ($validIds | any(. == $oid)))
-      ) ],
-    inhibition_matches: [ .inhibition_matches[]? | select(
-        (.inhibition_index | type == "number") and (.inhibition_index >= 0) and (.inhibition_index < $inhCount) and
+      ) | {goal_index, option_id} ] | unique_by([.goal_index, .option_id])),
+    inhibition_matches: ([ .inhibition_matches[]? | select(
+        (.inhibition_index | is_index($inhCount)) and
         (.option_id | type == "string") and (.option_id as $oid | ($validIds | any(. == $oid)))
-      ) ]
+      ) | {inhibition_index, option_id} ] | unique_by([.inhibition_index, .option_id]))
   }
 ' 2>/dev/null)
 

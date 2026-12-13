@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Relocation banner below claims `~/.agents/skills/serpent-circle`; that path, `skills/serpent-circle`, and `tests/test_serpent_circle.sh` are all absent on this host 2026-12-13, so the re-run command is dead here; 309 shell/4 Python and 52/52 counts are stale. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Serpent Circle — Renovation Pass 2026-08-25
 
 > **RELOCATED 2026-08-26:** the Serpent Circle skill no longer lives in this

@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Body contradicts itself on serpent-circle location (live symlink into repo vs removed/standalone); verified 2026-12-13: no `skills/serpent-circle`, no `tests/test_serpent_circle.sh`, no `~/.agents/skills/serpent-circle` on this host; 'Manifests: all PASS' does not hold for the current 22 skills (see counts). Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Serpent Circle — Real-Run Policy Pass 2026-08-26
 
 > **RELOCATED 2026-08-26:** the Serpent Circle skill no longer lives in this

@@ -37,11 +37,11 @@ MAX_ATTEMPTS = 3
 
 
 def workspace():
-    for var in ("BRAIN_WORKSPACE", "WORKSPACE", "OPENCLAW_WORKSPACE"):
+    for var in ("BRAIN_WORKSPACE", "WORKSPACE"):
         val = os.environ.get(var)
         if val:
             return val
-    return os.path.expanduser("~/.openclaw/workspace")
+    return os.path.expanduser("~/.juno-brain/workspace-shadow")
 
 
 WS = workspace()

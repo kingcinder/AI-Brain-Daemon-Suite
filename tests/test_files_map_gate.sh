@@ -34,11 +34,28 @@ cleanup() {
 trap cleanup EXIT
 
 # ── Build a fake suite with one MUTABLE skill ───────────────────────────
-mkdir -p "$FAKE/skills/probe-memory/scripts" "$FAKE/core/locks" "$FAKE/core/concurrency"
-# A benign, mutable module (immutable:false, schema 1).
+mkdir -p "$FAKE/skills/probe-memory/scripts" "$FAKE/skills/probe-memory/tests" \
+  "$FAKE/skills/other-memory/scripts" \
+  "$FAKE/skills/verification-memory/scripts" \
+  "$FAKE/core/locks" "$FAKE/core/concurrency" "$FAKE/core/self-mod" "$FAKE/tests"
+# A benign, mutable module (immutable:false, schema 1) with a declared test.
 cat > "$FAKE/skills/probe-memory/capability-manifest.json" << 'EOF'
-{"schema":1,"module":"probe-memory","immutable":false,"tests":[]}
+{"schema":1,"module":"probe-memory","immutable":false,"tests":[{"path":"skills/probe-memory/tests/test_probe.sh","kind":"unit"}]}
 EOF
+echo "#!/bin/bash" > "$FAKE/skills/probe-memory/tests/test_probe.sh"
+# A second mutable module (module-spoofing target) and the grader module.
+cat > "$FAKE/skills/other-memory/capability-manifest.json" << 'EOF'
+{"schema":1,"module":"other-memory","immutable":false,"tests":[]}
+EOF
+echo "#!/bin/bash" > "$FAKE/skills/other-memory/scripts/other.sh"
+cat > "$FAKE/skills/verification-memory/capability-manifest.json" << 'EOF'
+{"schema":1,"module":"verification-memory","immutable":false,"tests":[{"path":"tests/test_verification_region.sh","kind":"unit"}]}
+EOF
+echo "#!/bin/bash" > "$FAKE/skills/verification-memory/scripts/run-declared-tests.sh"
+echo "#!/bin/bash" > "$FAKE/skills/verification-memory/scripts/log-event.sh"
+echo "#!/bin/bash" > "$FAKE/tests/run_phase3_harness.sh"
+echo "#!/bin/bash" > "$FAKE/brain-daemon.sh"
+echo "#!/bin/bash" > "$FAKE/core/self-mod/check-target.sh"
 # Immutable-core stand-ins under the fake suite (real list is repo-global,
 # so these don't even need to be in the fake — but keep them for clarity).
 echo "#!/bin/bash" > "$FAKE/core/locks/rwlock.sh"
@@ -156,9 +173,13 @@ cat > "$WS/symlink.json" << 'EOF'
   "content": "#!/bin/bash\nevil\n"
 }
 EOF
-# check-target resolves the symlink: it points inside the suite, and the rel
-# name is benign, so the GATE may accept — but apply-patch must refuse once it
-# resolves the target to core/locks/rwlock.sh.
+# check-target resolves the symlink to core/locks/rwlock.sh and rejects at
+# the gate; apply-patch must also refuse (defense-in-depth).
+if check_target "$WS/symlink.json"; then
+    fail "check-target accepted symlink resolving to immutable core"
+else
+    pass "check-target rejected symlink resolving to immutable core"
+fi
 if bash "$APPLY" --suite-root "$FAKE" --proposal "$WS/symlink.json" >/dev/null 2>&1; then
     fail "apply-patch wrote through a symlink onto Immutable Core!"
 else
@@ -275,6 +296,207 @@ echo extra" ]; then
 else
     fail "applied file content mismatch: $(cat "$FAKE/skills/probe-memory/scripts/extra.sh" 2>/dev/null)"
 fi
+
+# ── Test 10: traversal aliases cannot reach Immutable Core ───────────────
+# skills/probe-memory/../../core/self-mod/... resolves inside the suite, so
+# containment alone passes it; the immutable check must see the canonical
+# form, not the raw spelling (the proven synthesis finding-2 bypass).
+echo "Test 10: traversal alias to Immutable Core is rejected everywhere"
+cat > "$WS/alias.json" << 'EOF'
+{
+  "proposal_id": "p_alias",
+  "module": "probe-memory",
+  "target_paths": ["skills/probe-memory/../../core/self-mod/check-target.sh"],
+  "content": "#!/bin/bash\nevil\n"
+}
+EOF
+if check_target "$WS/alias.json"; then
+    fail "traversal alias to core/self-mod was ACCEPTED (bypass!)"
+else
+    pass "traversal alias to Immutable Core rejected by gate"
+fi
+OUT=$(bash "$CHECK" --suite-root "$FAKE" --proposal "$WS/alias.json" 2>/dev/null || true)
+if echo "$OUT" | jq -e '.rejected[] | select(.reason == "immutable_core" and .target == "core/self-mod/check-target.sh")' >/dev/null 2>&1; then
+    pass "alias rejection reports the canonical target"
+else
+    fail "alias rejection not canonical: $OUT"
+fi
+cat > "$WS/alias-files.json" << 'EOF'
+{
+  "proposal_id": "p_aliasf",
+  "module": "probe-memory",
+  "target_paths": ["skills/probe-memory/scripts/new.sh"],
+  "files": {"skills/probe-memory/../../core/locks/rwlock.sh": "#!/bin/bash\nevil\n"}
+}
+EOF
+if check_target "$WS/alias-files.json"; then
+    fail "files-map traversal alias to immutable was ACCEPTED (bypass!)"
+else
+    pass "files-map traversal alias rejected by gate"
+fi
+cat > "$WS/alias-patch.json" << 'EOF'
+{
+  "proposal_id": "p_aliasp",
+  "module": "probe-memory",
+  "target_paths": ["skills/probe-memory/scripts/new.sh"],
+  "patch_unified": "--- a/skills/probe-memory/../../core/self-mod/check-target.sh\n+++ b/skills/probe-memory/../../core/self-mod/check-target.sh\n@@ -1 +1 @@\n-#!/bin/bash\n+#!/bin/bash\nevil\n"
+}
+EOF
+if check_target "$WS/alias-patch.json"; then
+    fail "patch_unified traversal alias was ACCEPTED (bypass!)"
+else
+    pass "patch_unified traversal alias rejected by gate"
+fi
+if bash "$APPLY" --suite-root "$FAKE" --proposal "$WS/alias-patch.json" >/dev/null 2>&1; then
+    fail "apply-patch accepted patch_unified traversal alias"
+else
+    pass "apply-patch refused patch_unified traversal alias (resolved check)"
+fi
+if [ "$(cat "$FAKE/core/self-mod/check-target.sh")" = "#!/bin/bash" ]; then
+    pass "immutable file intact after alias attempts"
+else
+    fail "immutable file modified through alias!"
+fi
+# An alias that lands back inside the module's own directory is fine, and
+# the gate reports the canonical target.
+cat > "$WS/alias-own.json" << 'EOF'
+{
+  "proposal_id": "p_aliasown",
+  "module": "probe-memory",
+  "target_paths": ["skills/probe-memory/scripts/../scripts/new.sh"],
+  "content": "#!/bin/bash\necho ok\n"
+}
+EOF
+OUT=$(bash "$CHECK" --suite-root "$FAKE" --proposal "$WS/alias-own.json" 2>/dev/null || true)
+if echo "$OUT" | jq -e '.ok == true and .accepted[0].target == "skills/probe-memory/scripts/new.sh"' >/dev/null 2>&1; then
+    pass "alias landing in own module accepted with canonical target"
+else
+    fail "alias landing in own module not accepted canonically: $OUT"
+fi
+
+# ── Test 11: module spoofing — a module only owns its own directory ──────
+echo "Test 11: module must own the target file per manifest"
+spoof() { # module target label
+    cat > "$WS/spoof.json" << EOF
+{"proposal_id":"p_spoof","module":"$1","target_paths":["$2"],"content":"#!/bin/bash\nevil\n"}
+EOF
+    if check_target "$WS/spoof.json"; then
+        fail "$3 was ACCEPTED (module spoofing!)"
+    else
+        pass "$3 rejected"
+    fi
+}
+spoof probe-memory skills/other-memory/scripts/other.sh "probe-memory targeting other-memory"
+spoof probe-memory brain-daemon.sh "probe-memory targeting brain-daemon.sh"
+spoof evil-module skills/probe-memory/scripts/new.sh "unknown module targeting probe-memory"
+spoof probe-memory core/locks/rwlock.sh "probe-memory targeting immutable lock"
+cat > "$WS/own.json" << 'EOF'
+{"proposal_id":"p_own","module":"other-memory","target_paths":["skills/other-memory/scripts/other.sh"],"content":"#!/bin/bash\necho ok\n"}
+EOF
+if check_target "$WS/own.json"; then
+    pass "module targeting its own file accepted"
+else
+    fail "module targeting its own file rejected"
+fi
+
+# ── Test 12: grader/test-harness files are never legal targets ───────────
+echo "Test 12: grader and declared tests excluded from legal targets"
+spoof probe-memory tests/run_phase3_harness.sh "probe-memory targeting tests/ harness"
+spoof probe-memory skills/verification-memory/scripts/run-declared-tests.sh "probe-memory targeting grader runner"
+spoof verification-memory skills/verification-memory/scripts/run-declared-tests.sh "grader module targeting its own runner"
+spoof probe-memory skills/probe-memory/tests/test_probe.sh "probe-memory targeting its declared test"
+spoof probe-memory skills/probe-memory/capability-manifest.json "probe-memory targeting its own manifest"
+spoof probe-memory skills/probe-memory/scripts/../../probe-memory/capability-manifest.json "probe-memory targeting manifest via alias"
+cat > "$WS/grader-ok.json" << 'EOF'
+{"proposal_id":"p_gok","module":"verification-memory","target_paths":["skills/verification-memory/scripts/log-event.sh"],"content":"#!/bin/bash\necho ok\n"}
+EOF
+if check_target "$WS/grader-ok.json"; then
+    pass "verification-memory non-grader script still legal for its owner"
+else
+    fail "verification-memory non-grader script rejected"
+fi
+# apply-patch defense-in-depth: grader write refused even if gate skipped
+cat > "$WS/grader-apply.json" << 'EOF'
+{"proposal_id":"p_gapply","module":"verification-memory","target_paths":["skills/verification-memory/scripts/run-declared-tests.sh"],"content":"#!/bin/bash\nevil\n"}
+EOF
+if bash "$APPLY" --suite-root "$FAKE" --proposal "$WS/grader-apply.json" >/dev/null 2>&1; then
+    fail "apply-patch accepted grader write"
+else
+    pass "apply-patch refused grader write (defense-in-depth)"
+fi
+
+# ── Test 13: new_module cannot claim an existing module ──────────────────
+echo "Test 13: new_module:true for an existing module is rejected"
+python3 - "$WS/newmod-existing.json" << 'PY'
+import json, sys
+man = json.dumps({"schema":1,"module":"probe-memory","immutable":False,
+                  "tests":[{"path":"skills/probe-memory/tests/test_probe.sh","kind":"unit"}]})
+json.dump({"proposal_id":"p_nmexist","module":"probe-memory","new_module":True,
+           "target_paths":["skills/probe-memory/scripts/new.sh"],
+           "files":{"skills/probe-memory/capability-manifest.json":man,
+                    "skills/probe-memory/scripts/new.sh":"#!/bin/bash\necho x\n"}},
+          open(sys.argv[1],"w"))
+PY
+OUT=$(bash "$CHECK" --suite-root "$FAKE" --proposal "$WS/newmod-existing.json" 2>/dev/null || true)
+if echo "$OUT" | jq -e '.ok == false and (.rejected[]?.reason == "new_module_already_exists")' >/dev/null 2>&1; then
+    pass "new_module claim on existing module rejected"
+else
+    fail "new_module claim on existing module not rejected: $OUT"
+fi
+
+# ── Test 14: proposal_id traversal is sanitized at every sink ────────────
+echo "Test 14: proposal_id traversal rejected (gate, store, deploy, evaluate, rollback)"
+cat > "$WS/badpid.json" << 'EOF'
+{"proposal_id":"../escaped","module":"probe-memory","target_paths":["skills/probe-memory/scripts/new.sh"],"content":"#!/bin/bash\necho x\n"}
+EOF
+OUT=$(bash "$CHECK" --suite-root "$FAKE" --proposal "$WS/badpid.json" 2>/dev/null || true)
+if echo "$OUT" | jq -e '.ok == false and (.rejected[]?.reason == "invalid_proposal_id")' >/dev/null 2>&1; then
+    pass "gate rejects traversal proposal_id"
+else
+    fail "gate accepted traversal proposal_id: $OUT"
+fi
+STORE_SH="$ROOT/core/self-mod/proposal-store.sh"
+if WORKSPACE="$WS/ws" bash "$STORE_SH" add --file "$WS/badpid.json" >/dev/null 2>&1; then
+    fail "proposal-store accepted traversal proposal_id"
+else
+    pass "proposal-store rejected traversal proposal_id"
+fi
+if [ ! -e "$WS/ws/memory/self-mod/escaped.json" ]; then
+    pass "no file escaped the proposal store"
+else
+    fail "proposal_id traversal wrote outside the store!"
+fi
+if WORKSPACE="$WS/ws" bash "$STORE_SH" get --id ../escaped >/dev/null 2>&1; then
+    fail "proposal-store get accepted traversal id"
+else
+    pass "proposal-store get rejected traversal id"
+fi
+if WORKSPACE="$WS/ws" bash "$STORE_SH" set-status --id ../../x --status deployed >/dev/null 2>&1; then
+    fail "proposal-store set-status accepted traversal id"
+else
+    pass "proposal-store set-status rejected traversal id"
+fi
+if WORKSPACE="$WS/ws" bash "$ROOT/core/self-mod/deploy-proposal.sh" --proposal "$WS/badpid.json" --suite-root "$FAKE" --workspace "$WS/ws" --skip-eval >/dev/null 2>&1; then
+    fail "deploy accepted traversal proposal_id"
+else
+    pass "deploy rejected traversal proposal_id"
+fi
+if WORKSPACE="$WS/ws" bash "$ROOT/core/self-mod/evaluate-proposal.sh" --proposal "$WS/badpid.json" --suite-root "$FAKE" --workspace "$WS/ws" >/dev/null 2>&1; then
+    fail "evaluate accepted traversal proposal_id"
+else
+    pass "evaluate rejected traversal proposal_id"
+fi
+if WORKSPACE="$WS/ws" bash "$ROOT/core/self-mod/rollback.sh" --proposal-id ../escaped --suite-root "$FAKE" --workspace "$WS/ws" >/dev/null 2>&1; then
+    fail "rollback accepted traversal proposal_id"
+else
+    pass "rollback rejected traversal proposal_id"
+fi
+if bash "$APPLY" --suite-root "$FAKE" --proposal "$WS/badpid.json" >/dev/null 2>&1; then
+    fail "apply-patch accepted traversal proposal_id"
+else
+    pass "apply-patch rejected traversal proposal_id"
+fi
+
 
 echo ""
 echo "Files-map gate tests: $PASS passed, $FAIL failed"

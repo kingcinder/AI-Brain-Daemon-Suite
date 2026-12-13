@@ -8,6 +8,7 @@ import os
 import pathlib
 import re
 import time
+from collections import Counter
 from typing import Any, Iterator
 from zoneinfo import ZoneInfo
 
@@ -20,7 +21,17 @@ try:
 except Exception:  # Windows dev hosts may lack IANA data; deployment uses system zoneinfo.
     LA = dt.timezone(dt.timedelta(hours=-8), "PST")
 FIDELITY = {"verbatim", "transcript", "paraphrase"}
-SPEAKERS = {"dither", "juno", "worker", "system"}
+# atlas/cody are the current speakers; dither/juno remain valid so records
+# already in the ledger (and citations to them) keep verifying. New ingest
+# attributes atlas/cody (see ingest._speaker); speaker_raw preserves the
+# original role label either way.
+SPEAKERS = {"atlas", "cody", "dither", "juno", "worker", "system"}
+LEGACY_SPEAKER = {"dither": "cody", "juno": "atlas"}
+
+
+def canonical_speaker(speaker: Any) -> Any:
+    """Map a legacy speaker label to its current equivalent (identity else)."""
+    return LEGACY_SPEAKER.get(speaker, speaker)
 CHAT_KINDS = {"main", "side", "voice", "external"}
 SOURCES = {"runtime_db", "wiresweep", "corpus", "sidechat", "voice_ingress",
            "legacy_store", "daily_file", "memory_md", "journal", "manifest"}
@@ -65,6 +76,72 @@ def local_timestamp(ts_utc: str) -> str:
     return value.strftime("%Y-%m-%dT%H:%M:%S.%f")[:23] + value.strftime("%z")[:3] + ":" + value.strftime("%z")[3:]
 
 
+
+
+def validate_record(row: Any, *, staged: bool = False) -> None:
+    """Raise ValueError unless row is a well-formed ledger record.
+
+    append_batch runs this on every record BEFORE staging/appending
+    anything (MW-02): an invalid record must never reach the ledger,
+    where it would crash manifest accounting after commit and wedge
+    every retry of the pending batch identically.
+    """
+    if not isinstance(row, dict):
+        raise ValueError("record is not an object")
+    if row.get("fidelity") not in FIDELITY:
+        raise ValueError(f"invalid fidelity: {row.get('fidelity')!r}")
+    if row.get("speaker") not in SPEAKERS:
+        raise ValueError(f"invalid speaker: {row.get('speaker')!r}")
+    if row.get("chat_kind") not in CHAT_KINDS:
+        raise ValueError(f"invalid chat_kind: {row.get('chat_kind')!r}")
+    if not isinstance(row.get("chat_id"), str) or not row["chat_id"]:
+        raise ValueError("invalid chat_id")
+    if not isinstance(row.get("text"), str):
+        raise ValueError("text must be a string")
+    if hashlib.sha256(row["text"].encode("utf-8")).hexdigest() != row.get("text_sha256"):
+        raise ValueError("text_sha256 mismatch")
+    sources = row.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise ValueError("sources must be a non-empty list")
+    for provenance in sources:
+        if not isinstance(provenance, dict) or provenance.get("source") not in SOURCES:
+            raise ValueError(f"invalid provenance source: "
+                             f"{provenance.get('source') if isinstance(provenance, dict) else provenance!r}")
+        if not isinstance(provenance.get("source_locator"), str) \
+                or not provenance["source_locator"]:
+            raise ValueError("provenance source_locator must be a non-empty string")
+    ts_utc = row.get("ts_utc")
+    if not isinstance(ts_utc, str):
+        raise ValueError("ts_utc must be a string")
+    try:
+        stamp = dt.datetime.fromisoformat(ts_utc.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(f"invalid ts_utc: {ts_utc!r}") from None
+    if stamp.tzinfo is None:
+        raise ValueError("ts_utc has no timezone")
+    if staged:
+        if row.get("v") != 1 or not isinstance(row.get("seq"), int) \
+                or isinstance(row.get("seq"), bool) or row["seq"] < 1:
+            raise ValueError("staged record has invalid v/seq")
+        if row.get("hash") != record_hash(row):
+            raise ValueError("staged record hash mismatch")
+
+
+def _validate_counts(*, records_len: int, merged_into_existing: Any,
+                     text_conflicts: Any,
+                     input_counts: dict[str, int] | None) -> None:
+    for name, value in (("merged_into_existing", merged_into_existing),
+                        ("text_conflicts", text_conflicts)):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ValueError(f"{name} must be a non-negative integer")
+    if text_conflicts > records_len:
+        raise ValueError("text_conflicts exceeds record count")
+    if input_counts is not None:
+        if not isinstance(input_counts, dict):
+            raise ValueError("input_counts must be an object")
+        for name, value in input_counts.items():
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                raise ValueError(f"input_counts[{name!r}] must be a non-negative integer")
 
 
 class WellStore:
@@ -116,6 +193,64 @@ class WellStore:
             os.fsync(target.fileno())
         return row["gap_id"]
 
+    @staticmethod
+    def _record_fingerprint(row: dict[str, Any]) -> tuple:
+        # Identity of a record for batch-collision checks. Deliberately
+        # excludes retrieved_at/hash/seq so a rebuilt retry of the same
+        # batch fingerprints identically to what was committed.
+        provenance = tuple(sorted(
+            (p.get("source"), p.get("source_id"), p.get("source_seq"),
+             p.get("source_locator"))
+            for p in row.get("sources") or [] if isinstance(p, dict)))
+        return (row.get("text_sha256"), row.get("speaker"), row.get("ts_utc"),
+                provenance)
+
+    def _check_committed_batch_collision(self, *, batch_id: str, source: str,
+                                         records: list[dict[str, Any]],
+                                         merged_into_existing: int,
+                                         input_counts: dict[str, int] | None,
+                                         source_locators: list[str] | None,
+                                         manifest: dict[str, Any]) -> None:
+        """A committed batch_id may only be replayed, never reused.
+
+        Returning the existing manifest for different incoming records
+        silently drops them. Identical retries (including a deduped
+        subset, where the rest merged into existing rows) stay
+        idempotent; anything else is a collision and must error so the
+        caller can suffix/retry under a fresh batch_id.
+        """
+        staging = self.manifests / "staging"
+        if (staging / f"{batch_id}.pending.json").exists():
+            return  # crash after manifest write: resume/cleanup replay
+        def collision(detail: str) -> ValueError:
+            return ValueError(
+                f"batch_id collision: {batch_id} already committed with "
+                f"different {detail}; refusing to silently drop records")
+        if manifest.get("source") != source:
+            raise collision("source")
+        committed_locators = manifest.get("source_locators") or []
+        if source_locators and committed_locators \
+                and set(source_locators) != set(committed_locators):
+            raise collision("source_locators")
+        committed_turns = (manifest.get("input_counts") or {}).get("turns_extracted")
+        incoming_turns = (input_counts or {}).get(
+            "turns_extracted", len(records) + merged_into_existing)
+        if isinstance(committed_turns, int) and incoming_turns != committed_turns:
+            raise collision("turn counts")
+        seq_range = manifest.get("seq_range")
+        if not seq_range:
+            if records:
+                raise collision("records (committed batch appended none)")
+            return
+        committed: Counter = Counter()
+        for row in self.records():
+            if seq_range["first"] <= row.get("seq", 0) <= seq_range["last"]:
+                committed[self._record_fingerprint(row)] += 1
+        for fingerprint, count in Counter(
+                self._record_fingerprint(row) for row in records).items():
+            if committed[fingerprint] < count:
+                raise collision("records")
+
     def append_batch(self, *, batch_id: str, source: str,
                      records: list[dict[str, Any]], gaps: list[dict[str, Any]] | None = None,
                      input_counts: dict[str, int] | None = None,
@@ -128,11 +263,44 @@ class WellStore:
             raise ValueError("invalid batch_id")
         if source not in SOURCES:
             raise ValueError(f"unknown source: {source}")
-        self.gaps.touch(exist_ok=True)
+        if not isinstance(records, list):
+            raise ValueError("records must be a list")
         manifest_path = self.manifests / f"batch-{batch_id}.json"
+        # MW-02: validate everything before staging or appending anything.
+        # A committed-batch replay and a pending-batch resume replay rows
+        # already on disk (callers may pass placeholders), so incoming
+        # records are validated only for a fresh batch; staged rows are
+        # validated below before gaps/ledger are touched.
+        resuming = (self.manifests / "staging" / f"{batch_id}.pending.json").exists()
+        if not manifest_path.exists():
+            _validate_counts(records_len=len(records),
+                             merged_into_existing=merged_into_existing,
+                             text_conflicts=text_conflicts,
+                             input_counts=input_counts)
+            for gap in gaps or []:
+                if not isinstance(gap, dict):
+                    raise ValueError("gap is not an object")
+                bounds = gap.get("bounds") or {}
+                if not isinstance(bounds, dict) or (
+                        not any(bounds.get(key) is not None
+                                for key in ("ts_from", "ts_to", "eseq_from", "eseq_to"))
+                        and not bounds.get("msg_ids")):
+                    raise ValueError("gap record must carry at least one non-empty bound")
+            if not resuming:
+                for record in records:
+                    validate_record(record)
+        # A committed batch (even an empty/all-merged one) leaves both
+        # chain files present, so an empty valid well can verify PASS.
+        self.ledger.touch(exist_ok=True)
+        self.gaps.touch(exist_ok=True)
         if manifest_path.exists():
             manifest_bytes = manifest_path.read_bytes()
             manifest = json.loads(manifest_bytes)
+            self._check_committed_batch_collision(
+                batch_id=batch_id, source=source, records=records,
+                merged_into_existing=merged_into_existing,
+                input_counts=input_counts, source_locators=source_locators,
+                manifest=manifest)
             indexed = False
             if self.manifest_index.exists():
                 with self.manifest_index.open(encoding="utf-8") as source_file:
@@ -201,6 +369,35 @@ class WellStore:
         metadata = json.loads(pending.read_text(encoding="utf-8"))
         if metadata["batch_id"] != batch_id or metadata["source"] != source:
             raise RuntimeError("staged batch identity mismatch")
+        # Resuming a staged batch replays the staged rows and ignores the
+        # records passed now, so a different batch reusing this batch_id
+        # would be silently dropped. Only the same batch may resume it.
+        staged_locators = metadata.get("source_locators") or []
+        if source_locators and staged_locators \
+                and set(source_locators) != set(staged_locators):
+            raise ValueError(
+                f"batch_id collision: {batch_id} is staged from different "
+                "source_locators; refusing to silently drop records")
+        staged_turns = (metadata.get("input_counts") or {}).get("turns_extracted")
+        if isinstance(staged_turns, int) \
+                and input_counts.get("turns_extracted") != staged_turns:
+            raise ValueError(
+                f"batch_id collision: {batch_id} is staged with different "
+                "turn counts; refusing to silently drop records")
+        # MW-02 (resume path): staged rows are what will actually append,
+        # so validate them (and the staged counts) before registering
+        # gaps or touching the ledger. A poisoned staged batch fails
+        # here, uncommitted, instead of after the ledger append.
+        with staged_records.open("rb") as staged_file:
+            staged_check = [json.loads(line) for line in staged_file]
+        for staged_row in staged_check:
+            validate_record(staged_row, staged=True)
+        _validate_counts(records_len=len(staged_check),
+                         merged_into_existing=metadata.get("merged_into_existing", 0),
+                         text_conflicts=metadata.get("text_conflicts", 0),
+                         input_counts=metadata.get("input_counts"))
+        if metadata.get("after_seq") != metadata.get("before_seq", 0) + len(staged_check):
+            raise ValueError("staged batch seq range does not match staged rows")
         # Register gaps before records and make a retry idempotent by batch + locator.
         gap_ids = []
         existing_gaps: dict[tuple[str, str], str] = {}
@@ -276,7 +473,7 @@ class WellStore:
         fidelity_counts = {key: 0 for key in sorted(FIDELITY)}
         for row in appended:
             fidelity_counts[row["fidelity"]] += 1
-        output_counts = {"appended": len(appended) - text_conflicts, "merged_into_existing": merged_into_existing,
+        output_counts = {"appended": max(0, len(appended) - text_conflicts), "merged_into_existing": merged_into_existing,
                          "text_conflicts": text_conflicts, "ts_conflicts": 0,
                          "gaps_registered": len(gap_ids)}
         manifest = {

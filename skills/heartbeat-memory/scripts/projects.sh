@@ -9,7 +9,8 @@
 #   projects.sh pause --id <id>
 
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/heartbeat-state.json"
 exec 200>"$STATE_FILE.lock"
 flock 200
@@ -48,15 +49,14 @@ case "$CMD" in
     ;;
 
   list)
-    FILTER='.projects[]'
-    [ -n "$TYPE_FILTER" ] && FILTER="$FILTER | select(.type == \"$TYPE_FILTER\")"
-    [ -n "$STATUS_FILTER" ] && FILTER="$FILTER | select(.status == \"$STATUS_FILTER\")"
-    COUNT=$(jq "[$FILTER] | length" "$STATE_FILE")
+    COUNT=$(jq --arg type "$TYPE_FILTER" --arg status "$STATUS_FILTER" \
+      '[(.projects // [])[] | select($type == "" or .type == $type) | select($status == "" or .status == $status)] | length' "$STATE_FILE")
     if [ "$COUNT" -eq 0 ]; then
         echo "No projects match."
         exit 0
     fi
-    jq -r "$FILTER | \"[\\(.status)] \\(.id): \\(.title) (\\(.type))\" + (if .note != \"\" then \"\\n   note: \\(.note)\" else \"\" end)" "$STATE_FILE"
+    jq -r --arg type "$TYPE_FILTER" --arg status "$STATUS_FILTER" \
+      '(.projects // [])[] | select($type == "" or .type == $type) | select($status == "" or .status == $status) | "[\(.status)] \(.id): \(.title) (\(.type))" + (if (.note // "") != "" then "\n   note: \(.note)" else "" end)' "$STATE_FILE"
     ;;
 
   touch)

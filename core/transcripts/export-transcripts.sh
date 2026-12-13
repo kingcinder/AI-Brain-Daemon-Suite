@@ -18,7 +18,7 @@
 # seen are skipped on the next run.
 #
 # Environment:
-#   WORKSPACE          - suite workspace (default ~/.juno-brain/workspace)
+#   WORKSPACE          - suite workspace (default ~/workspace/harness)
 #   TRANSCRIPT_DIR     - where the transformed per-message .jsonl is written
 #                        (default $WORKSPACE/transcripts)
 #   JUNO_SESSION_DIR   - Juno session files to read in default mode
@@ -30,7 +30,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$WORKSPACE/transcripts}"
 JUNO_SESSION_DIR="${JUNO_SESSION_DIR:-$HOME/.openclaw/agents/main/sessions}"
 JUNO_SESSION_EXPORT="${JUNO_SESSION_EXPORT:-}"

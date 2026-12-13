@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 import womb_bars
+import womb_identity
 
 
 def _read(path):
@@ -39,7 +40,7 @@ def sample(memory, state, now=None):
         findings.append("immune_station_evidence_missing")
     if jam:
         findings.append("immune_jam")
-    if (limit_record.get("signed_by") != "juno-gate"
+    if (not womb_identity.is_gate_signer(limit_record.get("signed_by"))
             or limit_record.get("bar_registry") != womb_bars.identity(registry)
             or type(limit) not in (float, int) or not math.isfinite(limit) or limit <= 0):
         findings.append("merge_latency_bar_unavailable")

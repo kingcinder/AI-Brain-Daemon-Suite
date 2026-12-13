@@ -97,7 +97,8 @@ def _gestation(gid="g1"):
             "envelope": {"disk_gb": 10, "gpu_minutes": 60, "agent_turns": 100,
                          "used": {"disk_gb": 0, "gpu_minutes": 0,
                                   "agent_turns": 0}},
-            "trials": {"internal_pass_rate": 0.9},
+            "trials": {"measured_by": "trial-verifier-1", "at": NOW,
+                       "metrics": {"internal_pass_rate": 0.9}},
             "midwife": {"reader": "verifier-1", "at": NOW,
                         "verdict": "concur", "notes": ""},
             "baseline_eval": None, "created_at": NOW,
@@ -129,6 +130,10 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
              "tier": "harness_transcript_unadjudicated"}]
     (cdir / "corpus.jsonl").write_text(
         "\n".join(json.dumps(x) for x in rows) + "\n")
+    (cdir / "manifest.json").write_text(json.dumps(
+        {"gestation_id": "g1", "version": 1, "total_admitted": len(rows),
+         "tier_mix": {"harness_transcript_unadjudicated": len(rows)},
+         "quarantine_unresolved": 0}))
     st = json.loads(state_path.read_text())
     st["gestations"][0]["corpus"]["hash"] = sweep.corpus_hash(str(cdir))
     state_path.write_text(json.dumps(st))
@@ -154,12 +159,20 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
     g2 = out["gestations"][0]
     assert g2["readiness"]["triggers"]["barrier_clean"] is True
     assert g2["readiness"]["at_term"] is True
+    # H1: the sweep moves the STATE gestating -> at_term, so birth's
+    # at_term -> birthing transition is reachable from normal gestation.
+    assert g2["state"] == "at_term", g2
+    assert any(t.get("from") == "gestating" and t.get("to") == "at_term"
+               for t in g2["transitions"]), g2["transitions"]
 
     # Ledger order: this round's barrier_probe entry precedes this
     # round's readiness_evaluated entry, under the same round_id.
     entries = [json.loads(l) for l in
                (mem / "womb-ledger.jsonl").read_text().splitlines()
                if l.strip()]
+    # Ledger unify: every entry carries action AND event, same value.
+    assert all(e.get("action") == e.get("event") for e in entries), entries
+    assert any(e["action"] == "gestation_at_term" for e in entries)
     completed = [e for e in entries if e["action"] == "round_completed"]
     assert len(completed) == 1
     round_id = completed[0]["round_id"]

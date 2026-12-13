@@ -21,6 +21,7 @@ import abc
 import fnmatch
 import json
 import os
+import posixpath
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -74,8 +75,21 @@ class JobSpec:
             raise ContractError("JobSpec.id must be a non-empty string")
         if self.kind not in ("direct", "spawn"):
             raise ContractError(f"JobSpec.kind must be 'direct' or 'spawn', got {self.kind!r}")
-        if not isinstance(self.max_steps, int) or self.max_steps < 1:
+        if (not isinstance(self.max_steps, int)
+                or isinstance(self.max_steps, bool) or self.max_steps < 1):
             raise ContractError("JobSpec.max_steps must be a positive int")
+        # Schedule specs are validated, not silently never-firing:
+        # reuse schedule.py's parser (ranges/steps/leading zeros OK,
+        # out-of-range or garbage raises).
+        from .schedule import parse_spec
+        for field_name, spec, hi in (("days", self.days, 6),
+                                     ("hours", self.hours, 23),
+                                     ("minutes", self.minutes, 59)):
+            try:
+                parse_spec(spec, hi)
+            except ValueError as e:
+                raise ContractError(
+                    f"JobSpec.{field_name} invalid: {e}") from e
 
 
 @dataclass
@@ -178,6 +192,10 @@ IMMUTABLE_CORE_PATTERNS = (
     "core/runtime/RUNTIME_CONTRACT.md",
     "core/runtime/schedule.py",
     "core/runtime/self_mod/*",  # the heart cannot rewrite its own valves
+    "core/gate/*",        # ingress/conservation/leases (P6 C1)
+    "core/signaling/*",
+    "core/provenance/*",
+    "core/snapshot/*",
 )
 
 # S2: autonomy evidence thresholds (mirror deep-brain-kernel.compute_autonomy_mode).
@@ -220,8 +238,29 @@ class Runtime(abc.ABC):
     def check_immutable(self, relpath: str) -> bool:
         """True if relpath matches an immutable-core pattern. Pure helper so
         every adapter enforces the same list the same way."""
-        norm = relpath.replace(os.sep, "/").lstrip("/")
-        return any(fnmatch.fnmatch(norm, pat) for pat in IMMUTABLE_CORE_PATTERNS)
+        # Same canonicalization as tiers._normalize_target: collapse
+        # //, ./, x/../ and case-fold, so spelling aliases of an
+        # immutable file cannot walk past (P6 C4). Suffix matching
+        # catches absolute/differently-rooted spellings.
+        t = relpath.strip().replace("\\", "/")
+        norm = (posixpath.normpath(t) if t.strip("/") else t).casefold()
+        if "journal" in norm.split("/"):
+            return True
+        for pat in IMMUTABLE_CORE_PATTERNS:
+            pat_cf = pat.casefold()
+            if fnmatch.fnmatchcase(norm, pat_cf):
+                return True
+            literal = pat_cf.replace("*", "")
+            if literal and (norm == literal.rstrip("/")
+                            or norm.endswith("/" + literal.rstrip("/"))):
+                return True
+            if pat_cf.endswith("/*"):
+                parts = norm.split("/")
+                dir_parts = pat_cf[:-2].split("/")
+                if any(parts[i:i + len(dir_parts)] == dir_parts
+                       for i in range(len(parts) - len(dir_parts) + 1)):
+                    return True
+        return False
 
     # -- S2 -----------------------------------------------------------------
     def autonomy_mode(self, evidence: dict) -> str:

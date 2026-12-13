@@ -4,7 +4,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 OUTPUT_FILE="$WORKSPACE/AMYGDALA_STATE.md"
 
@@ -18,11 +18,11 @@ if [ ! -f "$STATE_FILE" ]; then
 fi
 
 # Generate first-person emotional state
-python3 -c "
-import json
+STATE_FILE="$STATE_FILE" OUTPUT_FILE="$OUTPUT_FILE" python3 -c "
+import json, os
 
-state_file = '$STATE_FILE'
-output_file = '$OUTPUT_FILE'
+state_file = os.environ['STATE_FILE']
+output_file = os.environ['OUTPUT_FILE']
 
 with open(state_file) as f:
     state = json.load(f)
@@ -174,5 +174,5 @@ print(f'✅ Synced emotional state to {output_file}')
 # Also regenerate the dashboard
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ -f "$SCRIPT_DIR/generate-dashboard.sh" ]; then
-    "$SCRIPT_DIR/generate-dashboard.sh" 2>/dev/null || true
+    WORKSPACE="$WORKSPACE" "$SCRIPT_DIR/generate-dashboard.sh" || echo "⚠️ dashboard generation failed" >&2
 fi

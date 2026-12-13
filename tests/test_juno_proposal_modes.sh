@@ -5,7 +5,8 @@
 #   1. --emit-target works (outcome-driven target resolution)
 #   2. --full-patch flag is recognized
 #   3. Full generation round-trip: the generator asks Juno through the helm
-#      queue (a fake Juno drainer answers) and stores her proposal
+#      queue (a fake Juno drainer answers) and stores the proposal stamped
+#      source="atlas" + juno_generated=true (F2: never source="juno")
 #   4. JUNO_FULL_PATCH env var is respected (dry-run shows full-patch mode)
 #   5. Proposal schema validation (content vs insert_lines modes)
 set -euo pipefail
@@ -111,9 +112,10 @@ GEN_OUT=$(JUNO_PROPOSAL_TIMEOUT=60 WORKSPACE="$WS" bash "$GEN" \
 rm -f "$WS/drainer.on"; wait "$DRAINER_PID" 2>/dev/null || true
 PROP_FILE="$WS/memory/self-mod/proposals/prop_drainer_test.json"
 if [ -f "$PROP_FILE" ] && grep -q "V4-juno-gen: drainer annotation" "$PROP_FILE" \
-   && grep -q '"source": "juno"' "$PROP_FILE" \
+   && grep -q '"source": "atlas"' "$PROP_FILE" \
+   && grep -q '"juno_generated": true' "$PROP_FILE" \
    && [ -f "$WS/memory/self-mod/last-juno-proposal.json" ]; then
-    pass "Juno's proposal stored via the queue round-trip ($(basename "$PROP_FILE"))"
+    pass "proposal stored via the queue round-trip, source=atlas + juno_generated ($(basename "$PROP_FILE"))"
 else
     fail "queue generation round-trip: $GEN_OUT"
 fi
@@ -192,4 +194,4 @@ echo
 echo "─────────────────────────────────────────"
 echo "Juno Proposal Mode Tests: $PASS passed, $FAIL failed"
 echo "─────────────────────────────────────────"
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

@@ -14,6 +14,29 @@ import womb_bars
 GENESIS = "0" * 64
 
 
+def event_name(entry):
+    """The ledger record's name, whichever key the writer used.
+    Historical writers split on ``event`` vs ``action``; readers must
+    accept both. A record carrying both with different values is a
+    conflict, never silently one or the other."""
+    if not isinstance(entry, dict):
+        return None
+    action, event = entry.get("action"), entry.get("event")
+    if action is not None and event is not None and action != event:
+        raise ValueError("ledger_action_event_conflict")
+    return action if action is not None else event
+
+
+def normalize(entry):
+    """Copy of a ledger record carrying BOTH ``action`` and ``event``
+    (same value), so consumers keyed on either see it. Records with
+    neither are returned unchanged."""
+    name = event_name(entry)
+    if name is None:
+        return entry
+    return {**entry, "action": name, "event": name}
+
+
 def _encode(record):
     return json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
 
@@ -49,7 +72,7 @@ def read(path, *, require_chain=False):
             else:
                 # Bind the exact historical prefix without rewriting its records.
                 previous = _sha(bytes.fromhex(previous) + raw.rstrip(b"\r\n"))
-            records.append(entry)
+            records.append(normalize(entry))
         except (ValueError, TypeError) as exc:
             raise ValueError(f"ledger_invalid:{path.name}:{line_no}:{exc}") from exc
     if require_chain and (not path.is_file() or not chained):
@@ -126,7 +149,7 @@ def append(path, entries):
                 for entry in entries:
                     if "entry_hash" in entry or "previous_hash" in entry:
                         raise ValueError("ledger_reserved_hash_field")
-                    content = {**entry, "previous_hash": previous}
+                    content = {**normalize(entry), "previous_hash": previous}
                     previous = _sha(_encode(content))
                     target.write(_encode({**content, "entry_hash": previous}) + b"\n")
                 target.flush()

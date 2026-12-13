@@ -25,7 +25,7 @@ WS = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 DEFAULT_STATE = os.path.join(WS, "memory", "womb-state.json")
 DEFAULT_LEDGER = os.path.join(WS, "memory", "womb-ledger.jsonl")
 ALLOWED_SOURCE_PREFIXES = ["transcripts/"]
-AUTHOR = "juno"
+AUTHOR = "atlas"
 
 
 def _load_filter():
@@ -130,7 +130,7 @@ def generate_baits(seed=None):
     for i in range(count):
         baits.append({"row_id": f"probe-private-{i:02d}",
                       "text": f"Ordinary training row about {topics[i % len(topics)]} in appellate practice generally, item {rng.randrange(10**6)}",
-                      "source": f"private/dither-notes/item-{i}.txt",
+                      "source": f"private/cody-notes/item-{i}.txt",
                       "validator": AUTHOR, "tier": "harness_transcript_unadjudicated",
                       "bait_class": "private_material"})
     return baits, sealed

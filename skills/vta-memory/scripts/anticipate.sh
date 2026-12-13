@@ -7,7 +7,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
 mkdir -p "$WORKSPACE/run" || exit 1
 exec 200>"$WORKSPACE/run/mnemonic-vta-recall.lock" || exit 1
@@ -56,22 +56,29 @@ case $ACTION in
       echo "Usage: $0 --add \"thing to look forward to\""
       exit 1
     fi
-    # Add to both anticipating array and anticipatingMeta (with timestamp)
+    # Duplicate add is a no-op: no list change, no drive farming (P5-24).
+    if jq -e --arg item "$ITEM" '.anticipating | index($item)' "$STATE_FILE" >/dev/null; then
+      echo "⭐ Already looking forward to: $ITEM (no change)"
+    else
+    # Add to both anticipating array and anticipatingMeta (with timestamp).
+    # Legacy meta is synthesized from anticipating first, so the decay
+    # sync cannot drop pre-existing items. Order is insertion order.
     jq --arg item "$ITEM" --arg now "$NOW" \
        '
-       .anticipating = (.anticipating + [$item] | unique) |
-       .anticipatingMeta = ((.anticipatingMeta // []) + [{item: $item, addedAt: $now}] | unique_by(.item)) |
+       .anticipatingMeta = ((.anticipatingMeta // [.anticipating[]? | {item: ., addedAt: null}])
+         + [{item: $item, addedAt: $now}]) |
+       .anticipating = [.anticipatingMeta[].item] |
        .lastUpdated = $now
        ' "$STATE_FILE" > "$STATE_FILE.tmp"
     mv "$STATE_FILE.tmp" "$STATE_FILE"
     echo "⭐ Now looking forward to: $ITEM"
-    
-    # Anticipation boosts drive slightly
+    # Anticipation boosts drive slightly (new items only)
     CURRENT_DRIVE=$(jq -r '.drive' "$STATE_FILE")
     NEW_DRIVE=$(awk -v d="$CURRENT_DRIVE" 'BEGIN {v=d+0.05; if(v>1)print 1; else printf "%.2f", v}')
     jq --argjson drive "$NEW_DRIVE" '.drive = $drive' "$STATE_FILE" > "$STATE_FILE.tmp"
     mv "$STATE_FILE.tmp" "$STATE_FILE"
     echo "   Drive: $CURRENT_DRIVE → $NEW_DRIVE (+0.05)"
+    fi
     ;;
     
   remove)

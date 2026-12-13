@@ -1,6 +1,8 @@
 """Project confirmed defects and recalls onto their recorded consumers."""
 from collections import defaultdict
 
+import womb_ledger
+
 TEST_RESULTS = ("tested-absent", "tested-present-mitigated", "tested-present-open")
 
 
@@ -18,7 +20,7 @@ def project(members, events):
             lots[lot_hash].add(member_id)
 
     for event in events:
-        if event.get("action") != "placental_delivery_accepted" or event.get("recipient") not in indexed:
+        if womb_ledger.event_name(event) != "placental_delivery_accepted" or event.get("recipient") not in indexed:
             continue
         for row in event.get("rows") or []:
             for name in ("lot_hash", "source_lot_hash"):
@@ -38,7 +40,7 @@ def project(members, events):
     findings = {member_id: {} for member_id in indexed}
     recalled = {member_id: set() for member_id in indexed}
     for event in events:
-        action = event.get("action")
+        action = womb_ledger.event_name(event)
         if action in ("member_defect_confirmed", "lot_defect_confirmed", "lot_recalled"):
             defect = event.get("defect_id") or (f"lot-recall:{event['lot_hash']}" if action == "lot_recalled" else None)
             if not defect or not event.get("evidence_hash"):

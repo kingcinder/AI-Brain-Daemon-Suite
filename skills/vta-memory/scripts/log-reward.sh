@@ -6,7 +6,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 # Recall is a separate, attenuated response, not a new external event.
 if [ "${1:-}" = "--recall" ]; then
     shift

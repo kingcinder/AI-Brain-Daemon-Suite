@@ -1,7 +1,7 @@
 #!/bin/bash
 # Unit test: self-state-digest.py renders the components registry from
 # fixture state, with polarity following the fixture facts.
-set -u
+set -euo pipefail
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/memory"

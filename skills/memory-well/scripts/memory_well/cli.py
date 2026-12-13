@@ -19,6 +19,11 @@ try:
 except Exception:  # Windows dev hosts may lack IANA data; deployment uses system zoneinfo.
     LA = dt.timezone(dt.timedelta(hours=-8), "PST")
 UTC = dt.timezone.utc
+# Current speakers, plus legacy labels still present on old records.
+# Querying cody/atlas also matches legacy dither/juno records; querying
+# dither/juno matches only those legacy records.
+SPEAKERS = {"atlas", "cody", "dither", "juno", "worker", "system"}
+SPEAKER_EXPANSION = {"cody": ("cody", "dither"), "atlas": ("atlas", "juno")}
 
 
 def home() -> pathlib.Path:
@@ -219,7 +224,8 @@ def _search(root: pathlib.Path, terms: list[str], args: argparse.Namespace,
     match = _fts_query(terms)
     db = _open_index(root)
     stale, index_seq = _freshness(root, db)
-    speakers = [value for value in (args.speaker or "").split(",") if value]
+    speakers = [expanded for value in (args.speaker or "").split(",") if value
+                for expanded in SPEAKER_EXPANSION.get(value, (value,))]
     filters = {"speaker": speakers or None, "chat_id": args.chat, "kind": args.kind,
                "fidelity": fidelity or args.fidelity, "from": _date_utc(args.start),
                "to": _date_utc(args.end, next_day=args.on is not None)}
@@ -337,18 +343,22 @@ def main(argv: list[str] | None = None) -> int:
             args.fidelity = [x for x in (args.fidelity or "verbatim,transcript,paraphrase").split(",") if x]
             if not args.fidelity or set(args.fidelity) - {"verbatim", "transcript", "paraphrase"}:
                 parser.error("--fidelity values must be verbatim, transcript, or paraphrase")
-            if set((args.speaker or "").split(",")) - {"", "dither", "juno", "worker", "system"}:
-                parser.error("--speaker values must be dither, juno, worker, or system")
+            if set((args.speaker or "").split(",")) - SPEAKERS - {""}:
+                parser.error("--speaker values must be atlas, cody, worker, or system "
+                             "(legacy dither/juno also accepted)")
             if not _fts_query(args.terms):
                 parser.error("query must contain a searchable word or phrase")
             result = _search(root, args.terms, args)
             envelope = {"command": "quote", "query": " ".join(args.terms), **result}
         else:
+            if set((args.speaker or "").split(",")) - SPEAKERS - {""}:
+                parser.error("--speaker values must be atlas, cody, worker, or system "
+                             "(legacy dither/juno also accepted)")
             if not _fts_query(args.terms):
                 parser.error("query must contain a searchable word or phrase")
             args.rank = args.rank or "chrono"
             args.fidelity = ["verbatim", "transcript"]
-            args.speaker = args.speaker or "dither"
+            args.speaker = args.speaker or "cody"
             first = _search(root, args.terms, args, ["verbatim", "transcript"])
             answered = "verbatim"
             if not first["hits"]:
@@ -360,8 +370,9 @@ def main(argv: list[str] | None = None) -> int:
                 envelope["coverage_note"] = "No record found for this query; this does not mean the exchange did not occur."
                 envelope["gaps"] = _gaps(root)
             if args.both:
-                args.speaker = "juno"
-                envelope["juno_hits"] = _search(root, args.terms, args, ["verbatim", "transcript", "paraphrase"])["hits"]
+                args.speaker = "atlas"
+                envelope["atlas_hits"] = _search(root, args.terms, args, ["verbatim", "transcript", "paraphrase"])["hits"]
+                envelope["juno_hits"] = envelope["atlas_hits"]  # legacy key
         _output(envelope, args.json)
         return 0
     if args.command in ("get", "context", "verify-cite"):

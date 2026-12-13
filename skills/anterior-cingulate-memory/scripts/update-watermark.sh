@@ -7,7 +7,7 @@
 #   ./update-watermark.sh --set <value> # set watermark to value
 #   ./update-watermark.sh --reset       # reset to 0
 
-WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 WM_FILE="$WORKSPACE/memory/acc-encode-watermark.txt"
 
 mkdir -p "$WORKSPACE/memory"
@@ -25,10 +25,10 @@ case "$ACTION" in
     ;;
 
   --set|set)
-    if [[ -z "$VALUE" ]]; then
-      echo "ERROR: provide a value with --set" >&2; exit 1
+    if ! [[ "$VALUE" =~ ^[0-9]+$ ]]; then
+      echo "ERROR: --set requires a non-negative integer: $VALUE" >&2; exit 2
     fi
-    echo "$VALUE" > "$WM_FILE"
+    printf '%s\n' "$VALUE" > "$WM_FILE.tmp.$$" && mv "$WM_FILE.tmp.$$" "$WM_FILE"
     echo "Watermark set to: $VALUE"
     ;;
 

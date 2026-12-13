@@ -13,7 +13,7 @@ commands are these:
 systemctl status aibrain.service        # ExecStart: brain-daemon.sh
 systemctl status helm-keeper.service    # ExecStart: bin/helm-keeper
 
-# job-table validation (live table: 25 jobs)
+# job-table validation (live table: 31 jobs)
 bash brain-daemon.sh --check
 # expect: every job's script "ok", zero minute collisions
 
@@ -28,7 +28,7 @@ card (11 checks) runs every 30 minutes against the running harness,
 backed by the heartbeat regression suite (58/58 on 2026-11-25). See
 `CURRENT_STATE.md` for the card, the bounded repair doctor, and the
 verified state. Where sections below say "all 30 jobs," that is the
-kernel's table on the original host; the live bash table has 25 jobs
+kernel's table on the original host; the live bash table has 31 jobs
 (`BRAIN_DAEMON_SCHEDULE.md`).
 
 ## What's NOT here, and why

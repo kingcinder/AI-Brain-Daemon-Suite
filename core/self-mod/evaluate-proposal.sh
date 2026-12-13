@@ -18,7 +18,7 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 PROPOSAL=""
 TIMEOUT="${SANDBOX_TIMEOUT:-180}"
 THRESH="$SELF_DIR/thresholds.json"
@@ -52,13 +52,24 @@ fi
 
 [ -f "$PROPOSAL" ] || { echo "evaluate requires --proposal" >&2; exit 2; }
 PID=$(jq -r .proposal_id "$PROPOSAL")
+# proposal_id becomes a path component (backups/<id>/, deploys/<id>.json,
+# proposals/<id>.json) — validate with the shared pathguard definition
+# before any filesystem use.
+valid_pid() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
+}
+if ! valid_pid "$PID"; then
+  echo '{"accepted":false,"stage":"proposal-id","reason":"invalid_proposal_id"}'
+  exit 1
+fi
 
 CHECK_JSON=$(bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL" 2>/dev/null) || {
   # Checklist / target gate failure resets review-frequency clean streak
   WORKSPACE="$WORKSPACE" bash "$SELF_DIR/graduation-tracker.sh" record-failure \
     --proposal-id "$PID" --reason "check-target-failed" >/dev/null 2>&1 || true
-  echo "$CHECK_JSON" | jq -c '{proposal_id:"'"$PID"'", accepted:false, stage:"check-target", check:.}' 2>/dev/null \
-    || echo "{\"proposal_id\":\"$PID\",\"accepted\":false,\"stage\":\"check-target\"}"
+  echo "$CHECK_JSON" | jq -c --arg pid "$PID" '{proposal_id:$pid, accepted:false, stage:"check-target", check:.}' 2>/dev/null \
+    || jq -nc --arg pid "$PID" '{proposal_id:$pid, accepted:false, stage:"check-target"}' 
   exit 1
 }
 
@@ -409,17 +420,23 @@ fi
 
 # Persist scores onto proposal if in store
 if [ -f "$WORKSPACE/memory/self-mod/proposals/${PID}.json" ]; then
-  python3 - "$WORKSPACE/memory/self-mod/proposals/${PID}.json" "$UTIL" "$THR" "$ACCEPTED" "$REASON" "$GATE_RC" <<'PY'
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$WORKSPACE/memory/self-mod/proposals/${PID}.json" "$UTIL" "$THR" "$ACCEPTED" "$REASON" "$GATE_RC" <<'PY'
 import json,sys
 from pathlib import Path
+import pathguard
 p=Path(sys.argv[1]); util=json.loads(sys.argv[2]); thr=json.loads(sys.argv[3])
 accepted=sys.argv[4]=="true"; reason=sys.argv[5]; rc=int(sys.argv[6])
 d=json.loads(p.read_text())
+# Bind acceptance to content: deploy --skip-eval requires this hash to
+# still match, so post-evaluation mutation cannot ride the acceptance.
+chash=pathguard.proposal_content_hash(d)
 d.setdefault("scores",{})
 d["scores"]["post_utility"]=util.get("U")
 d["scores"]["post_components"]=util.get("components")
 d["scores"]["threshold_check"]=thr
-d["evaluation"]={"accepted":accepted,"reason":reason,"regression_exit":rc}
+d["evaluation"]={"accepted":accepted,"reason":reason,"regression_exit":rc,
+                 "content_hash":chash}
+d["content_hash"]=chash if accepted else None
 d["status"]="accepted" if accepted else "rejected"
 p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
 PY

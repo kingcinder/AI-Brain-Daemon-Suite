@@ -7,7 +7,7 @@
 #     no recorded lookup; a recorded lookup clears CHECK_FIRST.
 #   - SENTINEL: a unique nonsense string planted in the turns must not
 #     appear in ANY output (derived features + digests only).
-set -u
+set -euo pipefail
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/memory"
@@ -115,8 +115,15 @@ print('case4b PASS: lookup recorded between feeds clears the carried flag')
 "
 
 # --- sentinel: no raw text anywhere under the output dir ---
-if grep -rqi "zqxjkvb" "$TMP/memory" "$TMP/feed-out.json" "$TMP/feed-out2.json"; then
+set +e
+grep -rqi "zqxjkvb" "$TMP/memory" "$TMP/feed-out.json" "$TMP/feed-out2.json"
+grep_rc=$?
+set -e
+if [ "$grep_rc" -eq 0 ]; then
   echo "FAIL: sentinel raw text leaked into an output file"
+  exit 1
+elif [ "$grep_rc" -ne 1 ]; then
+  echo "FAIL: sentinel grep errored (rc=$grep_rc); absence not proven"
   exit 1
 fi
 echo "sentinel PASS: no raw transcript text in any output"

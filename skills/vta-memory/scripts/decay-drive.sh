@@ -6,7 +6,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
 mkdir -p "$WORKSPACE/run" || exit 1
 exec 200>"$WORKSPACE/run/mnemonic-vta-recall.lock" || exit 1
@@ -53,14 +53,13 @@ else
      (if $receipt != "" then .lastDeliveryId = $receipt else . end) |
      .drive = $drive | 
      .lastUpdated = $now |
-     # Prune anticipations older than cutoff (if they have addedAt field)
-     .anticipatingMeta = (if .anticipatingMeta then
-       [.anticipatingMeta[] | select(.addedAt == null or .addedAt > $cutoff)]
-     else [] end) |
-     # Keep anticipating array in sync
-     .anticipating = (if .anticipatingMeta then
-       [.anticipatingMeta[].item]
-     else .anticipating end)
+     # Legacy state without anticipatingMeta: synthesize it from
+     # anticipating (no timestamps = never stale) instead of wiping
+     # the list by syncing from an empty meta (P5-23).
+     .anticipatingMeta = ((.anticipatingMeta // [.anticipating[]? | {item: ., addedAt: null}])
+       | map(select(.addedAt == null or .addedAt > $cutoff))) |
+     # Keep anticipating array in sync with pruned meta
+     .anticipating = [.anticipatingMeta[].item]
      ' "$STATE_FILE" > "$STATE_FILE.tmp"
   mv "$STATE_FILE.tmp" "$STATE_FILE"
   if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
