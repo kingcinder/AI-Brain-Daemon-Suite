@@ -281,8 +281,8 @@ class Fixture(unittest.TestCase):
         calls = self.ws / "enqueue.calls"
         self.stub_openclaw(
             f'case "$1" in\n'
-            f'  juno:enqueue) n=0; [ ! -f "{calls}" ] || n=$(cat "{calls}"); '
-            f'n=$((n+1)); printf "%s\\n" "$n" > "{calls}"; '
+            f'  juno:enqueue) n=0; [ ! -f "{calls}" ] || n=$(tail -n 1 "{calls}"); '
+            f'n=$((n+1)); printf "%s\\n" "$n" >> "{calls}"; '
             'if [ "$n" -eq 1 ]; then sleep 1.0; else sleep 2.0; fi; '
             'printf "fixture-1-%s" "$n";;\n'
             '  juno:result) if [ "$2" = fixture-1-1 ]; then exit 4; fi; printf READY;;\n'
@@ -304,8 +304,8 @@ class Fixture(unittest.TestCase):
         results = self.ws / "result.ids"
         self.stub_openclaw(
             f'case "$1" in\n'
-            f'  juno:enqueue) n=0; [ ! -f "{calls}" ] || n=$(cat "{calls}"); '
-            f'n=$((n+1)); printf "%s\\n" "$n" > "{calls}"; printf "fixture-1-%s" "$n";;\n'
+            f'  juno:enqueue) n=0; [ ! -f "{calls}" ] || n=$(tail -n 1 "{calls}"); '
+            f'n=$((n+1)); printf "%s\\n" "$n" >> "{calls}"; printf "fixture-1-%s" "$n";;\n'
             f'  juno:result) echo "$2" >> "{results}"; exit 4;;\n'
             '  *) exit 4;;\n'
             'esac')
