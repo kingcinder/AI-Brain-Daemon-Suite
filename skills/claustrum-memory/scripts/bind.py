@@ -202,9 +202,9 @@ def main():
 
     if incoherences:
         desc = "; ".join(f"{i['organ']}:{i['kind']}" for i in incoherences)
-        print(f"🧩 Claustrum binding {PASS_ID}: {len(organs)} organs bound; {len(incoherences)} incoherence(s): {desc}")
+        print(f"Claustrum binding {PASS_ID}: {len(organs)} organs bound; {len(incoherences)} incoherence(s): {desc}")
     else:
-        print(f"🧩 Claustrum binding {PASS_ID}: {len(organs)} organs bound; coherence OK")
+        print(f"Claustrum binding {PASS_ID}: {len(organs)} organs bound; coherence OK")
     return 0
 
 

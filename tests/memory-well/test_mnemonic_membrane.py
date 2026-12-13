@@ -503,6 +503,7 @@ class MembraneTests(unittest.TestCase):
     def test_parallel_reward_and_recall_keep_both_effects(self):
         import concurrent.futures
         import subprocess
+        import threading
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             (root / "memory").mkdir()
@@ -516,13 +517,17 @@ class MembraneTests(unittest.TestCase):
             env = {"PATH": os.environ["PATH"], "WORKSPACE": tmp, "OPENCLAW_WORKSPACE": tmp,
                    "BRAIN_WORKSPACE": tmp, "HOME": tmp}
             def invoke(args):
+                start.wait(timeout=10)
                 return subprocess.run(["bash", str(script), *args], env=env,
                                       text=True, capture_output=True, timeout=20, check=True)
             reward = ["--type", "social", "--source", "synthetic", "--intensity", "0.5"]
             recall = ["--recall", "m1", "social", "--intensity", ".5", "--salience", ".6",
                       "--relevance", ".7", "--arousal", ".5"]
+            start = threading.Barrier(7)
             with concurrent.futures.ThreadPoolExecutor(6) as pool:
-                results = list(pool.map(invoke, [reward, recall] * 3))
+                futures = [pool.submit(invoke, args) for args in [reward, recall] * 3]
+                start.wait(timeout=10)
+                results = [future.result(timeout=30) for future in futures]
             statuses = [json.loads(r.stdout)["status"] for r in results[1::2]]
             self.assertCountEqual(statuses, ["applied", "cooldown", "cooldown"])
             state = json.loads(path.read_text())
