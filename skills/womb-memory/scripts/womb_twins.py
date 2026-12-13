@@ -38,6 +38,31 @@ def _write_json(path, value):
     _write_once(path, lambda stream: stream.write(data))
 
 
+def _require_placental_recipient(memory, member, attempt, entries):
+    """Check the active occupancy and independent terminal evidence under lock."""
+    root = Path(memory)
+    unavailable = "placental_delivery_recipient_unavailable"
+    if not isinstance(member, str) or not womb_contact.ID.fullmatch(member):
+        raise ValueError(unavailable)
+    try:
+        state = _read(root / "womb-state.json")
+        rows = state["gestations"]
+        if not isinstance(rows, list) or not all(isinstance(g, dict) for g in rows):
+            raise ValueError(unavailable)
+        matches = [g for g in rows if g.get("id") == member]
+    except (KeyError, TypeError, ValueError, OSError) as error:
+        raise ValueError(unavailable) from error
+    if (len(matches) != 1 or matches[0].get("occupancy_id") != attempt
+            or matches[0].get("state") not in ("gestating", "at_term", "birthing")
+            or os.path.lexists(root / "womb-births" / f"{member}.certificate.json")
+            or any(e.get("event") in ("birth_certified", "stillbirth_certified")
+                   and e.get("gestation_id") == member for e in entries)):
+        raise ValueError(unavailable)
+    if any(e.get("action") == "gestation_occupancy_closed"
+           and e.get("attempt_id") == attempt for e in entries):
+        raise ValueError("placental_delivery_occupancy_closed")
+
+
 class TwinStore:
     def __init__(self, memory, *, fixture=False):
         self.memory = Path(memory)
@@ -174,14 +199,19 @@ class TwinStore:
             terminal = record.get("terminal") or {}
             if terminal.get("outcome") != "started":
                 raise ValueError("placental_delivery_requires_committed_start")
-            members = {item["member"]: item for item in terminal["receipt"]["members"]}
+            addresses = terminal["receipt"]["members"]
+            members = {item["member"]: item for item in addresses}
+            if len(addresses) != 2 or len(members) != 2 or len({item["channel"] for item in addresses}) != 2:
+                raise ValueError("placental_ambiguous_address")
             entries, _ = womb_ledger.read(self.contact.ledger)
             request_hash = womb_contact._hash(deliveries)
             duplicate = [entry for entry in entries
                          if entry.get("action") == "placental_delivery_accepted"
                          and entry.get("attempt_id") == attempt and entry.get("batch_id") == batch_id]
             if duplicate:
-                if any(entry["request_hash"] != request_hash or entry["purpose"] != purpose for entry in duplicate):
+                if (sorted(entry["recipient"] for entry in duplicate) != sorted(deliveries)
+                        or any(entry["request_hash"] != request_hash or entry["purpose"] != purpose
+                               for entry in duplicate)):
                     raise ValueError("placental_duplicate_batch_conflict")
                 return [entry["recipient"] for entry in duplicate]
             if not deliveries or any(member not in members for member in deliveries):
@@ -190,14 +220,8 @@ class TwinStore:
             if not sealed:
                 raise ValueError("placental_delivery_sealed_screen_unavailable")
             recalled = recalls(self.memory)
-            if any(entry.get("action") == "gestation_occupancy_closed"
-                   and entry.get("attempt_id") == attempt for entry in entries):
-                raise ValueError("placental_delivery_occupancy_closed")
-            state_path = self.memory / "womb-state.json"
-            lifecycle = {g["id"]: g["state"] for g in _read(state_path).get("gestations", [])}
-            if any(lifecycle.get(member) in ("stillborn", "archived", "reabsorbed", "quarantined", "frozen")
-                   for member in deliveries):
-                raise ValueError("placental_delivery_recipient_unavailable")
+            for member in deliveries:
+                _require_placental_recipient(self.memory, member, attempt, entries)
             records = []
             for member, batch in sorted(deliveries.items()):
                 target = members[member]
@@ -219,15 +243,16 @@ class TwinStore:
     def consume(self, attempt, member, batch, checkpoint_path, outcome):
         if not isinstance(outcome, dict) or bool(outcome.get("measurement")) == bool(outcome.get("fault")):
             raise ValueError("placental_consumption_requires_outcome_or_fault")
-        import torch
-
         with womb_ledger.exclusive(self.memory / "womb-state.lock"):
             entries, _ = womb_ledger.read(self.contact.ledger)
-            delivery = next((entry for entry in entries if entry.get("action") == "placental_delivery_accepted"
+            deliveries = [entry for entry in entries if entry.get("action") == "placental_delivery_accepted"
                              and (entry["attempt_id"], entry["recipient"], entry["batch_id"])
-                             == (attempt, member, batch)), None)
-            if delivery is None:
+                             == (attempt, member, batch)]
+            if len(deliveries) != 1:
                 raise ValueError("placental_consumption_missing_delivery")
+            _require_placental_recipient(self.memory, member, attempt, entries)
+            delivery = deliveries[0]
+            import torch
             digest = womb_founder._file_hash(checkpoint_path)
             saved = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
             if (saved.get("child") or (saved.get("identity") or {}).get("child")) != member:
