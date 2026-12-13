@@ -1,0 +1,35 @@
+loadcore=0
+Ran 40 tests in 6.655s
+memory=0
+Ran 2 tests in 0.135s
+tests/test_organ_roster.sh=0
+tests/test_action_selection.sh=0
+tests/test_bg_threshold.sh=0
+tests/test_amygdala_get_state.sh=0
+tests/test_amygdala_salience.sh=0
+tests/test_basal_ganglia_habits.sh=0
+tests/test_cerebellum_calibration.sh=0
+tests/test_cerebellum_prediction.sh=0
+tests/test_social_relationships.sh=0
+tests/test_social_spe.sh=0
+tests/test_insula_discrepancy.sh=0
+tests/test_insula_state.sh=0
+tests/test_vta_get_drive.sh=0
+tests/test_vta_rpe.sh=0
+Ran 9 tests in 5.524s
+delivery=0
+Verification Region Tests: 21 passed, 0 failed
+region=0
+Ran 9 tests in 2.643s
+Thalamus Signaling Tests: 12 passed, 0 failed
+tests/test_thalamus_gate.sh=0
+Thalamus Relay Tests: 15 passed, 0 failed
+tests/test_thalamus_relay.sh=0
+tests/test_hypothalamus_regulation.sh=0
+turn_adjudicator rc=124
+turn_packet rc=124
+test-rider.sh=0
+SKIP - foundation parent-hash tests (no python with torch found)
+PASS=39 FAIL=0
+skills/womb-memory/tests/test_womb_birth_gates.sh=0
+GUEST_DONE

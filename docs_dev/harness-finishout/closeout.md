@@ -80,6 +80,14 @@ The [combined run](overlay-linux.txt) used an isolated archive of 67c3647 with t
 | Recall proposal controls | Eight exact matches from nine positives, zero emissions on ten other cases. | Explicit controls covered all nine. Literal matching remains separately opt-in. No independent quality claim. |
 | Instrument calibration | [Independent branch](https://github.com/kingcinder/AI-Brain-Daemon-Suite/tree/7819032f269f234132782be9403c313100a60f4f/docs_dev/rev6-inert-diagnostics) records exact finite comparisons and negative controls. | Inert values only. No tensor-level, cross-backend, model inheritance or identity claim. |
 
+## Mixed-writer follow-up
+
+At dd96e839f14705a2d69aa1d28f6b4153531068a1 the Linux guest ran \`bash tests/memory-well/run-tests.sh\` three times. All 40 tests passed each time. The [combined run](combined-linux.txt) also repeated the overlay above at this revision with the same outcomes, ignoring durations. The status ledger retains the earlier GitHub snapshot and identifies this subsequent test revision separately.
+
+The new fixture starts each ordinary operation and the corresponding recall at a barrier. Six cases exercise the shared snapshots for affect, interoception, relationships, calibration, habits and index consultation. Four cases exercise independent state ownership for attention flags, PFC uncertainty, Thalamus focus and Claustrum binding. VTA retains the separate six-writer test. Assertions check ordinary counts or outputs and one recall receipt. This samples scheduling interleavings and does not prove every possible schedule.
+
+The first run exposed exit 126 after a habit write because the event helper lacked execute permission. The writer now calls the Bash helper explicitly. Initial fixture runs also needed a conflict-state seed and the correct gate entrypoint for the ordinary boost. No deployed files changed.
+
 ## Open work
 
-Preserve the recovered streams until the original Git metadata can be reconciled. Audit installed writers and prompts, review mixed-writer coverage and set storage and latency budgets. The [live runbook](../womb/evidence/memory-well-live-acceptance-runbook.md) starts with host identity and read-only inventory. The original private probes and an authorized 24-hour observation including a real replacement are outstanding. No private records, credentials, deployment, live activation or custody transfer are part of this evidence.
+Preserve the recovered streams until the original Git metadata can be reconciled. Audit installed writers and prompts, review installed lock compatibility and set storage and latency budgets. The [live runbook](../womb/evidence/memory-well-live-acceptance-runbook.md) starts with host identity and read-only inventory. The original private probes and an authorized 24-hour observation including a real replacement are outstanding. No private records, credentials, deployment, live activation or custody transfer are part of this evidence.

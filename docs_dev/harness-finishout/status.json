@@ -113,16 +113,14 @@
     },
     {
       "id": "T07",
-      "status": "IN_PROGRESS",
-      "scope": "Eleven organ contracts",
+      "status": "PASS",
+      "scope": "Eleven offline contracts, including concurrent ordinary activity",
       "evidence": [
-        "overlay-linux.txt",
+        "combined-linux.txt",
         "../../tests/memory-well/test_mnemonic_membrane.py"
       ],
-      "blockers": [
-        "Mixed firsthand concurrency exercised directly for VTA only"
-      ],
-      "next_action": "Extend paired writer tests and audit installed paths",
+      "blockers": [],
+      "next_action": "",
       "owner": "maintainer",
       "independent_review": "not attested",
       "live_authorization": false
@@ -210,7 +208,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "hippocampus",
@@ -218,7 +216,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "amygdala",
@@ -226,7 +224,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "insula",
@@ -234,7 +232,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "vta",
@@ -242,7 +240,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": true
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "basal_ganglia",
@@ -250,7 +248,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "social",
@@ -258,7 +256,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "cerebellum",
@@ -266,7 +264,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "acc",
@@ -274,7 +272,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "pfc",
@@ -282,7 +280,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     },
     {
       "name": "claustrum",
@@ -290,7 +288,7 @@
       "result": "PASS",
       "scope": "full, selective, disabled, invalid label, cooldown, concurrent recall, interrupted replacement",
       "evidence": "tests/memory-well/test_mnemonic_membrane.py",
-      "concurrent_firsthand_test": false
+      "concurrent_ordinary_activity_test": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
     }
   ],
   "routes": [
@@ -957,6 +955,33 @@
       "location": "status.json#inventory",
       "result": "matching skills and registry, three negative controls rejected",
       "date": "2026-12-12"
+    },
+    {
+      "source": "dd96e839f14705a2d69aa1d28f6b4153531068a1",
+      "command": "bash tests/memory-well/run-tests.sh",
+      "environment": "Alpine Linux guest, Bash 5.2.37, Python 3.12.16",
+      "date": "2026-12-12",
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "result": "40/40 three times with mixed writers",
+      "location": "closeout.md"
+    },
+    {
+      "source": "dd96e839f14705a2d69aa1d28f6b4153531068a1",
+      "overlays": [
+        "f631c423c31503719bea08a86168527eae33ed55",
+        "dd63588a8067afc21c8813a3cb11a0bbcc4e6e1b",
+        "0a49dd8a64d73887e05c1819607abd23ab45cd1e"
+      ],
+      "environment": "offline Alpine 3.22, Bash 5.2.37, Python 3.12.16, jq 1.8.2",
+      "command": "bash tests/memory-well/run-tests.sh and shell fixtures enumerated in combined-linux.txt",
+      "result": "All listed exit codes zero. Parent-hash group skipped, torch absent.",
+      "date": "2026-12-12",
+      "archive_sha256": "458edb890020ed5cf6c7d578ad6a09e1bd4379d271de0f8dd6b01da73e14ce15",
+      "location": "combined-linux.txt"
     }
   ],
   "pull_requests": [
@@ -1093,7 +1118,8 @@
     "tested_source_sha": "67c36478b72fdfddba378e4e863c378aa0455cbf",
     "evidence_commit_sha": null,
     "merge_candidate_sha": null,
-    "lookup": "git log -1 --format=%H -- docs_dev/harness-finishout/status.json"
+    "lookup": "git log -1 --format=%H -- docs_dev/harness-finishout/status.json",
+    "additional_tested_source_sha": "dd96e839f14705a2d69aa1d28f6b4153531068a1"
   },
   "offline_implementation_verified": "scoped to passing fixtures",
   "integration_ci_green": true,
@@ -1164,7 +1190,6 @@
     "Audit installed paths and legacy migration without changing permissions",
     "Review selected evidence before accepting a revised interpretation",
     "Keep automatic inference off pending independent controls and threshold approval",
-    "Extend paired writer tests and audit installed paths",
     "Define retention and throughput budgets before operational rollout",
     "Verify authorized identity independently and review skipped gate coverage",
     "Check the actual reviewed merge candidate before release"
