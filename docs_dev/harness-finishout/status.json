@@ -1,6 +1,6 @@
 {
   "repository": "kingcinder/AI-Brain-Daemon-Suite",
-  "main_sha": "3b64869b6535fe267c26bdabf9041aa281756842",
+  "main_sha": "2e214cd6946a4daad2ca63df247c0b7efed8bfef",
   "integration_sha": "6d272997a55422027764bab8fd6c2f9694f55afd",
   "tasks": [
     {
@@ -28,7 +28,8 @@
         "status.json#checks (PR 8 head)",
         "PR 8 Phase 6 harness: 15 passed, 0 failed",
         "PR 9 head 16e57fe4d18af6342975cdfd434b4e3eefe46fb4: Phase 6 harness 16 passed, 0 failed; ten fresh-workspace repetitions passed.",
-        "PR 9 Verification Gate: ten bounded Phase 6 repetitions passed."
+        "PR 9 Verification Gate: ten bounded Phase 6 repetitions passed.",
+        "PR 11 head f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9: partial-writer SIGKILL, bounded known-ID retries, single-drainer skip contract; CI and Verification Gate passed."
       ],
       "blockers": [],
       "next_action": "",
@@ -74,13 +75,13 @@
       "evidence": [
         "index-linux.txt",
         "tests/memory-well/test_index_store.py",
-        "../../skills/hippocampus-memory/tests/test_agent_storage_protocol.sh: installed schedule prompt follows claim/commit API; passed in PR 10"
+        "../../skills/hippocampus-memory/tests/test_agent_storage_protocol.sh: installed schedule prompt follows claim/commit API; passed in PR 10",
+        "PR 11 head f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9: injected process exit after pending publication and before index/watermark write; retry recovery passed in Verification Gate 49081825767."
       ],
       "blockers": [
-        "Installed host schedules not inventoried",
-        "Dedicated crash-boundary recovery fixture between pending and index atomic writes is absent"
+        "Complete authorized installed-host caller/schedule inventory; known .openclaw/workspace and .juno-brain/workspace scans found no candidate files, which is not a complete host inventory."
       ],
-      "next_action": "Inventory installed callers and legacy migrations; add bounded two-write recovery fixture",
+      "next_action": "Finish a bounded authorized host inventory; review any installed callers and legacy migration paths it finds.",
       "owner": "operator",
       "independent_review": "not attested",
       "live_authorization": false
@@ -187,7 +188,7 @@
     {
       "id": "T11",
       "status": "PASS",
-      "scope": "Offline combined fixture slice and full verification at reviewed merge candidate",
+      "scope": "Offline integration slice and full declared verification at reviewed source; the PR 11 cohesion matrix is partial and does not complete frozen 8A/8B.",
       "evidence": [
         "overlay-linux.txt",
         "status.json#checks",
@@ -196,7 +197,8 @@
         "64 shell unit tests passed, 0 failed",
         "Merged-main CI at 9e247f0996cb6fae5fa61f7f5f61effae9873954 (64 unit tests, Phase 6 15/15, Phase 7 15/15)",
         "PR 10 exact-head Verification Gate 49078103324 passed: ten Phase 6 repeats, Turn Boundary, declared tests, ShellCheck",
-        "Merged-main CI 49078939066 passed at 3b64869b6535fe267c26bdabf9041aa281756842"
+        "Merged-main CI 49078939066 passed at 3b64869b6535fe267c26bdabf9041aa281756842",
+        "PR 11 head f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9: synthetic well-ingest/recall/commit/reconsolidation, VTA overlap, refusal and disabled paths; CI and Verification Gate passed."
       ],
       "blockers": [],
       "next_action": "",
@@ -207,16 +209,18 @@
     {
       "id": "T12",
       "status": "PASS",
-      "scope": "PRs 1-10 merged; no open PRs or remote branches ahead of main",
+      "scope": "PRs 1-11 merged; merge and remote branch audit recorded after PR 11 closeout.",
       "evidence": [
         "status.json#pull_requests",
         "PR 8 merged at 9e247f0996cb6fae5fa61f7f5f61effae9873954",
         "status.json#checks",
         "Merged-main CI at 9e247f0996cb6fae5fa61f7f5f61effae9873954 (64 unit tests, Phase 6 15/15, Phase 7 15/15)",
         "PR 9 merged at dfd042c88c33f37bb96a2c76dd38402705709a3b; exact-head CI and Verification Gate passed.",
-        "Merged-main CI at dfd042c88c33f37bb96a2c76dd38402705709a3b passed: 64 unit tests; Phases 1\u20137 all passed.",
+        "Merged-main CI at dfd042c88c33f37bb96a2c76dd38402705709a3b passed: 64 unit tests; Phases 1–7 all passed.",
         "PR 10 merged as 3b64869b6535fe267c26bdabf9041aa281756842",
-        "PR 10 checks: CI 49078088575, 49078103325; Verification Gate 49078103324; merged-main CI 49078939066"
+        "PR 10 checks: CI 49078088575, 49078103325; Verification Gate 49078103324; merged-main CI 49078939066",
+        "PR 11 merged at 2e214cd6946a4daad2ca63df247c0b7efed8bfef; exact-head CI and Verification Gate passed.",
+        "Merged-main CI 49082811725 passed at 2e214cd6946a4daad2ca63df247c0b7efed8bfef."
       ],
       "blockers": [],
       "next_action": "",
@@ -1114,6 +1118,42 @@
       "result": "SUCCESS",
       "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49078939066",
       "date": "2026-12-13"
+    },
+    {
+      "pr": 11,
+      "source": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
+      "environment": "GitHub Actions",
+      "workflow": "AI Brain Suite regression harnesses (push at PR 11 head)",
+      "result": "SUCCESS",
+      "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49081822083",
+      "date": "2026-12-13T07:38:04Z"
+    },
+    {
+      "pr": 11,
+      "source": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
+      "environment": "GitHub Actions",
+      "workflow": "AI Brain Suite regression harnesses (PR 11)",
+      "result": "SUCCESS",
+      "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49081825717",
+      "date": "2026-12-13T07:38:04Z"
+    },
+    {
+      "pr": 11,
+      "source": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
+      "environment": "GitHub Actions",
+      "workflow": "Manifest-driven Verification Gate (PR 11)",
+      "result": "SUCCESS",
+      "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49081825767",
+      "date": "2026-12-13T07:38:04Z"
+    },
+    {
+      "pr": 0,
+      "source": "2e214cd6946a4daad2ca63df247c0b7efed8bfef",
+      "environment": "GitHub Actions",
+      "workflow": "AI Brain Suite regression harnesses (merged main)",
+      "result": "SUCCESS",
+      "location": "https://github.com/kingcinder/AI-Brain-Daemon-Suite/actions/runs/49082811725",
+      "date": "2026-12-13T07:38:10Z"
     }
   ],
   "pull_requests": [
@@ -1189,6 +1229,16 @@
       "state": "MERGED",
       "mergedAt": "2026-12-13T06:53:23Z",
       "mergeCommitOid": "3b64869b6535fe267c26bdabf9041aa281756842"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "test/rev6-interruption-matrix",
+      "headRefOid": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
+      "mergeable": "MERGED",
+      "number": 11,
+      "state": "MERGED",
+      "mergedAt": "2026-12-13T07:38:04Z",
+      "mergeCommitOid": "2e214cd6946a4daad2ca63df247c0b7efed8bfef"
     }
   ],
   "inventory": {
@@ -1360,5 +1410,189 @@
     "Define retention and throughput budgets and verify downstream receipts before rollout (T08).",
     "Complete the frozen current-main cohesion and compatibility matrix for 8A/8B; no model transfer (8A/8B).",
     "Verify current host identity and live custody with authorization (T10). Offline parent-hash fixtures passed."
-  ]
+  ],
+  "integration_ci_status": "PASS at merged main SHA 2e214cd6946a4daad2ca63df247c0b7efed8bfef (run 49082811725)",
+  "organ_roster": [
+    {
+      "name": "hippocampus-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/hippocampus-memory",
+      "capability_manifest": "skills/hippocampus-memory/capability-manifest.json",
+      "declared_test_count": 6,
+      "test_evidence": "skills/hippocampus-memory/capability-manifest.json (6 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "covered by organs[]"
+    },
+    {
+      "name": "amygdala-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/amygdala-memory",
+      "capability_manifest": "skills/amygdala-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/amygdala-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "covered by organs[]"
+    },
+    {
+      "name": "vta-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/vta-memory",
+      "capability_manifest": "skills/vta-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/vta-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "covered by organs[]"
+    },
+    {
+      "name": "basal-ganglia-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/basal-ganglia-memory",
+      "capability_manifest": "skills/basal-ganglia-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/basal-ganglia-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "insula-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/insula-memory",
+      "capability_manifest": "skills/insula-memory/capability-manifest.json",
+      "declared_test_count": 4,
+      "test_evidence": "skills/insula-memory/capability-manifest.json (4 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "covered by organs[]"
+    },
+    {
+      "name": "anterior-cingulate-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/anterior-cingulate-memory",
+      "capability_manifest": "skills/anterior-cingulate-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/anterior-cingulate-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "acc-error-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/acc-error-memory",
+      "capability_manifest": "skills/acc-error-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/acc-error-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "prefrontal-cortex-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/prefrontal-cortex-memory",
+      "capability_manifest": "skills/prefrontal-cortex-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/prefrontal-cortex-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "social-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/social-memory",
+      "capability_manifest": "skills/social-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/social-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "covered by organs[]"
+    },
+    {
+      "name": "cerebellum-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/cerebellum-memory",
+      "capability_manifest": "skills/cerebellum-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/cerebellum-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "covered by organs[]"
+    },
+    {
+      "name": "heartbeat-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/heartbeat-memory",
+      "capability_manifest": "skills/heartbeat-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/heartbeat-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "hypothalamus-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/hypothalamus-memory",
+      "capability_manifest": "skills/hypothalamus-memory/capability-manifest.json",
+      "declared_test_count": 1,
+      "test_evidence": "skills/hypothalamus-memory/capability-manifest.json (1 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "claustrum-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/claustrum-memory",
+      "capability_manifest": "skills/claustrum-memory/capability-manifest.json",
+      "declared_test_count": 1,
+      "test_evidence": "skills/claustrum-memory/capability-manifest.json (1 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "covered by organs[]"
+    },
+    {
+      "name": "glymphatic-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/glymphatic-memory",
+      "capability_manifest": "skills/glymphatic-memory/capability-manifest.json",
+      "declared_test_count": 1,
+      "test_evidence": "skills/glymphatic-memory/capability-manifest.json (1 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "thalamus-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/thalamus-memory",
+      "capability_manifest": "skills/thalamus-memory/capability-manifest.json",
+      "declared_test_count": 7,
+      "test_evidence": "skills/thalamus-memory/capability-manifest.json (7 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "covered by organs[]"
+    },
+    {
+      "name": "executive-function",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/executive-function",
+      "capability_manifest": "skills/executive-function/capability-manifest.json",
+      "declared_test_count": 4,
+      "test_evidence": "skills/executive-function/capability-manifest.json (4 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "verification-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/verification-memory",
+      "capability_manifest": "skills/verification-memory/capability-manifest.json",
+      "declared_test_count": 2,
+      "test_evidence": "skills/verification-memory/capability-manifest.json (2 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "immune-system-memory",
+      "status": "PASS_ROSTER_FIXTURE",
+      "implementation_package": "skills/immune-system-memory",
+      "capability_manifest": null,
+      "declared_test_count": 0,
+      "test_evidence": "tests/test_organ_roster.sh (immune filter and station lifecycle; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "self-mod-runner",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/self-mod-runner",
+      "capability_manifest": "skills/self-mod-runner/capability-manifest.json",
+      "declared_test_count": 7,
+      "test_evidence": "skills/self-mod-runner/capability-manifest.json (7 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    },
+    {
+      "name": "womb-memory",
+      "status": "PASS_DECLARED_OFFLINE_SUITE",
+      "implementation_package": "skills/womb-memory",
+      "capability_manifest": "skills/womb-memory/capability-manifest.json",
+      "declared_test_count": 3,
+      "test_evidence": "skills/womb-memory/capability-manifest.json (3 declared tests; Verification Gate 49081825767 at f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9)",
+      "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
+    }
+  ],
+  "organ_roster_scope": "Offline implementation-package and declared-suite evidence only. The separate organs[] matrix covers eleven membrane consumers; roster suite results do not establish live deployment or complete per-organ lifecycle coverage."
 }

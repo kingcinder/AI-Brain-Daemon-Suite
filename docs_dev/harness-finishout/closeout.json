@@ -1,7 +1,7 @@
 {
   "date": "2026-12-12",
   "base": "693756b03b5d36956589b976bc82b4f0b9b74444",
-  "tested_source_sha": "6d272997a55422027764bab8fd6c2f9694f55afd",
+  "tested_source_sha": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
   "remote_prs": [
     [
       1,
@@ -55,6 +55,12 @@
       10,
       "fix/rev6-offline-integration-gaps",
       "6d272997a55422027764bab8fd6c2f9694f55afd",
+      "merged"
+    ],
+    [
+      11,
+      "test/rev6-interruption-matrix",
+      "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
       "merged"
     ]
   ],
@@ -265,26 +271,13 @@
   "focused_tests_per_run": 5,
   "final_focused_exit": 0,
   "full_phase6": {
-    "source": "acf665c0518b553161a6ffc335b806bb60ebf70a",
-    "passed_per_run": 15,
-    "completed_runs": 10,
-    "exit_codes": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-    ],
-    "log": "phase6-linux.txt",
-    "environment": "Alpine Linux 3.22, Python 3.12.16, Bash 5.2.37, jq 1.8.2, QEMU with no network or host mounts"
+    "source": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
+    "verification_run": 49081825767,
+    "repetitions": 10,
+    "result": "PASS"
   },
-  "final_ci": 49078939066,
-  "final_verification_gate": 49078103324,
+  "final_ci": 49082811725,
+  "final_verification_gate": 49081825767,
   "live_acceptance": null,
   "fixture_remote_checks": {
     "source": "acf665c0518b553161a6ffc335b806bb60ebf70a",
@@ -303,11 +296,10 @@
     "verification_gate_success": 49013895776
   },
   "index_tests": {
-    "source": "c84d16d2495e3bddf67f4a4edcf279e8b2a4a925",
-    "passed": 36,
-    "load_core_exit": 0,
-    "exit_code": 0,
-    "log": "index-linux.txt"
+    "source": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
+    "evidence": "tests/memory-well/test_index_store.py",
+    "crash_boundary": "PASS: pending publish before index/watermark atomic write; retry recovery verified",
+    "verification_run": 49081825767
   },
   "index_remote_checks": {
     "source": "0aef2d4731d936d8b57a6441f64d3b32a2057dcf",
@@ -342,7 +334,10 @@
     "bus_tests": 7,
     "memory_tests": 38,
     "delivery_tests": 9,
-    "live_acceptance": false
+    "live_acceptance": false,
+    "pr11_head": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
+    "pr11_merge": "2e214cd6946a4daad2ca63df247c0b7efed8bfef",
+    "cohesion_matrix": "partial synthetic route; full frozen 8A/8B remains incomplete"
   },
   "review_fixtures": {
     "isolated_overlay": [
@@ -356,21 +351,24 @@
     "rider_timeout_diagnostic": "missing_at_887b405",
     "merged": false
   },
-  "current_main_sha": "3b64869b6535fe267c26bdabf9041aa281756842",
+  "current_main_sha": "2e214cd6946a4daad2ca63df247c0b7efed8bfef",
   "latest_checkpoint": {
-    "pr": 10,
-    "merge_commit_sha": "3b64869b6535fe267c26bdabf9041aa281756842",
+    "pr": 11,
+    "tested_head_sha": "f0039e3ddda9b9926c5b2c8ba0d7a0b5eb54d8f9",
+    "merge_commit_sha": "2e214cd6946a4daad2ca63df247c0b7efed8bfef",
     "status": "MERGED",
     "checks": [
-      49078088575,
-      49078103325,
-      49078103324,
-      49078939066
-    ]
+      49081822083,
+      49081825717,
+      49081825767
+    ],
+    "merged_main_ci": 49082811725,
+    "merged_main_ci_status": "SUCCESS"
   },
   "offline_gate_limits": {
     "womb_birth_fixture": "54 passed, including parent hash controls 13-15",
     "t08_inventory": "static registration only; no live downstream acknowledgement",
     "organ_concurrency": "11 membrane consumers; does not establish all 20 organ lifecycle behavior"
-  }
+  },
+  "final_ci_status": "SUCCESS at 2e214cd6946a4daad2ca63df247c0b7efed8bfef"
 }
