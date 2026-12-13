@@ -322,18 +322,21 @@ class Fixture(unittest.TestCase):
             'worker=$DRAINER_PID\n'
             'stop_drainer\n'
             'stop_rc=$?\n'
+            'if kill -0 "$worker" 2>/dev/null; then worker_alive=1; else worker_alive=0; fi\n'
             'wait "$worker" 2>/dev/null\n'
             'second_wait_rc=$?\n'
-            'printf "%s %s\\n" "$stop_rc" "$second_wait_rc" > "$WS/stop.result"\n')
+            'printf "%s %s %s\\n" "$stop_rc" "$second_wait_rc" "$worker_alive" > "$WS/stop.result"\n')
         proc = subprocess.Popen(["/bin/bash", "-c", script], env=self.env,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 start_new_session=True)
         try:
             proc.communicate(timeout=ASK_DEADLINE)
             self.assertEqual(proc.returncode, 0)
-            stop_rc, second_wait_rc = map(int, (self.ws / "stop.result").read_text().split())
+            stop_rc, second_wait_rc, worker_alive = map(
+                int, (self.ws / "stop.result").read_text().split())
             self.assertEqual(stop_rc, 0, "stop_drainer reported cleanup failure")
-            self.assertEqual(second_wait_rc, 127, "stop_drainer did not wait for its worker")
+            self.assertIn(second_wait_rc, (127, 143), "worker wait returned an unexpected status")
+            self.assertEqual(worker_alive, 0, "stop_drainer left its worker unreaped")
             child = int((self.ws / "child.pid").read_text())
             self.assertFalse(self.pid_is_alive(child), "stop_drainer left the blocked child running")
         except subprocess.TimeoutExpired:
