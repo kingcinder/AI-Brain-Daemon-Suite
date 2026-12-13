@@ -1,9 +1,13 @@
 #!/bin/bash
 # birth-run.sh — the Womb's parturition dispatch (plan Task 6, spec
 # §7c). FAIL CLOSED, always:
-#   exit 3 = REFUSED (no/invalid Juno-gate birth signature, stored
-#     readiness not at_term, corpus hash no longer matches the frozen
-#     hash, or the corpus is the spike's fallback corpus —
+#   exit 3 = REFUSED (no/invalid Juno-gate birth signature, gestation
+#     not in at_term state, stored readiness not at_term / stale /
+#     unbound, FRESH seven-trigger re-evaluation (incl. placenta
+#     re-screen of the corpus) not at_term or diverging from the
+#     stored record — midwife dissent and unresolved quarantine
+#     included — corpus hash no longer matches the frozen hash, or
+#     the corpus is the spike's fallback corpus —
 #     reason spike_real_corpus_pending — while the real-corpus spike
 #     re-run is outstanding). Nothing is dispatched; every refusal is
 #     ledgered as birth_refused.
@@ -155,16 +159,109 @@ def main():
     if readiness.get("at_term") is not True:
         refuse(gid, "readiness_not_at_term",
                f"stored readiness at_term is {readiness.get('at_term')!r}, not true")
+    if g.get("state") != "at_term":
+        refuse(gid, "gestation_not_at_term_state",
+               f"gestation state is {g.get('state')!r}, not 'at_term' — "
+               "the sweep transitions gestating -> at_term only on a "
+               "fresh all-seven evaluation; birth does not skip it")
 
     try:
         registry = womb_bars.load_registry()
-        for reader, artifact in (("birth signature", sig), ("gate", readiness),
+        for reader, artifact in (("birth signature", sig),
                                  ("sweep", state.get("lastRound") or {})):
             if "bar_registry" in artifact:
                 womb_bars.require_identity(registry, artifact["bar_registry"], reader)
+        # Stored readiness must BE bound to the registry, not merely
+        # compatible when it happens to mention one.
+        womb_bars.require_identity(registry, readiness.get("bar_registry"),
+                                   "stored readiness")
     except womb_bars.BarRegistryError as exc:
         preflight_fail(gid, "bar_registry", str(exc))
     bar_identity = womb_bars.identity(registry)
+
+    # ---- Fresh re-evaluation: stored readiness is never trusted.
+    # The seven triggers are recomputed NOW (corpus re-hashed, corpus
+    # rows re-screened through the placenta under the current sealed
+    # fingerprints / source prefixes / human-attestor allowlist,
+    # barrier probe age, midwife verdict, gate signature), and any
+    # divergence from the stored record refuses the birth.
+    spec = importlib.util.spec_from_file_location(
+        "readiness_check", os.path.join(SCRIPT_DIR, "readiness-check.py"))
+    rc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rc)
+    fresh = rc.evaluate_gestation(g, state, MEM,
+                                  round_id=readiness.get("round_id"))
+    divergence = []
+    if fresh["at_term"] is not True:
+        failed = [k for k, v in fresh["triggers"].items() if not v]
+        divergence.append("fresh triggers failing: " + ",".join(failed))
+    stored_triggers = readiness.get("triggers") or {}
+    if stored_triggers != fresh["triggers"]:
+        divergence.append(
+            f"stored triggers {stored_triggers!r} != fresh "
+            f"{fresh['triggers']!r}")
+    if readiness.get("corpus_hash") != fresh["corpus_hash"]:
+        divergence.append(
+            f"stored readiness corpus_hash "
+            f"{readiness.get('corpus_hash')!r} != recomputed "
+            f"{fresh['corpus_hash']!r}")
+    stored_allow = ((readiness.get("placenta_rescreen") or {})
+                    .get("human_allowlist") or {})
+    fresh_allow = fresh["placenta_rescreen"]["human_allowlist"]
+    if stored_allow.get("sha256") != fresh_allow["sha256"]:
+        divergence.append(
+            f"human-attestor allowlist changed since readiness was "
+            f"stored ({stored_allow.get('sha256')!r} -> "
+            f"{fresh_allow['sha256']!r})")
+    if not fresh["placenta_rescreen"]["all_admit"]:
+        divergence.append(
+            "placenta re-screen not all-admit: "
+            + ",".join(f"{d['row_id']}:{d['reason']}"
+                       for d in fresh["placenta_rescreen"]["non_admit"][:10]))
+    midwife = g.get("midwife") or {}
+    if midwife.get("verdict") == "dissent":
+        divergence.append("midwife dissent on record blocks term")
+    # Freshness: the stored evaluation must be recent (same bound as
+    # the barrier probe it consumed), never an old at_term carried
+    # forward indefinitely.
+    try:
+        evaluated = datetime.fromisoformat(
+            str(readiness.get("evaluated_at")).replace("Z", "+00:00"))
+        if evaluated.tzinfo is None:
+            evaluated = evaluated.replace(tzinfo=timezone.utc)
+        age = (datetime.now(timezone.utc) - evaluated).total_seconds()
+    except (ValueError, TypeError):
+        age = None
+    max_age = registry["bars"]["barrier"]["maximum_age_hours"] * 3600
+    if age is None or age < -300 or age > max_age:
+        divergence.append(
+            f"stored readiness evaluated_at "
+            f"{readiness.get('evaluated_at')!r} is stale/unparseable "
+            f"(age {age!r}s, bound {max_age}s) — re-run the sweep")
+    # Signature bindings: when the gate bound a corpus hash, round,
+    # or allowlist, they must be the ones being birthed.
+    if sig.get("corpus_hash") is not None \
+            and sig["corpus_hash"] != fresh["corpus_hash"]:
+        divergence.append("birth signature corpus_hash != recomputed corpus hash")
+    if readiness.get("round_id") is not None \
+            and sig.get("readiness_round") != readiness["round_id"]:
+        divergence.append(
+            f"birth signature readiness_round "
+            f"{sig.get('readiness_round')!r} != stored readiness round "
+            f"{readiness['round_id']!r}")
+    sig_allow = sig.get("human_allowlist_hash") or (
+        (sig.get("human_allowlist") or {}).get("sha256")
+        if isinstance(sig.get("human_allowlist"), dict) else None)
+    if sig_allow is not None and sig_allow != fresh_allow["sha256"]:
+        divergence.append("birth signature allowlist hash != current allowlist")
+    if divergence:
+        refuse(gid, "readiness_diverged",
+               "fresh re-evaluation diverges from stored readiness: "
+               + "; ".join(divergence))
+    ledger("birth_readiness_reverified", gestation_id=gid,
+           corpus_hash=fresh["corpus_hash"], triggers=fresh["triggers"],
+           human_allowlist=fresh_allow,
+           readiness_round=readiness.get("round_id"))
 
     cdir = os.path.join(MEM, "womb-corpus", gid)
     frozen = (g.get("corpus") or {}).get("hash")
@@ -565,7 +662,9 @@ def main():
               "process": "plain process, no wrapper restarts it"}
     record = {"gestation_id": gid, "status": "dispatched",
               "dispatched_at": now(), "corpus_hash": frozen, "bar_registry": bar_identity,
-              "gate_signature": sig, "readiness": readiness,
+              "gate_signature": sig, "readiness": fresh,
+              "stored_readiness": readiness,
+              "human_allowlist": fresh["placenta_rescreen"]["human_allowlist"],
               "method": method, "artifact": None}
     if g.get("growth_expansion"):
         record["growth_expansion"] = g["growth_expansion"]
@@ -580,6 +679,7 @@ def main():
         json.dump(state, f, indent=1)
     os.replace(tmp, STATE)
     ledger("birth_dispatched", gestation_id=gid, corpus_hash=frozen,
+           human_allowlist_hash=fresh["placenta_rescreen"]["human_allowlist"]["sha256"],
            method=method["kind"])
     print(f"birth-run: DISPATCHED {gid} (gated job filed; gestation -> birthing)")
     return 0

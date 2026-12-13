@@ -236,3 +236,110 @@ def test_quoted_refrain_is_diagnostic_only(tmp_path):
     assert record["refrain_hits"]
     assert not record["loop_detected"]
     assert not set(record).intersection({"action", "veto", "relapse"})
+
+
+def test_atlas_and_assistant_roles_adjudicated_separately_from_juno(tmp_path):
+    workspace = fixture_workspace(tmp_path)
+    turns = tmp_path / "turns"
+    turns.mkdir()
+    rows = [
+        {"signal_id": "juno-base", "chat": "same-chat", "role": "juno",
+         "ts": "x", "text": "The packet contains fresh evidence for this turn.",
+         "truncated": False},
+        {"signal_id": "atlas-followup", "chat": "same-chat", "role": "atlas",
+         "ts": "x", "text": "The packet contains fresh evidence for this answer.",
+         "truncated": False},
+        {"signal_id": "assistant-followup", "chat": "same-chat",
+         "role": "assistant", "ts": "x",
+         "text": "The packet contains fresh evidence for this answer.",
+         "truncated": False},
+        {"signal_id": "cody-turn", "chat": "same-chat", "role": "cody",
+         "ts": "x", "text": "The packet contains fresh evidence for this answer.",
+         "truncated": False},
+    ]
+    for index, row in enumerate(rows, 1):
+        (turns / f"conv_{index:03}.json").write_text(json.dumps(row),
+                                                     encoding="utf-8")
+    assert adjudicator_module.run_adjudicator(workspace, turns) == 3
+    by_id = {row["signal_id"]: row for row in read_ledger(workspace)}
+    assert set(by_id) == {"juno-base", "atlas-followup", "assistant-followup"}
+    # Atlas is not Juno: her first turn is not a continuation of Juno's.
+    assert "consecutive_similarity" not in by_id["atlas-followup"]["loop_signals"]
+    # Generic assistant is Atlas, so it continues Atlas's state.
+    assert "consecutive_similarity" in by_id["assistant-followup"]["loop_signals"]
+    watermark = json.loads((workspace / "memory" /
+        "turn-adjudicator-watermark.json").read_text(encoding="utf-8"))
+    assert {(entry["chat"], entry["agent"])
+            for entry in watermark["prev_agent_5grams"]} == {
+                ("same-chat", "juno"), ("same-chat", "atlas")}
+
+
+def test_juno_and_legacy_verdicts_do_not_steer_atlas_flags(tmp_path):
+    workspace = fixture_workspace(tmp_path)
+    turns = tmp_path / "turns"
+    turns.mkdir()
+    # Legacy ledger row: no agent stamp, loop + refrain. Predates the
+    # stamp, so it is Juno's and must not steer Atlas.
+    ledger_path = workspace / "memory" / "turn-adjudication-ledger.jsonl"
+    ledger_path.write_text(json.dumps({
+        "signal_id": "legacy-juno", "chat": "c", "ts": "x",
+        "loop_detected": True, "loop_signals": ["repeated_sentence"],
+        "refrain_hits": ["i'm here with you"],
+    }) + "\n", encoding="utf-8")
+    rows = [
+        {"signal_id": "juno-loop", "chat": "c", "role": "juno", "ts": "x",
+         "text": "I checked the pulse. I checked the pulse. I checked the pulse. I'm here with you.",
+         "truncated": False},
+        {"signal_id": "atlas-clean", "chat": "c", "role": "assistant", "ts": "x",
+         "text": "A fresh independent report.", "truncated": False},
+    ]
+    for index, row in enumerate(rows, 1):
+        (turns / f"conv_{index:03}.json").write_text(json.dumps(row), encoding="utf-8")
+    adjudicator_module.run_adjudicator(workspace, turns)
+    by_id = {row["signal_id"]: row for row in read_ledger(workspace)}
+    assert by_id["juno-loop"]["agent"] == "juno"
+    assert by_id["juno-loop"]["loop_detected"] is True
+    assert by_id["atlas-clean"]["agent"] == "atlas"
+    flags = json.loads((workspace / "memory" / "turn-flags.json").read_text(encoding="utf-8"))
+    assert flags["agent"] == "atlas"
+    assert flags["loop_detected"] is False
+    assert flags["latest_loop_signal_id"] is None
+    assert flags["refrain_hit"] is False
+    assert flags["refrain_patterns"] == []
+    assert flags["turns_processed_total"] == 3
+    assert flags["atlas_turns_processed_total"] == 1
+
+
+def test_atlas_loop_and_refrain_set_flags_and_clean_atlas_window_clears(tmp_path):
+    workspace = fixture_workspace(tmp_path)
+    turns = tmp_path / "turns"
+    turns.mkdir()
+    (turns / "conv_001.json").write_text(json.dumps({
+        "signal_id": "atlas-loop", "chat": "c", "role": "atlas", "ts": "x",
+        "text": "I checked the pulse. I checked the pulse. I checked the pulse. I'm here with you.",
+        "truncated": False}), encoding="utf-8")
+    adjudicator_module.run_adjudicator(workspace, turns)
+    flags = json.loads((workspace / "memory" / "turn-flags.json").read_text(encoding="utf-8"))
+    assert flags["loop_detected"] is True
+    assert flags["latest_loop_signal_id"] == "atlas-loop"
+    assert flags["refrain_hit"] is True
+    assert flags["latest_refrain_signal_id"] == "atlas-loop"
+    # 50 clean Juno turns do not clear Atlas's window; 50 clean Atlas do.
+    for index in range(50):
+        (turns / f"conv_100_{index:02}.json").write_text(json.dumps({
+            "signal_id": f"juno-clean-{index}", "chat": "other", "role": "juno",
+            "ts": "x", "text": "A fresh independent report.", "truncated": False,
+        }), encoding="utf-8")
+    adjudicator_module.run_adjudicator(workspace, turns)
+    flags = json.loads((workspace / "memory" / "turn-flags.json").read_text(encoding="utf-8"))
+    assert flags["loop_detected"] is True
+    for index in range(50):
+        (turns / f"conv_200_{index:02}.json").write_text(json.dumps({
+            "signal_id": f"atlas-clean-{index}", "chat": "other", "role": "atlas",
+            "ts": "x", "text": "A fresh independent report.", "truncated": False,
+        }), encoding="utf-8")
+    adjudicator_module.run_adjudicator(workspace, turns)
+    flags = json.loads((workspace / "memory" / "turn-flags.json").read_text(encoding="utf-8"))
+    assert flags["loop_detected"] is False
+    assert flags["refrain_hit"] is False
+    assert flags["refrain_patterns"] == []

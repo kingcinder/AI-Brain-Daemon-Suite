@@ -249,9 +249,12 @@ def validate_mix(manifest, anchor_fraction_min=ANCHOR_FLOOR):
     return errors
 
 
-def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
+def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None,
+                human_allowlist=None, allowlist_config_path=None,
+                mem_dir=None):
     """consolidate(state_path, corpus_root, now,
-                   allowed_source_prefixes=None) ->
+                   allowed_source_prefixes=None, human_allowlist=None,
+                   mem_dir=None) ->
     {"consolidated_rows": int, "corpus_version": str,
      "per_organ": {organ: int}, "replay_fraction": float,
      "trigger": str|None, ...}
@@ -264,8 +267,14 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
     (defect fix D2): explicit prefixes if given, else the contracted
     experience source set loaded from the adapters' source map. If
     no prefixes can be determined, the cycle raises
-    PrefixesUndeterminedError — fail closed, never allow-all."""
-    mem = os.path.dirname(os.path.abspath(state_path))
+    PrefixesUndeterminedError — fail closed, never allow-all.
+    The human-attestor allowlist resolves from its config home
+    (<mem>/womb-human-allowlist.json) unless explicitly supplied;
+    its identity is recorded in the version manifest and result.
+    Transient screen absence defers rows: retained in the inbox,
+    never rejected/quarantined, and a cycle whose rows all defer
+    writes no corpus version."""
+    mem = mem_dir or os.path.dirname(os.path.abspath(state_path))
     store_root = mem
     exp_dir = os.path.join(corpus_root, "experience")
     inbox_path = collect_inbox(store_root, corpus_root)
@@ -293,10 +302,20 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
         current_state = json.load(source)
     environment = womb_environment.sample(mem, current_state)
     intake = LotIntake(os.path.join(mem, "womb-lots"), EXPERIENCE_CONTRACT, recalls(mem))
-    decisions = pf.intake_rows(inbox, groups, intake, allowed_source_prefixes=prefixes)
-    admitted, rejected = [], []
+    allowlist = pf.allowlist_identity(human_allowlist,
+                                      config_path=allowlist_config_path,
+                                      mem_dir=mem)
+    decisions = pf.intake_rows(inbox, groups, intake,
+                               allowed_source_prefixes=prefixes,
+                               human_allowlist=human_allowlist,
+                               allowlist_config_path=allowlist_config_path,
+                               mem_dir=mem)
+    admitted, rejected, deferred = [], [], []
     per_organ, tier_mix = {}, {}
     for row, d in zip(inbox, decisions):
+        if pf.is_transient(d):
+            deferred.append(row)  # screen absent: retain, never reject
+            continue
         if d["decision"] == "admit" and womb_environment.cells_for_source(environment, row.get("source")):
             d.update(decision="quarantine", reason="producing_organ_under_patrol")
             _append_jsonl(os.path.join(exp_dir, "quarantine.jsonl"), [row])
@@ -312,6 +331,15 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
                              "decision": d["decision"],
                              "reason": d["reason"]})
     _append_jsonl(os.path.join(exp_dir, "rejected.jsonl"), rejected)
+    if deferred and not admitted and not rejected:
+        # Every row deferred: no version, no manifest churn; the
+        # inbox keeps its rows for a round with a working screen.
+        return {"consolidated_rows": 0, "corpus_version": "",
+                "per_organ": {}, "replay_fraction": 0.0,
+                "trigger": trigger, "phase": phase,
+                "environment_state": environment,
+                "deferred_rows": len(deferred), "rejected_rows": 0,
+                "human_allowlist": allowlist, "tier_mix": {}}
 
     existing = _version_dirs(corpus_root)
     version_name = f"v{len(existing) + 1}"
@@ -319,6 +347,8 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
     os.makedirs(vdir)
     _append_jsonl(os.path.join(vdir, "rows.jsonl"), admitted)
     manifest = {"version": version_name, "created_at": now,
+                "human_allowlist": allowlist,
+                "deferred_rows": len(deferred),
                 "trigger": trigger, "inbox_rows": len(inbox),
                 "environment_state": environment,
                 "consolidated_rows": len(admitted),
@@ -343,8 +373,9 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
         json.dump(mix, f, indent=1)
     with open(os.path.join(vdir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1)
-    with open(inbox_path, "w") as f:  # inbox consumed by the cycle
-        f.write("")
+    with open(inbox_path, "w") as f:  # consumed except deferred rows
+        for row in deferred:
+            f.write(json.dumps(row) + "\n")
     return {"consolidated_rows": len(admitted),
             "corpus_version": version_name,
             "per_organ": per_organ,
@@ -353,4 +384,6 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None):
             "anchor_fraction": mix["anchor_fraction"],
             "trigger": trigger, "phase": phase, "environment_state": environment,
             "rejected_rows": len(rejected),
+            "deferred_rows": len(deferred),
+            "human_allowlist": allowlist,
             "tier_mix": tier_mix}

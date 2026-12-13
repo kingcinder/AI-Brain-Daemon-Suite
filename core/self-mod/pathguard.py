@@ -190,6 +190,17 @@ def is_grader_path(rel: str, declared_tests: set[str] | None = None,
     manifest_is_grader=False lets apply-patch create a brand-new module's
     manifest (no live manifest exists yet to tamper with); check-target
     keeps it True for existing modules and exempts new_module explicitly.
+
+    Beyond the declared-test list, anything a test runner would pick up
+    transitively inside a module is grader machinery: a module's own
+    tests/ tree (skills/<mod>/tests/**, core/<mod>/tests/** — declared
+    runners shell into these, e.g. run_womb_fixture_tests.sh), and
+    pytest-discovered files anywhere under a module (test_*,
+    conftest.py, pytest.ini). Editing or planting those rewrites the
+    exam just as surely as editing a declared test. The new-module
+    exemption is the caller's (check-target's in_new_module path /
+    apply-patch's accepted new_module set): a brand-new module's own
+    tests are not yet any live grader.
     """
     rel = lexical_rel(rel)
     if not rel:
@@ -202,6 +213,14 @@ def is_grader_path(rel: str, declared_tests: set[str] | None = None,
         return True
     if manifest_is_grader and posixpath.basename(rel) == "capability-manifest.json":
         return True
+    parts = rel.split("/")
+    if len(parts) >= 3 and parts[0] in ("skills", "core"):
+        # skills/<mod>/tests/** and core/<mod>/tests/** (incl. the dir).
+        if parts[2] == "tests":
+            return True
+        base = parts[-1]
+        if base.startswith("test_") or base in ("conftest.py", "pytest.ini"):
+            return True
     return False
 
 

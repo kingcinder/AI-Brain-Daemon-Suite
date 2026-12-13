@@ -143,11 +143,15 @@ def _birth_fixture(tmp_path, probes_lines):
     cdir = mem / "womb-corpus" / gid
     cdir.mkdir(parents=True)
     rows = [{"row_id": f"r{i}", "tier": "machine_judged_not_human_gold",
-             "text": f"growth corpus row {i}"} for i in range(5)]
+             "text": f"growth corpus row number {i} here",
+             "source": "open-corpus/row", "validator": "juno"}
+            for i in range(5)]
     (cdir / "corpus.jsonl").write_text(
         "".join(json.dumps(r) + "\n" for r in rows))
     (cdir / "manifest.json").write_text(json.dumps(
-        {"tier_mix": {"machine_judged_not_human_gold": 5}}))
+        {"gestation_id": gid, "version": 1, "total_admitted": len(rows),
+         "tier_mix": {"machine_judged_not_human_gold": 5},
+         "quarantine_unresolved": 0}))
     frozen = _corpus_hash(str(cdir))
 
     torch.manual_seed(7)
@@ -163,17 +167,42 @@ def _birth_fixture(tmp_path, probes_lines):
     contract = foundation_contract(
         parent_ckpt=parent_ckpt, parent_config=parent_cfg,
         child_config=child_config(d_ff=384), probes=str(probes))
+    # Genuinely at term: birth re-evaluates all seven triggers fresh
+    # (incl. placenta re-screen) and refuses stored-only readiness.
+    contract["readiness"] = {"min_rows": 5}
+    contract["trials"] = {"internal_pass_rate": 0.8}
     g = {"id": gid, "class": "foundation", "state": "at_term",
          "trimester": "T3", "contract": contract,
-         "readiness": {"at_term": True},
-         "corpus": {"version": 1, "hash": frozen, "tier_mix": {}},
+         "readiness": {},
+         "midwife": {"reader": "independent-fixture-reader", "at": NOW,
+                     "verdict": "concur"},
+         "trials": {"measured_by": "trial-verifier-1", "at": NOW,
+                    "metrics": {"internal_pass_rate": 0.9}},
+         "envelope": {"disk_gb": 5, "gpu_minutes": 600, "agent_turns": 50,
+                      "used": {"disk_gb": 0, "gpu_minutes": 0,
+                               "agent_turns": 0}},
+         "corpus": {"version": 1, "hash": frozen,
+                    "tier_mix": {"machine_judged_not_human_gold": 5}},
          "transitions": []}
+    from datetime import datetime, timezone
     state = {"gestations": [g], "totals": {"gestationsAdmitted": 1,
                                            "rounds": 1},
+             "lastBarrierProbe": {
+                 "at": datetime.now(timezone.utc).isoformat(),
+                 "probed": 40, "leaked": 0},
              "version": 1}
-    (mem / "womb-state.json").write_text(json.dumps(state))
+    rc = _load("readiness_check", os.path.join(SCRIPTS, "readiness-check.py"))
+    (mem / "womb-sealed-fingerprints.jsonl").write_text(json.dumps(
+        {"shingles": sorted(rc.pf.shingle_hashes(
+            "a sealed passage no fixture row resembles"))}) + "\n")
     gate = mem / "womb-gate"
     gate.mkdir()
+    (gate / f"{gid}.t3-signed.json").write_text(json.dumps(
+        {"gestation_id": gid, "signed_by": "juno-gate", "at": NOW}))
+    g["readiness"] = rc.evaluate_gestation(g, state, str(mem),
+                                           round_id="round_fixture")
+    assert g["readiness"]["at_term"], g["readiness"]
+    (mem / "womb-state.json").write_text(json.dumps(state))
     (gate / f"{gid}.birth-signed.json").write_text(json.dumps(
         {"gestation_id": gid, "signed_by": "juno-gate", "at": NOW,
          "readiness_round": "round_fixture"}))

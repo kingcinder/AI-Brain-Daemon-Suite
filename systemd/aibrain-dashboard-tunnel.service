@@ -14,8 +14,14 @@ Type=simple
 WorkingDirectory=/home/hatch/.juno-brain/workspace
 ExecStart=/bin/bash /home/hatch/.juno-brain/workspace/scripts/dashboard-tunnel-run.sh
 Environment=HOME=/home/hatch
-Environment=HTTPS_PROXY=http://hatch-runtime:b439d39163a246ef8e1a4151f673936f@hatch-egress-proxy:3128
-Environment=https_proxy=http://hatch-runtime:b439d39163a246ef8e1a4151f673936f@hatch-egress-proxy:3128
+# Proxy credentials live OUTSIDE the repo (2026-12-12 scrub: the
+# units previously embedded proxy userinfo, committed to git).
+# Create /home/hatch/.config/aibrain/proxy.env (mode 0600) from
+# systemd/proxy.env.example with the real proxy URL; the old
+# embedded credential must be rotated provider-side (it is in
+# git history). No '-' prefix: missing file = unit refuses to
+# start, loudly, instead of tunnelling without the proxy.
+EnvironmentFile=/home/hatch/.config/aibrain/proxy.env
 Environment=PATH=/home/hatch/.juno-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
 StandardOutput=append:/home/hatch/.juno-brain/logs/dashboard-tunnel.log
 StandardError=append:/home/hatch/.juno-brain/logs/dashboard-tunnel.log

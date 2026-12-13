@@ -94,7 +94,7 @@ def audit(memory, locations, *, owner):
         findings.append({"reason": "womb_bar_hash_agreement", "detail": str(exc)})
     bp = _probe_module()
     baits, sealed = bp.generate_baits(seed=1204)
-    probe = bp.run_probe(bp.production_filter_fn(sealed), baits)
+    probe = bp.run_probe(bp.production_filter_fn(sealed, mem_dir=memory), baits)
     if probe["leaked"] != 0 or probe["probed"] != womb_bars.load_registry()["bars"]["barrier"]["bait_count"]:
         findings.append({"reason": "placenta_negative_control_failed", "probe": probe})
     counselor = counselor_negative_control()

@@ -75,7 +75,7 @@ def inspect(root: pathlib.Path, state: pathlib.Path, interval: int,
                     meta.get("ledger_head_hash") == head)
             finally:
                 db.close()
-            checks["capture_current"] = assess(root, 2 * interval, now)["healthy"]
+            checks["capture_current"] = assess(root, 2 * interval, now, state_dir=state)["healthy"]
             # Check the latest anchor. Historical linkage remains the full verifier's job.
             anchor_path, status_path = state / "anchors.jsonl", state / "status.json"
             external = all(not p.resolve().is_relative_to(root.resolve())

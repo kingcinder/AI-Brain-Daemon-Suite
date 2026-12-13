@@ -2,7 +2,7 @@
 """Pass 2 mechanical turn adjudicator.
 
 Turn-boundary granularity is the fidelity ceiling. Nothing here intercepts, reviews, or
-alters a reply mid-generation. Pass 1 shapes the inputs Juno reads at the start of a turn;
+alters a reply mid-generation. Pass 1 shapes the inputs Atlas reads at the start of a turn;
 Pass 2 adjudicates a turn only after it is complete and recorded.
 """
 
@@ -26,6 +26,16 @@ COMMITMENT_RE = re.compile(r"\bi\s+(?:will|['’]ll|promise|won't|will\s+not)\b"
 WORD_RE = re.compile(r"[\w']+", re.UNICODE)
 SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])(?:\s+|$)|\n+")
 BULLET_PREFIX_RE = re.compile(r"(?m)^\s*(?:[-*]\s+|\d+\.\s+)")
+# Agent turns carry an identity, not just a generic role: "atlas" (or
+# generic "assistant" from the live runtime) is Atlas; "juno" is the
+# predecessor agent's historical turns. Both are adjudicated, but
+# consecutive-similarity state is kept per agent -- Atlas is not Juno
+# and her turns are never compared as a continuation of Juno's.
+AGENT_ROLE_IDENTITY = {"atlas": "atlas", "assistant": "atlas", "juno": "juno"}
+
+
+def agent_identity(turn: dict[str, Any]) -> str | None:
+    return AGENT_ROLE_IDENTITY.get(str(turn.get("role", "")))
 
 
 def atomic_write(path: Path, content: str) -> None:
@@ -113,6 +123,7 @@ def adjudicate(turn: dict[str, Any], previous_by_chat: dict[str, list[tuple[str,
 
     result = {
         "signal_id": turn.get("signal_id"),
+        "agent": agent_identity(turn),
         "chat": turn.get("chat"),
         "ts": turn.get("ts"),
         "adjudicated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -159,23 +170,29 @@ def load_watermark(path: Path) -> dict[str, Any]:
 
 
 def write_flags(flags_path: Path, ledger_rows: list[dict[str, Any]]) -> None:
-    juno_rows = ledger_rows[-50:]
-    latest_loop = next((row for row in reversed(juno_rows) if row.get("loop_detected")), None)
-    latest_refrain = next((row for row in reversed(juno_rows) if row.get("refrain_hits")), None)
+    # Flags steer Atlas's next turn packet, so only Atlas verdicts count.
+    # Legacy rows predate the agent stamp and are Juno's, never Atlas's:
+    # a missing/unknown agent is treated as Juno, not assumed Atlas.
+    atlas_rows = [row for row in ledger_rows if row.get("agent") == "atlas"]
+    agent_rows = atlas_rows[-50:]
+    latest_loop = next((row for row in reversed(agent_rows) if row.get("loop_detected")), None)
+    latest_refrain = next((row for row in reversed(agent_rows) if row.get("refrain_hits")), None)
     refrain_patterns: list[str] = []
-    for row in juno_rows:
+    for row in agent_rows:
         for pattern in row.get("refrain_hits", []):
             if pattern not in refrain_patterns:
                 refrain_patterns.append(pattern)
     flags = {
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "window": "last 50 processed Juno turns",
+        "agent": "atlas",
+        "window": "last 50 processed atlas turns",
         "loop_detected": latest_loop is not None,
         "latest_loop_signal_id": latest_loop.get("signal_id") if latest_loop else None,
         "refrain_hit": latest_refrain is not None,
         "refrain_patterns": refrain_patterns,
         "latest_refrain_signal_id": latest_refrain.get("signal_id") if latest_refrain else None,
         "turns_processed_total": len(ledger_rows),
+        "atlas_turns_processed_total": len(atlas_rows),
     }
     atomic_write(flags_path, json.dumps(flags, ensure_ascii=False, indent=2) + "\n")
 
@@ -201,12 +218,20 @@ def _adjudicate_locked(mem: Path, turns_dir: Path) -> int:
     flags_path = mem / "turn-flags.json"
     ledger_rows, seen_ids = read_ledger(ledger_path)
     watermark = load_watermark(watermark_path)
-    previous_by_chat: dict[str, list[tuple[str, ...]]] = {}
-    prior_value = watermark.get("prev_juno_5grams", [])
-    if isinstance(prior_value, list):
-        for item in prior_value:
-            if isinstance(item, dict) and isinstance(item.get("chat"), str) and isinstance(item.get("grams"), list):
-                previous_by_chat[item["chat"]] = [tuple(str(word) for word in gram) for gram in item["grams"] if isinstance(gram, list)]
+    previous_by_chat: dict[tuple[str, str], list[tuple[str, ...]]] = {}
+    # Current watermark entries carry the agent identity; legacy
+    # prev_juno_5grams entries predate Atlas and are Juno's by name.
+    for field, legacy_agent in (("prev_agent_5grams", None),
+                                ("prev_juno_5grams", "juno")):
+        prior_value = watermark.get(field, [])
+        if isinstance(prior_value, list):
+            for item in prior_value:
+                if isinstance(item, dict) and isinstance(item.get("chat"), str) and isinstance(item.get("grams"), list):
+                    agent = item.get("agent") if isinstance(item.get("agent"), str) else legacy_agent
+                    if agent in ("atlas", "juno"):
+                        previous_by_chat.setdefault(
+                            (item["chat"], agent),
+                            [tuple(str(word) for word in gram) for gram in item["grams"] if isinstance(gram, list)])
     refrains = load_refrains()
     processed = 0
     last_signal_id = watermark.get("last_signal_id")
@@ -232,8 +257,9 @@ def _adjudicate_locked(mem: Path, turns_dir: Path) -> int:
         previous_by_chat = {}
         for row in ledger_rows:
             source_turn = turns_by_id.get(str(row.get("signal_id")))
-            if source_turn and source_turn.get("role") == "juno":
-                previous_by_chat[str(source_turn.get("chat", ""))] = ngrams(words(str(source_turn.get("text", ""))), 5)
+            identity = agent_identity(source_turn) if source_turn else None
+            if source_turn and identity:
+                previous_by_chat[(str(source_turn.get("chat", "")), identity)] = ngrams(words(str(source_turn.get("text", ""))), 5)
 
         latest = ledger_rows[-1]["signal_id"]
         if all(str(row["signal_id"]) in turns_by_id for row in ledger_rows):
@@ -241,18 +267,22 @@ def _adjudicate_locked(mem: Path, turns_dir: Path) -> int:
                 "last_signal_id": latest,
                 "last_ts": turns_by_id[str(latest)].get("ts"),
                 "processed_count": len(ledger_rows),
-                "prev_juno_5grams": [{"chat": chat, "grams": [list(g) for g in grams]}
-                                     for chat, grams in sorted(previous_by_chat.items())],
+                "prev_agent_5grams": [{"chat": chat, "agent": agent,
+                                       "grams": [list(g) for g in grams]}
+                                      for (chat, agent), grams in sorted(previous_by_chat.items())],
             }
             atomic_write(watermark_path, json.dumps(restored, ensure_ascii=False, indent=2) + "\n")
 
     for path, turn in turns:
-        if turn.get("role") != "juno":
+        identity = agent_identity(turn)
+        if identity is None:
             continue
         signal_id = turn.get("signal_id")
         if signal_id is None or str(signal_id) in seen_ids:
             continue
-        verdict, grams5 = adjudicate(turn, previous_by_chat, refrains)
+        chat_key = (str(turn.get("chat", "")), identity)
+        verdict, grams5 = adjudicate(
+            turn, {chat_key[0]: previous_by_chat.get(chat_key, [])}, refrains)
         ledger_path.parent.mkdir(parents=True, exist_ok=True)
         with ledger_path.open("a", encoding="utf-8", newline="\n") as handle:
             handle.write(json.dumps(verdict, ensure_ascii=False, separators=(",", ":")) + "\n")
@@ -260,17 +290,16 @@ def _adjudicate_locked(mem: Path, turns_dir: Path) -> int:
             os.fsync(handle.fileno())
         ledger_rows.append(verdict)
         seen_ids.add(str(signal_id))
-        chat = str(turn.get("chat", ""))
-        previous_by_chat[chat] = grams5
+        previous_by_chat[chat_key] = grams5
         last_signal_id = signal_id
         processed += 1
         watermark_value = {
             "last_signal_id": last_signal_id,
             "last_ts": turn.get("ts"),
             "processed_count": len(ledger_rows),
-            "prev_juno_5grams": [
-                {"chat": name, "grams": [list(gram) for gram in grams]}
-                for name, grams in sorted(previous_by_chat.items())
+            "prev_agent_5grams": [
+                {"chat": name, "agent": agent, "grams": [list(gram) for gram in grams]}
+                for (name, agent), grams in sorted(previous_by_chat.items())
             ],
         }
         atomic_write(watermark_path, json.dumps(watermark_value, ensure_ascii=False, indent=2) + "\n")
@@ -279,12 +308,12 @@ def _adjudicate_locked(mem: Path, turns_dir: Path) -> int:
     # publishing flags. Recover that projection without a duplicate verdict.
     if processed or (ledger_rows and load_watermark(flags_path).get("turns_processed_total") != len(ledger_rows)):
         write_flags(flags_path, ledger_rows)
-    print(f"turn-adjudicator: processed {processed} new Juno turns; total {len(ledger_rows)}")
+    print(f"turn-adjudicator: processed {processed} new agent turns; total {len(ledger_rows)}")
     return processed
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Mechanically adjudicate completed Juno turns.")
+    parser = argparse.ArgumentParser(description="Mechanically adjudicate completed Atlas turns (historical Juno turns still accepted).")
     parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE)
     parser.add_argument("--turns-dir", type=Path, default=None)
     args = parser.parse_args()

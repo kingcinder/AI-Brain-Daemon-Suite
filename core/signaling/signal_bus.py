@@ -191,6 +191,11 @@ def transition(path, event, stage, result=None):
     with (root / ".lock").open("a+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state = json.loads(record.read_bytes()) if record.exists() else {"digest": digest}
+        if not isinstance(state, dict) or not isinstance(state.get("digest"), str):
+            # Non-dict / digest-less effect state is corruption, not a
+            # claim: fail cleanly instead of TypeError/KeyError noise.
+            raise ValueError("corrupt effect record: not an object with a digest; "
+                             "move it aside manually after inspecting it")
         # The earlier ID-only journal was written before dispatch and cannot
         # certify the payload or its outcome. Preserve it and refuse replay.
         legacy = path.parent / ".scored-signal-ids"
@@ -212,6 +217,64 @@ def transition(path, event, stage, result=None):
     return None
 
 
+def abandon(path, event, stage="gate"):
+    """Operator reconciliation for an unconfirmed (null) claim.
+
+    A claim left at null means the process died (or dispatch failed)
+    between claim and finish; transition() refuses replay forever.
+    Abandoning is the explicit human decision that the effect did not
+    complete and the signal may be processed again: it removes only the
+    null stage entry, keeping the digest (and any other stages), so a
+    re-submitted identical event can claim fresh while a conflicting
+    payload under the same id still conflicts. The event must match the
+    recorded digest exactly — abandoning some other payload is refused.
+    A corrupt effect record cannot be abandoned this way; move it aside
+    manually after inspecting it.
+
+    OPERATOR-ONLY / liveness caveat: never invoke this from a daemon,
+    cron job, or auto-repair path. A null claim may belong to a gate
+    process that is still alive and about to finish; abandoning it
+    under a live claim lets a resubmission claim fresh and dispatch a
+    second time alongside the original. Only abandon after confirming
+    no live gate process could still complete the claim. Abandon does
+    not requeue or redispatch the signal — resubmission is a separate,
+    deliberate operator step.
+    """
+    if stage not in ("gate", "ingress"):
+        raise ValueError("invalid abandon stage")
+    envelope = event.get("envelope", {})
+    if not isinstance(envelope, dict):
+        raise ValueError("invalid envelope")
+    if "signal_id" not in envelope and "signal_id" not in event:
+        raise ValueError("signal has no identity to abandon")
+    key = envelope.get("signal_id", event.get("signal_id"))
+    if (not isinstance(key, str) or not key.strip() or len(key) > 256
+            or event.get("signal_id", key) != key
+            or "\n" in key or "\r" in key):
+        raise ValueError("invalid signal identity")
+    payload = json.dumps(event, allow_nan=False, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(payload.encode()).hexdigest()
+    root = path.parent / ".signal-effects"
+    record = root / (hashlib.sha256(key.encode()).hexdigest() + ".json")
+    if not record.exists():
+        raise ValueError("no effect record to abandon")
+    with (root / ".lock").open("a+b") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = json.loads(record.read_bytes())
+        if not isinstance(state, dict) or not isinstance(state.get("digest"), str):
+            # Non-dict effect state (list/str/number/null on disk) used
+            # to die here with an uncaught AttributeError traceback.
+            raise ValueError("corrupt effect record: not an object with a digest; "
+                             "move it aside manually after inspecting it")
+        if state.get("digest") != digest:
+            raise ValueError("conflicting signal identity")
+        if state.get(stage) is not None or stage not in state:
+            raise ValueError("no unconfirmed claim to abandon")
+        del state[stage]
+        replace(record, json.dumps(state, allow_nan=False).encode())
+    return {"abandoned": stage, "signal_id": key}
+
+
 def main():
     mode, name, *args = sys.argv[1:]
     path = Path(name)
@@ -224,6 +287,14 @@ def main():
         prior = transition(path, event, "gate", json.loads(args[0]) if args else None)
         if prior is not None:
             print(json.dumps(prior))
+    elif mode == "gate-abandon":
+        # OPERATOR-ONLY reconciliation of a gate:null claim — never call
+        # from automation, and only once no live gate process could
+        # still finish the claim (see abandon's liveness caveat).
+        event = json.load(sys.stdin)
+        if not isinstance(event, dict):
+            raise ValueError("invalid signal")
+        print(json.dumps(abandon(path, event)))
     elif mode == "recover":
         with writer(path):
             pass
@@ -253,4 +324,8 @@ if __name__ == "__main__":
     try:
         main()
     except (ValueError, TypeError, KeyError, OSError, IndexError) as error:
-        sys.exit("signal bus operation failed: " + type(error).__name__)
+        # Include the reason: gate.sh dead-letters semantic-poison bus
+        # lines with this text as the operator alert. All ValueError
+        # messages raised above are static strings (no signal content).
+        sys.exit("signal bus operation failed: " + type(error).__name__
+                 + ": " + str(error))

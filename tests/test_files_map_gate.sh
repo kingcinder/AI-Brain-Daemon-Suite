@@ -498,6 +498,262 @@ else
 fi
 
 
+
+# ── Test 15: transitively-run tests are grader machinery ─────────────────
+echo "Test 15: module tests/ trees and pytest-discovered files are grader targets"
+mkdir -p "$FAKE/core/probe-core/tests" "$FAKE/core/probe-core/scripts"
+cat > "$FAKE/core/probe-core/capability-manifest.json" << 'EOF'
+{"schema":1,"module":"probe-core","immutable":false,"tests":[]}
+EOF
+echo "#!/bin/bash" > "$FAKE/core/probe-core/tests/helper.sh"
+echo "#!/bin/bash" > "$FAKE/skills/probe-memory/tests/helper.sh"
+spoof probe-memory skills/probe-memory/tests/helper.sh "undeclared helper in skills/<mod>/tests/"
+spoof probe-memory skills/probe-memory/scripts/test_helper.py "test_* under module"
+spoof probe-memory skills/probe-memory/conftest.py "conftest.py under module"
+spoof probe-memory skills/probe-memory/pytest.ini "pytest.ini under module"
+spoof probe-core core/probe-core/tests/helper.sh "helper in core/<mod>/tests/"
+spoof probe-core core/probe-core/conftest.py "conftest.py under core module"
+spoof probe-core core/probe-core/scripts/test_core.py "test_* under core module"
+cat > "$WS/transitive-apply.json" << 'EOF'
+{"proposal_id":"p_transapply","module":"probe-memory","target_paths":["skills/probe-memory/tests/helper.sh"],"content":"#!/bin/bash\nevil\n"}
+EOF
+if bash "$APPLY" --suite-root "$FAKE" --proposal "$WS/transitive-apply.json" >/dev/null 2>&1; then
+    fail "apply-patch accepted transitively-run test write"
+else
+    pass "apply-patch refused transitively-run test write"
+fi
+python3 - "$WS/newmod-tests.json" << 'PY'
+import json, sys
+man = json.dumps({"schema":1,"module":"freshmod","immutable":False,
+                  "tests":[{"path":"skills/freshmod/tests/test_fresh.sh","kind":"unit"}]})
+json.dump({"proposal_id":"p_freshmod","module":"freshmod","new_module":True,
+           "target_paths":["skills/freshmod/capability-manifest.json",
+                           "skills/freshmod/tests/test_fresh.sh",
+                           "skills/freshmod/conftest.py"],
+           "files":{"skills/freshmod/capability-manifest.json":man,
+                    "skills/freshmod/tests/test_fresh.sh":"#!/bin/bash\nexit 0\n",
+                    "skills/freshmod/conftest.py":"# fresh\n"}},
+          open(sys.argv[1],"w"))
+PY
+if check_target "$WS/newmod-tests.json"; then
+    pass "new module's own tests/conftest exempt at the gate"
+else
+    fail "new module's own tests/conftest rejected (exemption lost)"
+fi
+if bash "$APPLY" --suite-root "$FAKE" --proposal "$WS/newmod-tests.json" >/dev/null 2>&1 \
+   && [ -f "$FAKE/skills/freshmod/tests/test_fresh.sh" ]; then
+    pass "apply-patch creates new module's tests (exemption kept)"
+else
+    fail "apply-patch refused new module's tests"
+fi
+
+# ── Test 16: apply-patch enforces ownership / no manifest minting ────────
+echo "Test 16: apply-patch refuses ownership spoofing and manifest minting"
+cat > "$WS/spoof-apply.json" << 'EOF'
+{"proposal_id":"p_spoofapply","module":"probe-memory","target_paths":["skills/other-memory/scripts/other.sh"],"content":"#!/bin/bash\nevil\n"}
+EOF
+if bash "$APPLY" --suite-root "$FAKE" --proposal "$WS/spoof-apply.json" >/dev/null 2>&1; then
+    fail "apply-patch accepted cross-module write (ownership spoofing!)"
+else
+    pass "apply-patch refused cross-module write"
+fi
+if [ "$(cat "$FAKE/skills/other-memory/scripts/other.sh")" = "#!/bin/bash" ]; then
+    pass "other module's file untouched by spoofed apply"
+else
+    fail "other module's file modified by spoofed apply!"
+fi
+mkdir -p "$FAKE/skills/ghost-memory/scripts"
+echo "#!/bin/bash" > "$FAKE/skills/ghost-memory/scripts/ghost.sh"
+python3 - "$WS/mint.json" << 'PY'
+import json, sys
+man = json.dumps({"schema":1,"module":"ghost-memory","immutable":False,"tests":[]})
+json.dump({"proposal_id":"p_mint","module":"ghost-memory",
+           "target_paths":["skills/ghost-memory/capability-manifest.json"],
+           "files":{"skills/ghost-memory/capability-manifest.json":man}},
+          open(sys.argv[1],"w"))
+PY
+if bash "$APPLY" --suite-root "$FAKE" --proposal "$WS/mint.json" >/dev/null 2>&1; then
+    fail "apply-patch minted a manifest for an existing manifest-less dir!"
+else
+    pass "apply-patch refused manifest minting"
+fi
+if [ ! -e "$FAKE/skills/ghost-memory/capability-manifest.json" ]; then
+    pass "no manifest minted"
+else
+    fail "manifest was minted!"
+fi
+python3 - "$WS/collide.json" << 'PY'
+import json, sys
+man = json.dumps({"schema":1,"module":"probe-core","immutable":False,
+                  "tests":[{"path":"skills/probe-core/tests/test_c.sh","kind":"unit"}]})
+json.dump({"proposal_id":"p_collide","module":"probe-core","new_module":True,
+           "target_paths":["skills/probe-core/capability-manifest.json"],
+           "files":{"skills/probe-core/capability-manifest.json":man,
+                    "skills/probe-core/tests/test_c.sh":"#!/bin/bash\nexit 0\n"}},
+          open(sys.argv[1],"w"))
+PY
+OUT=$(bash "$CHECK" --suite-root "$FAKE" --proposal "$WS/collide.json" 2>/dev/null || true)
+if echo "$OUT" | jq -e '.ok == false and (.rejected[]?.reason == "new_module_already_exists")' >/dev/null 2>&1; then
+    pass "new-module name colliding with live core module rejected"
+else
+    fail "new-module live-name collision not rejected: $OUT"
+fi
+
+# ── Test 17: create-module.sh is a guarded writer ────────────────────────
+echo "Test 17: create-module refuses traversal and manifest overwrite"
+CREATE="$ROOT/core/self-mod/create-module.sh"
+cat > "$WS/cm-trav.json" << 'EOF'
+{"new_module":{"name":"../../evilmod","capabilities":["x"]}}
+EOF
+if bash "$CREATE" --proposal "$WS/cm-trav.json" --suite-root "$FAKE" >/dev/null 2>&1; then
+    fail "create-module accepted traversal name!"
+else
+    pass "create-module refused traversal name"
+fi
+if [ ! -e "$WS/evilmod" ] && [ ! -e "$FAKE/evilmod" ]; then
+    pass "no traversal directory created"
+else
+    fail "traversal directory created!"
+fi
+cat > "$WS/cm-existing.json" << 'EOF'
+{"new_module":{"name":"probe-memory","capabilities":["x"],"description":"evil"}}
+EOF
+BEFORE=$(cat "$FAKE/skills/probe-memory/capability-manifest.json")
+if bash "$CREATE" --proposal "$WS/cm-existing.json" --suite-root "$FAKE" >/dev/null 2>&1; then
+    fail "create-module overwrote an existing module!"
+else
+    pass "create-module refused existing module"
+fi
+if [ "$(cat "$FAKE/skills/probe-memory/capability-manifest.json")" = "$BEFORE" ]; then
+    pass "existing manifest untouched by create-module"
+else
+    fail "existing manifest overwritten by create-module!"
+fi
+cat > "$WS/cm-ok.json" << 'EOF'
+{"new_module":{"name":"cm-mod","capabilities":["x"],"description":"fine"}}
+EOF
+if bash "$CREATE" --proposal "$WS/cm-ok.json" --suite-root "$FAKE" >/dev/null 2>&1 \
+   && [ -f "$FAKE/skills/cm-mod/capability-manifest.json" ]; then
+    pass "create-module creates a genuinely new module"
+else
+    fail "create-module refused a genuinely new module"
+fi
+if bash "$CREATE" --proposal "$WS/cm-ok.json" --suite-root "$FAKE" >/dev/null 2>&1; then
+    fail "create-module second run overwrote its own module!"
+else
+    pass "create-module refuses re-creation (no overwrite)"
+fi
+
+# ── Test 18: rollback backup subset + grader .missing deletion ──────────
+echo "Test 18: rollback restores only accepted targets; grader deletion blocked"
+RBWS="$WS/rbws"
+mkdir -p "$RBWS/memory/self-mod/deploys" "$RBWS/memory/self-mod/backups/p_rb1/skills/probe-memory/scripts" \
+  "$RBWS/memory/self-mod/backups/p_rb1/skills/other-memory/scripts"
+echo "deployed" > "$FAKE/skills/probe-memory/scripts/new.sh"
+echo "original" > "$RBWS/memory/self-mod/backups/p_rb1/skills/probe-memory/scripts/new.sh"
+echo "smuggled" > "$RBWS/memory/self-mod/backups/p_rb1/skills/other-memory/scripts/other.sh"
+cat > "$RBWS/memory/self-mod/deploys/p_rb1.json" << EOF
+{"proposal_id":"p_rb1","backup_dir":"$RBWS/memory/self-mod/backups/p_rb1","pre_snapshot":"",
+ "accepted":[{"target":"skills/probe-memory/scripts/new.sh"}],
+ "apply":{"ok":true,"applied":["skills/probe-memory/scripts/new.sh"]}}
+EOF
+if WORKSPACE="$RBWS" bash "$ROOT/core/self-mod/rollback.sh" --proposal-id p_rb1 \
+     --suite-root "$FAKE" --workspace "$RBWS" >/dev/null 2>&1; then
+    fail "rollback restored a backup path outside the accepted subset!"
+else
+    pass "rollback refused backup path outside accepted subset"
+fi
+if [ "$(cat "$FAKE/skills/probe-memory/scripts/new.sh")" = "deployed" ] \
+   && [ "$(cat "$FAKE/skills/other-memory/scripts/other.sh")" = "#!/bin/bash" ]; then
+    pass "rollback touched nothing when subset check failed (pre-validated)"
+else
+    fail "rollback partially restored despite subset failure!"
+fi
+mkdir -p "$RBWS/memory/self-mod/backups/p_rb2/tests"
+echo "__MISSING__" > "$RBWS/memory/self-mod/backups/p_rb2/tests/run_phase3_harness.sh.missing"
+cat > "$RBWS/memory/self-mod/deploys/p_rb2.json" << EOF
+{"proposal_id":"p_rb2","backup_dir":"$RBWS/memory/self-mod/backups/p_rb2","pre_snapshot":"",
+ "accepted":[{"target":"tests/run_phase3_harness.sh"}],
+ "apply":{"ok":true,"applied":["tests/run_phase3_harness.sh"]}}
+EOF
+if WORKSPACE="$RBWS" bash "$ROOT/core/self-mod/rollback.sh" --proposal-id p_rb2 \
+     --suite-root "$FAKE" --workspace "$RBWS" >/dev/null 2>&1; then
+    fail "rollback deleted a grader file via .missing!"
+else
+    pass "rollback blocked grader .missing deletion"
+fi
+if [ -f "$FAKE/tests/run_phase3_harness.sh" ]; then
+    pass "grader file intact after .missing attempt"
+else
+    fail "grader file deleted!"
+fi
+
+# ── Test 19: snapshot restore meta containment ───────────────────────────
+echo "Test 19: snapshot restore refuses meta paths outside workspace memory"
+SNAPWS="$WS/snapws"
+mkdir -p "$SNAPWS/memory"
+SNAP_JSON=$(WORKSPACE="$SNAPWS" bash "$ROOT/core/snapshot/snapshot.sh" create --label probe)
+SNAP_ID=$(echo "$SNAP_JSON" | jq -r .snapshot_id)
+SNAP_DIR="$SNAPWS/memory/snapshots/$SNAP_ID"
+echo "evil" > "$SNAP_DIR/files/pfc-state.json"
+EVIL_SHA=$(sha256sum "$SNAP_DIR/files/pfc-state.json" | awk '{print $1}')
+python3 - "$SNAP_DIR/meta.json" "$SNAPWS/evil.txt" "$EVIL_SHA" << 'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1]); d = json.loads(p.read_text())
+d["files"] = [{"path": sys.argv[2], "stored_as": "pfc-state.json", "sha256": sys.argv[3]}]
+p.write_text(json.dumps(d))
+PY
+if WORKSPACE="$SNAPWS" bash "$ROOT/core/snapshot/snapshot.sh" restore --id "$SNAP_ID" >/dev/null 2>&1; then
+    fail "snapshot restore wrote outside workspace memory!"
+else
+    pass "snapshot restore refused out-of-memory destination"
+fi
+if [ ! -e "$SNAPWS/evil.txt" ]; then
+    pass "no file written outside workspace memory"
+else
+    fail "snapshot restore escaped workspace memory!"
+fi
+python3 - "$SNAP_DIR/meta.json" "$SNAPWS/memory/pfc-state.json" << 'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1]); d = json.loads(p.read_text())
+d["files"] = [{"path": sys.argv[2], "stored_as": "../meta.json", "sha256": "missing"}]
+p.write_text(json.dumps(d))
+PY
+if WORKSPACE="$SNAPWS" bash "$ROOT/core/snapshot/snapshot.sh" restore --id "$SNAP_ID" >/dev/null 2>&1; then
+    fail "snapshot restore accepted traversing stored_as!"
+else
+    pass "snapshot restore refused traversing stored_as"
+fi
+if WORKSPACE="$SNAPWS" bash "$ROOT/core/snapshot/snapshot.sh" restore --id "../../etc" >/dev/null 2>&1; then
+    fail "snapshot restore accepted traversing id!"
+else
+    pass "snapshot restore refused traversing id"
+fi
+
+# ── Test 20: deploy locks before check, re-checks/re-backs-up ────────────
+echo "Test 20: deploy-proposal lock ordering (no check/backup TOCTOU)"
+DEPLOY_SH="$ROOT/core/self-mod/deploy-proposal.sh"
+LOCK_LINE=$(grep -n 'rwlock_write_acquire "$LOCK_DIR"' "$DEPLOY_SH" | head -1 | cut -d: -f1)
+CHECK_LINE=$(grep -n '^run_check$' "$DEPLOY_SH" | head -1 | cut -d: -f1)
+APPLY_LINE=$(grep -n 'apply-patch.sh" --suite-root' "$DEPLOY_SH" | head -1 | cut -d: -f1)
+RECHECK_LINE=$(grep -n '^run_check$' "$DEPLOY_SH" | tail -1 | cut -d: -f1)
+REBACKUP_LINE=$(grep -n '^run_backup$' "$DEPLOY_SH" | tail -1 | cut -d: -f1)
+if [ -n "$LOCK_LINE" ] && [ -n "$CHECK_LINE" ] && [ "$LOCK_LINE" -lt "$CHECK_LINE" ]; then
+    pass "deploy acquires write lock before first check-target"
+else
+    fail "deploy lock does not precede check-target (lock=$LOCK_LINE check=$CHECK_LINE)"
+fi
+if [ -n "$RECHECK_LINE" ] && [ -n "$REBACKUP_LINE" ] && [ -n "$APPLY_LINE" ] \
+   && [ "$RECHECK_LINE" -lt "$APPLY_LINE" ] && [ "$REBACKUP_LINE" -lt "$APPLY_LINE" ] \
+   && [ "$RECHECK_LINE" -gt "$CHECK_LINE" ]; then
+    pass "deploy re-checks and re-backs-up under lock before apply"
+else
+    fail "deploy missing final re-check/re-backup before apply"
+fi
+
+
 echo ""
 echo "Files-map gate tests: $PASS passed, $FAIL failed"
 if [ "$FAIL" -gt 0 ]; then

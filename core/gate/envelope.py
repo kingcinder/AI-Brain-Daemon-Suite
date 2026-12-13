@@ -46,7 +46,10 @@ MANDATORY = ["signal_id", "origin", "source_id", "ts", "type",
 ORIGINS = {"external", "organ", "juno", "job", "supra"}
 URGENCIES = {"routine", "elevated", "critical"}
 BUILTIN_DESTINATIONS = {"helm-queue", "brain-signals"}
-SIGNAL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+# \Z, not $: Python's $ also matches just before a trailing newline, so
+# "abc\n" used to validate here and then wedge gate --process when
+# signal_bus rejected the multiline identity at gate-begin.
+SIGNAL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}\Z")
 
 
 def workspace():

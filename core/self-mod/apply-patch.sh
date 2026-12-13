@@ -13,9 +13,11 @@
 # Usage:
 #   apply-patch.sh --suite-root PATH --proposal PATH.json [--dry-run]
 #
-# Caller must run check-target first for the authoritative immutable/
-# manifest gate. This script additionally refuses (defense-in-depth, never
-# skippable):
+# This script re-runs check-target itself before writing (never trust a
+# caller to have run it): module ownership, manifest minting, and
+# new-module name collisions are enforced here, and every actual write
+# must be in the gate's canonical accepted set. It additionally refuses
+# (defense-in-depth, never skippable):
 #   * any write that resolves outside the suite (path traversal, incl. via
 #     symlinks), and
 #   * any write to an Immutable Core path (from immutable-paths.list),
@@ -25,9 +27,10 @@
 #     symlinks included), not the header spelling, and
 #   * any write to grader/test-harness machinery, and proposals whose
 #     proposal_id is not a single safe path component.
-# Module-ownership remains check-target's gate; this writer re-checks the
-# immutable/grader/containment invariants that must hold even if a caller
-# skipped the gate.
+# Ownership is not caller-optional: skipping check-target must not let a
+# proposal write another module's files or mint a capability manifest
+# for an existing manifest-less directory (which would grant itself
+# ownership). The gate re-check below is that enforcement.
 
 set -euo pipefail
 
@@ -88,6 +91,37 @@ if prop.get("proposal_id") is not None and not pathguard.valid_proposal_id(prop.
 # even for a caller that skipped check-target.
 DECLARED_TESTS = pathguard.declared_test_paths(suite)
 
+# ── Authoritative gate re-check (ownership / manifest minting) ──────────────
+# Run check-target on this exact proposal against this exact suite and
+# require ok. A caller that skipped the gate (or ran it against a
+# different tree, or mutated the proposal afterwards) gets no write:
+# module-spoofed targets, manifests minted for existing directories,
+# and new-module names colliding with a live module all reject here.
+# Fail closed if the gate script is absent.
+_check = self_dir / "check-target.sh"
+if not _check.is_file():
+    print(json.dumps({"ok": False, "error": "check-target.sh not found — refusing to write (fail closed)"}))
+    sys.exit(1)
+_gate = subprocess.run(
+    ["bash", str(_check), "--suite-root", str(suite),
+     "--proposal", sys.argv[2]],
+    capture_output=True, text=True)
+try:
+    _gate_out = json.loads(_gate.stdout)
+except Exception:
+    _gate_out = {}
+if _gate.returncode != 0 or _gate_out.get("ok") is not True:
+    print(json.dumps({"ok": False, "error": "check_target_rejected",
+                      "rejected": _gate_out.get("rejected") or [],
+                      "stderr": _gate.stderr[-1000:]}))
+    sys.exit(1)
+ACCEPTED = {a.get("target") for a in _gate_out.get("accepted") or []
+            if isinstance(a, dict) and a.get("target")}
+# A valid new module's own manifest/tests are grader-shaped but not yet
+# any live grader; the gate flags exactly those accepted entries.
+NEW_MODULE_ACCEPTED = {a.get("target") for a in _gate_out.get("accepted") or []
+                       if isinstance(a, dict) and a.get("new_module")}
+
 
 def _reject_reason(rel):
     """None if rel may be written, else the rejection reason. Both the
@@ -102,6 +136,13 @@ def _reject_reason(rel):
         if pathguard.is_immutable(form, IMMUTABLE) or form == "core/self-mod" \
                 or form.startswith("core/self-mod/"):
             return "immutable_core"
+    # Every write must be one the gate accepted, in canonical form.
+    if canon not in ACCEPTED:
+        return "not_in_accepted_targets"
+    if canon in NEW_MODULE_ACCEPTED:
+        # Gate-validated new module: its manifest/tests are not yet a
+        # live grader (immutable/containment above still applied).
+        return None
     # An existing capability manifest is grader config; creating a new
     # module's manifest (none exists yet) stays legal.
     manifest_is_grader = (suite / canon).is_file()

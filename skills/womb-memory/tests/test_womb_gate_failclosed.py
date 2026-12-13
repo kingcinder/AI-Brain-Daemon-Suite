@@ -137,6 +137,10 @@ def _valid_gestation(tmp_path):
     (cdir / "manifest.json").write_text(json.dumps(
         {"gestation_id": "g1", "version": 1, "total_admitted": len(rows),
          "tier_mix": {TIER: len(rows)}, "quarantine_unresolved": 0}))
+    # The placenta re-screen at readiness needs a real sealed screen
+    # on disk; without it corpus_numbers correctly fails closed.
+    (mem / "womb-sealed-fingerprints.jsonl").write_text(
+        json.dumps({"shingles": sorted(FP[0])}) + "\n")
     gate = mem / "womb-gate"
     gate.mkdir(parents=True)
     (gate / "g1.t3-signed.json").write_text(json.dumps(

@@ -137,6 +137,11 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
     st = json.loads(state_path.read_text())
     st["gestations"][0]["corpus"]["hash"] = sweep.corpus_hash(str(cdir))
     state_path.write_text(json.dumps(st))
+    # Readiness re-screens the corpus through the placenta: a real
+    # sealed screen must be on disk for corpus_numbers to pass.
+    (mem / "womb-sealed-fingerprints.jsonl").write_text(json.dumps(
+        {"shingles": sorted(rc.pf.shingle_hashes(
+            "a sealed passage no fixture row resembles"))}) + "\n")
     gate = mem / "womb-gate"
     gate.mkdir()
     (gate / "g1.t3-signed.json").write_text(json.dumps(

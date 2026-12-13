@@ -41,6 +41,7 @@ EXEC_LOAD="$WORKSPACE/memory/executive-load.json"
 SIGNAL_LOG="$WORKSPACE/memory/brain-signals.jsonl"
 CHECKPOINT_DIR="$WORKSPACE/memory/.signal-checkpoints"
 GATE_CHECKPOINT="$CHECKPOINT_DIR/thalamus-gate"
+DEAD_LETTER="$WORKSPACE/memory/thalamus-dead-letter.jsonl"
 
 mkdir -p "$CHECKPOINT_DIR" "$(dirname "$STATE_FILE")"
 
@@ -342,7 +343,7 @@ _update_stats() {
      .stats.dispatchedToTargets += (if $action != "suppress" then 1 else 0 end) |
      .relay.stats.feedforward = ((.relay.stats.feedforward // 0) + 1) |
      .relay.stats.lastLoopAt = $now' \
-    "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
+    "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE" || return 1
 }
 
 # ── Dispatch to target skills via route-signals.sh ──────────────────────
@@ -386,7 +387,14 @@ _dispatch() {
 
     # Look up target routes and dispatch
     if [[ -x "$route_script" ]]; then
-        "$route_script" 2>/dev/null | while IFS='|' read -r src sig tgt script args; do
+        # Capture route-script stderr instead of /dev/null: a crashing
+        # route-signals.sh used to return through the pipeline unchecked
+        # (only PIPESTATUS[1], the while loop, was tested), so _dispatch
+        # returned 0, gate-finish ran, the cursor committed, and the
+        # signal was never delivered and never recorded anywhere.
+        local route_err
+        route_err=$(mktemp) || return 1
+        if ! "$route_script" 2>"$route_err" | while IFS='|' read -r src sig tgt script args; do
             [[ "$src" = "$source" && "$sig" = "$signal_name" ]] || continue
 
             # Resolve template placeholders
@@ -425,8 +433,34 @@ _dispatch() {
             # Keep the gate lock out of the worker: some handlers call the gate.
             ( exec 200>&-
               python3 "$receipt_helper" run "$receipt_dir" "$receipt_id" "$target_path" "${dispatch_args[@]}" ) &
-        done
+        done; then
+            # The while loop runs in a pipeline subshell: its `return 1`
+            # (receipt registration failure) only exits the subshell, so
+            # propagate BOTH pipeline stages explicitly — PIPESTATUS[0]
+            # is route-signals.sh itself, [1] is the dispatch loop — or
+            # _score_once would gate-finish a signal whose delivery was
+            # never registered (or whose routes never even loaded).
+            # `if ! pipeline` also shields this from set -e/pipefail
+            # exiting before PIPESTATUS can be read on the --stdin path.
+            # Stderr goes to our stderr: in --process that lands in the
+            # dead-letter error text; deliveries already spawned before
+            # the failure keep their receipts, so reconciliation
+            # (gate-abandon + resubmit) never replays a claimed delivery.
+            local -a _pipe_status=("${PIPESTATUS[@]}")
+            echo "thalamus: dispatch failed (route-signals rc=${_pipe_status[0]:-?}, dispatch-loop rc=${_pipe_status[1]:-?}) for $source/$signal_name" >&2
+            cat "$route_err" >&2
+            rm -f "$route_err"
+            return 1
+        fi
+        rm -f "$route_err"
+    else
+        # Missing/non-executable route table is the same silent-loss
+        # class as a crashing one: fail loudly so the caller
+        # dead-letters instead of gate-finishing an undelivered signal.
+        echo "thalamus: dispatch failed: route script missing or not executable: $route_script" >&2
+        return 1
     fi
+    return 0
 }
 
 # ── Process pending signals ─────────────────────────────────────────────
@@ -442,9 +476,19 @@ _valid_signal_id() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$ ]]; }
 # envelope ids are all invalid (matching signal_bus transition()).
 _signal_id_state() {
     printf '%s' "$1" | jq -r '
-      def idval: if . == null then ["invalid",""]
-                 elif type != "string" or . == "" then ["invalid",""]
-                 else ["valid",.] end;
+      # Charset+length checked HERE, in jq, on the raw string: the caller
+      # captures this output with $(...), which strips trailing newlines,
+      # so an id like "abc\n" would otherwise reach _valid_signal_id as
+      # "abc" and slip through, then wedge --process at gate-begin
+      # (signal_bus rejects multiline identities). explode/all sees the
+      # newline codepoint (10) and marks it invalid before any stripping.
+      def alnum: (. >= 48 and . <= 57) or (. >= 65 and . <= 90)
+                 or (. >= 97 and . <= 122);
+      def idok: type == "string" and length >= 1 and length <= 128
+                and (explode as $c | ($c[0] | alnum)
+                     and ($c | all(alnum or . == 46 or . == 95
+                                   or . == 58 or . == 47 or . == 45)));
+      def idval: if idok then ["valid",.] else ["invalid",""] end;
       if type != "object" then "invalid"
       elif has("envelope") and (.envelope | type != "object") then "invalid"
       else
@@ -468,25 +512,77 @@ _signal_id_ok() {
     _valid_signal_id "$id"
 }
 
+# ── Dead-letter append (fsynced) ───────────────────────────────────────
+# Every line the cursor advances past without scoring — invalid
+# signal_id, non-JSON/non-object poison, semantic poison — is recorded
+# here first. The append is fsynced (file + parent dir) BEFORE the
+# caller commits the cursor, so a crash cannot leave the cursor past a
+# line whose only record sat in page cache. A crash between append and
+# cursor commit re-records the line next run: duplicate dead-letter
+# entries are acceptable, silent loss is not. Returns nonzero on any
+# write failure; callers must then stop WITHOUT committing the cursor.
+_dead_letter() {
+    local error="$1" raw="$2"
+    jq -nc --arg ts "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
+           --arg error "$error" --arg raw "$raw" \
+           '{ts:$ts, error:$error, raw:$raw}' \
+      | python3 -c '
+import os, sys
+path, data = sys.argv[1], sys.stdin.buffer.read()
+if not data:
+    sys.exit(1)
+fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+try:
+    while data:
+        data = data[os.write(fd, data):]
+    os.fsync(fd)
+finally:
+    os.close(fd)
+dfd = os.open(os.path.dirname(path) or ".", os.O_DIRECTORY | os.O_RDONLY)
+try:
+    os.fsync(dfd)
+finally:
+    os.close(dfd)
+' "$DEAD_LETTER"
+}
+
 # ── Bus scan with poison-line quarantine ───────────────────────────────
 # signal_bus.scan raises on a non-JSON / non-object bus line, and the
 # cursor never advances past it — one poison line wedges every later
 # signal forever. On scan failure, retry with the same bus primitives
-# (writer lock, checkpoint start, generation marker) but skip+log the
-# poison lines so the cursor commits past them. Quarantined lines are
-# dropped permanently with only a stderr count (no dead-letter file).
+# (writer lock, checkpoint start, generation marker) but dead-letter
+# the poison lines (fsynced, see _dead_letter) so the cursor commits
+# past them with a durable record. If the dead-letter append fails the
+# fallback raises, no .next cursor is written, and nothing advances.
 _scan_bus() {
     local bus="$CORE_DIR/signaling/signal_bus.py" out="$1"
     if python3 "$bus" scan "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$GATE_CHECKPOINT.next" > "$out"; then
         return 0
     fi
     echo "thalamus: bus scan failed; retrying with poison-line quarantine" >&2
-    python3 - "$CORE_DIR/signaling" "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$GATE_CHECKPOINT.next" > "$out" <<'PYEOF'
-import json, os, sys
+    python3 - "$CORE_DIR/signaling" "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$GATE_CHECKPOINT.next" "$DEAD_LETTER" > "$out" <<'PYEOF'
+import datetime, json, os, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 import signal_bus as sb
 path, checkpoint, pending = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
+dead_letter = Path(sys.argv[5])
+def quarantine(count, raw, reason):
+    record = json.dumps({
+        "ts": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "error": f"poison bus line {count}: {reason}",
+        "raw": raw.decode("utf-8", "replace").rstrip("\n"),
+    }) + "\n"
+    fd = os.open(dead_letter, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        data = record.encode()
+        while data:
+            data = data[os.write(fd, data):]
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    sb.sync_parent(dead_letter)
+    print(f"thalamus: quarantining poison bus line {count} ({reason})", file=sys.stderr)
 with sb.writer(path) as (stream, _):
     initial = sb.marker(stream, stream.seek(0, os.SEEK_END))
     count, offset = sb.start(stream, checkpoint)
@@ -504,11 +600,14 @@ with reader:
         try:
             event = json.loads(raw)
             if not isinstance(event, dict):
-                raise ValueError("not an object")
+                raise ValueError("not a JSON object")
             if "envelope" in event and not isinstance(event["envelope"], dict):
                 raise ValueError("envelope not an object")
-        except ValueError:
-            print(f"thalamus: quarantining poison bus line {count}", file=sys.stderr)
+        except ValueError as exc:
+            # Dead-letter (fsynced) before the .next cursor is written
+            # below; a failed append raises out of the fallback so the
+            # cursor does not advance past an unrecorded line.
+            quarantine(count, raw, str(exc))
             continue
         sys.stdout.buffer.write(raw)
     sys.stdout.buffer.flush()
@@ -520,24 +619,29 @@ PYEOF
 }
 
 _score_once() {
+    # Every step checks its status explicitly: _process calls this in an
+    # `if !` context for per-line error isolation, and bash suppresses
+    # set -e inside a function invoked in a conditional context. Relying
+    # on set -e here would score+dispatch a signal whose gate-begin just
+    # raised (digest conflict / unconfirmed claim / corrupt effect).
     local action source signal_name intensity gate_score
     local raw_signal="$1" bus="$CORE_DIR/signaling/signal_bus.py"
-    scored=$(python3 "$bus" gate-begin "$SIGNAL_LOG" <<< "$raw_signal")
+    scored=$(python3 "$bus" gate-begin "$SIGNAL_LOG" <<< "$raw_signal") || return 1
     if [[ -n "$scored" ]]; then
-        scored=$(jq -c '. + {duplicate:true, scored:false}' <<< "$scored")
+        scored=$(jq -c '. + {duplicate:true, scored:false}' <<< "$scored") || return 1
         return 0
     fi
-    scored=$(_score_signal "$raw_signal")
+    scored=$(_score_signal "$raw_signal") || return 1
     action=$(echo "$scored" | jq -r '.action' 2>/dev/null || echo "suppress")
     source=$(echo "$scored" | jq -r '.source' 2>/dev/null || echo "")
     signal_name=$(echo "$scored" | jq -r '.signal' 2>/dev/null || echo "")
     intensity=$(echo "$scored" | jq -r '.intensity' 2>/dev/null || echo "0.5")
     gate_score=$(echo "$scored" | jq -r '.gateScore' 2>/dev/null || echo "0")
 
-    _update_stats "$action"
-    _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$raw_signal"
+    _update_stats "$action" || return 1
+    _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$raw_signal" || return 1
 
-    python3 "$bus" gate-finish "$SIGNAL_LOG" "$scored" <<< "$raw_signal"
+    python3 "$bus" gate-finish "$SIGNAL_LOG" "$scored" <<< "$raw_signal" || return 1
 }
 
 _process() {
@@ -553,35 +657,73 @@ _process() {
     # (raw is stored at suppression time; a fresh suppression re-queues
     # with a new retryAfter). Legacy entries without raw cannot be
     # re-scored and are dropped at expiry.
-    local now_epoch expired_count
+    local now_epoch expired_count expired_json
     now_epoch=$(date -u +%s)
-    expired_count=$(jq -r --argjson now "$now_epoch" \
-        '[.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 0) <= $now)] | length' \
-        "$STATE_FILE" 2>/dev/null || echo 0)
+    expired_json=$(jq -c --argjson now "$now_epoch" \
+        '[.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 0) <= $now)]' \
+        "$STATE_FILE" 2>/dev/null || echo '[]')
+    expired_count=$(jq -r 'length' <<< "$expired_json" 2>/dev/null || echo 0)
     if [[ "${expired_count:-0}" -gt 0 ]]; then
-        local retry_raws tmp_r
-        retry_raws=$(jq -r --argjson now "$now_epoch" \
-            '[.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 0) <= $now) | .raw // empty] | .[]' \
-            "$STATE_FILE" 2>/dev/null || true)
+        # Snapshot-then-restore, NOT dequeue-then-hope: the expired
+        # entries are lifted out as a snapshot, and an entry is only
+        # truly gone once its re-dispatch succeeds. On any failure the
+        # failed entry AND every not-yet-attempted expired entry go
+        # back onto the queue verbatim, and the bus scan still runs —
+        # previously all expired entries were dequeued up front, so a
+        # dispatch failure under set -e silently lost the failed entry
+        # and every remaining one. Legacy entries without raw cannot
+        # be re-scored and are still dropped at expiry (documented
+        # above); a fresh suppression re-queues via _dispatch itself.
+        local tmp_r
         tmp_r="$STATE_FILE.tmp.$$"
-        jq --argjson now "$now_epoch" \
+        if ! jq --argjson now "$now_epoch" \
             '.suppressedQueue = [.suppressedQueue[]? | select((.retryAfter | fromdateiso8601? // 0) > $now)]' \
-            "$STATE_FILE" > "$tmp_r" && mv "$tmp_r" "$STATE_FILE"
+            "$STATE_FILE" > "$tmp_r" || ! mv "$tmp_r" "$STATE_FILE"; then
+            echo "thalamus: suppressed-retry dequeue failed; queue left intact" >&2
+            rm -f "$tmp_r"
+            return 1
+        fi
         # Deliberately bypass _score_once: a suppressed signal already
         # gate-finished, so _score_once would return the prior result
         # and the retry would never actually re-score.
-        while IFS= read -r raw_line; do
-            [[ -z "$raw_line" ]] && continue
-            local rscored raction rsource rsignal rintensity rscore
-            rscored=$(_score_signal "$raw_line")
-            raction=$(echo "$rscored" | jq -r '.action' 2>/dev/null || echo "suppress")
-            rsource=$(echo "$rscored" | jq -r '.source' 2>/dev/null || echo "")
-            rsignal=$(echo "$rscored" | jq -r '.signal' 2>/dev/null || echo "")
-            rintensity=$(echo "$rscored" | jq -r '.intensity' 2>/dev/null || echo "0.5")
-            rscore=$(echo "$rscored" | jq -r '.gateScore' 2>/dev/null || echo "0")
-            _update_stats "$raction"
-            _dispatch "$rsource" "$rsignal" "$raction" "$rintensity" "$rscore" "$raw_line"
-        done <<< "$retry_raws"
+        local idx=0
+        while [[ "$idx" -lt "$expired_count" ]]; do
+            local raw_line rscored raction rsource rsignal rintensity rscore retry_ok=1
+            raw_line=$(jq -r --argjson i "$idx" '.[$i].raw // empty' <<< "$expired_json")
+            if [[ -n "$raw_line" ]]; then
+                # Stats before dispatch (as in _score_once): a failed
+                # dispatch then double-counts on the next retry, but a
+                # failed stats write after a successful dispatch would
+                # restore the entry and duplicate the delivery — the
+                # double-count is the lesser evil.
+                rscored=$(_score_signal "$raw_line") || retry_ok=0
+                if [[ "$retry_ok" -eq 1 ]]; then
+                    raction=$(echo "$rscored" | jq -r '.action' 2>/dev/null || echo "suppress")
+                    rsource=$(echo "$rscored" | jq -r '.source' 2>/dev/null || echo "")
+                    rsignal=$(echo "$rscored" | jq -r '.signal' 2>/dev/null || echo "")
+                    rintensity=$(echo "$rscored" | jq -r '.intensity' 2>/dev/null || echo "0.5")
+                    rscore=$(echo "$rscored" | jq -r '.gateScore' 2>/dev/null || echo "0")
+                    _update_stats "$raction" || retry_ok=0
+                fi
+                if [[ "$retry_ok" -eq 1 ]]; then
+                    _dispatch "$rsource" "$rsignal" "$raction" "$rintensity" "$rscore" "$raw_line" || retry_ok=0
+                fi
+            fi
+            if [[ "$retry_ok" -eq 0 ]]; then
+                local restore_json
+                restore_json=$(jq -c --argjson i "$idx" '.[$i:]' <<< "$expired_json")
+                echo "thalamus: suppressed-retry dispatch failed; restoring $((expired_count - idx)) expired entr(ies) to the queue" >&2
+                if ! jq --argjson restore "$restore_json" \
+                        '.suppressedQueue += $restore' "$STATE_FILE" > "$tmp_r" \
+                     || ! mv "$tmp_r" "$STATE_FILE"; then
+                    echo "thalamus: suppressed-retry restore FAILED; $((expired_count - idx)) entr(ies) not restored" >&2
+                    rm -f "$tmp_r"
+                    return 1
+                fi
+                break
+            fi
+            idx=$((idx + 1))
+        done
     fi
 
     local bus="$CORE_DIR/signaling/signal_bus.py"
@@ -596,16 +738,54 @@ _process() {
         return 1
     fi
     # Register every matching delivery before committing this snapshot.
+    # Per-line error isolation: a semantic-poison line (digest conflict,
+    # unconfirmed gate:null claim, corrupt effect record, legacy id)
+    # raises inside _score_once; under set -e that used to kill --process
+    # before the cursor commit, so every later run re-hit the same line
+    # and no signal after it was ever processed. Now the line is
+    # dead-lettered with the error and the cursor advances past it.
+    # Reconciliation: inspect memory/thalamus-dead-letter.jsonl; for an
+    # unconfirmed claim, `signal_bus.py gate-abandon <bus>` with the raw
+    # event on stdin clears the null claim so the signal can be
+    # re-submitted. gate-abandon is OPERATOR-ONLY (never run it from a
+    # daemon/cron/auto-repair): only abandon after confirming no live
+    # gate process could still finish that claim, or the resubmission
+    # can double-dispatch alongside the original; abandon itself does
+    # not requeue or redispatch anything. A corrupt .signal-effects
+    # record must be moved aside manually. If the dead-letter write
+    # itself fails, stop WITHOUT committing the cursor rather than
+    # dropping the line silently.
+    local line_err
+    line_err=$(mktemp)
     while IFS= read -r line <&3; do
         [[ -z "$line" ]] && continue
         if ! _signal_id_ok "$line"; then
-            # Never echo the id itself: it may contain newlines.
-            echo "thalamus: skipping bus line with invalid signal_id" >&2
+            # Dead-letter it like every other unprocessable line: this
+            # used to be stderr-only with the cursor committing past
+            # it (including the trailing-newline-id class), so the
+            # signal vanished with no durable record. Never echo the
+            # id itself to stderr: it may contain newlines (the raw
+            # line is preserved, JSON-escaped, in the dead-letter).
+            echo "thalamus: dead-lettering bus line with invalid signal_id" >&2
+            if ! _dead_letter "invalid signal_id" "$line"; then
+                echo "thalamus: dead-letter write failed; cursor not advanced" >&2
+                rm -f "$scan_out" "$line_err"
+                return 1
+            fi
             continue
         fi
-        _score_once "$line"
+        if ! _score_once "$line" 2>"$line_err"; then
+            local err_text
+            err_text=$(cat "$line_err")
+            echo "thalamus: dead-lettering unprocessable bus line: $err_text" >&2
+            if ! _dead_letter "$err_text" "$line"; then
+                echo "thalamus: dead-letter write failed; cursor not advanced" >&2
+                rm -f "$scan_out" "$line_err"
+                return 1
+            fi
+        fi
     done 3< "$scan_out"
-    rm -f "$scan_out"
+    rm -f "$scan_out" "$line_err"
 
     python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor"
     rm -f -- "$next_cursor"
@@ -777,9 +957,10 @@ _envelope() {
     # Validate before ingress: ingress appends to the bus and enqueues
     # critical helm tasks, so a malformed envelope must be rejected
     # before either side effect. `validate` is side-effect free.
-    local _esid
-    _esid=$(jq -r '.signal_id // empty' "$tmp_env" 2>/dev/null || true)
-    if [[ -n "$_esid" ]] && ! _valid_signal_id "$_esid"; then
+    # Validate the id via _signal_id_ok on the wrapped envelope, NOT via
+    # jq -r into $(...): command substitution strips trailing newlines,
+    # so "abc\n" used to pass here (envelope.py is the second line).
+    if ! _signal_id_ok "$(jq -c '{envelope: .}' "$tmp_env" 2>/dev/null)"; then
         echo '{"rejected":true,"reasons":["invalid signal_id: must match [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}"]}' >&2
         rm -f "$tmp_env"
         exit 3
