@@ -364,7 +364,7 @@ _dispatch() {
             retryAfter: $retry,
             reason: "gate score below threshold",
             raw: $raw
-        }]' "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE"
+        }]' "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE" || return 1
         return 0
     fi
 
@@ -430,7 +430,26 @@ _dispatch() {
 }
 
 # ── Process pending signals ─────────────────────────────────────────────
+_score_once() {
+    local action source signal_name intensity gate_score
+    local raw_signal="$1" bus="$CORE_DIR/signaling/signal_bus.py"
+    scored=$(python3 "$bus" gate-begin "$SIGNAL_LOG" <<< "$raw_signal")
+    if [[ -n "$scored" ]]; then return 0; fi
+    scored=$(_score_signal "$raw_signal")
+    action=$(echo "$scored" | jq -r '.action' 2>/dev/null || echo "suppress")
+    source=$(echo "$scored" | jq -r '.source' 2>/dev/null || echo "")
+    signal_name=$(echo "$scored" | jq -r '.signal' 2>/dev/null || echo "")
+    intensity=$(echo "$scored" | jq -r '.intensity' 2>/dev/null || echo "0.5")
+    gate_score=$(echo "$scored" | jq -r '.gateScore' 2>/dev/null || echo "0")
+
+    _update_stats "$action"
+    _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$raw_signal"
+
+    python3 "$bus" gate-finish "$SIGNAL_LOG" "$scored" <<< "$raw_signal"
+}
+
 _process() {
+    local scored
     _init_state
     _ensure_relay
 
@@ -476,17 +495,7 @@ _process() {
     python3 "$bus" scan "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor" | while IFS= read -r line; do
         [[ -z "$line" ]] && continue
 
-        local scored action source signal_name intensity
-        scored=$(_score_signal "$line")
-        action=$(echo "$scored" | jq -r '.action' 2>/dev/null || echo "suppress")
-        source=$(echo "$scored" | jq -r '.source' 2>/dev/null || echo "")
-        signal_name=$(echo "$scored" | jq -r '.signal' 2>/dev/null || echo "")
-        intensity=$(echo "$scored" | jq -r '.intensity' 2>/dev/null || echo "0.5")
-        local gate_score
-        gate_score=$(echo "$scored" | jq -r '.gateScore' 2>/dev/null || echo "0")
-
-        _update_stats "$action"
-        _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$line"
+        _score_once "$line"
     done
 
     python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor"
@@ -505,17 +514,8 @@ _stdin_process() {
     raw_signal=$(cat)
     [[ -z "$raw_signal" ]] && return 0
 
-    local scored action source signal_name intensity gate_score
-    scored=$(_score_signal "$raw_signal")
-    action=$(echo "$scored" | jq -r '.action' 2>/dev/null || echo "suppress")
-    source=$(echo "$scored" | jq -r '.source' 2>/dev/null || echo "")
-    signal_name=$(echo "$scored" | jq -r '.signal' 2>/dev/null || echo "")
-    intensity=$(echo "$scored" | jq -r '.intensity' 2>/dev/null || echo "0.5")
-    gate_score=$(echo "$scored" | jq -r '.gateScore' 2>/dev/null || echo "0")
-
-    _update_stats "$action"
-    _dispatch "$source" "$signal_name" "$action" "$intensity" "$gate_score" "$raw_signal"
-
+    local scored
+    _score_once "$raw_signal"
     # Emit the scored envelope so callers (tests, manual runs) can consume it.
     echo "$scored"
 }
@@ -664,17 +664,10 @@ _envelope() {
     fi
     # Use the identical envelope shape that ingress wrote to the bus. The
     # direct and later scan paths now share event identity and receipt content.
-    local raw scored action gate_score source_id etype intensity
-    raw=$(jq -c '{envelope:.}' "$tmp_env")
+    local raw scored
+    raw=$(python3 -c 'import json,sys; print(json.dumps({"envelope":json.load(sys.stdin)}))' < "$tmp_env")
     rm -f "$tmp_env"
-    scored=$(_score_signal "$raw")
-    action=$(echo "$scored" | jq -r '.action' 2>/dev/null || echo "suppress")
-    gate_score=$(echo "$scored" | jq -r '.gateScore' 2>/dev/null || echo "0")
-    source_id=$(echo "$scored" | jq -r '.source')
-    etype=$(echo "$scored" | jq -r '.signal')
-    intensity=$(echo "$scored" | jq -r '.intensity')
-    _update_stats "$action"
-    _dispatch "$source_id" "$etype" "$action" "$intensity" "$gate_score" "$raw"
+    _score_once "$raw"
     echo "$scored" | jq -c --argjson receipt "$receipt" '. + {ingress: $receipt}'
 }
 

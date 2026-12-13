@@ -71,6 +71,50 @@ class BusTests(unittest.TestCase):
         self.assertTrue(self.pending.exists())
         self.assertEqual(self.cursor.read_bytes(), original)
 
+    def test_direct_scan_stdin_and_cursor_loss_share_one_score(self):
+        import os
+        root = self.path.parent
+        memory = root / "memory"
+        memory.mkdir()
+        env = dict(os.environ, HOME=str(root), WORKSPACE=str(root), BRAIN_WORKSPACE=str(root))
+        gate = ROOT / "skills/thalamus-memory/scripts/gate.sh"
+        event = {"signal_id": "one", "source_id": "fixture", "type": "test",
+                 "ts": "2026-12-01T00:00:00Z", "origin": "organ", "urgency": "routine",
+                 "destination": "brain-signals", "payload_ref": "private-test",
+                 "provenance": {"parents": ["fixture"]}}
+
+        def invoke(mode, data=None, ok=True):
+            result = subprocess.run(["bash", gate, mode], env=env, timeout=10, capture_output=True,
+                                    input=json.dumps(data), text=True)
+            self.assertEqual(result.returncode == 0, ok, result.stderr)
+            return result.stdout
+
+        first = json.loads(invoke("--envelope", event))
+        self.assertEqual(json.loads(invoke("--envelope", event)), first)
+        first.pop("ingress")
+        self.assertEqual(json.loads(invoke("--stdin", {"envelope": event})), first)
+        invoke("--process")
+        (memory / ".signal-checkpoints/thalamus-gate").unlink()
+        invoke("--process")
+        invoke("--envelope", dict(event, type="conflict"), False)
+        self.assertEqual(len((memory / self.path.name).read_bytes().splitlines()), 1)
+        state = json.loads((memory / "thalamus-state.json").read_bytes())
+        self.assertEqual(state["stats"]["totalSignalsProcessed"], 1)
+        self.assertEqual(state["relay"]["stats"]["feedforward"], 1)
+        self.assertEqual(len(state["suppressedQueue"]), int(first["action"] == "suppress"))
+        for record in (memory / ".signal-effects").glob("*.json"):
+            self.assertNotIn("private-test", record.read_text())
+
+    def test_interrupted_claim_never_replays(self):
+        event = {"signal_id": "one", "value": 1}
+        self.assertIsNone(bus.transition(self.path, event, "gate"))
+        with self.assertRaisesRegex(ValueError, "reconciliation"):
+            bus.transition(self.path, event, "gate")
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            bus.transition(self.path, dict(event, value=2), "ingress")
+        for _ in range(2):
+            self.assertIsNone(bus.transition(self.path, {"value": 1}, "gate"))
+
     def test_scan_commit_refuses_changed_generation(self):
         bus.append(self.path, {"signal_id": "first"})
         staged = self.cursor.with_suffix(".next")

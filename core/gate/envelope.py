@@ -138,8 +138,13 @@ def cmd_ingress(argv):
     bus = os.path.join(ws, "memory", "brain-signals.jsonl")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "signaling"))
     try:
-        from signal_bus import append
-        append(Path(bus), {"envelope": env})
+        from signal_bus import append, transition
+        event = {"envelope": env}
+        prior = transition(Path(bus), event, "ingress")
+        if prior is not None:
+            print(json.dumps(prior))
+            return 0
+        append(Path(bus), event)
     except (OSError, ValueError, ImportError):
         print(json.dumps({"rejected": True, "reasons": ["signal append unconfirmed"]}), file=sys.stderr)
         return 4
@@ -178,6 +183,7 @@ def cmd_ingress(argv):
         receipt["routed"].append("helm-queue")
         receipt["helm_task_id"] = out.stdout.strip()
 
+    transition(Path(bus), event, "ingress", receipt)
     print(json.dumps(receipt))
     return 0
 

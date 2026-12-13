@@ -22,6 +22,8 @@ trap 'rm -rf "$TEST_WORKSPACE"' EXIT
 export WORKSPACE="$TEST_WORKSPACE"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
+python3 "$ROOT/tests/test_signal_bus.py"
+
 # Setup test workspace
 mkdir -p "$TEST_WORKSPACE/memory" "$TEST_WORKSPACE/memory/.signal-checkpoints"
 

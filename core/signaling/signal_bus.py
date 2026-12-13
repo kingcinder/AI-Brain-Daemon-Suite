@@ -154,11 +154,52 @@ def commit(path, checkpoint, pending):
         replace(checkpoint, data)
 
 
+def transition(path, event, stage, result=None):
+    """Claim before effects. An interrupted claim requires human review."""
+    envelope = event.get("envelope", {})
+    if not isinstance(envelope, dict):
+        raise ValueError("invalid envelope")
+    if "signal_id" not in envelope and "signal_id" not in event:
+        return None  # No safe deduplication key on legacy rows.
+    key = envelope.get("signal_id", event.get("signal_id"))
+    if (not isinstance(key, str) or not key.strip() or len(key) > 256
+            or event.get("signal_id", key) != key):
+        raise ValueError("invalid signal identity")
+    payload = json.dumps(event, allow_nan=False, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(payload.encode()).hexdigest()
+    root = path.parent / ".signal-effects"
+    root.mkdir(mode=0o700, exist_ok=True)
+    sync_parent(root)
+    record = root / (hashlib.sha256(key.encode()).hexdigest() + ".json")
+    with (root / ".lock").open("a+b") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = json.loads(record.read_bytes()) if record.exists() else {"digest": digest}
+        if state["digest"] != digest:
+            raise ValueError("conflicting signal identity")
+        if result is None:
+            if stage in state:
+                if state[stage] is None:
+                    raise ValueError("unconfirmed effect needs reconciliation")
+                return state[stage]
+        elif stage not in state or state[stage] is not None:
+            raise ValueError("missing pending claim")
+        state[stage] = result
+        replace(record, json.dumps(state, allow_nan=False).encode())
+    return None
+
+
 def main():
     mode, name, *args = sys.argv[1:]
     path = Path(name)
     if mode == "append":
         append(path, json.load(sys.stdin))
+    elif mode in ("gate-begin", "gate-finish"):
+        event = json.load(sys.stdin)
+        if not isinstance(event, dict):
+            raise ValueError("invalid signal")
+        prior = transition(path, event, "gate", json.loads(args[0]) if args else None)
+        if prior is not None:
+            print(json.dumps(prior))
     elif mode == "recover":
         with writer(path):
             pass
