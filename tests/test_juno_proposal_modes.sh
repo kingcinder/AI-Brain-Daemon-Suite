@@ -54,6 +54,14 @@ PASS=0; FAIL=0
 pass() { echo "  ✅ $1"; PASS=$((PASS+1)); }
 fail() { echo "  ❌ $1"; FAIL=$((FAIL+1)); }
 GEN="$ROOT/core/self-mod/generate-proposals-juno.sh"
+CANONICAL_ASK="$ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh"
+COMPAT_ASK="$ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh"
+
+if cmp -s "$CANONICAL_ASK" "$COMPAT_ASK"; then
+    pass "anterior-cingulate compatibility copy matches canonical queue client"
+else
+    fail "anterior-cingulate compatibility copy drifted from canonical queue client"
+fi
 
 # ── 1. --emit-target resolves outcome-driven target ────────────────────────
 echo "Test 1: --emit-target resolves target module"

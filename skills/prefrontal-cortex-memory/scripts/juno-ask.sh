@@ -1,9 +1,8 @@
 #!/bin/bash
 # juno-ask.sh — Ask Juno directly, through the helm queue.
 #
-# CANONICAL COPY (fix run #3, 2026-11-28, F-4): this is the single source
-# of truth. prefrontal-cortex-memory/scripts/juno-ask.sh is a symlink to
-# this file — edit here, never there, or the copies drift again.
+# CANONICAL SOURCE (fix run #3, 2026-11-28, F-4): keep the anterior-cingulate
+# compatibility copy synchronized. Callers should resolve this path first.
 #
 # Juno herself is the reasoning backend of this suite. There is no model
 # server on this host and none may be started (the model-serving moratorium
