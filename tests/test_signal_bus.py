@@ -105,6 +105,23 @@ class BusTests(unittest.TestCase):
         for record in (memory / ".signal-effects").glob("*.json"):
             self.assertNotIn("private-test", record.read_text())
 
+    def test_since_normalizes_offsets_and_guards_gate_cursor(self):
+        first = {"signal_id": "a", "ts": "2026-12-12T01:00:00+01:00"}
+        second = {"envelope": {"signal_id": "b", "ts": "2026-12-12T00:01:00Z"}}
+        bus.append(self.path, first)
+        bus.append(self.path, second)
+        def invoke(cursor, since):
+            return subprocess.run([sys.executable, bus.__file__, "subscribe", self.path, cursor,
+                                   "2", "", "", since, "true"], capture_output=True, timeout=5)
+        result = invoke(self.cursor, "2026-12-12T00:01:00Z")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), second)
+        before = self.cursor.read_bytes()
+        self.assertNotEqual(invoke(self.cursor, "2026-12-12").returncode, 0)
+        self.assertEqual(self.cursor.read_bytes(), before)
+        for name in ("thalamus-gate", "thalamus-gate.next", "subscriber.reader.lock"):
+            self.assertNotEqual(invoke(self.cursor.with_name(name), "").returncode, 0)
+
     def test_interrupted_claim_never_replays(self):
         event = {"signal_id": "one", "value": 1}
         self.assertIsNone(bus.transition(self.path, event, "gate"))

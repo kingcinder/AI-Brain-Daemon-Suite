@@ -30,7 +30,17 @@ def inventory():
         keys.add(key)
         handler = ROOT / "skills" / target / script
         state = targets.get((target, script))
-        rows.append(dict(source=producer, signal=signal, handler=f"{target}/{script}",
+        # A successful test run persists a result. A cooldown records an
+        # intentional skip. Health observations inform capture integrity.
+        if state == "verification-state.json":
+            tier, outcome = "B", "verification result or confirmed cooldown"
+        elif state == "memory-well-thalamus.json":
+            tier, outcome = "A", "capture health observation"
+        elif state:
+            tier, outcome = "A", "persistent memory or arbitration state"
+        else:
+            tier, outcome = "unclassified", "review required"
+        rows.append(dict(tier=tier, acknowledgement=outcome, source=producer, signal=signal, handler=f"{target}/{script}",
                          handler_present=handler.is_file(), receipt_state=state,
                          argument_template_sha256=hashlib.sha256(args.encode()).hexdigest()))
     ack = sum(row["receipt_state"] is not None for row in rows)

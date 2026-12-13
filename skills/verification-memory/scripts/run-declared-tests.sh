@@ -219,14 +219,24 @@ if [ "${#FAILED_PATHS[@]}" -gt 0 ]; then
 else
     FAILURES_JSON="null"
 fi
+# Inspect only aggregate delivery health. No dispatch or remediation.
+review=null
+if [[ -d "$WORKSPACE/memory/thalamus-delivery-receipts" || -d "$WORKSPACE/memory/.signal-effects" ]]; then
+    helper="$SCRIPT_DIR/../../thalamus-memory/scripts/delivery-receipts.py"
+    summary=$(python3 "$helper" status "$WORKSPACE/memory/thalamus-delivery-receipts" 2>/dev/null) || true
+    review=$(jq -ce 'select((.unresolved | type) == "array" and (.effects.stale | type) == "number") |
+        {unresolved:(.unresolved | length), staleEffects:.effects.stale, unreadableEffects:.effects.unreadable}' \
+        <<< "$summary") || review='{"inspectionFailed":true}'
+fi
 exec 202>"$STATE_FILE.lock" || exit 1
 flock -w 10 202 || exit 1
 jq -n \
-    --arg delivery "$delivery_id" --arg lastRun "$NOW" \
+    --argjson review "$review" --arg delivery "$delivery_id" --arg lastRun "$NOW" \
     --arg moduleFilter "${MODULE_FILTER:-all}" \
     --argjson tests "$TOTAL" --argjson passed "$PASSED" --argjson failed "$FAILED" \
     --argjson failures "$FAILURES_JSON" \
     '{schema: 1, lastRun: $lastRun, moduleFilter: $moduleFilter, totals: {tests: $tests, passed: $passed, failed: $failed, skipped: 0}, lastFailure: $failures}
+      | if $review != null then .deliveryReview = $review else . end
       | if $delivery != "" then .lastDeliveryId = $delivery else . end' \
     > "$STATE_FILE.tmp" || exit 1
 mv "$STATE_FILE.tmp" "$STATE_FILE" || exit 1

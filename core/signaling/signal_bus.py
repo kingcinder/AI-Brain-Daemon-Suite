@@ -1,5 +1,6 @@
 """One durable pending append per bus, serialized by an advisory writer lock."""
 import contextlib
+from datetime import datetime
 import fcntl
 import hashlib
 import json
@@ -112,12 +113,21 @@ def start(stream, checkpoint):
     return count, stream.tell()
 
 
-def scan(path, checkpoint, pending, *, limit=None, kind=None, signal=None, reset=False):
+def timestamp(value):
+    if not isinstance(value, str):
+        raise ValueError("missing signal timestamp")
+    instant = datetime.fromisoformat(value.removesuffix("Z") + ("+00:00" if value.endswith("Z") else ""))
+    if instant.tzinfo is None:
+        raise ValueError("signal timestamp requires an offset")
+    return instant
+
+
+def scan(path, checkpoint, pending, *, limit=None, kind=None, signal=None, since=None):
     # Snapshot the end under the writer lock, then release it before emitting
     # events. A recipient may itself publish to this bus.
     with writer(path) as (stream, _):
         initial = marker(stream, stream.seek(0, os.SEEK_END))
-        count, offset = (0, 0) if reset else start(stream, checkpoint)
+        count, offset = (0, 0) if since else start(stream, checkpoint)
         reader = os.fdopen(os.dup(stream.fileno()), "rb")
     with reader:
         reader.seek(offset)
@@ -133,7 +143,12 @@ def scan(path, checkpoint, pending, *, limit=None, kind=None, signal=None, reset
             event = json.loads(raw)
             if not isinstance(event, dict):
                 raise ValueError("invalid signal row")
-            if (kind and event.get("type") != kind) or (signal and event.get("signal") != signal):
+            body = event.get("envelope", event)
+            if not isinstance(body, dict):
+                raise ValueError("invalid signal envelope")
+            if (kind and body.get("type") != kind) or (signal and body.get("signal") != signal):
+                continue
+            if since and timestamp(body.get("ts")) < since:
                 continue
             sys.stdout.buffer.write(raw)
             emitted += 1
@@ -210,12 +225,14 @@ def main():
     elif mode == "subscribe":
         filename, maximum, kind, signal, since, advance = args
         checkpoint = Path(filename)
+        if checkpoint.name == "thalamus-gate" or checkpoint.name.endswith((".reader.lock", ".next")):
+            raise ValueError("reserved checkpoint")
         if int(maximum) <= 0:
             raise ValueError("invalid poll limit")
         with checkpoint.with_name(checkpoint.name + ".reader.lock").open("a+b") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             pending = checkpoint.with_name(checkpoint.name + ".next") if advance == "true" else None
-            scan(path, checkpoint, pending, limit=int(maximum), kind=kind, signal=signal, reset=bool(since))
+            scan(path, checkpoint, pending, limit=int(maximum), kind=kind, signal=signal, since=timestamp(since) if since else None)
             if pending:
                 commit(path, checkpoint, pending)
                 pending.unlink()

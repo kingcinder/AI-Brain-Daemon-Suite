@@ -1,61 +1,31 @@
-# Signal delivery receipt pilot
+# Signal delivery and reconciliation
 
-The existing bus checkpoint is a scanning cursor, not a delivery acknowledgement.
-A registered route now creates a durable pending receipt before launching its
-recipient. The worker claims that receipt exclusively and records running,
-handler_exited_ok, handler_failed, unavailable or launch_failed. Unfinished
-receipts remain inspectable. A repeated claim is rejected; failed or uncertain
-effects are not automatically replayed.
+## What each record proves
 
-Handler exit success is not proof of semantic processing or persisted domain
-state. This pilot does not establish exactly-once delivery: interruption between
-receipting a route and advancing the scan cursor can still cause a distinct
-attempt on a subsequent scan. A stable source-event identity and transactional
-outbox, plus recipient-owned idempotency and application acknowledgement, are
-required before claiming that guarantee. The broadcast path, suppression
-retry, publisher durability, queue retention, and receipt escalation/monitoring
-are separate work. No live deployment is authorized by this branch.
+The publisher serializes JSONL writes under a lock and persists one append intent before writing. Recovery compares the log generation and retained prefix before completing an interrupted append. A partial tail without a matching intent stops append. A scan consumes only complete rows in its snapshot and stages a cursor. Rotation or truncation invalidates the cursor and restarts scanning. A 4 KiB boundary digest cannot detect every possible in-place rewrite. Retain rotated logs until an operator accounts for unread rows.
 
-The bus scan now processes only the captured line-count prefix so concurrently
-appended signals are not scanned beyond the saved cursor. This does not solve
-bus rotation or concurrent partial writes.
+New publishers supply UUIDs. Direct ingress and scanning use the same envelope shape. The effect journal binds each ID to a canonical SHA-256 digest before ingress or scoring. A conflicting digest fails. A repeated completed stage returns its stored outcome. An interrupted stage blocks automatic replay and may block the cursor. Reconcile it with the log, queue and receiver evidence. Do not infer completion from a pending record. The gate launches broadcast asynchronously, so a completed score cannot prove broadcast delivery. Expired suppression is an intentional later scoring attempt.
 
-Regression fixture covers successful and failed handler exit, missing handler,
-duplicate claim and a simulated interrupted claim. Measure dispatch latency,
-receipt backlog, disk overhead, missed deliveries and duplicate effects in an
-isolated workspace before deploying. Do not interpret receipt files as proof
-of cognitive efficacy. Retain existing safety controls.
+Legacy rows without IDs get independent receipts. Keep original logs unchanged. During migration, let existing rows drain under operator observation and switch producers to fresh IDs for new events. Never infer equivalence from matching payloads. The migration cannot retrospectively deduplicate unidentified events.
 
-## Recipient acknowledgement pilot
+The gate registers each recipient intent before committing the scan cursor. A durable exclusive claim precedes handler launch. A missing handler, nonzero exit, interrupted claim or missing application acknowledgement needs review. The receiver confirms its own state under lock. A successful check can include an already-present attention flag or goal. The worker checks the target, event digest, state hash format and time window. A confirmed cooldown records an intentional skip separately from an executed test. Neither a cursor nor a successful handler exit establishes downstream use. The effect, receiver write and acknowledgement are separate transactions.
 
-All 39 explicit routes require recipient-owned checks. The [route inventory](route-inventory.json) identifies the state for each handler. A successful exit without a matching acknowledgement yields application_unconfirmed. Verification reports cooldown_skipped separately from executed tests. Existing attention flags and goals can satisfy a presence check without changing state. Confirmation does not establish later use or transactional exactly-once effects.
+## Coverage and health
 
-Read-only health inspection: run the receipt helper with status and the
-workspace memory/thalamus-delivery-receipts directory. It reports per-status
-counts and stale or failed receipts, with nonzero status for unresolved entries.
-The default stale threshold is 300 seconds, configurable at invocation. This is
-an inspection command, not a scheduled alert, retry loop, or repair authority.
-No existing safeguards are relaxed. Stable source identity, transactional
-outbox, bounded retention and live validation
-are still outstanding. Do not deploy on the strength of this pilot alone.
+Regenerate with `python3 docs_dev/signal-flow-audit/route_inventory.py` and verify with `--check`. The [inventory](route-inventory.json) maps 39 routes to 12 handlers. Tier A covers 34 memory, arbitration and capture-integrity paths. Tier B covers five replay-sensitive verification requests with durable result or cooldown confirmation. No route relies on diagnostic-only delivery.
 
-## Identified event deduplication and diagnostics
+From the repository root, inspect a local workspace with this command.
 
-New publish.sh signals carry a UUID. Gated envelopes retain their original
-signal_id across immediate dispatch and the bus scan. Receipt registration
-for identified events uses a deterministic per-route identity, atomically
-creates the first record, and refuses a conflicting payload under the same
-identity. A claimed receipt is never automatically replayed. Legacy events
-without IDs remain distinct and do not gain crash deduplication. The direct
-and scan paths may still score or broadcast the same envelope more than once;
-this change deduplicates recipient handler dispatch, not every side effect.
-The direct ingress path now uses the same urgency scoring as the bus scan.
+```sh
+python3 skills/thalamus-memory/scripts/delivery-receipts.py status "$WORKSPACE/memory/thalamus-delivery-receipts"
+```
 
-The thalamus state face now shows unresolved and per-status receipt counts.
-This is diagnostic visibility, not a new immune repair or safety policy.
-A receipt can remain pending or running after a crash; this is intentional.
-Transactional application idempotency, safe recovery and retention, publisher
-write durability, downstream consumption, and
-runtime performance measurements are not established by this change.
+The default stale threshold is 300 seconds. Thalamus and Verification report aggregate warnings for stale or unreadable effects and unresolved deliveries. Test success and delivery health remain independent. There is no automatic repair or retry permission.
 
-The first prepare of a producer ID binds its source, signal and canonical event digest under events/. Subsequent delivery to a different recipient must match that binding. ID-less legacy rows get unique receipts. A stale acknowledgement blocks launch and remains available for review. This mechanism covers dispatch only. Retain bindings while deduplication is required. It does not establish exactly-once scoring, broadcasting or cursor recovery.
+The helper also accepts `compact DIRECTORY KEEP` to retain the newest KEEP detailed confirmations. Choose the count under the operator's evidence policy and preserve any required audit export first. This explicit operation removes redundant acknowledgement files and reduces older confirmed records to metadata and hashes. It preserves claims, identity bindings, unresolved work and the state digest. No automatic schedule or retention period is configured. Minimal deduplication metadata still grows with unique events. A crash during compaction may leave redundant files. Total storage is not bounded.
+
+## Isolated measurement
+
+Run `python3 -I docs_dev/signal-flow-audit/measure_delivery.py` on Linux with Bash, flock and jq. The fixture uses a disposable home and two fresh workspaces. It measures the same PFC uncertainty writer directly and with receipt tracking. The tracked run first registers 32 events, drains them sequentially, checks state after every write and attempts each duplicate claim once.
+
+On 2026-12-12 in the offline Alpine guest with two virtual CPUs, 1536 MiB RAM, Linux 6.12.121 and Python 3.12.16, registration took 12.69 ms total. Direct median and p95 were 15.69 and 15.83 ms. Tracked median and p95 were 61.68 and 64.15 ms excluding preparation. Both runs verified all 32 values. The backlog moved from 32 pending to 32 acknowledged with zero pending. All 32 duplicate claims were refused. Logical receipt bytes fell from 45,417 to 31,436 when keeping four detailed confirmations. This single in-memory filesystem run excludes bus scanning, production storage, asynchronous fanout and downstream consumption. No production latency budget or live acceptance follows from it.

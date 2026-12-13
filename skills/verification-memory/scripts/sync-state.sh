@@ -43,6 +43,11 @@ HAS_MODULES=$(echo "$HISTORY_JSON" | jq -r 'if (.modules | length) > 0 then "yes
         echo "## ✨ All declared tests green"
         echo ""
     fi
+    jq -r '.deliveryReview // empty |
+        if .inspectionFailed then "## Delivery inspection unavailable"
+        elif (.unresolved + .staleEffects + .unreadableEffects) > 0 then
+            "## Delivery review required\n\n\(.unresolved) unresolved receipts, \(.staleEffects) stale claims, \(.unreadableEffects) unreadable claims.\n"
+        else empty end' "$STATE_FILE"
     if [ "$HAS_MODULES" = "yes" ]; then
         echo "## 📈 Long-Term Health (last 8 runs)"
         echo ""

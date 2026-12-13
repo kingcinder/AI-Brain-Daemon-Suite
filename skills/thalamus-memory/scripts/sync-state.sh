@@ -67,7 +67,7 @@ receipt_helper="$SCRIPT_DIR/delivery-receipts.py"
     if [[ -f "$receipt_helper" ]]; then
         report=$(python3 "$receipt_helper" status "$receipt_dir") || true
         if jq -e '.counts and (.unresolved | type == "array")' >/dev/null 2>&1 <<< "$report"; then
-            jq -r '"- Unresolved receipts: \(.unresolved | length)", (.counts | to_entries[] | "- \(.key): \(.value)")' <<< "$report"
+            jq -r '"- Unresolved receipts: \(.unresolved | length)", "- Stale ingress or gate claims: \(.effects.stale)", "- Unreadable effects: \(.effects.unreadable)", (.counts | to_entries[] | "- \(.key): \(.value)")' <<< "$report"
         else
             printf '%s\n' '- Delivery status unavailable (receipt inspection failed).'
         fi

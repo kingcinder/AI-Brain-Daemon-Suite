@@ -292,6 +292,65 @@ def run(directory, receipt, path, args):
     write(entry, row)
     return 0 if row["status"] in {"handler_exited_ok", "application_acknowledged", "cooldown_skipped"} else 1
 
+def compact(directory, keep):
+    """Bound detailed confirmed records on request. Keep all claims and identities."""
+    if keep < 0:
+        raise ValueError("negative retention")
+    root = Path(directory)
+    confirmed = []
+    for entry in root.glob("*.json"):
+        try:
+            row = json.loads(entry.read_bytes())
+            if (row["status"] not in ("application_acknowledged", "cooldown_skipped")
+                    or row.get("compacted") or row["id"] != entry.stem
+                    or uuid.UUID(hex=entry.stem).hex != entry.stem or entry.is_symlink()
+                    or not entry.with_suffix(".claim").is_file() or row["exit_code"] != 0):
+                continue
+            ack = row["application"]
+            if (ack["signal_sha256"] != row["signal_sha256"] or ack["id"] != entry.stem
+                    or ack["target"] != row["target"] or not math.isfinite(row["finished_at"])
+                    or not row["prepared_at"] <= row["started_at"] <= ack["acknowledged_at"]
+                    <= row["finished_at"] <= time.time()
+                    or len(bytes.fromhex(ack["state_sha256"])) != 32
+                    or not isinstance(ack["expected"], dict)
+                    or json.loads(entry.with_suffix(".ack").read_bytes()) != ack):
+                continue
+            confirmed.append((row["finished_at"], entry, row))
+        except (OSError, KeyError, TypeError, ValueError):
+            continue
+    removed = 0
+    for _, entry, row in sorted(confirmed, reverse=True)[keep:]:
+        # Publish the durable summary first. A crash may leave a redundant
+        # ack, never a missing claim. Uncertain work is ineligible.
+        ack = row["application"]
+        row["compacted"] = True
+        row["application"] = {k: ack[k] for k in ("state", "state_sha256", "acknowledged_at")}
+        row["ack_sha256"] = hashlib.sha256(json.dumps(ack, sort_keys=True).encode()).hexdigest()
+        row.pop("event_id", None)
+        write(entry, row)
+        entry.with_suffix(".ack").unlink(missing_ok=True)
+        removed += 1
+    return {"compacted": removed, "retained_details": min(keep, len(confirmed))}
+
+
+def effect_health(root, now, stale_seconds):
+    counts = {"pending": 0, "stale": 0, "unreadable": 0}
+    if root.name != "thalamus-delivery-receipts":
+        return counts
+    for entry in (root.parent / ".signal-effects").glob("*.json"):
+        try:
+            row = json.loads(entry.read_bytes())
+            if not isinstance(row, dict) or not ({"ingress", "gate"} & row.keys()):
+                raise ValueError("invalid effect")
+            if any(row[key] is None for key in ("ingress", "gate") if key in row):
+                counts["pending"] += 1
+                if now - entry.stat().st_mtime >= stale_seconds:
+                    counts["stale"] += 1
+        except (OSError, ValueError):
+            counts["unreadable"] += 1
+    return counts
+
+
 def summarize(directory, stale_seconds=300):
     """Read-only health summary; does not replay or change any recipient."""
     root = Path(directory)
@@ -321,14 +380,18 @@ def summarize(directory, stale_seconds=300):
         except (OSError, ValueError, KeyError, TypeError):
             counts["unreadable"] = counts.get("unreadable", 0) + 1
             unresolved.append({"id": entry.stem, "status": "unreadable"})
-    return {"counts": counts, "unresolved": unresolved, "stale_seconds": stale_seconds}
+    return {"counts": counts, "unresolved": unresolved, "stale_seconds": stale_seconds,
+            "effects": effect_health(root, now, stale_seconds)}
 
 def main(argv):
     mode, directory, *rest = argv
+    if mode == "compact":
+        print(json.dumps(compact(directory, int(rest[0]))))
+        return 0
     if mode == "status":
         report = summarize(directory, int(rest[0]) if rest else 300)
         print(json.dumps(report, sort_keys=True))
-        return 1 if report["unresolved"] else 0
+        return 1 if report["unresolved"] or report["effects"]["stale"] or report["effects"]["unreadable"] else 0
     if mode == "prepare":
         print(prepare(directory, *rest))
         return 0
