@@ -15,6 +15,12 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 1
+# Snapshot pushes cannot carry file modes, so a clean checkout lands with
+# most .sh at 100644 and tests that invoke scripts directly die with
+# Permission denied (remote CI red while the chmodded live tree is green).
+# Restore exec bits for this checkout before running anything; later CI
+# steps in the same workspace inherit them.
+find . -name '*.sh' -not -path './.git/*' -exec chmod +x {} + 2>/dev/null || true
 # Test subprocesses exchange Unicode over stdout/stderr. Windows Python defaults
 # to the active OEM code page (often cp1252), which cannot encode those values.
 export PYTHONIOENCODING="${PYTHONIOENCODING:-utf-8}"
