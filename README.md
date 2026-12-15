@@ -42,7 +42,7 @@ code and audit trail for it are retained in the tree (see
 | [`SETUP_COMMANDS.md`](SETUP_COMMANDS.md) | Host-level setup and verification steps for the daemon engines. |
 | [`AGENTS.md`](AGENTS.md) | Project rules: immutable core, layout, and standing verification discipline. |
 
-## The organs
+## The 19 organs
 
 Each organ is a skill package under `skills/` with persistent state,
 encode/decay (or equivalent) passes, and a dashboard fragment.
