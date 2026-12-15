@@ -54,3 +54,5 @@ logs/
 
 # Serpent Circle chain workspace (per-repo renovation artifacts)
 .serpent-circle/
+HIPPOCAMPUS_CORE.md
+.pytest_cache/
