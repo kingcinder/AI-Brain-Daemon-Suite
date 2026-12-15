@@ -26,7 +26,7 @@ else line "daemon process: ABSENT — WARNING"; warn=1; fi
 if pgrep -f 'helm-keeper' >/dev/null 2>&1; then line "keeper process: present"
 else line "keeper process: ABSENT — WARNING"; warn=1; fi
 # 2. Supervision (system scope; user units checked as files only)
-for u in aibrain.service helm-keeper.service; do
+for u in atlas-harness.service; do
   st=$(systemctl is-active "$u" 2>/dev/null || echo unknown)
   line "systemd $u: $st"
   [ "$st" = "active" ] || warn=1
