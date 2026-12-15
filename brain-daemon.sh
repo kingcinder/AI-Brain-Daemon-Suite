@@ -333,8 +333,26 @@ minute_matches() {
   esac
 }
 
+immune_max_cells() {
+  jq -r '[.organCells[]?] | max // 0' "$WORKSPACE/memory/immune-stations.json" 2>/dev/null || echo 0
+}
 run_job() {
   local name="$1" kind="$2" target="$3"
+  # Immune escalation (Cody 2026-12-14): red (3+) pauses every job except
+  # immune/dashboard (heartbeat_beat carries the patrol = immune senses);
+  # orange (2) warns loudly on every firing; 1 yellow-green is visible.
+  local _imax; _imax=$(immune_max_cells); [[ "$_imax" =~ ^[0-9]+$ ]] || _imax=0
+  if [ "$_imax" -ge 3 ]; then
+    case "$name" in
+      dashboard_refresh|heartbeat_beat|heartbeat_state_beat) err "🔴 IMMUNE RED $_imax cells — $name allowed (immune/dashboard only)" ;;
+      *) err "🔴 IMMUNE RED $_imax cells — $name PAUSED until immune repair"; return ;;
+    esac
+  elif [ "$_imax" -eq 2 ]; then
+    warn "🟠 IMMUNE ORANGE: 2 cells — $name running under protest; FIX IT before red"
+    warn "🟠 IMMUNE ORANGE: 2 cells — this warning repeats every job until cells drop"
+  elif [ "$_imax" -eq 1 ]; then
+    warn "🟡🟢 IMMUNE yellow-green: 1 cell stationed ($name)"
+  fi
   local pid_file="$PIDS_DIR/${name}.pid"
 
   if [ -f "$pid_file" ]; then

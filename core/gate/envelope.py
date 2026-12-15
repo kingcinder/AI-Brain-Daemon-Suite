@@ -133,6 +133,27 @@ def cmd_validate(argv):
     return 0
 
 
+def immune_escalation(ws):
+    cells={}
+    for fn in ("immune-stations.json",):
+        try:
+            d=json.load(open(os.path.join(ws,"memory",fn)))
+            cells.update({k:int(v) for k,v in (d.get("organCells") or {}).items()})
+        except Exception: pass
+    try:
+        jam=json.load(open(os.path.join(ws,"memory","immune-jam.json")))
+        for o in jam.get("organs",[]) or []:
+            cells[o["organ"]]=max(cells.get(o["organ"],0),int(o.get("cells",0)))
+    except Exception: pass
+    mx=max(cells.values(),default=0); lv=min(mx,3)
+    return {"level":lv,"name":["clear","yellow-green","orange","red"][lv],
+            "color":["#10b981","#a3e635","#f97316","#ef4444"][lv],"maxCells":mx,
+            "blocked":lv>=3,"annoying":lv==2,"organCells":cells}
+
+def is_immune_fix(env):
+    text=" ".join(str(env.get(k,"")) for k in ("source_id","type","payload_ref")).lower()
+    return "immune" in text or "repair" in text or "jam" in text
+
 def cmd_ingress(argv):
     ws = workspace()
     try:
@@ -146,7 +167,18 @@ def cmd_ingress(argv):
         print(json.dumps({"rejected": True, "reasons": reasons}), file=sys.stderr)
         return 3
 
-    receipt = {"signal_id": env["signal_id"], "routed": []}
+    esc=immune_escalation(ws)
+    if esc["blocked"] and not is_immune_fix(env):
+        print(json.dumps({"rejected":True,"immune_escalation":esc,
+          "reasons":["🔴 IMMUNE RED (%d cells): Atlas blocked from non-immune-fix work until repaired"%esc["maxCells"]]}),file=sys.stderr)
+        return 5
+    if esc["annoying"]:
+        for _ in range(3):
+            print("🟠 IMMUNE ORANGE: 2 cells — fix it before red; non-immune work is penalized and this warning repeats",file=sys.stderr)
+        # NOTE: do not mutate env urgency — gate claim compares bus envelope
+        # to raw signal; mutation causes signal-bus conflict. Boost is
+        # applied in thalamus scoring + receipt flag below.
+    receipt = {"signal_id": env["signal_id"], "routed": [], "immune_escalation": esc, "urgency_boost": bool(esc["annoying"] and is_immune_fix(env))}
 
     # Route 1: the signal bus (gate --process consumes from its checkpoint).
     bus = os.path.join(ws, "memory", "brain-signals.jsonl")

@@ -76,4 +76,11 @@ n=$(ls "$WS/skills" | wc -l); line "organ directories enumerated: $n (heart incl
 for d in "$WS"/skills/*/; do [ -f "$d/capability-manifest.json" ] || line "capability manifest missing: $(basename "$d") — WARNING"; [ -f "$d/capability-manifest.json" ] || warn=1; done
 # 6b. The heart itself, patrolled like anything else (Dither, 2026-11-24)
 age_check "$WS/memory/heartbeat-state.json" "heart (heartbeat organ state)" 93600
+imax=$(jq -r '[.organCells[]?] | max // 0' "$WS/memory/immune-stations.json" 2>/dev/null || echo 0)
+case "$imax" in
+  0) line "immune escalation: 🟢 clear (0 cells)" ;;
+  1) line "immune escalation: 🟡🟢 YELLOW-GREEN (1 cell) — visible, fix soon" ;;
+  2) line "immune escalation: 🟠 ORANGE (2 cells) — FIX IT BEFORE RED"; line "immune escalation: 🟠 ORANGE repeats every patrol/signal/job until cells drop" ;;
+  *) line "immune escalation: 🔴 RED ($imax cells) — ATLAS BLOCKED from non-immune-fix work until repaired" ;;
+esac
 if [ "$warn" -eq 0 ]; then echo "VERDICT: all aspects at bar."; exit 0; else echo "VERDICT: WARNINGS OPEN — see IMMUNE_STATE.md for diagnoses."; exit 1; fi

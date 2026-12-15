@@ -25,6 +25,14 @@ hlog=os.path.join(ws,'memory','heartbeat-pulse.log')
 if os.path.exists(hlog):
     lines=[l.strip() for l in open(hlog) if l.strip()]
     if lines: pulse=lines[-1]
+organ_cells={}
+try: organ_cells=json.load(open(os.path.join(ws,'memory','immune-stations.json'))).get('organCells',{})
+except Exception: pass
+esc_max=max([int(v) for v in organ_cells.values()],default=0)
+_esc_lv=min(esc_max,3)
+escalation={'level':_esc_lv,'name':['clear','yellow-green','orange','red'][_esc_lv],
+ 'color':['#10b981','#a3e635','#f97316','#ef4444'][_esc_lv],'maxCells':esc_max,
+ 'blocked':_esc_lv>=3,'annoying':_esc_lv==2,'organCells':organ_cells}
 status={}
 for s in stations:
     if isinstance(s,dict) and s.get('aspect'):
@@ -67,19 +75,27 @@ for oid,label,frag,x,y,side in ORGANS:
         detail=f'fragment {frag}.json · updated {age//60}m ago'
     else:
         st='missing'; detail=f'fragment {frag}.json missing'
+    cells=0
+    for k,v in organ_cells.items():
+        if k in oid or oid.replace('-memory','')==k: cells=max(cells,int(v))
+    if cells>=3: st='red'
+    elif cells==2: st='orange'
+    elif cells==1: st='yellowgreen'
+    if cells: detail+=f' · {cells} immune cell(s)'
     for asp,v in status.items():
         import re
         if re.search(r'(?<![a-z-])'+re.escape(oid.replace('-memory',''))+r'(?![a-z])', asp):
-            st='stationed'; detail+=f" · station {v['cells']}/{v['threshold']} cells"
+            detail+=f" · station {v['cells']}/{v['threshold']} cells"
     organs.append({'id':oid,'label':label,'x':x,'y':y,'side':side,'status':st,'detail':detail})
-print(json.dumps({'installed':True,'stations':stations,'status':status,'verdict':verdict,'pulse':pulse,'openWarnings':len(stations),'drain':drain,'organs':organs}))
+print(json.dumps({'installed':True,'stations':stations,'status':status,'verdict':verdict,'pulse':pulse,'openWarnings':len(stations),'drain':drain,'organs':organs,'escalation':escalation}))
 PYEOF
 )
 
 HTML=$(cat << 'HTMLEOF'
+<div id="immuneEscalation"></div>
 <div class="card"><div class="card-title">Body Map — all 22 organs, live</div>
 <div id="immuneMap" style="text-align:center"></div>
-<div class="list-sub" style="text-align:center"><span style="color:#10b981">●</span> live fragment &nbsp;<span style="color:#f59e0b">●</span> stationed / stale &nbsp;<span style="color:#ef4444">●</span> missing &nbsp;·&nbsp; hover any organ for detail. Heart patrolled like everything else.</div></div>
+<div class="list-sub" style="text-align:center"><span style="color:#10b981">●</span> live fragment &nbsp;<span style="color:#a3e635">●</span> 1 cell yellow-green &nbsp;<span style="color:#f97316">●</span> 2 cells ORANGE &nbsp;<span style="color:#ef4444">●</span> 3+ RED/blocked &nbsp;<span style="color:#f59e0b">●</span> stale &nbsp;·&nbsp; hover any organ for detail. Heart patrolled like everything else.</div></div>
 <div class="card"><div class="stats">
 <div class="stat"><div class="stat-val" id="immuneOpen">0</div><div class="stat-label">Open Stations</div></div>
 <div class="stat"><div class="stat-val" id="immuneVerdict" style="font-size:14px">—</div><div class="stat-label">Latest Patrol Verdict</div></div>
@@ -104,7 +120,12 @@ SCRIPT=$(cat << 'SCRIPTEOF'
  if(s.drain){document.getElementById('drainDepth').textContent=s.drain.queueDepth;
   document.getElementById('drainOldest').textContent=(s.drain.oldestUnacked==null)?'none':(s.drain.oldestUnacked+'s');
   document.getElementById('drainLast').textContent=s.drain.lastDrain;}
- const col={ok:'#10b981',stale:'#f59e0b',stationed:'#f59e0b',missing:'#ef4444'};
+ const col={ok:'#10b981',stale:'#f59e0b',stationed:'#f59e0b',missing:'#ef4444',yellowgreen:'#a3e635',orange:'#f97316',red:'#ef4444'};
+ const esc=s.escalation||{};
+ const eb=document.getElementById('immuneEscalation');
+ if(esc.level>=3) eb.innerHTML='<div class="card" style="border:2px solid #ef4444;background:rgba(239,68,68,0.15)"><div class="card-title" style="color:#ef4444">🔴 IMMUNE RED — '+esc.maxCells+' CELLS — ATLAS BLOCKED</div><div class="list-sub">Non-immune-fix work is hard-blocked at the gate; daemon jobs paused except immune/dashboard. Fix the immune stations to proceed. 🔴🔴🔴</div></div>';
+ else if(esc.level===2) eb.innerHTML='<div class="card" style="border:2px solid #f97316;background:rgba(249,115,22,0.15)"><div class="card-title" style="color:#f97316">🟠 IMMUNE ORANGE — 2 CELLS — FIX IT BEFORE RED 🟠🟠🟠</div><div class="list-sub">Gate penalizes non-immune work; warnings repeat on every signal and job until cells drop. Ignoring this is meant to hurt.</div></div>';
+ else if(esc.level===1) eb.innerHTML='<div class="card" style="border:1px solid #a3e635"><div class="card-title" style="color:#a3e635">🟡🟢 Immune yellow-green — 1 cell stationed</div></div>';
  const organs=s.organs||[];
  // label rows: spread evenly per side to avoid collisions
  const sides={L:organs.filter(o=>o.side==='L'),R:organs.filter(o=>o.side==='R')};

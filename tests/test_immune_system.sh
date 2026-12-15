@@ -25,5 +25,30 @@ for i in 1 2 3; do printf '## Immune patrol — t%s\n- organ womb: MISSING age=%
 python3 -c "import json;d=json.load(open('$TMP/memory/immune-jam.json'));assert d['jammed'] and d['organs'][0]['cells']>=3"; ok $? jam-at-3
 # face write renders jam, atomic
 BRAIN_WORKSPACE="$TMP" python3 "$SCR/immune-face-write.py" >/dev/null && grep -q "IMMUNE JAM" "$TMP/IMMUNE_STATE.md"; ok $? face-jam
+# escalation levels + envelope block/annoy + gate penalty
+python3 -c "
+import sys;sys.path.insert(0,'$SCR')
+import immune_escalation as e
+assert e.describe(1)['name']=='yellow-green' and e.describe(1)['color']=='#a3e635'
+assert e.describe(2)['name']=='orange' and e.describe(2)['annoying']
+assert e.describe(3)['name']=='red' and e.describe(5)['blocked']
+"; ok $? escalation-levels
+grep -q '"escalation"' "$TMP/memory/immune-jam.json"; ok $? jam-escalation-field
+# red: envelope ingress blocks non-immune, allows immune-fix
+mkdir -p "$TMP/memory"; printf '{"organCells":{"womb":3}}' > "$TMP/memory/immune-stations.json"
+mk_env(){ python3 -c "import json,sys;print(json.dumps({'signal_id':sys.argv[1],'origin':'atlas','source_id':sys.argv[2],'ts':'2026-12-14T00:00:00Z','type':sys.argv[3],'urgency':'routine','destination':'brain-signals','provenance':{'evidence':['t']},'payload_ref':'x'}))" "$1" "$2" "$3"; }
+mk_env red1 atlas atlas_output > "$TMP/env.json"
+BRAIN_WORKSPACE="$TMP" python3 "$ROOT/core/gate/envelope.py" ingress "$TMP/env.json" >/dev/null 2>&1; [ $? -eq 5 ]; ok $? red-blocks-nonimmune
+mk_env red2 immune-system-memory immune_repair > "$TMP/env.json"
+# immune-fix passes escalation (may fail later on bus in tmp; must not be rc5)
+BRAIN_WORKSPACE="$TMP" python3 "$ROOT/core/gate/envelope.py" ingress "$TMP/env.json" >/dev/null 2>&1; [ $? -ne 5 ]; ok $? red-allows-immune-fix
+# orange: annoying warnings on stderr, not blocked
+printf '{"organCells":{"womb":2}}' > "$TMP/memory/immune-stations.json"; rm -f "$TMP/memory/immune-jam.json"
+mk_env org1 atlas atlas_output > "$TMP/env.json"
+err=$(BRAIN_WORKSPACE="$TMP" python3 "$ROOT/core/gate/envelope.py" ingress "$TMP/env.json" 2>&1 >/dev/null); echo "$err" | grep -c "IMMUNE ORANGE" | grep -q "^3$"; ok $? orange-annoying-x3
+# dashboard colors/banner present in generator
+grep -q "yellowgreen:'#a3e635'" "$SCR/generate-dashboard.sh" && grep -q "IMMUNE RED" "$SCR/generate-dashboard.sh" && grep -q "IMMUNE ORANGE" "$SCR/generate-dashboard.sh"; ok $? dashboard-escalation
+grep -q "IMMUNE RED" "$ROOT/brain-daemon.sh" && grep -q "PAUSED until immune repair" "$ROOT/brain-daemon.sh"; ok $? daemon-red-pause
+grep -q "IMMUNE ORANGE" "$ROOT/skills/thalamus-memory/scripts/gate.sh"; ok $? gate-orange-penalty
 echo "immune: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -175,7 +175,12 @@ def main():
             prev = json.load(open(JAMFILE))
         except Exception:
             prev = {}
-    jam = {"jammed": bool(jammed), "organs": jammed, "updated": now}
+    counts=organ_cells(stations); mx=max(counts.values(),default=0)
+    _lv=min(mx,3); _names=["clear","yellow-green","orange","red"]; _cols=["#10b981","#a3e635","#f97316","#ef4444"]
+    esc={"level":_lv,"name":_names[_lv],"color":_cols[_lv],"maxCells":mx,"blocked":_lv>=3,"annoying":_lv==2,
+         "organs":[{"organ":k,"cells":v,"level":min(v,3),"name":_names[min(v,3)],"color":_cols[min(v,3)]} for k,v in sorted(counts.items(),key=lambda x:-x[1]) if v>0]}
+    data["escalation"]=esc; atomic_json(STATIONS,data)
+    jam = {"jammed": bool(jammed), "organs": jammed, "updated": now, "escalation": esc}
     if jammed:
         jam["since"] = prev.get("since") if prev.get("jammed") else now
     elif prev.get("jammed"):
@@ -185,6 +190,9 @@ def main():
     print("stations=%d cleared=%s fix_queue=%s" % (
         len(stations), cleared or "none",
         [q["aspect"] for q in queue] or "none"))
+    print("ESCALATION: %s level=%d maxCells=%d blocked=%s" % (esc["name"],esc["level"],mx,esc["blocked"]))
+    if esc["annoying"]:
+        for _ in range(3): print("🟠 IMMUNE ORANGE: 2 cells — fix it before it goes red; ignoring this will keep hurting",file=sys.stderr)
     if jammed:
         print("JAM: " + "; ".join(
             "%s %d cells (%s)" % (j["organ"], j["cells"], ", ".join(j["aspects"]))

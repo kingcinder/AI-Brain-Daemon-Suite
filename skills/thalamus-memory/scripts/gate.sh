@@ -358,6 +358,32 @@ _score_signal() {
         score=$(echo "scale=6; $score * (1.0 + 0.5 * $relay_gain)" | bc 2>/dev/null || echo "$score")
     fi
 
+    # Immune escalation (Cody 2026-12-14): 1 yellow-green visible,
+    # 2 orange = very annoying (non-immune score penalty, immune boost,
+    # repeated stderr warning every signal), 3+ red = suppress all
+    # non-immune-fix signals (envelope ingress hard-blocks them too).
+    local immune_max=0 immune_penalty=0
+    immune_max=$(jq -r '[.organCells[]?] | max // 0' "$WORKSPACE/memory/immune-stations.json" 2>/dev/null || echo 0)
+    [[ "$immune_max" =~ ^[0-9]+$ ]] || immune_max=0
+    local immune_fix=0
+    case "$(printf '%s %s' "$source" "$signal_name" | tr '[:upper:]' '[:lower:]')" in *immune*|*repair*|*jam*) immune_fix=1;; esac
+    if [[ "$immune_max" -ge 3 && "$immune_fix" -eq 0 ]]; then
+        echo "🔴 IMMUNE RED: $immune_max cells — signal suppressed; Atlas blocked until immune repair" >&2
+        score=0; immune_penalty=1
+    elif [[ "$immune_max" -eq 2 ]]; then
+        for _i in 1 2 3; do echo "🟠 IMMUNE ORANGE: 2 cells — FIX IT before red (warning $_i/3, repeats every signal)" >&2; done
+        if [[ "$immune_fix" -eq 1 ]]; then
+            score=$(echo "scale=6; $score + 0.25" | bc 2>/dev/null || echo "$score")
+        else
+            score=$(echo "scale=6; $score - 0.25" | bc 2>/dev/null || echo "$score"); immune_penalty=0.25
+        fi
+        urgency=$(echo "scale=4; $urgency * 1.5" | bc 2>/dev/null || echo "$urgency")
+    elif [[ "$immune_max" -eq 1 ]]; then
+        echo "🟡🟢 IMMUNE yellow-green: 1 cell stationed — visible, fix soon" >&2
+    fi
+    if (( $(echo "$score < 0" | bc -l 2>/dev/null) )); then score=0; fi
+    if (( $(echo "$score > 1" | bc -l 2>/dev/null) )); then score=1; fi
+
     # Determine action
     local action
     if (( $(echo "$score >= 0.70" | bc -l 2>/dev/null) )); then
@@ -382,6 +408,7 @@ _score_signal() {
         --argjson urgency "$urgency" \
         --argjson headroom "$headroom" \
         --argjson circadian "$circadian" \
+        --argjson immuneMaxCells "$immune_max" --argjson immunePenalty "$immune_penalty" \
     '{
         source: $source,
         signal: $signal,
@@ -393,7 +420,9 @@ _score_signal() {
             noveltyBonus: $novelty,
             urgency: $urgency,
             loadHeadroom: $headroom,
-            circadianGain: $circadian
+            circadianGain: $circadian,
+            immuneMaxCells: $immuneMaxCells,
+            immunePenalty: $immunePenalty
         }
     }'
 }

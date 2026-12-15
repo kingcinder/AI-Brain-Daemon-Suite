@@ -93,6 +93,17 @@ def main():
                    "while the jam holds. Only a patrol that measures these aspects at bar "
                    "clears it — no script, no hand edit, no mute.")
         out.append("")
+    esc=(jam.get("escalation") or stations_data.get("escalation") or {})
+    if not esc and organ_cells:
+        _mx=max(int(v) for v in organ_cells.values()); _lv=min(_mx,3)
+        esc={"level":_lv,"name":["clear","yellow-green","orange","red"][_lv],"maxCells":_mx,"blocked":_lv>=3,"annoying":_lv==2}
+    if esc:
+        icon={0:"🟢",1:"🟡🟢",2:"🟠",3:"🔴"}.get(esc.get("level"),"⚪")
+        out.append(f"## {icon} IMMUNE ESCALATION: {str(esc.get('name','')).upper()} — max {esc.get('maxCells')} cell(s) (1=yellow-green, 2=orange, 3+=red)")
+        if esc.get("blocked"): out.append("**🔴 RED: Atlas is BLOCKED from non-immune-fix work until this is repaired. Daemon jobs paused except immune/dashboard. Gate ingress rejects non-immune-fix signals.**")
+        elif esc.get("annoying"):
+            for _ in range(3): out.append("**🟠 ORANGE: fix this now — gate penalizes non-immune work and this warning repeats everywhere until cells drop.**")
+        out.append("")
     out.append(f"## Overall: {verdict}")
     out.append("")
     out.append(f"Last pulse: {last_pulse()}")
@@ -107,7 +118,7 @@ def main():
     loaded = {k: v for k, v in sorted(organ_cells.items(), key=lambda kv: -kv[1]) if v}
     if loaded:
         for organ, cells in loaded.items():
-            marker = " — 🛑 JAMMED" if cells >= 3 else ""
+            marker = " — 🔴 RED/JAMMED" if cells >= 3 else (" — 🟠 ORANGE" if cells==2 else " — 🟡🟢 yellow-green")
             out.append(f"- {organ}: {cells} cell(s){marker}")
     else:
         out.append("- no cells stationed anywhere — every organ passing through clean")
