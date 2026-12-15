@@ -19,6 +19,31 @@ try:
         data["hasState"] = True
         data["keys"] = sorted(d.keys())[:24]
         data["counts"] = {k: len(v) for k, v in d.items() if isinstance(v, (list, dict))}
+        skip = {"version","lastUpdated","lastConsultedAt","note","batch"}
+        metrics = []
+        def add(label, v):
+            if isinstance(v, bool):
+                metrics.append({"label": label, "value": "yes" if v else "no"})
+            elif isinstance(v, (int, float)):
+                metrics.append({"label": label, "value": v})
+            elif isinstance(v, str) and 0 < len(v) <= 24 and "T" not in v:
+                metrics.append({"label": label, "value": v})
+        # priority containers first so the headline numbers lead
+        for container in ("totals", "variables", "memoryWell", "lastBinding", "lastSweep", "lastBarrierProbe"):
+            sub = d.get(container)
+            if isinstance(sub, dict):
+                for k, v in sub.items():
+                    if k not in skip and not k.endswith("At"):
+                        add(k, v)
+        for k, v in d.items():
+            if k in skip or k.endswith("At") or isinstance(v, (list, dict)):
+                continue
+            add(k, v)
+        seen, uniq = set(), []
+        for m in metrics:
+            if m["label"] not in seen:
+                seen.add(m["label"]); uniq.append(m)
+        data["metrics"] = uniq[:12]
         data["lastUpdated"] = str(d.get("lastUpdated") or d.get("lastBoundAt") or d.get("lastRun") or "")
 except Exception:
     pass
@@ -29,9 +54,9 @@ HTML=$(cat << 'HTMLEOF'
         <div class="card"><div class="card-title">Womb</div>
         <div class="stats">
           <div class="stat"><div class="stat-val-sm" id="wombState">—</div><div class="stat-label">State</div></div>
-          <div class="stat"><div class="stat-val-sm" id="wombKeys">0</div><div class="stat-label">State Keys</div></div>
+          <div class="stat"><div class="stat-val-sm" id="wombUpdated">—</div><div class="stat-label">Updated</div></div>
         </div>
-        <div id="wombDetail" class="list-sub"></div></div>
+        <div class="stats" id="wombMetrics"></div><div id="wombDetail" class="list-sub"></div></div>
 HTMLEOF
 )
 SCRIPT=$(cat << 'SCRIPTEOF'
@@ -39,11 +64,16 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const s = state.womb || {};
   const st = document.getElementById('wombState');
   if (st) st.textContent = s.hasState ? 'live' : 'no state yet';
-  const k = document.getElementById('wombKeys');
-  if (k) k.textContent = (s.keys || []).length;
+  const k = document.getElementById('wombUpdated');
+  if (k) k.textContent = s.lastUpdated ? s.lastUpdated.slice(11, 19) + ' UTC' : '—';
+  const grid = document.getElementById('wombMetrics');
+  if (grid) grid.innerHTML = (s.metrics || []).map(function (m) {
+    const label = String(m.label).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+    return '<div class="stat"><div class="stat-val-sm">' + m.value + '</div><div class="stat-label">' + label + '</div></div>';
+  }).join('') || '<div class="list-sub">No metrics in state yet.</div>';
   const d = document.getElementById('wombDetail');
   if (d) d.textContent = s.hasState
-    ? ('keys: ' + (s.keys || []).join(', ') + (s.lastUpdated ? ' · updated ' + s.lastUpdated : ''))
+    ? ('updated ' + (s.lastUpdated || 'unknown'))
     : 'No state file yet — organ installed, awaiting first run.';
 })();
 SCRIPTEOF
