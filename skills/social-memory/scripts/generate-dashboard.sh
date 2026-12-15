@@ -20,10 +20,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/social-state.json"
 mkdir -p "$FRAGMENTS_DIR"
-[ ! -f "$STATE_FILE" ] && { echo "❌ No social state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-TOP_RELATIONSHIPS=$(jq -c '[.relationships | to_entries | sort_by(.value.lastContact) | reverse | .[:6] | .[] | {id: .key, name: .value.name, type: .value.type, trust: .value.trust, affinity: .value.affinity}]' "$STATE_FILE")
-OPEN_LOOPS=$(jq -c '[.relationships | to_entries[] | .value.name as $name | .value.openLoops[] | select(.status=="open") | {name: $name, description}] | .[:8]' "$STATE_FILE")
+TOP_RELATIONSHIPS=$(jq -c '[ (.relationships // {}) | to_entries | sort_by(.value.lastContact) | reverse | .[:6] | .[] | {id: .key, name: .value.name, type: .value.type, trust: .value.trust, affinity: .value.affinity}]' "$STATE_FILE")
+OPEN_LOOPS=$(jq -c '[ (.relationships // {}) | to_entries[] | .value.name as $name | (.value.openLoops // [])[] | select(.status=="open") | {name: $name, description}] | .[:8]' "$STATE_FILE")
 SPE=$(jq -c '[.recentSPE // [] | .[-6:] | .[] | {id, expected, outcome, spe}]' "$STATE_FILE")
 
 HTML=$(cat << 'HTMLEOF'

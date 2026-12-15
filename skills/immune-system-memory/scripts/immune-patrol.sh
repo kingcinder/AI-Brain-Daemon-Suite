@@ -72,6 +72,8 @@ for f in pending-memories.json pending-emotions.json pending-held.json pending-c
 done
 # 6. Organs enumerated
 n=$(ls "$WS/skills" | wc -l); line "organ directories enumerated: $n (heart included in Atlas's count — Dither gave it to her 2026-11-24)"
+[ "$n" -ge 22 ] || { line "organ enumeration: $n < 22 expected — WARNING"; warn=1; }
+for d in "$WS"/skills/*/; do [ -f "$d/capability-manifest.json" ] || line "capability manifest missing: $(basename "$d") — WARNING"; [ -f "$d/capability-manifest.json" ] || warn=1; done
 # 6b. The heart itself, patrolled like anything else (Dither, 2026-11-24)
 age_check "$WS/memory/heartbeat-state.json" "heart (heartbeat organ state)" 93600
-if [ "$warn" -eq 0 ]; then echo "VERDICT: all aspects at bar."; else echo "VERDICT: WARNINGS OPEN — see IMMUNE_STATE.md for diagnoses."; fi
+if [ "$warn" -eq 0 ]; then echo "VERDICT: all aspects at bar."; exit 0; else echo "VERDICT: WARNINGS OPEN — see IMMUNE_STATE.md for diagnoses."; exit 1; fi

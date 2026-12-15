@@ -67,18 +67,31 @@ trap 'rm -f "$OUTPUT_FILE"' EXIT
 
 # ── Static registry of known AI Brain Series tabs ────────────────────────────
 # order|id|label|icon|install_slug
+# 22-organ roster (2026-12-14): original 19 + womb-memory, memory-well,
+# mnemonic-membrane. Every organ has a generate-dashboard.sh fragment writer.
 REGISTRY="
+5|immuneSystem|Immune System|🛡️|immune-system-memory
 10|hippocampus|Memory|🧠|hippocampus-memory
+12|executive|Governance|🎛️|executive-function
 15|prefrontal|Executive|🧭|prefrontal-cortex-memory
 20|amygdala|Emotions|🎭|amygdala-memory
 30|vta|Drive|⭐|vta-memory
 40|basal|Habits|🎯|basal-ganglia-memory
 50|acc_error|Errors|🔴|acc-error-memory
+55|self_mod|Self-Mod|🛠️|self-mod-runner
 60|acc_conflict|Conflicts|⚡|anterior-cingulate-memory
 70|insula|Sense|🌡️|insula-memory
+72|hypothalamus|Homeostasis|🌡️|hypothalamus-memory
 75|heartbeat|Pulse|💓|heartbeat-memory
+80|thalamus|Thalamus|🚦|thalamus-memory
 85|social|Social|🫂|social-memory
+88|claustrum|Binding|🧩|claustrum-memory
+90|glymphatic|Clearance|🌊|glymphatic-memory
 95|cerebellum|Precision|🎚️|cerebellum-memory
+96|verification|Verification|🩺|verification-memory
+97|memory_well|Memory Well|🕳️|memory-well
+98|mnemonic|Membrane|🪞|mnemonic-membrane
+99|womb|Womb|🤰|womb-memory
 "
 
 # ── Identify agent name / avatar (cosmetic header, not skill-specific) ───────

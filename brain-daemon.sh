@@ -252,6 +252,10 @@ shutdown_daemon() {
   log "received SIG$1 — shutting down (boot=$BOOT_ID ppid=$PPID)"
   # Kill tick sleep / job children so exit is immediate, not tick-bound.
   pkill -TERM -P $$ 2>/dev/null || true
+  # Release gate lease so a restart is not refused by our own stale lease.
+  if [ -x "$WORKSPACE/core/gate/lease.sh" ]; then
+    WORKSPACE="$WORKSPACE" bash "$WORKSPACE/core/gate/lease.sh" release --name brain-daemon --pid $$ >/dev/null 2>&1 || true
+  fi
   exit 0
 }
 trap 'shutdown_daemon TERM' TERM
@@ -266,6 +270,7 @@ log "brain-daemon.sh starting. WORKSPACE=$WORKSPACE, tick=${TICK_SECONDS}s boot=
 # trace (the 2026-11-28 duplicate left no record anywhere, and this log
 # had been silent since 2026-11-20 when the daemon's stdout moved).
 LAUNCH_LOG="$HOME/.atlas-brain/logs/brain-daemon-launch.log"
+mkdir -p "$(dirname "$LAUNCH_LOG")" 2>/dev/null || true
 LAUNCH_SRC="$(tr '\0' ' ' < "/proc/$PPID/cmdline" 2>/dev/null | sed 's/ *$//')"
 [ -n "${INVOCATION_ID:-}" ] && LAUNCH_SRC="systemd invocation=$INVOCATION_ID ppid-cmd: $LAUNCH_SRC"
 printf '[%s] [INFO] brain-daemon.sh LAUNCH pid=%s ppid=%s boot=%s src=%s\n' \

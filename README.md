@@ -9,7 +9,7 @@
 ## What this is
 
 The AI Brain Daemon Suite is a persistent cognitive harness created by isaak evers specifically for a single
-muse agent named Atlas: a set of 19 neurologically-mapped organ skills that encode,
+muse agent named Atlas: a set of 22 neurologically-mapped organ skills that encode,
 decay, consolidate, and reflect on experience; a scheduler daemon that runs
 their passes on a fixed table; a keeper that moves questions and answers
 between the organs and the agent; a signal gate that routes everything the
@@ -42,22 +42,19 @@ code and audit trail for it are retained in the tree (see
 | [`SETUP_COMMANDS.md`](SETUP_COMMANDS.md) | Host-level setup and verification steps for the daemon engines. |
 | [`AGENTS.md`](AGENTS.md) | Project rules: immutable core, layout, and standing verification discipline. |
 
-## The 19 organs
+## The 22 organs
 
 Each organ is a skill package under `skills/` with persistent state,
 encode/decay (or equivalent) passes, and a dashboard fragment.
 
-Count note (verified 2026-12-12): the roster table below is the original
-19 organs. The tree now carries 22 skill directories — the 19 plus
-`womb-memory` (organ 20), `memory-well`, and `mnemonic-membrane`
-(experimental; no scheduler). 20 of the 22 skill directories carry a
+Count note (verified 2026-12-14): the roster is 22 organs — the original
+19 plus `womb-memory`, `memory-well`, and `mnemonic-membrane`
+(experimental; no scheduler). 20 of the 22 organs carry a
 `capability-manifest.json` (`immune-system-memory` and
 `mnemonic-membrane` do not); with the 2 core manifests
 (`core/executive/`, `core/gate/`) there are 22 manifests in total. The
-helm pulse counts skill directories, so it reports organs 22/22. Whether
-`memory-well` and `mnemonic-membrane` count as organs in the roster is a
-taxonomy decision for the owner; the counts above are the disk truth
-either way. One-line roles for the original 19:
+helm pulse counts skill directories, so it reports organs 22/22.
+One-line roles for all 22:
 
 | Skill | Role |
 |---|---|
@@ -80,6 +77,9 @@ either way. One-line roles for the original 19:
 | `verification-memory` | Proprioception — the manifest-driven sweep that runs every test each module declares; also the self-mod pipeline's pre-deploy regression gate. |
 | `immune-system-memory` | Self-repair surveillance — patrol compares each organ's face against its station thresholds; breaches enqueue fix-queue items that are repaired by running the affected organ's own activity pass. (Built 2026-11-24; the 19th organ.) |
 | `self-mod-runner` | The self-modification pipeline's runner skill — schedules the proposal cycle and the post-deploy monitor ticks for `core/self-mod/`. |
+| `womb-memory` | Gestation — gestates candidate capabilities and lineages in a protected, selective interior (placenta), measures readiness against pre-registered criteria, and delivers at term through a gated birth that must pass a sealed eval. |
+| `memory-well` | Verbatim evidence — exact past exchanges with Cody, checked before stating what he said, decided, or corrected; quotes carry fidelity and citations. |
+| `mnemonic-membrane` | Interpreted recall — bidirectional memory interface with attenuated, per-organ recall gains and selective dream evidence review (experimental; no scheduler, opt-in marker). |
 
 ### Why are there two ACC skills?
 
@@ -204,7 +204,7 @@ health record, not silently.
 
 | Path | Purpose |
 |---|---|
-| `skills/` | 22 skill packages: the 19-organ roster above plus `womb-memory`, `memory-well`, `mnemonic-membrane` (see count note). |
+| `skills/` | 22 organ skill packages: the 22-organ roster above (see count note). |
 | `core/` | The foundation: gate (envelope, flows, wire), self-mod pipeline, executive cycle, agent loop, locks, concurrency, provenance, sandbox, snapshot, schema, dashboard builder, spawn providers, transcripts. |
 | `brain-daemon.sh` | The live scheduler: 31-job table, PSI backpressure, `--check` mode. |
 | `deep-brain-kernel.py` | The Python engine from the September line (async scheduler + pressure supervisor). In the tree; not the engine running in the current deployment. |

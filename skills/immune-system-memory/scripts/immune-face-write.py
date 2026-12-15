@@ -12,6 +12,8 @@ and on demand from the heartbeat doctor. It changes nothing but the face.
 import json
 import os
 import re
+import sys
+import tempfile
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -46,8 +48,9 @@ def load_json(name):
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
-        return None
+    except Exception as e:
+        print(f"immune-face-write: CORRUPT {name} ({e}) — rendered as absent, WARNING", file=sys.stderr)
+        return {"__corrupt__": str(e)}
 
 
 def last_pulse():
@@ -120,8 +123,15 @@ def main():
     out.append(f"## Open warnings: {len(warnings)}")
     out.extend(warnings if warnings else ["- none"])
     out.append("")
-    with open(FACE, "w", encoding="utf-8") as f:
-        f.write("\n".join(out))
+    fd, tmp = tempfile.mkstemp(dir=WS, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(out)); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, FACE)
+    except BaseException:
+        try: os.unlink(tmp)
+        except OSError: pass
+        raise
     print(f"immune face written {now}: {verdict}; warnings={len(warnings)} queue={len(queued)}")
 
 

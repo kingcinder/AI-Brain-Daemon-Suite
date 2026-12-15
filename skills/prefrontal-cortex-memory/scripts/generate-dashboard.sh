@@ -21,12 +21,13 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/pfc-state.json"
 mkdir -p "$FRAGMENTS_DIR"
-[ ! -f "$STATE_FILE" ] && { echo "❌ No PFC state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-LOAD=$(jq -r '.executiveLoad' "$STATE_FILE")
-GOALS=$(jq -c '[.goals[] | select(.status=="active") | {description, priority}]' "$STATE_FILE")
-INHIBITIONS=$(jq -c '[.inhibitions[] | {pattern, reason}]' "$STATE_FILE")
-DECISIONS=$(jq -c '[.decisionLog[:6][] | {context, chosen, reasoning}]' "$STATE_FILE")
+LOAD=$(jq -r '.executiveLoad // 0' "$STATE_FILE")
+GOALS=$(jq -c '[ (.goals // [])[] | select(.status=="active") | {description, priority}]' "$STATE_FILE")
+INHIBITIONS=$(jq -c '[ (.inhibitions // [])[] | {pattern, reason}]' "$STATE_FILE")
+DECISIONS=$(jq -c '[ (.decisionLog // [])[:6][] | {context, chosen, reasoning}]' "$STATE_FILE")
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card">

@@ -23,7 +23,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
 mkdir -p "$FRAGMENTS_DIR"
-[ ! -f "$STATE_FILE" ] && { echo "❌ No basal ganglia state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
 CHUNKED_COUNT=$(jq '[.habits // [] | .[] | select(.status=="chunked")] | length' "$STATE_FILE")
 HABIT_COUNT=$(jq '.habits // [] | length' "$STATE_FILE")

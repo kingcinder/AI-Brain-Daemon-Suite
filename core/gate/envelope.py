@@ -94,8 +94,12 @@ def validate(env, ws):
     if not isinstance(prov, dict):
         reasons.append("provenance must be an object {parents|evidence}")
     else:
-        parents = prov.get("parents") or []
-        evidence = prov.get("evidence") or []
+        parents = prov.get("parents")
+        evidence = prov.get("evidence")
+        for key, val in (("parents", parents), ("evidence", evidence)):
+            if val is not None and (not isinstance(val, list)
+                    or not all(isinstance(x, str) and x for x in val)):
+                reasons.append(f"provenance.{key} must be a list of non-empty strings")
         if not parents and not evidence:
             reasons.append("provenance empty: needs parents and/or evidence refs")
     dest = env["destination"]

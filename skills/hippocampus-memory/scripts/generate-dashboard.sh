@@ -12,11 +12,12 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/index.json"
 mkdir -p "$FRAGMENTS_DIR"
-[ ! -f "$STATE_FILE" ] && { echo "❌ No hippocampus state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-MEM_COUNT=$(jq '.memories | length' "$STATE_FILE")
-CORE_COUNT=$(jq '[.memories[] | select((.importance // 0) >= 0.7)] | length' "$STATE_FILE")
-TOP=$(jq -c '[.memories | sort_by(-(.importance // 0)) | .[:6] | .[] | {text: ((.content // "...")[:80] + "..."), importance: (.importance // 0)}]' "$STATE_FILE")
+MEM_COUNT=$(jq '(.memories // []) | length' "$STATE_FILE")
+CORE_COUNT=$(jq '[ (.memories // [])[] | select((.importance // 0) >= 0.7)] | length' "$STATE_FILE")
+TOP=$(jq -c '[ (.memories // []) | sort_by(-(.importance // 0)) | .[:6] | .[] | {text: ((.content // "...")[:80] + "..."), importance: (.importance // 0)}]' "$STATE_FILE")
 # CLS replay consolidation writes a SEPARATE file (memory/cortical.json):
 # episodic traces replayed into slowly-strengthening cortical theme weights.
 CORTICAL_FILE="$WORKSPACE/memory/cortical.json"

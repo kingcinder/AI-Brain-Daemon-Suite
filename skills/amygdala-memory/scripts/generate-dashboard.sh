@@ -23,7 +23,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 mkdir -p "$FRAGMENTS_DIR"
-[ ! -f "$STATE_FILE" ] && { echo "❌ No amygdala state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
 DIMS=$(jq -c '.dimensions // {}' "$STATE_FILE")
 RECENT=$(jq -c '[.recentEmotions // [] | .[-6:] | .[] | {label: (.label // .emotion // "feeling"), intensity: (.intensity // 0)}]' "$STATE_FILE")

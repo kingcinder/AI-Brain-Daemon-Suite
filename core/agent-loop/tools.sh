@@ -20,6 +20,11 @@
 
 set -euo pipefail
 
+# Canonical workspace chain (split-brain fix): BRAIN_WORKSPACE > WORKSPACE > default.
+# Without this, unset WORKSPACE silently read /memory/... and returned empty.
+WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
+
 # Documented allowlist of tools the agent loop may expose (consumed by
 # callers/evals via this constant; shellcheck can't see the cross-file use).
 # shellcheck disable=SC2034

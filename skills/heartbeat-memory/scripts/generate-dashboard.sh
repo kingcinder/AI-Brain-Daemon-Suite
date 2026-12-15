@@ -8,14 +8,15 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/heartbeat-state.json"
 mkdir -p "$FRAGMENTS_DIR"
-[ ! -f "$STATE_FILE" ] && { echo "❌ No heartbeat state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-BEAT_COUNT=$(jq -r '.beatCount' "$STATE_FILE")
+BEAT_COUNT=$(jq -r '.beatCount // 0' "$STATE_FILE")
 LAST_ACTION=$(jq -r '.lastChosenAction // "—"' "$STATE_FILE")
 LAST_BEAT=$(jq -r '.lastBeat // "never"' "$STATE_FILE")
-RECENT_ACTIONS=$(jq -c '[.actionHistory[:6][] | {action, note, skipped, timestamp}]' "$STATE_FILE")
-TOP_PROJECTS=$(jq -c '[.projects[] | select(.status=="active") | {id, title, type, note}]' "$STATE_FILE")
-OPTIONS=$(jq -c '[.options | to_entries[] | {id: .key, label: .value.label, weight: .value.weight}]' "$STATE_FILE")
+RECENT_ACTIONS=$(jq -c '[ (.actionHistory // [])[:6][] | {action, note, skipped, timestamp}]' "$STATE_FILE")
+TOP_PROJECTS=$(jq -c '[ (.projects // [])[] | select(.status=="active") | {id, title, type, note}]' "$STATE_FILE")
+OPTIONS=$(jq -c '[ (.options // {}) | to_entries[] | {id: .key, label: .value.label, weight: .value.weight}]' "$STATE_FILE")
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card">

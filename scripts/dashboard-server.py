@@ -482,7 +482,10 @@ class Handler(SimpleHTTPRequestHandler):
             html = f.read()
         # Inject the auto-refresh script + token before </body>, once per
         # served page. Fall back to appending at EOF if no </body> at all.
-        if b"__dashboard_mtime" not in html:
+        # Guard on the token, not the poll path: a page mentioning
+        # __dashboard_mtime without the injected token would otherwise
+        # serve with no token and every API/regenerate call would 403.
+        if b"window.__DASH_TOKEN = " not in html or b"__dashboard_mtime" not in html:
             script = REFRESH_SCRIPT.encode()
             if b"</body>" in html:
                 html = html.replace(b"</body>", script + b"</body>", 1)

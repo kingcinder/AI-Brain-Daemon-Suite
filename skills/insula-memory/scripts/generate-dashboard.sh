@@ -19,7 +19,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
 mkdir -p "$FRAGMENTS_DIR"
-[ ! -f "$STATE_FILE" ] && { echo "❌ No insula state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
 CHANNELS=$(jq -c '.channels // {}' "$STATE_FILE")
 SIGNALS=$(jq -c '[.recentSignals // [] | .[-6:] | .[] | {channel: (.channel // "signal"), value: (.value // 0)}]' "$STATE_FILE")
