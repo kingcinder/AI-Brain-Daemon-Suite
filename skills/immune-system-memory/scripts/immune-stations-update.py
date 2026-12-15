@@ -48,6 +48,11 @@ ASPECT_ORGAN = {
 def organ_of(aspect):
     if aspect in ASPECT_ORGAN:
         return ASPECT_ORGAN[aspect]
+    if aspect.startswith("dashboard fragment "):
+        # Measured station: one aspect per fragment, named by its organ, so
+        # placeholder/stale parameters accumulate cells in that organ and
+        # escalate 1 yellow-green -> 2 orange -> 3 red/jam like any aspect.
+        return aspect[len("dashboard fragment "):].strip()
     if aspect.startswith("organ "):
         return aspect[len("organ "):].strip()
     if aspect.startswith("systemd "):
@@ -147,8 +152,12 @@ def main():
             stations[aspect]["cellsAccumulated"] = stations[aspect].get("cellsAccumulated", 1) + 1
             stations[aspect]["lastReport"] = "FAILING"
         else:
+            bar = ("measured dashboard fragment: no placeholder/default/never/"
+                   "0.00, data-as-of and fragment age <=900s"
+                   if aspect.startswith("dashboard fragment ")
+                   else "patrol pass")
             stations[aspect] = {
-                "aspect": aspect, "bar": "patrol pass", "lastReport": "FAILING",
+                "aspect": aspect, "bar": bar, "lastReport": "FAILING",
                 "since": now, "status": "STATIONED", "cellsAccumulated": 1,
                 "repairThreshold": 3, "repairState": "accumulating",
             }

@@ -45,6 +45,27 @@ try:
                 seen.add(m["label"]); uniq.append(m)
         data["metrics"] = uniq[:12]
         data["lastUpdated"] = str(d.get("lastUpdated") or d.get("lastBoundAt") or d.get("lastRun") or "")
+        data["lastConsultedAt"] = d.get("lastConsultedAt") or ""
+        from datetime import datetime, timezone
+        data["measuredAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        data["source"] = "memory/" + os.path.basename(path)
+except Exception:
+    pass
+# Binding coherence measured from cortical.json (bind.py's record):
+# how many bound organs have actually been consulted vs never read.
+try:
+    cort = json.load(open(os.path.join(os.path.dirname(path), "cortical.json")))
+    organs = (cort.get("binding") or {}).get("organs") or {}
+    if organs:
+        consulted = sum(1 for o in organs.values() if o.get("lastConsultedAt"))
+        data.setdefault("metrics", []).extend([
+            {"label": "organsConsulted", "value": consulted},
+            {"label": "organsNeverConsulted", "value": len(organs) - consulted},
+        ])
+        med = ((cort.get("binding") or {}).get("coherence") or {}).get("collectiveMedianConsultAgeH")
+        if med is not None:
+            data["metrics"].append({"label": "medianConsultAgeH", "value": med})
+        data["source"] += " + memory/cortical.json"
 except Exception:
     pass
 print(json.dumps(data))
@@ -73,7 +94,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   }).join('') || '<div class="list-sub">No metrics in state yet.</div>';
   const d = document.getElementById('claustrumDetail');
   if (d) d.textContent = s.hasState
-    ? ('updated ' + (s.lastUpdated || 'unknown'))
+    ? ('updated ' + (s.lastUpdated || 'unknown') + ' · consulted ' + (s.lastConsultedAt || 'not yet') + ' · measured ' + (s.measuredAt || '—'))
     : 'No state file yet — organ installed, awaiting first run.';
 })();
 SCRIPTEOF

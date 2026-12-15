@@ -23,9 +23,13 @@ mkdir -p "$FRAGMENTS_DIR"
 # No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
 [ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-TOP_RELATIONSHIPS=$(jq -c '[ (.relationships // {}) | to_entries | sort_by(.value.lastContact) | reverse | .[:6] | .[] | {id: .key, name: .value.name, type: .value.type, trust: .value.trust, affinity: .value.affinity}]' "$STATE_FILE")
+python3 "$SCRIPT_DIR/compute-scores.py" >/dev/null 2>&1 || true
+TOP_RELATIONSHIPS=$(jq -c '[ (.relationships // {}) | to_entries | sort_by(.value.affinity) | reverse | .[:10] | .[] | {id: .key, name: .value.name, type: .value.type, trust: .value.trust, affinity: .value.affinity}]' "$STATE_FILE")
 OPEN_LOOPS=$(jq -c '[ (.relationships // {}) | to_entries[] | .value.name as $name | (.value.openLoops // [])[] | select(.status=="open") | {name: $name, description}] | .[:8]' "$STATE_FILE")
 SPE=$(jq -c '[.recentSPE // [] | .[-6:] | .[] | {id, expected, outcome, spe}]' "$STATE_FILE")
+# Measured totals over ALL relationships (the list below is only the top 10;
+# counting it understated relationships/humans/agents).
+COUNTS=$(jq -c '{relationships: ((.relationships // {}) | length), humans: ([(.relationships // {})[] | select(.type=="human")] | length), agents: ([(.relationships // {})[] | select(.type=="ai_agent")] | length), openLoops: ([(.relationships // {})[] | (.openLoops // [])[] | select(.status=="open")] | length), speRecorded: ((.recentSPE // []) | length), interactions: ([(.relationships // {})[] | (.interactionCount // 0)] | add // 0)}' "$STATE_FILE")
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card">
@@ -35,7 +39,7 @@ HTML=$(cat << 'HTMLEOF'
                 <div class="stat"><div class="stat-val-sm" id="agentCount">0</div><div class="stat-label">AI Agents</div></div>
             </div>
         </div>
-        <div class="card"><div class="card-title">Recent Contacts</div><div id="relList"></div></div>
+        <div class="card"><div class="card-title">Relationships — real scores (trust bar, affinity value)</div><div id="relList"></div></div>
         <div class="card"><div class="card-title">Open Loops</div><div id="loopList"></div></div>
         <div class="card"><div class="card-title">Social Prediction Errors (SPE)</div><div id="speList"></div></div>
 HTMLEOF
@@ -49,9 +53,10 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
   const s = state.social;
-  document.getElementById('relCount').textContent = (s.relationships || []).length;
-  document.getElementById('humanCount').textContent = (s.relationships || []).filter(r => r.type === 'human').length;
-  document.getElementById('agentCount').textContent = (s.relationships || []).filter(r => r.type === 'ai_agent').length;
+  const c = s.counts || {};
+  document.getElementById('relCount').textContent = c.relationships ?? (s.relationships || []).length;
+  document.getElementById('humanCount').textContent = c.humans ?? (s.relationships || []).filter(r => r.type === 'human').length;
+  document.getElementById('agentCount').textContent = c.agents ?? (s.relationships || []).filter(r => r.type === 'ai_agent').length;
 
   const relEl = document.getElementById('relList');
   if (s.relationships && s.relationships.length) {
@@ -59,14 +64,14 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       relEl.innerHTML += `<div class="dim"><span class="dim-icon">${r.type === 'ai_agent' ? '🤖' : '🧑'}</span><span class="dim-name">${esc(r.name)}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(num(r.trust,0.5)*100)}%;background:#10b981"></div></div><span class="dim-val">${num(r.trust,0.5).toFixed(2)}</span></div>`;
     });
   } else {
-    relEl.innerHTML = '<div class="empty">No relationships recorded yet</div>';
+    relEl.innerHTML = '<div class="empty">Relationships recorded: 0.</div>';
   }
 
   const loopEl = document.getElementById('loopList');
   if (s.openLoops && s.openLoops.length) {
     s.openLoops.forEach(l => { loopEl.innerHTML += `<div class="flag-item"><strong>${esc(l.name)}</strong> — ${esc(l.description)}</div>`; });
   } else {
-    loopEl.innerHTML = '<div class="empty">Nothing pending</div>';
+    loopEl.innerHTML = '<div class="empty">Open loops: 0.</div>';
   }
 
   const sp = document.getElementById('speList');
@@ -78,15 +83,15 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       sp.innerHTML += `<div class="list-item"><div class="badge ${cls}">SPE ${sign}${spe.toFixed(2)}</div><div class="list-text">${esc(e.id)}</div><div class="list-sub">expected ${num(e.expected,0).toFixed(2)} → outcome ${num(e.outcome,0).toFixed(2)}</div></div>`;
     });
   } else {
-    sp.innerHTML = '<div class="empty">No social prediction errors — interactions matched expectations.</div>';
+    sp.innerHTML = '<div class="empty">SPE records: 0 of ' + ((s.counts || {}).interactions || 0) + ' interaction(s) counted.</div>';
   }
 })();
 SCRIPTEOF
 )
 
-DATA_JSON=$(jq -n --argjson relationships "$TOP_RELATIONSHIPS" --argjson openLoops "$OPEN_LOOPS" --argjson recentSPE "$SPE" \
-  --arg lastUpdated "$(jq -r '.lastUpdated // "never"' "$STATE_FILE")" --arg lastConsultedAt "$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")" \
-  '{installed: true, relationships: $relationships, openLoops: $openLoops, recentSPE: $recentSPE, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
+DATA_JSON=$(jq -n --argjson relationships "$TOP_RELATIONSHIPS" --argjson openLoops "$OPEN_LOOPS" --argjson recentSPE "$SPE" --argjson counts "$COUNTS" \
+  --arg lastUpdated "$(jq -r '(.lastUpdated // "") | if . == "never" then "" else . end' "$STATE_FILE")" --arg lastConsultedAt "$(jq -r '(.lastConsultedAt // "") | if . == "never" then "" else . end' "$STATE_FILE")" \
+  '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/social-state.json", relationships: $relationships, openLoops: $openLoops, recentSPE: $recentSPE, counts: $counts, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt} | with_entries(select(.value != ""))')
 
 echo "$HTML" > /tmp/social_frag_html.$$
 echo "$SCRIPT" > /tmp/social_frag_script.$$

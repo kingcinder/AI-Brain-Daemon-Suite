@@ -48,8 +48,13 @@ while [[ $# -gt 0 ]]; do
       fi
       if [ -f "$QUEUE_FILE" ]; then
         Q=$(jq 'if type=="array" then length else (.pending // .queue // []) | length end' "$QUEUE_FILE" 2>/dev/null || echo 0)
+        Q_SOURCE="memory/decision-queue.json"
+      elif [ -f "${WORKSPACE}/memory/spawn-queue.jsonl" ]; then
+        Q=$(grep -c . "${WORKSPACE}/memory/spawn-queue.jsonl" || true)
+        Q_SOURCE="memory/spawn-queue.jsonl (no decision-queue.json)"
       else
         Q=0
+        Q_SOURCE="no queue file present"
       fi
       if [ -f "$LOAD" ]; then
         # Prefer rolling window of last 10 tick inference samples if present
@@ -80,7 +85,7 @@ if [ -z "${G}" ] || [ -z "${Q}" ] || [ -z "${I_SEC}" ]; then
 fi
 
 # Compute E with python for float precision
-RESULT=$(G="$G" Q="$Q" I_SEC="$I_SEC" TICK="$TICK" python3 - <<'PY'
+RESULT=$(G="$G" Q="$Q" I_SEC="$I_SEC" TICK="$TICK" Q_SOURCE="${Q_SOURCE:-explicit --queue}" python3 - <<'PY'
 import json, os, math
 from datetime import datetime, timezone
 
@@ -124,6 +129,8 @@ out = {
         "clip": 1.0,
     },
     "load_reduction_recommended": E >= 0.75 or clipped,
+    "q_source": os.environ.get("Q_SOURCE", "explicit --queue"),
+    "i_source": "memory/executive-load.json inference_window/I_sec (absent = no inference samples recorded)",
 }
 print(json.dumps(out))
 PY

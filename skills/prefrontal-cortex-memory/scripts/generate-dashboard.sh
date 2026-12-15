@@ -24,9 +24,16 @@ mkdir -p "$FRAGMENTS_DIR"
 # No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
 [ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-LOAD=$(jq -r '.executiveLoad // 0' "$STATE_FILE")
-# live-goals fallback: sibling tracked goals + executive-load.json
-if [ "$LOAD" = "0" ] && [ -f "$WORKSPACE/memory/executive-load.json" ]; then LOAD=$(jq -r '.E // 0' "$WORKSPACE/memory/executive-load.json"); fi
+LOAD=$(jq -c '.executiveLoad // null' "$STATE_FILE")
+# Measured load: executive-load.json is the fresher instrument; use its E
+# when its timestamp is newer than the PFC state's, not only when load is 0.
+if [ -f "$WORKSPACE/memory/executive-load.json" ]; then
+  _PFC_TS=$(jq -r '.lastUpdated // ""' "$STATE_FILE"); _EL_TS=$(jq -r '.timestamp // ""' "$WORKSPACE/memory/executive-load.json")
+  if [ "$LOAD" = "null" ] || [[ "$_EL_TS" > "$_PFC_TS" ]]; then LOAD=$(jq -c '.E // null' "$WORKSPACE/memory/executive-load.json"); fi
+fi
+# Measured-none: no load instrument reading is samples=0, never null/0.00.
+[ "$LOAD" = "null" ] && LOAD='{"samples": 0, "value": "unmeasured · 0 samples"}'
+COUNTS=$(jq -c '{goalsTotal: ((.goals // []) | length), goalsActive: ([(.goals // [])[] | select(.status=="active")] | length), inhibitions: ((.inhibitions // []) | length), decisionsLogged: ((.decisionLog // []) | length)}' "$STATE_FILE")
 GOALS=$(jq -c '[ (.goals // [])[] | select(.status=="active") | {description, priority}]' "$STATE_FILE")
 if [ "$GOALS" = "[]" ]; then GOALS=$(python3 -c "
 import glob,json,os
@@ -37,7 +44,8 @@ DECISIONS=$(jq -c '[ (.decisionLog // [])[:6][] | {context, chosen, reasoning}]'
 HTML=$(cat << 'HTMLEOF'
         <div class="card">
             <div class="card-title">Executive Load</div>
-            <div class="dim"><span class="dim-icon">🧭</span><span class="dim-name">Load</span><div class="dim-bar"><div class="dim-fill" id="loadFill" style="width:0%;background:#a855f7"></div></div><span class="dim-val" id="loadVal">0.00</span></div>
+            <div class="dim"><span class="dim-icon">🧭</span><span class="dim-name">Load</span><div class="dim-bar"><div class="dim-fill" id="loadFill" style="width:0%;background:#a855f7"></div></div><span class="dim-val" id="loadVal">—</span></div>
+            <div class="list-sub" id="pfcCounts"></div>
         </div>
         <div class="card"><div class="card-title">Active Goals</div><div id="goalList"></div></div>
         <div class="card"><div class="card-title">Inhibitions</div><div id="inhibitionList" class="tags"></div></div>
@@ -53,9 +61,9 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
   const s = state.prefrontal;
-  const load = num(s.executiveLoad, 0);
-  document.getElementById('loadFill').style.width = Math.round(load*100) + '%';
-  document.getElementById('loadVal').textContent = load.toFixed(2);
+  const load = (typeof s.executiveLoad === 'number') ? s.executiveLoad : null;
+  document.getElementById('loadFill').style.width = Math.round((load || 0)*100) + '%';
+  document.getElementById('loadVal').textContent = load === null ? 'unmeasured · 0 samples' : load.toFixed(2);
 
   const goalEl = document.getElementById('goalList');
   if (s.goals && s.goals.length) {
@@ -63,14 +71,14 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       goalEl.innerHTML += `<div class="list-item"><span class="badge">${Math.round(num(g.priority,0.5)*100)}%</span><span class="list-text">${esc(g.description)}</span></div>`;
     });
   } else {
-    goalEl.innerHTML = '<div class="empty">No active goals</div>';
+    goalEl.innerHTML = '<div class="empty">Active goals: 0 of ' + ((s.counts || {}).goalsTotal || 0) + ' recorded.</div>';
   }
 
   const inhEl = document.getElementById('inhibitionList');
   if (s.inhibitions && s.inhibitions.length) {
     s.inhibitions.forEach(i => { inhEl.innerHTML += `<span class="sup-tag" title="${esc(i.reason||'')}">🚫 ${esc(i.pattern)}</span>`; });
   } else {
-    inhEl.innerHTML = '<div class="empty">No active inhibitions</div>';
+    inhEl.innerHTML = '<div class="empty">Inhibitions recorded: 0.</div>';
   }
 
   const decEl = document.getElementById('decisionList');
@@ -79,15 +87,17 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       decEl.innerHTML += `<div class="list-item"><span class="badge">${esc(d.context||'general')}</span><div><span class="list-text">chose <strong>${esc(d.chosen||'—')}</strong></span><div class="list-sub">${esc(d.reasoning||'')}</div></div></div>`;
     });
   } else {
-    decEl.innerHTML = '<div class="empty">No decisions logged yet</div>';
+    decEl.innerHTML = '<div class="empty">Decisions logged: 0.</div>';
   }
+  const cnt = document.getElementById('pfcCounts');
+  if (cnt && s.counts) cnt.textContent = s.counts.goalsActive + '/' + s.counts.goalsTotal + ' goals active · ' + s.counts.inhibitions + ' inhibition(s) · ' + s.counts.decisionsLogged + ' decision(s) logged';
 })();
 SCRIPTEOF
 )
 
-DATA_JSON=$(jq -n --argjson load "$LOAD" --argjson goals "$GOALS" --argjson inhibitions "$INHIBITIONS" --argjson decisions "$DECISIONS" \
-  --arg lastUpdated "$(jq -r '.lastUpdated // "never"' "$STATE_FILE")" --arg lastConsultedAt "$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")" \
-  '{installed: true, executiveLoad: $load, goals: $goals, inhibitions: $inhibitions, decisions: $decisions, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
+DATA_JSON=$(jq -n --argjson load "$LOAD" --argjson goals "$GOALS" --argjson inhibitions "$INHIBITIONS" --argjson decisions "$DECISIONS" --argjson counts "$COUNTS" \
+  --arg lastUpdated "$(jq -r '(.lastUpdated // "") | if . == "never" then "" else . end' "$STATE_FILE")" --arg lastConsultedAt "$(jq -r '(.lastConsultedAt // "") | if . == "never" then "" else . end' "$STATE_FILE")" \
+  '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/pfc-state.json + memory/executive-load.json", executiveLoad: $load, executiveLoadSamples: (if ($load | type) == "number" then 1 else 0 end), goals: $goals, inhibitions: $inhibitions, decisions: $decisions, counts: $counts, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt} | with_entries(select(.value != ""))')
 
 echo "$HTML" > /tmp/pfc_frag_html.$$
 echo "$SCRIPT" > /tmp/pfc_frag_script.$$

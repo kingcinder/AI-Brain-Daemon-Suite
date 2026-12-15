@@ -28,8 +28,8 @@ fi
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card"><div class="stats">
-          <div class="stat"><div class="stat-val" id="memCount">0</div><div class="stat-label">Total Memories</div></div>
-          <div class="stat"><div class="stat-val" id="coreCount">0</div><div class="stat-label">Core (>=0.7)</div></div>
+          <div class="stat"><div class="stat-val" id="memCount">—</div><div class="stat-label">Total Memories</div></div>
+          <div class="stat"><div class="stat-val" id="coreCount">—</div><div class="stat-label">Core (>=0.7)</div></div>
         </div></div>
         <div class="card"><div class="card-title">Top Memories</div><div id="topMemories"></div></div>
         <div class="card"><div class="card-title">Cortical Themes (replay)</div><div id="corticalThemes"></div></div>
@@ -63,10 +63,16 @@ SCRIPT=$(cat << 'SCRIPTEOF'
 SCRIPTEOF
 )
 
-LAST_UPDATED=$(jq -r '.lastUpdated // "never"' "$STATE_FILE"); LAST_CONSULTED=$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")
+LAST_UPDATED=$(jq -r '.lastUpdated // ""' "$STATE_FILE"); LAST_CONSULTED=$(jq -r '.lastConsultedAt // ""' "$STATE_FILE")
+REPLAY_COUNT=0; LAST_REPLAY=""
+if [ -f "$CORTICAL_FILE" ]; then
+    REPLAY_COUNT=$(jq '(.replays // []) | length' "$CORTICAL_FILE" 2>/dev/null || echo 0)
+    LAST_REPLAY=$(jq -r '.lastReplayAt // ""' "$CORTICAL_FILE" 2>/dev/null || echo "")
+fi
 DATA_JSON=$(jq -n --argjson memoryCount "$MEM_COUNT" --argjson coreCount "$CORE_COUNT" --argjson topMemories "$TOP" --argjson corticalThemes "$THEMES" \
   --arg lastUpdated "$LAST_UPDATED" --arg lastConsultedAt "$LAST_CONSULTED" \
-  '{installed: true, memoryCount: $memoryCount, coreCount: $coreCount, topMemories: $topMemories, corticalThemes: $corticalThemes, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
+  --argjson replayCount "$REPLAY_COUNT" --arg lastReplayAt "$LAST_REPLAY" \
+  '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/index.json + memory/cortical.json", replayCount: $replayCount, lastReplayAt: $lastReplayAt, memoryCount: $memoryCount, coreCount: $coreCount, topMemories: $topMemories, corticalThemes: $corticalThemes, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
 
 FRAG_TMP="$(mktemp -d)"
 trap 'rm -rf "$FRAG_TMP"' EXIT

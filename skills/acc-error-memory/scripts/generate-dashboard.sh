@@ -24,28 +24,30 @@ if [ -f "$STATE_FILE" ]; then
     TOTAL_LOGGED=$(jq -r '.stats.totalErrorsLogged // 0' "$STATE_FILE")
     TOTAL_SCREENED=$(jq -r '.stats.totalScreened // 0' "$STATE_FILE")
     TOTAL_ANALYZED=$(jq -r '.stats.totalAnalyzed // 0' "$STATE_FILE")
-    TOTAL_RESOLVED=$(jq -r '.stats.totalResolved // 0' "$STATE_FILE")
+    # Resolved is measured from the resolved ledger itself; regressions
+    # only exist as a counter (absent key = none recorded = real 0).
+    TOTAL_RESOLVED=$(jq -r '(.resolved // {}) | length' "$STATE_FILE")
     TOTAL_REGRESSIONS=$(jq -r '.stats.totalRegressions // 0' "$STATE_FILE")
     ACTIVE_COUNT=$(jq -r '.activePatterns | length' "$STATE_FILE")
     CRITICAL_COUNT=$(jq -r '[.activePatterns[] | select(.severity == "critical")] | length' "$STATE_FILE")
     WARNING_COUNT=$(jq -r '[.activePatterns[] | select(.severity == "warning")] | length' "$STATE_FILE")
-    LAST_UPDATED=$(jq -r '.lastUpdated // "never"' "$STATE_FILE")
-    LAST_CONSULTED=$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")
+    LAST_UPDATED=$(jq -r '.lastUpdated // ""' "$STATE_FILE")
+    LAST_CONSULTED=$(jq -r '.lastConsultedAt // ""' "$STATE_FILE")
     PATTERNS_JSON=$(jq -c '[.activePatterns | to_entries[] | {pattern: .key, count: (.value.count // 0), severity: (.value.severity // "normal"), lastSeen: (.value.lastSeen // ""), mitigation: (.value.mitigation // "")}] | sort_by(-.count) | .[:10]' "$STATE_FILE")
 fi
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card"><div class="card-title">Error Patterns (ACC)</div><div class="stats-4">
-            <div class="stat"><div class="stat-val-sm" id="aeLogged">0</div><div class="stat-label">Logged</div></div>
-            <div class="stat"><div class="stat-val-sm" id="aeActive">0</div><div class="stat-label">Active Patterns</div></div>
-            <div class="stat"><div class="stat-val-sm" id="aeCritical">0</div><div class="stat-label">Critical</div></div>
-            <div class="stat"><div class="stat-val-sm" id="aeResolved">0</div><div class="stat-label">Resolved</div></div>
+            <div class="stat"><div class="stat-val-sm" id="aeLogged">—</div><div class="stat-label">Logged</div></div>
+            <div class="stat"><div class="stat-val-sm" id="aeActive">—</div><div class="stat-label">Active Patterns</div></div>
+            <div class="stat"><div class="stat-val-sm" id="aeCritical">—</div><div class="stat-label">Critical</div></div>
+            <div class="stat"><div class="stat-val-sm" id="aeResolved">—</div><div class="stat-label">Resolved</div></div>
         </div></div>
         <div class="card"><div class="card-title">Top Error Patterns</div><div id="aePatterns"></div></div>
         <div class="card">
-            <div class="dim"><span class="dim-icon">🔍</span><span class="dim-name">Screened / analyzed</span><span class="dim-val" id="aeScreened">0 / 0</span></div>
-            <div class="dim"><span class="dim-icon">↩️</span><span class="dim-name">Regressions</span><span class="dim-val" id="aeRegressions">0</span></div>
-            <div class="dim"><span class="dim-icon">🕐</span><span class="dim-name">Last consulted</span><span class="dim-val" id="aeConsulted">never</span></div>
+            <div class="dim"><span class="dim-icon">🔍</span><span class="dim-name">Screened / analyzed</span><span class="dim-val" id="aeScreened">—</span></div>
+            <div class="dim"><span class="dim-icon">↩️</span><span class="dim-name">Regressions</span><span class="dim-val" id="aeRegressions">—</span></div>
+            <div class="dim"><span class="dim-icon">🕐</span><span class="dim-name">Last consulted</span><span class="dim-val" id="aeConsulted">—</span></div>
         </div>
 HTMLEOF
 )
@@ -54,13 +56,14 @@ SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
   const s = state.acc_error || {};
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-  set('aeLogged', s.totalLogged || 0);
-  set('aeActive', s.activeCount || 0);
-  set('aeCritical', s.criticalCount || 0);
-  set('aeResolved', s.totalResolved || 0);
-  set('aeScreened', (s.totalScreened || 0) + ' / ' + (s.totalAnalyzed || 0));
-  set('aeRegressions', s.totalRegressions || 0);
-  set('aeConsulted', s.lastConsultedAt || 'never');
+  const num = v => (v === null || v === undefined ? '—' : v);
+  set('aeLogged', num(s.totalLogged));
+  set('aeActive', num(s.activeCount));
+  set('aeCritical', num(s.criticalCount));
+  set('aeResolved', num(s.totalResolved));
+  set('aeScreened', num(s.totalScreened) + ' / ' + num(s.totalAnalyzed));
+  set('aeRegressions', num(s.totalRegressions));
+  set('aeConsulted', s.lastConsultedAt || 'not consulted yet');
   const el = document.getElementById('aePatterns');
   if (el) {
     if (s.patterns && s.patterns.length) {
@@ -92,7 +95,7 @@ DATA_JSON=$(jq -n --argjson totalLogged "$TOTAL_LOGGED" --argjson totalScreened 
     --argjson criticalCount "$CRITICAL_COUNT" --argjson warningCount "$WARNING_COUNT" \
     --arg lastUpdated "$LAST_UPDATED" --arg lastConsultedAt "$LAST_CONSULTED" \
     --argjson patterns "$PATTERNS_JSON" \
-    '{installed: true, totalLogged: $totalLogged, totalScreened: $totalScreened, totalAnalyzed: $totalAnalyzed, totalResolved: $totalResolved, totalRegressions: $totalRegressions, activeCount: $activeCount, criticalCount: $criticalCount, warningCount: $warningCount, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt, patterns: $patterns}' \
+    '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/acc-state.json", totalLogged: $totalLogged, totalScreened: $totalScreened, totalAnalyzed: $totalAnalyzed, totalResolved: $totalResolved, totalRegressions: $totalRegressions, activeCount: $activeCount, criticalCount: $criticalCount, warningCount: $warningCount, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt, patterns: $patterns}' \
     2>/dev/null) || DATA_JSON='{"installed": true}'
 
 FRAG_TMP="$(mktemp -d)"

@@ -15,12 +15,12 @@ ws=sys.argv[1]; now=time.time()
 stations=[]
 try: stations=json.load(open(os.path.join(ws,'memory','immune-stations.json'))).get('stations',[])
 except Exception: pass
-verdict='no patrol yet'
+verdict='patrol verdicts recorded: 0'
 plog=os.path.join(ws,'memory','immune-patrol.log')
 if os.path.exists(plog):
     for line in open(plog):
         if line.startswith('VERDICT:'): verdict=line.strip()
-pulse='none'
+pulse='pulse records: 0'
 hlog=os.path.join(ws,'memory','heartbeat-pulse.log')
 if os.path.exists(hlog):
     lines=[l.strip() for l in open(hlog) if l.strip()]
@@ -40,7 +40,33 @@ for s in stations:
 health={}
 try: health=json.load(open(os.path.join(ws,'memory','helm-health.json')))
 except Exception: pass
-drain={'queueDepth':health.get('queue_depth','?'),'oldestUnacked':health.get('oldest_unacked_age_s'),'lastDrain':health.get('last_result_ts','never'),'keeperEpoch':health.get('epoch')}
+def _lines(name):
+    try:
+        return sum(1 for l in open(os.path.join(ws,'memory',name)) if l.strip())
+    except Exception:
+        return None
+# Drain measured from the queue files themselves when helm-health is stale.
+# Measured-none, never null: an empty queue's oldest-unacked age is a counted
+# 0, and no drain result yet is reported with its result count (0).
+_spawn_q=_lines('spawn-queue.jsonl'); _spawn_r=_lines('spawn-results.jsonl')
+_gate=_lines('brain-signals.jsonl'); _receipts=_lines('gate-receipts.jsonl')
+_queue_depth=health.get('queue_depth')
+if not isinstance(_queue_depth,(int,float)) or isinstance(_queue_depth,bool):
+    _queue_depth=_spawn_q or 0
+_oldest=health.get('oldest_unacked_age_s')
+if not isinstance(_oldest,(int,float)) or isinstance(_oldest,bool):
+    _oldest=0 if _queue_depth==0 else 'unmeasured \u00b7 %s unacked' % _queue_depth
+_epoch=health.get('epoch')
+_epoch_ok=isinstance(_epoch,(int,float)) and not isinstance(_epoch,bool)
+drain={'queueDepth':_queue_depth,'unacked':_queue_depth,
+ 'oldestUnacked':_oldest,
+ 'lastDrain':health.get('last_result_ts') or ('none recorded \u00b7 %s result(s)' % (_spawn_r or 0)),
+ 'resultsRecorded':_spawn_r or 0,
+ 'keeperEpoch':_epoch if _epoch_ok else {'samples':0,'value':'unmeasured \u00b7 0 health records'},
+ 'healthAgeSec': int(now-_epoch) if _epoch_ok else {'samples':0,'value':'unmeasured \u00b7 0 health records'},
+ 'ledgerFilesPresent':sum(1 for _x in (_spawn_q,_spawn_r,_gate,_receipts) if _x is not None),
+ 'spawnQueue':_spawn_q or 0,'spawnResults':_spawn_r or 0,
+ 'gateSignals':_gate or 0,'gateReceipts':_receipts or 0}
 # id,label,fragment,x,y,side  (viewBox 720x660, body centre x=360)
 ORGANS=[
  ('prefrontal-cortex-memory','Prefrontal Cortex','prefrontal',360,58,'L'),
@@ -87,7 +113,11 @@ for oid,label,frag,x,y,side in ORGANS:
         if re.search(r'(?<![a-z-])'+re.escape(oid.replace('-memory',''))+r'(?![a-z])', asp):
             detail+=f" · station {v['cells']}/{v['threshold']} cells"
     organs.append({'id':oid,'label':label,'x':x,'y':y,'side':side,'status':st,'detail':detail})
-print(json.dumps({'installed':True,'stations':stations,'status':status,'verdict':verdict,'pulse':pulse,'openWarnings':len(stations),'drain':drain,'organs':organs,'escalation':escalation}))
+from datetime import datetime, timezone
+print(json.dumps({'installed':True,'measuredAt':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+ 'source':'memory/immune-stations.json + memory/immune-patrol.log + memory/helm-health.json + spawn/gate ledgers',
+ 'stations':stations,'status':status,'verdict':verdict,'pulse':pulse,'openWarnings':len(stations),
+ 'drain':drain,'organs':organs,'escalation':escalation}))
 PYEOF
 )
 
@@ -97,7 +127,7 @@ HTML=$(cat << 'HTMLEOF'
 <div id="immuneMap" style="text-align:center"></div>
 <div class="list-sub" style="text-align:center"><span style="color:#10b981">●</span> live fragment &nbsp;<span style="color:#a3e635">●</span> 1 cell yellow-green &nbsp;<span style="color:#f97316">●</span> 2 cells ORANGE &nbsp;<span style="color:#ef4444">●</span> 3+ RED/blocked &nbsp;<span style="color:#f59e0b">●</span> stale &nbsp;·&nbsp; hover any organ for detail. Heart patrolled like everything else.</div></div>
 <div class="card"><div class="stats">
-<div class="stat"><div class="stat-val" id="immuneOpen">0</div><div class="stat-label">Open Stations</div></div>
+<div class="stat"><div class="stat-val" id="immuneOpen">—</div><div class="stat-label">Open Stations</div></div>
 <div class="stat"><div class="stat-val" id="immuneVerdict" style="font-size:14px">—</div><div class="stat-label">Latest Patrol Verdict</div></div>
 </div></div>
 <div class="card"><div class="card-title">Stations &amp; Repairs</div><div id="immuneStations"></div></div>
@@ -118,8 +148,8 @@ SCRIPT=$(cat << 'SCRIPTEOF'
  document.getElementById('immuneVerdict').textContent=(s.verdict||'').replace('VERDICT: ','');
  document.getElementById('immunePulse').textContent=s.pulse;
  if(s.drain){document.getElementById('drainDepth').textContent=s.drain.queueDepth;
-  document.getElementById('drainOldest').textContent=(s.drain.oldestUnacked==null)?'none':(s.drain.oldestUnacked+'s');
-  document.getElementById('drainLast').textContent=s.drain.lastDrain;}
+  document.getElementById('drainOldest').textContent=(typeof s.drain.oldestUnacked==='number')?(s.drain.oldestUnacked+'s · '+(s.drain.unacked||0)+' unacked'):s.drain.oldestUnacked;
+  document.getElementById('drainLast').textContent=s.drain.lastDrain||('none recorded · '+(s.drain.resultsRecorded||0)+' result(s)');}
  const col={ok:'#10b981',stale:'#f59e0b',stationed:'#f59e0b',missing:'#ef4444',yellowgreen:'#a3e635',orange:'#f97316',red:'#ef4444'};
  const escState=s.escalation||{};
  const eb=document.getElementById('immuneEscalation');

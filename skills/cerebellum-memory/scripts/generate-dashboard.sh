@@ -26,12 +26,17 @@ mkdir -p "$FRAGMENTS_DIR"
 # No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
 [ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-GLOBAL=$(jq -r '.globalCalibration // 0' "$STATE_FILE")
-SKILLS=$(jq -c '[ (.skills // {}) | to_entries | sort_by(-.value.precision) | .[:8] | .[] | {name: .key, precision: .value.precision, smoothness: .value.smoothness, reps: .value.reps, predictionError: .value.predictionError}]' "$STATE_FILE")
+# Global calibration measured from the skills themselves (mean precision),
+# not the stored scalar, which refine.sh only rewrites on its own schedule.
+GLOBAL=$(jq -c 'if (.skills // {} | length) > 0 then ([.skills[].precision] | add / length) else {samples: 0, value: "unmeasured · 0 skills"} end' "$STATE_FILE")
+EXEC_EVENTS=0; [ -f "$WORKSPACE/memory/brain-events.jsonl" ] && EXEC_EVENTS=$(grep -c '"type": *"cerebellum"' "$WORKSPACE/memory/brain-events.jsonl" || true)
+# Measured-none: a skill with no forward-model predictions has no PE value;
+# report the counted samples (0) instead of a null placeholder.
+SKILLS=$(jq -c '[ (.skills // {}) | to_entries | sort_by(-.value.precision) | .[:8] | .[] | {name: .key, precision: .value.precision, smoothness: .value.smoothness, reps: .value.reps, predictionSamples: ((.value.recentPredictions // []) | length), predictionError: (if (.value.predictionError | type) == "number" then .value.predictionError else {samples: ((.value.recentPredictions // []) | length), value: ("unmeasured · " + (((.value.recentPredictions // []) | length) | tostring) + " samples")} end)}]' "$STATE_FILE")
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card">
-            <div class="dim"><span class="dim-icon">🎚️</span><span class="dim-name">Global Calibration</span><div class="dim-bar"><div class="dim-fill" id="globalFill" style="width:0%;background:#06b6d4"></div></div><span class="dim-val" id="globalVal">0.00</span></div>
+            <div class="dim"><span class="dim-icon">🎚️</span><span class="dim-name">Global Calibration</span><div class="dim-bar"><div class="dim-fill" id="globalFill" style="width:0%;background:#06b6d4"></div></div><span class="dim-val" id="globalVal">—</span></div>
         </div>
         <div class="card"><div class="card-title">Tracked Skills</div><div id="skillList"></div></div>
 HTMLEOF
@@ -40,14 +45,14 @@ HTMLEOF
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
   const s = state.cerebellum;
-  const g = s.globalCalibration || 0;
-  document.getElementById('globalFill').style.width = Math.round(g*100) + '%';
-  document.getElementById('globalVal').textContent = g.toFixed(2);
+  const g = (typeof s.globalCalibration === 'number') ? s.globalCalibration : null;
+  document.getElementById('globalFill').style.width = g === null ? '0%' : Math.round(g*100) + '%';
+  document.getElementById('globalVal').textContent = g === null ? ((s.globalCalibration && s.globalCalibration.value) || 'unmeasured · 0 skills') : g.toFixed(2);
 
   const el = document.getElementById('skillList');
   if (s.skills && s.skills.length) {
     s.skills.forEach(sk => {
-      el.innerHTML += `<div class="dim"><span class="dim-icon">🎯</span><span class="dim-name" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${sk.name}">${sk.name}<span class="dim-sub">${sk.reps} reps · smooth ${sk.smoothness.toFixed(2)}</span></span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(sk.precision*100)}%;background:#06b6d4"></div></div><span class="dim-val">${sk.precision.toFixed(2)}</span></div>`;
+      el.innerHTML += `<div class="dim"><span class="dim-icon">🎯</span><span class="dim-name" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${sk.name}">${sk.name}<span class="dim-sub">${sk.reps} reps · smooth ${sk.reps > 1 ? sk.smoothness.toFixed(2) : 'prior ' + sk.smoothness.toFixed(2)} · PE ${typeof sk.predictionError === 'number' ? sk.predictionError.toFixed(2) : ((sk.predictionError && sk.predictionError.value) || 'unmeasured · 0 samples')}</span></span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(sk.precision*100)}%;background:#06b6d4"></div></div><span class="dim-val">${sk.precision.toFixed(2)}</span></div>`;
     });
   } else {
     el.innerHTML = '<div class="empty">No skills tracked yet. Run log-execution.sh</div>';
@@ -56,8 +61,8 @@ SCRIPT=$(cat << 'SCRIPTEOF'
 SCRIPTEOF
 )
 
-LAST_UPDATED=$(jq -r '.lastUpdated // "never"' "$STATE_FILE"); LAST_CONSULTED=$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")
-DATA_JSON=$(jq -n --argjson global "$GLOBAL" --argjson skills "$SKILLS" --arg lastUpdated "$LAST_UPDATED" --arg lastConsultedAt "$LAST_CONSULTED" '{installed: true, globalCalibration: $global, skills: $skills, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
+LAST_UPDATED=$(jq -r '.lastUpdated // ""' "$STATE_FILE"); LAST_CONSULTED=$(jq -r '.lastConsultedAt // ""' "$STATE_FILE")
+DATA_JSON=$(jq -n --argjson global "$GLOBAL" --argjson skills "$SKILLS" --arg lastUpdated "$LAST_UPDATED" --arg lastConsultedAt "$LAST_CONSULTED" --argjson executionEvents "$EXEC_EVENTS" '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/cerebellum-state.json + memory/brain-events.jsonl", executionEvents: $executionEvents, globalCalibration: $global, skillsTracked: ($skills | length), predictionErrorSamples: ([$skills[].predictionSamples] | add // 0), skills: $skills, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
 
 echo "$HTML" > /tmp/cereb_frag_html.$$
 echo "$SCRIPT" > /tmp/cereb_frag_script.$$

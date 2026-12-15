@@ -30,27 +30,27 @@ if [ -f "$STATE_FILE" ]; then
     ENCODE_RUNS=$(jq -r '.stats.encodingRuns // 0' "$STATE_FILE")
     TOTAL_LOGGED=$(jq -r '.stats.totalConflictsLogged // 0' "$STATE_FILE")
     RESOLVED=$(jq -r '.stats.totalResolved // 0' "$STATE_FILE")
-    LAST_UPDATED=$(jq -r '.lastUpdated // "never"' "$STATE_FILE")
-    LAST_CONSULTED=$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")
+    LAST_UPDATED=$(jq -r '.lastUpdated // ""' "$STATE_FILE")
+    LAST_CONSULTED=$(jq -r '.lastConsultedAt // ""' "$STATE_FILE")
     CONFLICTS_JSON=$(jq -c '[(.activeConflicts | if type == "array" then . else to_entries | map(.value) end)[] | {type: (.type // "unknown"), severity: (.severity // "low"), description: (.description // "")}] | .[:10]' "$STATE_FILE")
     FLAGS_JSON=$(jq -c '[.attentionFlags[] | {topic: (.topic // ""), reason: (.reason // "")}] | .[:10]' "$STATE_FILE")
 fi
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card">
-            <div class="dim"><span class="dim-icon">⚡</span><span class="dim-name">Conflict load</span><div class="dim-bar"><div class="dim-fill" id="acLoadFill" style="width:0%;background:#f59e0b"></div></div><span class="dim-val" id="acLoadVal">0.00</span></div>
+            <div class="dim"><span class="dim-icon">⚡</span><span class="dim-name">Conflict load</span><div class="dim-bar"><div class="dim-fill" id="acLoadFill" style="width:0%;background:#f59e0b"></div></div><span class="dim-val" id="acLoadVal">—</span></div>
             <div class="dim"><span class="dim-icon">🎚️</span><span class="dim-name">Status</span><span class="dim-val" id="acStatus">—</span></div>
         </div>
         <div class="card"><div class="card-title">Conflicts (ACC)</div><div class="stats-4">
-            <div class="stat"><div class="stat-val-sm" id="acActive">0</div><div class="stat-label">Active</div></div>
-            <div class="stat"><div class="stat-val-sm" id="acFlags">0</div><div class="stat-label">Attention Flags</div></div>
-            <div class="stat"><div class="stat-val-sm" id="acZones">0</div><div class="stat-label">Uncertainty Zones</div></div>
-            <div class="stat"><div class="stat-val-sm" id="acRuns">0</div><div class="stat-label">Encode Runs</div></div>
+            <div class="stat"><div class="stat-val-sm" id="acActive">—</div><div class="stat-label">Active</div></div>
+            <div class="stat"><div class="stat-val-sm" id="acFlags">—</div><div class="stat-label">Attention Flags</div></div>
+            <div class="stat"><div class="stat-val-sm" id="acZones">—</div><div class="stat-label">Uncertainty Zones</div></div>
+            <div class="stat"><div class="stat-val-sm" id="acRuns">—</div><div class="stat-label">Encode Runs</div></div>
         </div></div>
         <div class="card"><div class="card-title">Active Conflicts</div><div id="acConflicts"></div></div>
         <div class="card"><div class="card-title">Attention Flags</div><div id="acFlagList"></div></div>
         <div class="card">
-            <div class="dim"><span class="dim-icon">🕐</span><span class="dim-name">Last consulted</span><span class="dim-val" id="acConsulted">never</span></div>
+            <div class="dim"><span class="dim-icon">🕐</span><span class="dim-name">Last consulted</span><span class="dim-val" id="acConsulted">—</span></div>
         </div>
 HTMLEOF
 )
@@ -59,19 +59,20 @@ SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
   const s = state.acc_conflict || {};
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-  const load = s.conflictLoad || 0;
+  const load = (typeof s.conflictLoad === 'number') ? s.conflictLoad : null;
   const fill = document.getElementById('acLoadFill');
   if (fill) {
-    fill.style.width = Math.round(load * 100) + '%';
-    fill.style.background = load < 0.2 ? '#22c55e' : load < 0.4 ? '#eab308' : load < 0.6 ? '#f59e0b' : load < 0.8 ? '#ef4444' : '#dc2626';
+    fill.style.width = load === null ? '0%' : Math.round(load * 100) + '%';
+    fill.style.background = load === null ? '#64748b' : load < 0.2 ? '#22c55e' : load < 0.4 ? '#eab308' : load < 0.6 ? '#f59e0b' : load < 0.8 ? '#ef4444' : '#dc2626';
   }
-  set('acLoadVal', load.toFixed(2));
-  set('acStatus', load < 0.2 ? '🟢 Clear' : load < 0.4 ? '🟡 Low' : load < 0.6 ? '🟠 Moderate' : load < 0.8 ? '🔴 Elevated' : '🚨 Critical');
-  set('acActive', s.activeCount || 0);
-  set('acFlags', s.flagsCount || 0);
-  set('acZones', s.zonesCount || 0);
-  set('acRuns', s.encodingRuns || 0);
-  set('acConsulted', s.lastConsultedAt || 'never');
+  set('acLoadVal', load === null ? '—' : load.toFixed(2));
+  set('acStatus', load === null ? '—' : load < 0.2 ? '🟢 Clear' : load < 0.4 ? '🟡 Low' : load < 0.6 ? '🟠 Moderate' : load < 0.8 ? '🔴 Elevated' : '🚨 Critical');
+  const num = v => (v === null || v === undefined ? '—' : v);
+  set('acActive', num(s.activeCount));
+  set('acFlags', num(s.flagsCount));
+  set('acZones', num(s.zonesCount));
+  set('acRuns', num(s.encodingRuns));
+  set('acConsulted', s.lastConsultedAt || 'not consulted yet');
   const list = document.getElementById('acConflicts');
   if (list) {
     if (s.conflicts && s.conflicts.length) {
@@ -117,7 +118,7 @@ DATA_JSON=$(jq -n --argjson conflictLoad "$LOAD" --argjson activeCount "$ACTIVE_
     --argjson totalResolved "$RESOLVED" \
     --arg lastUpdated "$LAST_UPDATED" --arg lastConsultedAt "$LAST_CONSULTED" \
     --argjson conflicts "$CONFLICTS_JSON" --argjson flags "$FLAGS_JSON" \
-    '{installed: true, conflictLoad: $conflictLoad, activeCount: $activeCount, flagsCount: $flagsCount, zonesCount: $zonesCount, encodingRuns: $encodingRuns, totalLogged: $totalLogged, totalResolved: $totalResolved, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt, conflicts: $conflicts, flags: $flags}' \
+    '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/conflict-state.json", conflictLoad: $conflictLoad, activeCount: $activeCount, flagsCount: $flagsCount, zonesCount: $zonesCount, encodingRuns: $encodingRuns, totalLogged: $totalLogged, totalResolved: $totalResolved, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt, conflicts: $conflicts, flags: $flags}' \
     2>/dev/null) || DATA_JSON='{"installed": true}'
 
 FRAG_TMP="$(mktemp -d)"

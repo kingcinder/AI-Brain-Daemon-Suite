@@ -11,12 +11,17 @@ STATE_FILE="$WORKSPACE/memory/mnemonic-membrane-state.json"
 mkdir -p "$FRAGMENTS_DIR"
 DATA_JSON=$(python3 - "$STATE_FILE" << 'PYEOF'
 import json, os, sys
+from datetime import datetime, timezone
 path = sys.argv[1]
-data = {"installed": True, "hasState": False, "keys": [], "counts": {}, "lastUpdated": ""}
+# measuredAt is this reader's stamp (live counts below are measured at
+# generation); lastUpdated stays the state file's own age, shown alongside.
+data = {"installed": True, "hasState": False, "stateFiles": 0, "keys": [], "counts": {},
+        "measuredAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "source": "memory/mnemonic-membrane-state.json + live counts measured at generation"}
 try:
     d = json.load(open(path))
     if isinstance(d, dict):
-        data["hasState"] = True
+        data["hasState"] = True; data["stateFiles"] = 1
         data["keys"] = sorted(d.keys())[:24]
         data["counts"] = {k: len(v) for k, v in d.items() if isinstance(v, (list, dict))}
         skip = {"version","lastUpdated","lastConsultedAt","note","batch"}
@@ -25,9 +30,26 @@ try:
             if isinstance(v, bool):
                 metrics.append({"label": label, "value": "yes" if v else "no"})
             elif isinstance(v, (int, float)):
-                metrics.append({"label": label, "value": v})
+                # A measured float 0.0 is a counted zero, not a 0.00 default.
+                metrics.append({"label": label, "value": 0 if v == 0 else v})
             elif isinstance(v, str) and 0 < len(v) <= 24 and "T" not in v:
                 metrics.append({"label": label, "value": v})
+        # Measured counts lead: not_enabled is an honest state, shown as
+        # counts. Marker + interpreted index are measured live from disk,
+        # not copied from the state snapshot.
+        _ws = os.path.dirname(os.path.dirname(os.path.abspath(path)))
+        add("markerFiles", 1 if os.path.isfile(os.path.join(_ws, ".mnemonic-membrane-enabled")) else 0)
+        try:
+            _idx = json.load(open(os.path.join(_ws, "memory", "index.json")))
+            add("interpretedMemories", len(_idx.get("memories") or []))
+        except Exception:
+            add("interpretedMemories", 0)
+        add("organGains", len(d.get("organGains") or {}))
+        add("recallReceipts", len(d.get("recallReceipts") or []))
+        add("dreamPlans", len(d.get("dreamPlans") or []))
+        _gb = [v for v in (d.get("gainBounds") or []) if isinstance(v, (int, float))]
+        if _gb:
+            add("gainBoundMin", min(_gb)); add("gainBoundMax", max(_gb))
         # priority containers first so the headline numbers lead
         for container in ("totals", "variables", "memoryWell", "lastBinding", "lastSweep", "lastBarrierProbe"):
             sub = d.get(container)
@@ -43,8 +65,10 @@ try:
         for m in metrics:
             if m["label"] not in seen:
                 seen.add(m["label"]); uniq.append(m)
-        data["metrics"] = uniq[:12]
-        data["lastUpdated"] = str(d.get("lastUpdated") or d.get("lastBoundAt") or d.get("lastRun") or "")
+        data["metrics"] = uniq[:18]
+        _lu = str(d.get("lastUpdated") or d.get("lastBoundAt") or d.get("lastRun") or "")
+        if _lu and _lu != "never":
+            data["lastUpdated"] = _lu
 except Exception:
     pass
 print(json.dumps(data))
@@ -63,18 +87,16 @@ SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
   const s = state.mnemonic || {};
   const st = document.getElementById('mnemonicState');
-  if (st) st.textContent = s.hasState ? 'live' : 'no state yet';
+  if (st) st.textContent = s.hasState ? 'live' : 'state files: 0';
   const k = document.getElementById('mnemonicUpdated');
   if (k) k.textContent = s.lastUpdated ? s.lastUpdated.slice(11, 19) + ' UTC' : '—';
   const grid = document.getElementById('mnemonicMetrics');
   if (grid) grid.innerHTML = (s.metrics || []).map(function (m) {
     const label = String(m.label).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
     return '<div class="stat"><div class="stat-val-sm">' + m.value + '</div><div class="stat-label">' + label + '</div></div>';
-  }).join('') || '<div class="list-sub">No metrics in state yet.</div>';
+  }).join('') || '<div class="list-sub">Metrics measured: 0.</div>';
   const d = document.getElementById('mnemonicDetail');
-  if (d) d.textContent = s.hasState
-    ? ('updated ' + (s.lastUpdated || 'unknown'))
-    : 'No state file yet — organ installed, awaiting first run.';
+  if (d) d.textContent = (s.metrics || []).length + ' metric(s) · ' + (s.keys || []).length + ' state key(s)' + (s.lastUpdated ? ' · updated ' + s.lastUpdated : ' · timestamps recorded: 0');
 })();
 SCRIPTEOF
 )

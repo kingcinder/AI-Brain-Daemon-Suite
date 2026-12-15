@@ -19,11 +19,12 @@ mkdir -p "$FRAGMENTS_DIR"
 # No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
 [ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-DRIVE=$(jq -r '.drive // 0.5' "$STATE_FILE")
+DRIVE=$(jq -c 'if (.drive | type) == "number" then .drive else {samples: 0, value: "unmeasured · 0 samples"} end' "$STATE_FILE")
 SEEKING=$(jq -c '.seeking // []' "$STATE_FILE")
 ANTICIPATING=$(jq -c '.anticipating // []' "$STATE_FILE")
 REWARDS=$(jq -c '[.recentRewards[-5:] // [] | .[] | {type, source, intensity}]' "$STATE_FILE")
 RPE=$(jq -c '[.recentRPE[-5:] // [] | .[] | {type, rpe, expectedBefore, expectedAfter}]' "$STATE_FILE")
+COUNTS=$(jq -c '{seeking: ((.seeking // []) | length), anticipating: ((.anticipating // []) | length), rewardsTotal: (.rewardHistory.totalRewards // ((.recentRewards // []) | length)), rewardsRecent: ((.recentRewards // []) | length), rpeRecorded: ((.recentRPE // []) | length)}' "$STATE_FILE")
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card"><div class="drive-meter"><div class="drive-val" id="driveVal">0%</div><div class="drive-label">Drive Level</div><div class="drive-bar"><div class="drive-fill" id="driveFill" style="width:0%"></div></div></div></div>
@@ -37,22 +38,22 @@ HTMLEOF
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
   const s = state.vta;
-  const pct = Math.round((s.drive || 0) * 100);
-  document.getElementById('driveVal').textContent = pct + '%';
+  const pct = Math.round((typeof s.drive === 'number' ? s.drive : 0) * 100);
+  document.getElementById('driveVal').textContent = typeof s.drive === 'number' ? pct + '%' : 'unmeasured · 0 samples';
   document.getElementById('driveFill').style.width = pct + '%';
   const sk = document.getElementById('vtaSeeking');
   (s.seeking || []).forEach(x => sk.innerHTML += `<span class="tag">${x}</span>`);
-  if (!(s.seeking || []).length) sk.innerHTML = '<div class="empty">Nothing actively sought</div>';
+  if (!(s.seeking || []).length) sk.innerHTML = '<div class="empty">Seeking items: 0.</div>';
   const an = document.getElementById('vtaAnticipating');
   (s.anticipating || []).forEach(x => an.innerHTML += `<span class="tag">${x}</span>`);
-  if (!(s.anticipating || []).length) an.innerHTML = '<div class="empty">Nothing anticipated</div>';
+  if (!(s.anticipating || []).length) an.innerHTML = '<div class="empty">Anticipating items: 0.</div>';
   const rw = document.getElementById('recentRewards');
   if (s.recentRewards && s.recentRewards.length) {
     s.recentRewards.slice().reverse().forEach(r => {
       rw.innerHTML += `<div class="list-item"><div class="list-text">${r.type}</div><div class="list-sub">${r.source || '—'}</div></div>`;
     });
   } else {
-    rw.innerHTML = '<div class="empty">No recent rewards</div>';
+    rw.innerHTML = '<div class="empty">Recent rewards: 0 of ' + ((s.counts || {}).rewardsTotal || 0) + ' total.</div>';
   }
   const rp = document.getElementById('recentRPE');
   if (s.recentRPE && s.recentRPE.length) {
@@ -62,16 +63,17 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       rp.innerHTML += `<div class="list-item"><div class="badge ${cls}">RPE ${sign}${e.rpe.toFixed(2)}</div><div class="list-text">${e.type}</div><div class="list-sub">expected ${e.expectedBefore.toFixed(2)} → ${e.expectedAfter.toFixed(2)}</div></div>`;
     });
   } else {
-    rp.innerHTML = '<div class="empty">No prediction errors yet — rewards met expectation or none logged.</div>';
+    rp.innerHTML = '<div class="empty">RPE records: 0.</div>';
   }
 })();
 SCRIPTEOF
 )
 
-LAST_UPDATED=$(jq -r '.lastUpdated // "never"' "$STATE_FILE"); LAST_CONSULTED=$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")
-DATA_JSON=$(jq -n --argjson drive "$DRIVE" --argjson seeking "$SEEKING" --argjson anticipating "$ANTICIPATING" --argjson recentRewards "$REWARDS" --argjson recentRPE "$RPE" \
+LAST_UPDATED=$(jq -r '(.lastUpdated // "") | if . == "never" then "" else . end' "$STATE_FILE")
+LAST_CONSULTED=$(jq -r '(.lastConsultedAt // "") | if . == "never" then "" else . end' "$STATE_FILE")
+DATA_JSON=$(jq -n --argjson drive "$DRIVE" --argjson seeking "$SEEKING" --argjson anticipating "$ANTICIPATING" --argjson recentRewards "$REWARDS" --argjson recentRPE "$RPE" --argjson counts "$COUNTS" \
   --arg lastUpdated "$LAST_UPDATED" --arg lastConsultedAt "$LAST_CONSULTED" \
-  '{installed: true, drive: $drive, seeking: $seeking, anticipating: $anticipating, recentRewards: $recentRewards, recentRPE: $recentRPE, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
+  '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/reward-state.json", drive: $drive, driveSamples: (if ($drive | type) == "number" then 1 else 0 end), seeking: $seeking, anticipating: $anticipating, recentRewards: $recentRewards, recentRPE: $recentRPE, counts: $counts, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt} | with_entries(select(.value != ""))')
 
 FRAG_TMP="$(mktemp -d)"
 trap 'rm -rf "$FRAG_TMP"' EXIT

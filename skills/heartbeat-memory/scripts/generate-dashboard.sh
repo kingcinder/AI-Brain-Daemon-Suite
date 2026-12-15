@@ -13,7 +13,13 @@ mkdir -p "$FRAGMENTS_DIR"
 
 BEAT_COUNT=$(jq -r '.beatCount // 0' "$STATE_FILE")
 LAST_ACTION=$(jq -r '.lastChosenAction // "—"' "$STATE_FILE")
-LAST_BEAT=$(jq -r '.lastBeat // "never"' "$STATE_FILE")
+LAST_BEAT=$(jq -r '.lastBeat // ""' "$STATE_FILE")
+# Measured cross-checks: confirmed action history vs decided beats, the
+# helm pulse log tail, daemon liveness, and tracked goals on disk.
+HISTORY_COUNT=$(jq '(.actionHistory // []) | length' "$STATE_FILE")
+GOALS_ON_DISK=$(ls -d "$(dirname "$WORKSPACE")"/goals/*/GOAL.md 2>/dev/null | wc -l)
+DAEMON_ALIVE=false; pgrep -f "brain-daemon.sh" >/dev/null 2>&1 && DAEMON_ALIVE=true
+LAST_PULSE=""; [ -f "$WORKSPACE/memory/heartbeat-pulse.log" ] && LAST_PULSE=$(tail -1 "$WORKSPACE/memory/heartbeat-pulse.log")
 RECENT_ACTIONS=$(jq -c '[ (.actionHistory // [])[:6][] | {action, note, skipped, timestamp}]' "$STATE_FILE")
 TOP_PROJECTS=$(jq -c '[ (.projects // [])[] | select(.status=="active") | {id, title, type, note}]' "$STATE_FILE")
 OPTIONS=$(jq -c '[ (.options // {}) | to_entries[] | {id: .key, label: .value.label, weight: .value.weight}]' "$STATE_FILE")
@@ -21,9 +27,9 @@ OPTIONS=$(jq -c '[ (.options // {}) | to_entries[] | {id: .key, label: .value.la
 HTML=$(cat << 'HTMLEOF'
         <div class="card">
             <div class="stats-3">
-                <div class="stat"><div class="stat-val-sm" id="beatCount">0</div><div class="stat-label">Beats</div></div>
+                <div class="stat"><div class="stat-val-sm" id="beatCount">—</div><div class="stat-label">Beats</div></div>
                 <div class="stat"><div class="stat-val-sm" id="lastAction">—</div><div class="stat-label">Last Action</div></div>
-                <div class="stat"><div class="stat-val-sm" id="activeProjects">0</div><div class="stat-label">Active Projects</div></div>
+                <div class="stat"><div class="stat-val-sm" id="activeProjects">—</div><div class="stat-label">Active Projects</div></div>
             </div>
             <div class="list-sub" id="lastBeatTime" style="text-align:center; margin-top:8px;"></div>
         </div>
@@ -36,10 +42,10 @@ SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.heartbeat;
-  document.getElementById('beatCount').textContent = s.beatCount || 0;
+  document.getElementById('beatCount').textContent = (s.beatCount === null || s.beatCount === undefined) ? '—' : s.beatCount;
   document.getElementById('lastAction').textContent = s.lastAction || '—';
   document.getElementById('activeProjects').textContent = (s.projects || []).length;
-  document.getElementById('lastBeatTime').textContent = 'Last beat: ' + (s.lastBeat || 'never');
+  document.getElementById('lastBeatTime').textContent = 'Last beat: ' + (s.lastBeat || 'none recorded') + ' · confirmed actions ' + (s.historyCount ?? '—') + ' · daemon ' + (s.daemonAlive ? 'alive' : 'not running') + ' · goals on disk ' + (s.goalsOnDisk ?? '—');
 
   const projEl = document.getElementById('projectList');
   if (s.projects && s.projects.length) {
@@ -66,8 +72,9 @@ SCRIPTEOF
 DATA_JSON=$(jq -n \
   --argjson beatCount "$BEAT_COUNT" --arg lastAction "$LAST_ACTION" --arg lastBeat "$LAST_BEAT" \
   --argjson projects "$TOP_PROJECTS" --argjson recentActions "$RECENT_ACTIONS" --argjson options "$OPTIONS" \
-  --arg lastUpdated "$(jq -r '.lastUpdated // "never"' "$STATE_FILE")" --arg lastConsultedAt "$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")" \
-  '{installed: true, beatCount: $beatCount, lastAction: $lastAction, lastBeat: $lastBeat, projects: $projects, recentActions: $recentActions, options: $options, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
+  --arg lastUpdated "$(jq -r '.lastUpdated // ""' "$STATE_FILE")" --arg lastConsultedAt "$(jq -r '.lastConsultedAt // ""' "$STATE_FILE")" \
+  --argjson historyCount "$HISTORY_COUNT" --argjson goalsOnDisk "$GOALS_ON_DISK" --argjson daemonAlive "$DAEMON_ALIVE" --arg lastPulse "$LAST_PULSE" \
+  '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/heartbeat-state.json + memory/heartbeat-pulse.log + goals/*/GOAL.md + daemon process", historyCount: $historyCount, goalsOnDisk: $goalsOnDisk, daemonAlive: $daemonAlive, lastPulse: $lastPulse, beatCount: $beatCount, lastAction: $lastAction, lastBeat: $lastBeat, projects: $projects, recentActions: $recentActions, options: $options, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
 
 FRAG_TMP="$(mktemp -d)"
 trap 'rm -rf "$FRAG_TMP"' EXIT

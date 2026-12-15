@@ -22,4 +22,4 @@ echo "Decisions logged:  $DECISIONS"
 echo ""
 echo "Recent decisions:"
 jq -r '.decisionLog[:5][] | "  [\(.timestamp // "—")] \(.context // "general"): chose \(.chosen // "—") — \(.reasoning // "")"' "$STATE_FILE" 2>/dev/null
-[ "$DECISIONS" -eq 0 ] && echo "  (none yet)"
+if [ "$DECISIONS" -eq 0 ]; then echo "  (none yet)"; fi

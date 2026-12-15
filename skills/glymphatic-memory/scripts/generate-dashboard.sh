@@ -45,6 +45,17 @@ try:
                 seen.add(m["label"]); uniq.append(m)
         data["metrics"] = uniq[:12]
         data["lastUpdated"] = str(d.get("lastUpdated") or d.get("lastBoundAt") or d.get("lastRun") or "")
+        data["lastConsultedAt"] = d.get("lastConsultedAt") or ""
+        from datetime import datetime, timezone
+        data["measuredAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        data["source"] = "memory/" + os.path.basename(path)
+except Exception:
+    pass
+try:
+    ledger = os.path.join(os.path.dirname(path), "clearance-ledger.jsonl")
+    n = sum(1 for line in open(ledger) if line.strip())
+    data.setdefault("metrics", []).append({"label": "clearanceLedgerEntries", "value": n})
+    data["source"] += " + memory/clearance-ledger.jsonl"
 except Exception:
     pass
 print(json.dumps(data))
@@ -73,7 +84,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   }).join('') || '<div class="list-sub">No metrics in state yet.</div>';
   const d = document.getElementById('glymphaticDetail');
   if (d) d.textContent = s.hasState
-    ? ('updated ' + (s.lastUpdated || 'unknown'))
+    ? ('updated ' + (s.lastUpdated || 'unknown') + ' · consulted ' + (s.lastConsultedAt || 'not yet') + ' · measured ' + (s.measuredAt || '—'))
     : 'No state file yet — organ installed, awaiting first run.';
 })();
 SCRIPTEOF

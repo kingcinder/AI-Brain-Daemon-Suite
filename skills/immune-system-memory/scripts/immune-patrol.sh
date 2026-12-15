@@ -76,6 +76,23 @@ n=$(ls "$WS/skills" | wc -l); line "organ directories enumerated: $n (heart incl
 for d in "$WS"/skills/*/; do [ -f "$d/capability-manifest.json" ] || line "capability manifest missing: $(basename "$d") — WARNING"; [ -f "$d/capability-manifest.json" ] || warn=1; done
 # 6b. The heart itself, patrolled like anything else (Dither, 2026-11-24)
 age_check "$WS/memory/heartbeat-state.json" "heart (heartbeat organ state)" 93600
+# 6c. The measured station: every dashboard fragment parameter must be
+# measured — no unmeasured/default/never/0.00-placeholder values, and neither
+# the fragment nor its data-as-of timestamp may be stale (>15min). One
+# WARNING aspect per violating organ ("dashboard fragment <organ>"), so
+# stations-update accumulates one cell per patrol cycle in that organ:
+# 1 yellow-green, 2 orange, 3 red/jam. Scanner absence is itself a warning:
+# an unmeasured dashboard is never read as a healthy one.
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+MEASURED_CHECK="$SCRIPT_DIR/dashboard-measured-check.py"
+[ -f "$MEASURED_CHECK" ] || MEASURED_CHECK="$WS/skills/immune-system-memory/scripts/dashboard-measured-check.py"
+if [ -f "$MEASURED_CHECK" ]; then
+  frag_out=$(BRAIN_WORKSPACE="$WS" python3 "$MEASURED_CHECK" --format patrol 2>&1); frag_rc=$?
+  printf '%s\n' "$frag_out"
+  [ "$frag_rc" -eq 0 ] || warn=1
+else
+  line "dashboard fragment immune-system: measured-check scanner MISSING ($MEASURED_CHECK) — WARNING"; warn=1
+fi
 imax=$(jq -r '[.organCells[]?] | max // 0' "$WS/memory/immune-stations.json" 2>/dev/null || echo 0)
 case "$imax" in
   0) line "immune escalation: 🟢 clear (0 cells)" ;;

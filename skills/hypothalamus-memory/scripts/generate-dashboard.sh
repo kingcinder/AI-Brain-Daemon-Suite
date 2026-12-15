@@ -45,6 +45,17 @@ try:
                 seen.add(m["label"]); uniq.append(m)
         data["metrics"] = uniq[:12]
         data["lastUpdated"] = str(d.get("lastUpdated") or d.get("lastBoundAt") or d.get("lastRun") or "")
+        data["lastConsultedAt"] = d.get("lastConsultedAt") or ""
+        from datetime import datetime, timezone
+        data["measuredAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        data["source"] = "memory/" + os.path.basename(path)
+except Exception:
+    pass
+try:
+    sp = d.get("setpoints") or {}
+    for k, v in sp.items():
+        data.setdefault("metrics", []).append({"label": k, "value": v})
+    data["metrics"] = data["metrics"][:16]
 except Exception:
     pass
 print(json.dumps(data))
@@ -73,7 +84,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   }).join('') || '<div class="list-sub">No metrics in state yet.</div>';
   const d = document.getElementById('hypothalamusDetail');
   if (d) d.textContent = s.hasState
-    ? ('updated ' + (s.lastUpdated || 'unknown'))
+    ? ('updated ' + (s.lastUpdated || 'unknown') + ' · consulted ' + (s.lastConsultedAt || 'not yet') + ' · measured ' + (s.measuredAt || '—'))
     : 'No state file yet — organ installed, awaiting first run.';
 })();
 SCRIPTEOF
