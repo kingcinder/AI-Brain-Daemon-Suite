@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # update-watermark.sh — Advance lastProcessedSignal watermark
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
 mkdir -p "$WORKSPACE/run" || exit 1

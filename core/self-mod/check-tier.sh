@@ -12,7 +12,7 @@
 set -euo pipefail
 
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 TIERS_FILE="$SELF_DIR/autonomy-tiers.json"
 STATE_FILE="$WORKSPACE/memory/self-mod/autonomy-tiers-state.json"
 GRAD_FILE="$WORKSPACE/memory/self-mod/graduation-streak.json"

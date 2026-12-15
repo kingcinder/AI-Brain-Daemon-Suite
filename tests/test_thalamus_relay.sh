@@ -33,7 +33,7 @@ export PATH="$HOME/.atlas-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 PASS=0
 FAIL=0
 TEST_WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$TEST_WORKSPACE"' EXIT
+trap 'case "$TEST_WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$TEST_WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $TEST_WORKSPACE" >&2;; esac' EXIT
 
 export WORKSPACE="$TEST_WORKSPACE"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

@@ -5,7 +5,7 @@
 # correction must not touch the counter.
 set -euo pipefail
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 mkdir -p "$TMP/memory"
 echo '{"activePatterns": {}}' > "$TMP/memory/acc-state.json"
 SUITE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"

@@ -14,7 +14,7 @@
 
 set -e
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 # Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
 # (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
@@ -75,7 +75,7 @@ import os
 import re
 from datetime import datetime
 
-WORKSPACE = (os.environ.get('BRAIN_WORKSPACE') or os.environ.get('WORKSPACE') or os.path.expanduser('~/workspace/harness'))
+WORKSPACE = (os.environ.get('WORKSPACE') or os.environ.get('BRAIN_WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 SIGNALS_FILE = f"{WORKSPACE}/memory/signals.jsonl"
 INDEX_FILE = f"{WORKSPACE}/memory/index.json"
 PENDING_FILE = f"{WORKSPACE}/memory/pending-memories.json"

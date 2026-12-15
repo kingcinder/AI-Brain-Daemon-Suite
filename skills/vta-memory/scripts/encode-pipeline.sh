@@ -13,7 +13,7 @@
 
 set -e
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 # Driver wiring (F3 fix 2026-12-03; same pattern as the 2026-11-28 fixall,
 # audit D-08, which patched the other five encoders but missed this one):
 # the legacy session dir (~/.openclaw/agents/main/sessions) froze
@@ -80,7 +80,7 @@ import os
 import re
 from datetime import datetime
 
-WORKSPACE = (os.environ.get('BRAIN_WORKSPACE') or os.environ.get('WORKSPACE') or os.path.expanduser('~/workspace/harness'))
+WORKSPACE = (os.environ.get('WORKSPACE') or os.environ.get('BRAIN_WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 SIGNALS_FILE = f"{WORKSPACE}/memory/reward-signals.jsonl"
 STATE_FILE = f"{WORKSPACE}/memory/reward-state.json"
 PENDING_FILE = f"{WORKSPACE}/memory/pending-rewards.json"

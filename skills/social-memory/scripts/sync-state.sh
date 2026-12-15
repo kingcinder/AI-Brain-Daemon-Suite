@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 STATE_FILE="$WORKSPACE/memory/social-state.json"
 OUTPUT_FILE="$WORKSPACE/SOCIAL_STATE.md"

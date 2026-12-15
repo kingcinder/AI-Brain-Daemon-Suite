@@ -6,7 +6,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TEST_HOME="$(mktemp -d "${TMPDIR:-/tmp}/brain-daemon-openclaw.XXXXXX")"
-trap 'rm -rf "$TEST_HOME"' EXIT
+trap 'case "$TEST_HOME" in /tmp/*|/private/tmp/*) rm -rf -- "$TEST_HOME";; *) echo "REFUSING rm -rf outside /tmp: $TEST_HOME" >&2;; esac' EXIT
 
 mkdir -p "$TEST_HOME/.local/bin"
 cat > "$TEST_HOME/.local/bin/openclaw" <<'SHIM'

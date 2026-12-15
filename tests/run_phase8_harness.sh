@@ -34,7 +34,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 SUITE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE" "$SUITE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; case "$SUITE" in /tmp/*|/private/tmp/*) rm -rf -- "$SUITE";; *) echo "REFUSING rm -rf outside /tmp: $SUITE" >&2;; esac' EXIT
 
 mkdir -p "$WORKSPACE/memory"
 chmod +x "$SM"/*.sh 2>/dev/null || true
@@ -294,7 +294,7 @@ else
     fail "pipeline deployed the new module (got $(cat "$SUITE/skills/newmod/scripts/hello.sh" 2>/dev/null || echo missing))"
   fi
 fi
-rm -rf "$WORKSPACE2"
+case "$WORKSPACE2" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE2";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE2" >&2;; esac
 
 # ── Summary ──────────────────────────────────────────────────────────────────
 echo ""

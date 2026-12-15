@@ -22,7 +22,7 @@ TMP_MSYS="$TMP"
 if command -v cygpath >/dev/null 2>&1; then
   TMP="$(cygpath -am "$TMP")"
 fi
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 export WORKSPACE="$TMP/ws"
 mkdir -p "$WORKSPACE/memory"
 

@@ -14,7 +14,7 @@ set -e
 INPUT_FILE="${1:?Usage: calibrate-patterns.sh <pending-errors.json> [sample_rate]}"
 SAMPLE_RATE="${2:-0.15}"
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 LEARNED_FILE="$WORKSPACE/memory/learned-patterns.json"
 CALIBRATION_STATE="$WORKSPACE/memory/calibration-state.json"
 
@@ -82,7 +82,7 @@ except (json.JSONDecodeError, FileNotFoundError):
 # now persisted after EVERY sample, so a mid-loop kill leaves every
 # judgment durable, and the ask loop carries a soft time budget after
 # which the run completes with the samples it has.
-workspace = (os.environ.get('BRAIN_WORKSPACE') or os.environ.get('WORKSPACE') or os.path.expanduser('~/workspace/harness'))
+workspace = (os.environ.get('WORKSPACE') or os.environ.get('BRAIN_WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 memory_dir = os.path.join(workspace, 'memory')
 os.makedirs(memory_dir, exist_ok=True)
 

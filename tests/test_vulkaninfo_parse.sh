@@ -28,7 +28,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WS=$(mktemp -d)
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 
 python3 - "$ROOT/deep-brain-kernel.py" "$WS" << 'PY'
 import importlib.util, json, logging, os, sys

@@ -56,7 +56,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
-WS = os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or os.path.expanduser("~/workspace/harness")
+WS = os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or os.path.expanduser("~/workspace/harness")
 MEM = os.path.join(WS, "memory")
 STATE_FILE = os.path.join(MEM, "womb-state.json")
 LEDGER_FILE = os.path.join(MEM, "womb-ledger.jsonl")

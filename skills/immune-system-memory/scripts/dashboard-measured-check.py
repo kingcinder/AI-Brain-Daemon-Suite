@@ -254,8 +254,8 @@ def main(argv=None):
     ap.add_argument("--format", choices=("text", "patrol", "json"),
                     default="text")
     a = ap.parse_args(argv)
-    ws = (a.workspace or os.environ.get("BRAIN_WORKSPACE")
-          or os.environ.get("WORKSPACE")
+    ws = (a.workspace or os.environ.get("WORKSPACE")
+          or os.environ.get("BRAIN_WORKSPACE")
           or os.path.expanduser("~/workspace/harness"))
     max_age = a.max_age_seconds
     if max_age is None:

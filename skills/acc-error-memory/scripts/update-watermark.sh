@@ -12,7 +12,7 @@
 
 set -e
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 WATERMARK_FILE="$WORKSPACE/memory/acc-watcher-watermark.json"
 PENDING_FILE="$WORKSPACE/memory/pending-errors.json"
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 mkdir -p "$WORKSPACE/run"
 exec 200>"$WORKSPACE/run/memory-well-thalamus.lock"

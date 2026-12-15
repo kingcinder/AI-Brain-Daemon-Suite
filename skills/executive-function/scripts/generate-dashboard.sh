@@ -6,7 +6,7 @@
 # in the dashboard; the JS renders a "no data yet" state instead.
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 LOAD_FILE="$WORKSPACE/memory/executive-load.json"

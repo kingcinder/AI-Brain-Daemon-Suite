@@ -7,7 +7,7 @@ PASS=0; FAIL=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT="$ROOT/skills/basal-ganglia-memory/scripts/action-select.sh"
 WS=$(mktemp -d)
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 export WORKSPACE="$WS"
 mkdir -p "$WS/memory"
 

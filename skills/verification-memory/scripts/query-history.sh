@@ -28,7 +28,7 @@
 
 set -u
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 REPORT_LOG="$WORKSPACE/memory/verification-report.jsonl"
 
 MODULE_FILTER=""

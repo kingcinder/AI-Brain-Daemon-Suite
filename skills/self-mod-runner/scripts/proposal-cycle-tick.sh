@@ -14,7 +14,7 @@
 # only clears a stale last-deferral.json marker left by a pre-M9 run.
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 # Day-gating (updated 2026-11-12): the daemon job table now has a days
 # field (brain-daemon.sh), and self_mod_proposal_cycle carries |7 (Sunday,

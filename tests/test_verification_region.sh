@@ -17,7 +17,7 @@ set -euo pipefail
 PASS=0
 FAIL=0
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VM="$ROOT/skills/verification-memory/scripts"

@@ -10,7 +10,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 # Recall-only pathway; no new interaction, execution or event.
 if [[ $# -gt 0 && "$1" != "--recall" ]]; then echo "attention-filter.sh: unknown argument '$1'" >&2; exit 2; fi

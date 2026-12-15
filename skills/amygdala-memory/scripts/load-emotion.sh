@@ -20,7 +20,7 @@ if ! { command -v bc >/dev/null 2>&1 && [ -x "$(command -v bc)" ]; }; then
   done
 fi
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 mkdir -p "$WORKSPACE/run" || exit 1
 exec 200>"$WORKSPACE/run/mnemonic-amygdala-recall.lock" || exit 1

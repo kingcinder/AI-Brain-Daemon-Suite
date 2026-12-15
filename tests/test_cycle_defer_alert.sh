@@ -28,7 +28,7 @@ fail() { FAIL=$((FAIL + 1)); echo "  ❌ $1"; }
 
 # ── Setup: a steward_mode + full_review contract workspace ───────────────
 WS=$(mktemp -d)
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 mkdir -p "$WS/memory/self-mod/pipeline-runs"
 cat > "$WS/memory/self-mod/autonomy-state.json" << 'EOF'
 {"mode":"steward_mode","auto":false,"computed_at":"2026-08-08T09:00:00Z","evidence":{}}
@@ -117,7 +117,7 @@ if [ -f "$WS2/memory/brain-events.jsonl" ] && jq -se 'any(.[]; .event == "cycle_
 else
   pass "auto_mode run writes no deferral signal (cycle actually ran)"
 fi
-rm -rf "$WS2"
+case "$WS2" in /tmp/*|/private/tmp/*) rm -rf -- "$WS2";; *) echo "REFUSING rm -rf outside /tmp: $WS2" >&2;; esac
 
 echo ""
 echo "─────────────────────────────────────────"

@@ -1,7 +1,7 @@
 #!/bin/bash
 # sync-state.sh — Regenerate THALAMUS_STATE.md and dashboard fragment.
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 [[ $# -eq 0 ]] || { echo "sync-state.sh: unknown argument '$1'" >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

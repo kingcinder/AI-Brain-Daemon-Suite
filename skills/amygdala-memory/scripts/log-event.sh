@@ -12,7 +12,7 @@
 
 set -e
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 LOG_FILE="$WORKSPACE/memory/brain-events.jsonl"
 
 # Ensure log directory exists

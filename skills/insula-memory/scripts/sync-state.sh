@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # sync-state.sh — Generate INSULA_STATE.md from interoceptive-state.json
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
 STATE_MD="$WORKSPACE/INSULA_STATE.md"

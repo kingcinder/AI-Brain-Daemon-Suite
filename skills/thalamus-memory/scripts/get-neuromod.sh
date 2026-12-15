@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/neuromod-state.json"
 LOCK_TIMEOUT="${THALAMUS_LOCK_TIMEOUT:-10}"

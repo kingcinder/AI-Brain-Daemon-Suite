@@ -14,7 +14,7 @@
 # Atlas Moneta, 2026-11-24.
 import json, os, re, sys, tempfile
 
-WS = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+WS = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
       or os.path.expanduser("~/workspace/harness"))
 MEM = os.path.join(WS, "memory")
 PENDING = os.path.join(MEM, "pending-memories.json")

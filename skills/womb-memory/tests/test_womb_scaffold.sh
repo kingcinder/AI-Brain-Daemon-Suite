@@ -11,7 +11,7 @@
 set -eu
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WS="$(mktemp -d)"
-trap 'rm -rf -- "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 export WORKSPACE="$WS"
 STATE="$WS/memory/womb-state.json"
 FACE="$WS/WOMB_STATE.md"

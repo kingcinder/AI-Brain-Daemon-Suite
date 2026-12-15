@@ -1,7 +1,7 @@
 #!/bin/bash
 # Hypothalamus regulation pass — the organ's pipeline.
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 export WORKSPACE
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

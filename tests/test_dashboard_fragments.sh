@@ -45,7 +45,7 @@ cleanup() {
         wait "$SERVER_PID" 2>/dev/null || true
     fi
     "$ROOT/scripts/serve-dashboard.sh" stop >/dev/null 2>&1 || true
-    rm -rf "$TEST_WORKSPACE"
+    case "$TEST_WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$TEST_WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $TEST_WORKSPACE" >&2;; esac
 }
 trap cleanup EXIT
 

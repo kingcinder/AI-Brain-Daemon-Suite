@@ -43,7 +43,7 @@ export BRAIN_WORKSPACE="$WORKSPACE"
 export OPENCLAW_WORKSPACE="$WS" PHASE6_ROOT="$WS"
 cleanup() {
   if declare -F stop_drainer >/dev/null; then stop_drainer; fi
-  rm -rf -- "$WS"
+  case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -59,7 +59,7 @@ export PATH="$(path_to_posix "$WS/bin"):$PATH"
 cat > "$WS/bin/openclaw" <<'EOF'
 #!/bin/bash
 set -euo pipefail
-WS="${BRAIN_WORKSPACE:-${WORKSPACE:?WORKSPACE required}}"
+WS="${WORKSPACE:-${BRAIN_WORKSPACE:?BRAIN_WORKSPACE required}}"
 [[ "$WS" == "${PHASE6_ROOT:?}" && "$WS" == "$WORKSPACE" && "$0" == "$WS/bin/openclaw" ]] || exit 2
 MEM="$WS/memory"
 mkdir -p "$MEM/atlas-results"

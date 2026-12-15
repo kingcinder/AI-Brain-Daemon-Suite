@@ -7,7 +7,7 @@ SCRIPT="$ROOT/skills/insula-memory/scripts/get-state.sh"
 export WORKSPACE OPENCLAW_WORKSPACE
 WORKSPACE=$(mktemp -d)
 OPENCLAW_WORKSPACE="$WORKSPACE"
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory"
 cat > "$WORKSPACE/memory/interoceptive-state.json" << 'EOF'
 {

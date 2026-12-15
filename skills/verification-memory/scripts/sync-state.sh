@@ -3,7 +3,7 @@
 # verification-state.json. Reads ONLY this skill's own state file.
 set -u
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 STATE_FILE="$WORKSPACE/memory/verification-state.json"
 MD_FILE="$WORKSPACE/VERIFICATION_STATE.md"

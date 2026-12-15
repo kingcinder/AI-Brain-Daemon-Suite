@@ -18,7 +18,7 @@ if [ ! -f "$INPUT_FILE" ]; then
     exit 0
 fi
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 LEARNED_FILE="$WORKSPACE/memory/learned-patterns.json"
 
 export INPUT_FILE LEARNED_FILE

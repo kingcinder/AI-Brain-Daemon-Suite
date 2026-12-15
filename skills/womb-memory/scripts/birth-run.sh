@@ -33,7 +33,7 @@ PY_SCRIPT_DIR="$SCRIPT_DIR"
 if command -v cygpath >/dev/null 2>&1; then
     PY_SCRIPT_DIR="$(cygpath -w "$SCRIPT_DIR")"
 fi
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE WOMB_SCRIPT_DIR="$PY_SCRIPT_DIR"
 exec "${WOMB_PYTHON:-python3}" - "$@" <<'PYEOF'
 import importlib.util, json, os, re, shutil, subprocess, sys

@@ -19,7 +19,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 WS="$WORKSPACE"
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 
 TOOLS="$ROOT/core/agent-loop/tools.sh"
 # Stub AGENT_ROOT for tools that need it
@@ -175,7 +175,7 @@ section "read_working_memory (empty)"
 CLEAN_WS=$(mktemp -d)
 mkdir -p "$CLEAN_WS/memory"
 OUT=$(WORKSPACE="$CLEAN_WS" bash -c "source '$TOOLS'; agent_tool_run read_working_memory '{}'" 2>/dev/null)
-rm -rf "$CLEAN_WS"
+case "$CLEAN_WS" in /tmp/*|/private/tmp/*) rm -rf -- "$CLEAN_WS";; *) echo "REFUSING rm -rf outside /tmp: $CLEAN_WS" >&2;; esac
 if echo "$OUT" | jq -e '.note' >/dev/null 2>&1; then
   pass "read_working_memory handles missing file gracefully"
 else
@@ -252,7 +252,7 @@ section "get_metacognition (missing files)"
 CLEAN_WS=$(mktemp -d)
 mkdir -p "$CLEAN_WS/memory"
 OUT=$(WORKSPACE="$CLEAN_WS" bash -c "source '$TOOLS'; agent_tool_run get_metacognition '{}'" 2>/dev/null)
-rm -rf "$CLEAN_WS"
+case "$CLEAN_WS" in /tmp/*|/private/tmp/*) rm -rf -- "$CLEAN_WS";; *) echo "REFUSING rm -rf outside /tmp: $CLEAN_WS" >&2;; esac
 if echo "$OUT" | jq -e '.confidence' >/dev/null 2>&1; then
   pass "get_metacognition handles missing files gracefully (returns default)"
 else
@@ -297,7 +297,7 @@ section "get_emotional_state (missing)"
 CLEAN_WS=$(mktemp -d)
 mkdir -p "$CLEAN_WS/memory"
 OUT=$(WORKSPACE="$CLEAN_WS" bash -c "source '$TOOLS'; agent_tool_run get_emotional_state '{}'" 2>/dev/null)
-rm -rf "$CLEAN_WS"
+case "$CLEAN_WS" in /tmp/*|/private/tmp/*) rm -rf -- "$CLEAN_WS";; *) echo "REFUSING rm -rf outside /tmp: $CLEAN_WS" >&2;; esac
 if echo "$OUT" | jq -e '.note' >/dev/null 2>&1; then
   pass "get_emotional_state handles missing file gracefully"
 else
@@ -333,7 +333,7 @@ section "get_social_context (missing)"
 CLEAN_WS=$(mktemp -d)
 mkdir -p "$CLEAN_WS/memory"
 OUT=$(WORKSPACE="$CLEAN_WS" bash -c "source '$TOOLS'; agent_tool_run get_social_context '{}'" 2>/dev/null)
-rm -rf "$CLEAN_WS"
+case "$CLEAN_WS" in /tmp/*|/private/tmp/*) rm -rf -- "$CLEAN_WS";; *) echo "REFUSING rm -rf outside /tmp: $CLEAN_WS" >&2;; esac
 if echo "$OUT" | jq -e '.note' >/dev/null 2>&1; then
   pass "get_social_context handles missing file gracefully"
 else

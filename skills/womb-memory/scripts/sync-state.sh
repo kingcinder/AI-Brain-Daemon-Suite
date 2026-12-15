@@ -1,7 +1,7 @@
 #!/bin/bash
 # Womb: render WOMB_STATE.md from womb-state.json
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/womb-state.json"
 OUTPUT_FILE="$WORKSPACE/WOMB_STATE.md"
 [ ! -f "$STATE_FILE" ] && { echo "❌ No womb state found"; exit 1; }

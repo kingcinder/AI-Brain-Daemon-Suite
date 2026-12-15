@@ -3,7 +3,7 @@
 # Reads ONLY its own state file; fragment always written so the tab appears
 # even before state exists (honest "no state yet", never fake zeros as data).
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 [[ $# -eq 0 ]] || { echo "generate-dashboard.sh: unknown argument '$1'" >&2; exit 2; }
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"

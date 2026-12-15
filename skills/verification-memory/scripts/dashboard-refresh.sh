@@ -10,7 +10,7 @@
 # The same check rides immune-patrol.sh, where each violating organ
 # accumulates immune cells (1 yellow-green, 2 orange, 3 red/jam).
 set -u
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 fail=0; ok=0
 for s in "$WORKSPACE"/skills/*/scripts/generate-dashboard.sh; do

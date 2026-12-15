@@ -2,7 +2,7 @@
 # log-event.sh — Emit a thalamus event to brain-events.jsonl
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 EVENT_LOG="$WORKSPACE/memory/brain-events.jsonl"
 

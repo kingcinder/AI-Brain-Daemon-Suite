@@ -9,7 +9,7 @@
 #     appear in ANY output (derived features + digests only).
 set -euo pipefail
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 mkdir -p "$TMP/memory"
 SUITE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT="$SUITE_ROOT/skills/insula-memory/scripts/echo-loop-check.py"

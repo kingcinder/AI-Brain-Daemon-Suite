@@ -1,7 +1,7 @@
 #!/bin/bash
 # Daemon entry: post-deploy self-mod monitor (Phase 3).
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 

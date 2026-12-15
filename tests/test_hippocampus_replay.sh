@@ -6,7 +6,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export WORKSPACE; WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory"
 cat > "$WORKSPACE/memory/index.json" << 'EOF'
 {"memories":[
@@ -36,7 +36,7 @@ jq -e '.themes["user/preferences"].weight > 0.1' "$WORKSPACE/memory/cortical.jso
 # `find "$MEMORY_DIR" ... | sort` pipeline would exit non-zero under
 # pipefail on a missing dir, which is the suite's established behavior.)
 EMPTY=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE" "$EMPTY"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; case "$EMPTY" in /tmp/*|/private/tmp/*) rm -rf -- "$EMPTY";; *) echo "REFUSING rm -rf outside /tmp: $EMPTY" >&2;; esac' EXIT
 mkdir -p "$EMPTY/memory"
 WORKSPACE="$EMPTY" bash "$ROOT/skills/hippocampus-memory/scripts/consolidate.sh" >/dev/null 2>&1
 

@@ -28,7 +28,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 SUITE_ROOT="${SUITE_ROOT:-$(cd "$SKILL_DIR/../.." && pwd)}"
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 # Children must see the same roots this runner resolved (P5-18).
 export SUITE_ROOT WORKSPACE
 STATE_FILE="$WORKSPACE/memory/verification-state.json"
@@ -156,43 +156,42 @@ NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 # timeout(1) is GNU coreutils; not guaranteed on macOS (listed in requires.os).
 # Fall back to a plain run when it's absent — applied in BOTH quiet and
 # verbose modes so the region never fails with rc=127 on systems without it.
-if command -v timeout >/dev/null 2>&1; then
-    run_one() {
-        if [ "$QUIET" -eq 1 ]; then
-            local output rc
-            output=$(mktemp)
-            timeout --kill-after=10 "$TIMEOUT_SEC" bash "$1" >"$output" 2>&1
-            rc=$?
-            if [ "$rc" -ne 0 ]; then
-                echo "--- failing test output: $1 ---" >&2
-                cat "$output" >&2
-                echo "--- end failing test output: $1 ---" >&2
-            fi
-            rm -f "$output"
-            return "$rc"
+# Every test child gets a scratch WORKSPACE/BRAIN_WORKSPACE under /tmp:
+# inheriting the daemon's BRAIN_WORKSPACE (live tree) let a sourced script
+# flip a test's WORKSPACE to the live tree, whose EXIT trap then rm -rf'd it.
+run_one() {
+    local scratch rc output
+    scratch=$(mktemp -d "${TMPDIR:-/tmp}/aibrain-test.XXXXXX")
+    mkdir -p "$scratch/memory"
+    if [ "$QUIET" -eq 1 ]; then
+        output=$(mktemp)
+        if command -v timeout >/dev/null 2>&1; then
+            env -u WORKSPACE -u OPENCLAW_WORKSPACE BRAIN_WORKSPACE="$scratch" \
+                timeout --kill-after=10 "$TIMEOUT_SEC" bash "$1" >"$output" 2>&1
         else
-            timeout --kill-after=10 "$TIMEOUT_SEC" bash "$1"
+            env -u WORKSPACE -u OPENCLAW_WORKSPACE BRAIN_WORKSPACE="$scratch" \
+                bash "$1" >"$output" 2>&1
         fi
-    }
-else
-    run_one() {
-        if [ "$QUIET" -eq 1 ]; then
-            local output rc
-            output=$(mktemp)
-            bash "$1" >"$output" 2>&1
-            rc=$?
-            if [ "$rc" -ne 0 ]; then
-                echo "--- failing test output: $1 ---" >&2
-                cat "$output" >&2
-                echo "--- end failing test output: $1 ---" >&2
-            fi
-            rm -f "$output"
-            return "$rc"
+        rc=$?
+        if [ "$rc" -ne 0 ]; then
+            echo "--- failing test output: $1 ---" >&2
+            cat "$output" >&2
+            echo "--- end failing test output: $1 ---" >&2
+        fi
+        rm -f "$output"
+    else
+        if command -v timeout >/dev/null 2>&1; then
+            env -u WORKSPACE -u OPENCLAW_WORKSPACE BRAIN_WORKSPACE="$scratch" \
+                timeout --kill-after=10 "$TIMEOUT_SEC" bash "$1"
         else
-            bash "$1"
+            env -u WORKSPACE -u OPENCLAW_WORKSPACE BRAIN_WORKSPACE="$scratch" \
+                bash "$1"
         fi
-    }
-fi
+        rc=$?
+    fi
+    case "$scratch" in /tmp/*) rm -rf -- "$scratch";; *) echo "REFUSING rm -rf outside /tmp: $scratch" >&2;; esac
+    return "$rc"
+}
 
 for path in "${ORDER[@]}"; do
     kind="${PLAN[$path]}"

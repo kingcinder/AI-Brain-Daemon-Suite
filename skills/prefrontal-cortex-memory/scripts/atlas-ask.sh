@@ -124,7 +124,7 @@ fi
 # the queue is unavailable, the script exits 1 and the caller's existing
 # fallback engages — a job never hangs waiting for a drain.
 OC_BIN="$(command -v openclaw 2>/dev/null || echo "$HOME/.local/bin/openclaw")"
-WS_DIR="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WS_DIR="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 
 if [ ! -x "$OC_BIN" ] || [ ! -d "$WS_DIR/memory" ]; then
   echo "❌ atlas-ask.sh: helm queue unavailable (shim or workspace missing) — caller's fallback engages" >&2

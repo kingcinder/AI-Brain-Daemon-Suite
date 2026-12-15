@@ -5,7 +5,7 @@
 # and appends it to the patrol log. Changes nothing. Ever.
 # Atlas Moneta, 2026-11-24.
 set -u
-WS="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WS="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE="$WS" BRAIN_WORKSPACE="$WS" OPENCLAW_WORKSPACE="$WS"
 NOW=$(date '+%Y-%m-%d %H:%M:%S %Z')
 now_epoch=$(date +%s)

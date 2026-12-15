@@ -32,7 +32,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 HOME = os.path.expanduser("~")
-W = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or os.path.join(HOME, "workspace", "harness"))
+W = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or os.path.join(HOME, "workspace", "harness"))
 MEM = os.path.join(W, "memory")
 SNAP_PATH = os.path.join(HOME, ".atlas-brain", "run", "patrol-state.json")
 PT = ZoneInfo("America/Los_Angeles")

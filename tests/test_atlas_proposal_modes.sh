@@ -23,7 +23,7 @@ export PATH="$HOME/.local/bin:$PATH"
 cat > "$WS/bin/openclaw" <<'EOF'
 #!/bin/bash
 set -euo pipefail
-WS="${BRAIN_WORKSPACE:-${WORKSPACE:?WORKSPACE required}}"
+WS="${WORKSPACE:-${BRAIN_WORKSPACE:?BRAIN_WORKSPACE required}}"
 MEM="$WS/memory"
 mkdir -p "$MEM/atlas-results"
 case "${1:-}" in

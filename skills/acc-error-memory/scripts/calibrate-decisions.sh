@@ -33,7 +33,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 RECENT=""
 
 # Parse args BEFORE deriving paths: --workspace used to be read after

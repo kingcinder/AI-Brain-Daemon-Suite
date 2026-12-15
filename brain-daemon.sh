@@ -50,7 +50,7 @@
 
 set -u
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 # The daemon is the single launcher: unify every env name here so every job
 # sees one workspace (OPENCLAW_WORKSPACE is a compat export, never an input).
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"

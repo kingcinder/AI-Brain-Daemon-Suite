@@ -15,7 +15,7 @@
 set -euo pipefail
 
 CORE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+_SANDBOX_WS="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SNAPSHOT_SH="$CORE_ROOT/snapshot/snapshot.sh"
 PROV_SH="$CORE_ROOT/provenance/log-provenance.sh"
 
@@ -52,25 +52,25 @@ fi
 PROPOSAL_ID="${PROPOSAL_ID:-sandbox-$(date +%s)-$$}"
 
 # 1. Baseline snapshot of live state
-BASELINE_JSON=$(WORKSPACE="$WORKSPACE" bash "$SNAPSHOT_SH" create --label "pre-${LABEL}")
+BASELINE_JSON=$(WORKSPACE="$_SANDBOX_WS" BRAIN_WORKSPACE="$_SANDBOX_WS" bash "$SNAPSHOT_SH" create --label "pre-${LABEL}")
 BASELINE_ID=$(echo "$BASELINE_JSON" | jq -r .snapshot_id)
 
 # 2. Isolated temp dir for sandbox work
 SANDBOX_DIR=$(mktemp -d "${TMPDIR:-/tmp}/aibrain-sandbox.XXXXXX")
 cleanup() {
-  rm -rf "$SANDBOX_DIR"
+  case "$SANDBOX_DIR" in /tmp/*) rm -rf -- "$SANDBOX_DIR";; *) echo "REFUSING rm -rf outside /tmp: $SANDBOX_DIR" >&2;; esac
 }
 trap cleanup EXIT
 
 # Copy memory snapshot files into sandbox view (read-only baseline + writable copy)
 mkdir -p "$SANDBOX_DIR/memory"
-if [ -d "$WORKSPACE/memory" ]; then
+if [ -d "$_SANDBOX_WS/memory" ]; then
   # Prefer LKG snapshot files when present
-  if [ -d "$WORKSPACE/memory/snapshots/$BASELINE_ID/files" ]; then
-    cp -a "$WORKSPACE/memory/snapshots/$BASELINE_ID/files/." "$SANDBOX_DIR/memory/" 2>/dev/null || true
+  if [ -d "$_SANDBOX_WS/memory/snapshots/$BASELINE_ID/files" ]; then
+    cp -a "$_SANDBOX_WS/memory/snapshots/$BASELINE_ID/files/." "$SANDBOX_DIR/memory/" 2>/dev/null || true
   fi
   # Overlay live memory (non-destructive to host — we only copy in)
-  find "$WORKSPACE/memory" -maxdepth 1 -type f -name '*.json' -exec cp -a {} "$SANDBOX_DIR/memory/" \; 2>/dev/null || true
+  find "$_SANDBOX_WS/memory" -maxdepth 1 -type f -name '*.json' -exec cp -a {} "$SANDBOX_DIR/memory/" \; 2>/dev/null || true
 fi
 
 # 3. Run command with sandbox WORKSPACE, timeout, no write to Immutable Core of host
@@ -98,7 +98,7 @@ SUCCESS=false
 # 4. Provenance entry
 CONTENT_BLOB="cmd=${CMD};rc=${RC};baseline=${BASELINE_ID}"
 if [ -x "$PROV_SH" ] || [ -f "$PROV_SH" ]; then
-  WORKSPACE="$WORKSPACE" bash "$PROV_SH" append \
+  WORKSPACE="$_SANDBOX_WS" BRAIN_WORKSPACE="$_SANDBOX_WS" bash "$PROV_SH" append \
     --proposal-id "$PROPOSAL_ID" \
     --content "$CONTENT_BLOB" \
     --parent-hash "$BASELINE_ID" \

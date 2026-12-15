@@ -57,7 +57,7 @@ cd "$SUITE_ROOT"
 # Keep all gate scratch files together so the compatibility shim and isolated
 # verification workspace are removed on success, failure, or interruption.
 CI_GATE_TMP="$(mktemp -d "${TMPDIR:-/tmp}/aibrain-ci-gate.XXXXXX")"
-trap 'rm -rf "$CI_GATE_TMP"' INT TERM EXIT
+trap 'case "$CI_GATE_TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$CI_GATE_TMP";; *) echo "REFUSING rm -rf outside /tmp: $CI_GATE_TMP" >&2;; esac' INT TERM EXIT
 
 # On Windows, Git Bash can find the Microsoft Store's python3 execution alias
 # before an installed python.exe. Probe candidates by actually starting Python

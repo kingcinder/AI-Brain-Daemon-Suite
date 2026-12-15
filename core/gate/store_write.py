@@ -54,7 +54,7 @@ except Exception:
     # without its sibling): resolve the workspace locally, same rules.
     def workspace():
         return (os.environ.get("BRAIN_WORKSPACE")
-                or os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+                or os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
                 or os.path.expanduser("~/workspace/harness"))
 
 

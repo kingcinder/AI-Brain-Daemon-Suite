@@ -20,7 +20,7 @@ if ! { command -v bc >/dev/null 2>&1 && [ -x "$(command -v bc)" ]; }; then
   done
 fi
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 
 # Check if state file exists

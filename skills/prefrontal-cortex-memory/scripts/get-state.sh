@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/pfc-state.json"
 exec 200>"$STATE_FILE.lock"
 flock 200

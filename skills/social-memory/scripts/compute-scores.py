@@ -6,7 +6,7 @@ Trust = evidence-weighted reliability proxy; Affinity = closeness-weighted.
 Deterministic, documented, varied."""
 import json, os, re, math, glob
 from datetime import datetime, timezone
-WS=os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or os.path.expanduser("~/workspace/harness")
+WS=os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or os.path.expanduser("~/workspace/harness")
 STATE=os.path.join(WS,"memory/social-state.json")
 HOME=os.path.expanduser("~")
 # INDEX order

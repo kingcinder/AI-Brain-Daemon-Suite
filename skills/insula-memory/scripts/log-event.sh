@@ -2,7 +2,7 @@
 # log-event.sh — Append structured event to brain-events.jsonl
 # Usage: ./scripts/log-event.sh <event_name> [key=value ...]
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 EVENTS_FILE="$WORKSPACE/memory/brain-events.jsonl"
 EVENT="${1:-unknown}"; shift || true

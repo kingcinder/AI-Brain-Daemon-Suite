@@ -15,7 +15,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SIGNAL_LOG="$WORKSPACE/memory/brain-signals.jsonl"
 CHECKPOINT_DIR="$WORKSPACE/memory/.signal-checkpoints"
 

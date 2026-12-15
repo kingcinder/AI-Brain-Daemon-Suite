@@ -33,7 +33,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 WINDOW_DAYS="${ACC_CAL_WINDOW_DAYS:-7}"
 while [[ $# -gt 0 ]]; do
   case "$1" in

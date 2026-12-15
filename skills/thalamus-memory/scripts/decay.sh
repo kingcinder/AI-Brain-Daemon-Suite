@@ -6,7 +6,7 @@
 # eventually get processed.
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 [[ $# -eq 0 ]] || { echo "decay.sh: unknown argument '$1'" >&2; exit 2; }
 STATE_FILE="$WORKSPACE/memory/thalamus-state.json"

@@ -10,7 +10,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/tests/path-compat.sh"
 FIX="$(mktemp -d)"
-trap 'rm -rf "$FIX"' EXIT
+trap 'case "$FIX" in /tmp/*|/private/tmp/*) rm -rf -- "$FIX";; *) echo "REFUSING rm -rf outside /tmp: $FIX" >&2;; esac' EXIT
 FIX_PY="$(path_to_python "$FIX")"
 FAILS=0
 ok()   { echo "  PASS: $1"; }

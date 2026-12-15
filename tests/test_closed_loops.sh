@@ -9,7 +9,7 @@ PASS=0
 FAIL=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 
 mkdir -p "$WORKSPACE/memory/executive/reflections"
 export WORKSPACE

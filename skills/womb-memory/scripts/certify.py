@@ -94,7 +94,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="certify.py")
     ap.add_argument("--gestation", required=True)
     ap.add_argument("--workspace",
-                    default=os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or
+                    default=os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or
                     os.path.expanduser("~/workspace/harness"))
     args = ap.parse_args(argv)
     mem = os.path.join(args.workspace, "memory")

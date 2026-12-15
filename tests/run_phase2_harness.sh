@@ -19,7 +19,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 mkdir -p "$WORKSPACE/memory"
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 
 chmod +x "$CORE"/executive/*.sh "$ROOT"/skills/executive-function/scripts/*.sh 2>/dev/null || true
 

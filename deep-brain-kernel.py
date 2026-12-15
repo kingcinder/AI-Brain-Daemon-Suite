@@ -119,7 +119,7 @@ logging.basicConfig(
 logging.Formatter.converter = time.gmtime
 log = logging.getLogger("deep-brain-kernel")
 
-WORKSPACE = Path(os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or str(Path.home() / "workspace" / "harness"))
+WORKSPACE = Path(os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or str(Path.home() / "workspace" / "harness"))
 SKILLS_DIR = WORKSPACE / "skills"
 
 # ROADMAP M3 + Gap-2 follow-on, Atlas-direct (2026-11-20): there is exactly

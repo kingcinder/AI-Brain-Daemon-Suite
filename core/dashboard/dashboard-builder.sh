@@ -32,7 +32,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 OUTPUT_FILE="$WORKSPACE/brain-dashboard.html"
 FOCUS_ID=""

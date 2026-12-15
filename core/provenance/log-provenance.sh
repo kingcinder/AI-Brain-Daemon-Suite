@@ -35,7 +35,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 PROV_DIR="${PROVENANCE_DIR:-$WORKSPACE/memory/provenance}"
 PROV_LOG="$PROV_DIR/patches.jsonl"
 

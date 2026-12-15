@@ -13,7 +13,7 @@
 # Usage: sealed-eval-run.sh <gestation-id>
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
 WOMB_SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export WOMB_SCRIPT_DIR

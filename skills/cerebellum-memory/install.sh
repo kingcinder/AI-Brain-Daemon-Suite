@@ -2,7 +2,7 @@
 # install.sh — Set up cerebellum-memory for OpenClaw
 # Usage: ./install.sh [--with-cron]
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SKILL_DIR="$(cd "$(dirname "$0")" && pwd)"
 WITH_CRON=false
 [ "$1" = "--with-cron" ] && WITH_CRON=true

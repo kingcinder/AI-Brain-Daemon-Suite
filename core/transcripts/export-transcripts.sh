@@ -30,7 +30,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$WORKSPACE/transcripts}"
 ATLAS_SESSION_DIR="${ATLAS_SESSION_DIR:-$HOME/.openclaw/agents/main/sessions}"
 ATLAS_SESSION_EXPORT="${ATLAS_SESSION_EXPORT:-}"

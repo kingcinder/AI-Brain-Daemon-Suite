@@ -6,7 +6,7 @@
 
 set -e
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 mkdir -p "$WORKSPACE/run" || exit 1

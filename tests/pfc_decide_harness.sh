@@ -24,7 +24,7 @@ fi
 
 WS=$(mktemp -d)
 mkdir -p "$WS/memory"
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 
 cat > "$WS/memory/pfc-state.json" << 'EOF'
 {"version":"1.0","lastUpdated":"","executiveLoad":0.3,

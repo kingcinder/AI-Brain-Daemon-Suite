@@ -4,7 +4,7 @@
 #   ./scripts/update-state.sh --signal <name> [--intensity <0.0-1.0>] [--source <text>]
 #   ./scripts/update-state.sh --channel <name> --set <value>
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 # Recall-only pathway; does not count as a new observation.
 if [ "${1:-}" = "--recall" ]; then

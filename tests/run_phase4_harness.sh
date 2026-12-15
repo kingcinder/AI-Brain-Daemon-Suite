@@ -32,7 +32,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 SUITE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE" "$SUITE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; case "$SUITE" in /tmp/*|/private/tmp/*) rm -rf -- "$SUITE";; *) echo "REFUSING rm -rf outside /tmp: $SUITE" >&2;; esac' EXIT
 
 mkdir -p "$WORKSPACE/memory"
 chmod +x "$SM"/*.sh 2>/dev/null || true
@@ -250,7 +250,7 @@ else
   fail "relaxed_review: deploy record file written"
 fi
 rm -f "$PROP2"
-rm -rf "$WORKSPACE2"
+case "$WORKSPACE2" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE2";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE2" >&2;; esac
 
 # ── Back-compat: no gate → deploys (unchanged Phase 3 behavior) ─────────────
 section "backcompat-no-gate"
@@ -278,7 +278,7 @@ else
   fail "no gate: content applied"
 fi
 rm -f "$PROP3"
-rm -rf "$WORKSPACE3"
+case "$WORKSPACE3" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE3";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE3" >&2;; esac
 
 # ── M1: tick script smoke test (scheduled cycle degrades gracefully) ──────
 section "M1-tick-smoke"
@@ -299,7 +299,7 @@ if ls "$WS_TICK/memory/self-mod/pipeline-runs/latest.json" >/dev/null 2>&1; then
 else
   fail "tick run writes pipeline-runs/latest.json"
 fi
-rm -rf "$WS_TICK"
+case "$WS_TICK" in /tmp/*|/private/tmp/*) rm -rf -- "$WS_TICK";; *) echo "REFUSING rm -rf outside /tmp: $WS_TICK" >&2;; esac
 
 # ── Summary ─────────────────────────────────────────────────────────────────
 echo ""

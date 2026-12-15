@@ -1,7 +1,7 @@
 #!/bin/bash
 # sync-state.sh — Generate HEARTBEAT_STATE.md for session injection
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/heartbeat-state.json"
 OUTPUT_FILE="$WORKSPACE/HEARTBEAT_STATE.md"

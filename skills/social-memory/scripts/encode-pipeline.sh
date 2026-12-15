@@ -2,7 +2,7 @@
 # encode-pipeline.sh — Social signal encoding
 # Usage: ./encode-pipeline.sh [--no-spawn]
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 # Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
 # (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
 # has not been written since. The live transcript shape is the corpus

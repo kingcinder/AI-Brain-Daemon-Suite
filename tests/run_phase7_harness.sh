@@ -34,7 +34,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 WS="$WORKSPACE"
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 mkdir -p "$WS/memory" "$WS/bin" "$WS/sessions" "$WS/atlas-src" \
          "$WS/skills/hippocampus-memory/scripts" "$WS/core/transcripts" \
          "$WS/fakehome/.openclaw/agents/main/sessions"

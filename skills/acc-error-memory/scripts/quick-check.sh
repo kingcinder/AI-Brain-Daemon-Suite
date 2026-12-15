@@ -14,7 +14,7 @@
 
 set -e
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 
 # Parse arguments
@@ -118,7 +118,7 @@ for pattern, label in low_patterns:
 
 # --- Context boost: check against active patterns ---
 # If user text matches context of an existing active pattern, boost the signal
-workspace = (os.environ.get('BRAIN_WORKSPACE') or os.environ.get('WORKSPACE') or os.path.expanduser('~/workspace/harness'))
+workspace = (os.environ.get('WORKSPACE') or os.environ.get('BRAIN_WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 state_file = os.path.join(workspace, 'memory', 'acc-state.json')
 matched_patterns = []
 try:

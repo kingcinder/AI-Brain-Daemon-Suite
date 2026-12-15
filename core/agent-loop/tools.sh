@@ -22,7 +22,7 @@ set -euo pipefail
 
 # Canonical workspace chain (split-brain fix): BRAIN_WORKSPACE > WORKSPACE > default.
 # Without this, unset WORKSPACE silently read /memory/... and returned empty.
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 
 # Documented allowlist of tools the agent loop may expose (consumed by
@@ -140,7 +140,7 @@ agent_tool_run() {
 
       # Resolve relative to WORKSPACE if not absolute
       local resolved ws
-      ws="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+      ws="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
       if [[ "$script_path" = /* ]]; then
         resolved="$script_path"
       elif [[ "$script_path" == */* ]]; then
@@ -186,7 +186,7 @@ agent_tool_run() {
 
       # Execute: capture output, return as JSON result
       local output
-      output=$(WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}" bash "$resolved" "${script_args[@]}" 2>&1 | head -c 2000) || {
+      output=$(WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}" bash "$resolved" "${script_args[@]}" 2>&1 | head -c 2000) || {
         echo "{\"tool_error\":\"run_suite_script\",\"reason\":\"exit code $?\"}"
         return 0
       }

@@ -16,13 +16,13 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
-SNAP_ROOT="${SNAPSHOT_ROOT:-$WORKSPACE/memory/snapshots}"
+_SNAP_WS="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+SNAP_ROOT="${SNAPSHOT_ROOT:-$_SNAP_WS/memory/snapshots}"
 LKG_POINTER="$SNAP_ROOT/last-known-good"
 DEFAULT_FILES=(
-  "$WORKSPACE/memory/pfc-state.json"
-  "$WORKSPACE/memory/executive-load.json"
-  "$WORKSPACE/memory/decision-queue.json"
+  "$_SNAP_WS/memory/pfc-state.json"
+  "$_SNAP_WS/memory/executive-load.json"
+  "$_SNAP_WS/memory/decision-queue.json"
 )
 
 hash_file() {
@@ -34,7 +34,7 @@ hash_file() {
 }
 
 goals_hash() {
-  local f="$WORKSPACE/memory/pfc-state.json"
+  local f="$_SNAP_WS/memory/pfc-state.json"
   if [ -f "$f" ]; then
     jq -c '[.goals[]? | select(.status=="active")]' "$f" 2>/dev/null | sha256sum | awk '{print $1}'
   else
@@ -43,7 +43,7 @@ goals_hash() {
 }
 
 inhibitions_hash() {
-  local f="$WORKSPACE/memory/pfc-state.json"
+  local f="$_SNAP_WS/memory/pfc-state.json"
   if [ -f "$f" ]; then
     jq -c '.inhibitions // []' "$f" 2>/dev/null | sha256sum | awk '{print $1}'
   else
@@ -52,7 +52,7 @@ inhibitions_hash() {
 }
 
 current_eload() {
-  local f="$WORKSPACE/memory/executive-load.json"
+  local f="$_SNAP_WS/memory/executive-load.json"
   if [ -f "$f" ]; then
     jq -r '.E // 0' "$f" 2>/dev/null || echo 0
   else

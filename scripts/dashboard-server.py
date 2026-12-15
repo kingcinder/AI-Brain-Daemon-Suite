@@ -52,7 +52,7 @@ import sys
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-WORKSPACE = os.path.expanduser(os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE") or "~/workspace/harness")
+WORKSPACE = os.path.expanduser(os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or "~/workspace/harness")
 SUITE_ROOT = os.environ.get("SUITE_ROOT") or os.path.dirname(
     os.path.dirname(os.path.abspath(__file__))
 )

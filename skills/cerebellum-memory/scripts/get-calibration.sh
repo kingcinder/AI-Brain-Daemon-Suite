@@ -1,7 +1,7 @@
 #!/bin/bash
 # get-calibration.sh — Usage: get-calibration.sh [--skill <name>] [--json]
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/cerebellum-state.json"
 mkdir -p "$(dirname "$STATE_FILE")"
 exec 200>"$STATE_FILE.lock"

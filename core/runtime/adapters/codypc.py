@@ -45,7 +45,7 @@ def _suite_root() -> Path:
 
 def _workspace_env() -> str:
     """Canonical chain BRAIN_WORKSPACE > WORKSPACE > default (split-brain fix)."""
-    return (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+    return (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
             or str(Path.home() / "workspace" / "harness"))
 
 

@@ -12,7 +12,7 @@
 import hashlib, json, os, re, sys, tempfile
 from datetime import datetime
 
-WS = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+WS = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
       or os.path.expanduser("~/workspace/harness"))
 MEM = os.path.join(WS, "memory")
 LOG = os.path.join(MEM, "immune-patrol.log")

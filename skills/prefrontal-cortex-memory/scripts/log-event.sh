@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 LOG_FILE="$WORKSPACE/memory/brain-events.jsonl"
 mkdir -p "$(dirname "$LOG_FILE")"
 EVENT="${1:-unknown}"; shift 1 2>/dev/null || true

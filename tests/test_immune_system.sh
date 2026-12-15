@@ -8,7 +8,7 @@ ok(){ if [ "$1" -eq 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAI
 bash "$ROOT/core/schema/validate-manifest.sh" "$ROOT/skills/immune-system-memory/capability-manifest.json" >/dev/null; ok $? manifest-valid
 python3 -m py_compile "$SCR"/*.py; ok $? py-compile
 bash -n "$SCR/immune-patrol.sh"; ok $? patrol-syntax
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+TMP=$(mktemp -d); trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 mkdir -p "$TMP/memory"
 # filter: missing pending fail-closed rc2
 BRAIN_WORKSPACE="$TMP" python3 "$SCR/filter-pending.py" 2>/dev/null; [ $? -eq 2 ]; ok $? filter-missing-failclosed

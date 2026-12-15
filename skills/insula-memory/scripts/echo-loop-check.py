@@ -46,7 +46,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-WORKSPACE = Path(os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+WORKSPACE = Path(os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
                  or Path.home() / "workspace" / "harness")
 MEM = WORKSPACE / "memory"
 OUT_DIR = Path(os.environ.get("ECHO_LOOP_OUT_DIR") or MEM)

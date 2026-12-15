@@ -19,7 +19,7 @@ set -euo pipefail
 PASS=0; FAIL=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WS=$(mktemp -d)
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 pass() { PASS=$((PASS + 1)); echo "  ✅ $1"; }
 fail() { FAIL=$((FAIL + 1)); echo "  ❌ $1"; }
 
@@ -94,7 +94,7 @@ if echo "$OUT" | grep -q 'No events logged yet'; then
 else
   fail "missing-file output: $OUT"
 fi
-rm -rf "$WS2"
+case "$WS2" in /tmp/*|/private/tmp/*) rm -rf -- "$WS2";; *) echo "REFUSING rm -rf outside /tmp: $WS2" >&2;; esac
 
 echo ""
 echo "─────────────────────────────────────────"

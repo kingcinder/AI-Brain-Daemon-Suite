@@ -7,7 +7,7 @@
 # V4-atlas-gen: Atlas-proposed annotation (2026-08-08) — calibration lookup is read-primary with health context awareness
 # V4-atlas-gen: Atlas-proposed annotation (2026-08-08) — calibration lookup is read-primary; system healthy (clean_streak=22, no recent failures/conflicts)
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/cerebellum-state.json"
 mkdir -p "$(dirname "$STATE_FILE")"
 exec 200>"$STATE_FILE.lock"

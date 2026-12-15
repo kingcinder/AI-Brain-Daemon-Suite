@@ -15,7 +15,7 @@
 
 set -e
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 SKILL_DIR="$(dirname "$0")/.."
 PENDING_FILE="$WORKSPACE/memory/pending-errors.json"

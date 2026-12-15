@@ -1,7 +1,7 @@
 #!/bin/bash
 # Claustrum: Load state (reader)
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/claustrum-state.json"
 STATE_MD="$WORKSPACE/CORTICAL_STATE.md"
 if [ ! -f "$STATE_FILE" ]; then

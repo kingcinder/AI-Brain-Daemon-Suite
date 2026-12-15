@@ -1,7 +1,7 @@
 #!/bin/bash
 # Hypothalamus: Load state (reader)
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/hypothalamus-state.json"
 STATE_MD="$WORKSPACE/HYPOTHALAMUS_STATE.md"

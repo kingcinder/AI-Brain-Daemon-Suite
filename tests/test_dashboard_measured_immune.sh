@@ -9,7 +9,7 @@ SCR="$ROOT/skills/immune-system-memory/scripts"
 CHECK="$SCR/dashboard-measured-check.py"
 pass=0; fail=0
 ok(){ if [ "$1" -eq 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: $2"; fi; }
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+TMP=$(mktemp -d); trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 mkdir -p "$TMP/memory/dashboard-fragments"
 NOW=$(date +%s)
 iso(){ date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }

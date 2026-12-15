@@ -27,7 +27,7 @@ FAIL=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/tests/path-compat.sh"
 WS=$(mktemp -d)
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 WS_PY="$(path_to_python "$WS")"
 # Export BOTH workspace vars: insula's update-state.sh prefers
 # OPENCLAW_WORKSPACE, everything else prefers WORKSPACE. Exporting both once

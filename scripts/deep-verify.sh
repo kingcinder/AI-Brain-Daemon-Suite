@@ -73,7 +73,7 @@ PROBE_WS="$(mktemp -d "${TMPDIR:-/tmp}/aibrain-probe.XXXXXX")"
 # Remove the self-created scratch workspace only; a caller-supplied
 # --workspace (OWN_WS=0) must survive cleanup untouched. (Note: ${OWN_WS:+…}
 # would expand for "0" too, so test the value, not emptiness.)
-trap 'rm -rf "$PROBE_WS"; [ "${OWN_WS:-0}" = 1 ] && rm -rf "$WORKSPACE"' INT TERM EXIT
+trap 'case "$PROBE_WS" in /tmp/*) rm -rf -- "$PROBE_WS";; *) echo "REFUSING rm -rf outside /tmp: $PROBE_WS" >&2;; esac; if [ "${OWN_WS:-0}" = 1 ]; then case "$WORKSPACE" in /tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; fi' INT TERM EXIT
 
 echo "── deep-verify: building no-op probe proposal (target skills/verification-memory/deep-verify-probe.md)"
 

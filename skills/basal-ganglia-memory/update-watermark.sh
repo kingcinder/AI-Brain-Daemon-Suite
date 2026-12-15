@@ -10,7 +10,7 @@
 
 set -e
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
 BRAIN_STATE_IO="$(cd "$(dirname "$0")/../../core/runtime" && pwd)" || exit 1
 export BRAIN_STATE_IO

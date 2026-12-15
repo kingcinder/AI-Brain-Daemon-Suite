@@ -3,7 +3,7 @@
 # Usage: log-event.sh --type <event_type> --signal <signal_name> [--source <module>]
 set -u
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 EVENT_LOG="$WORKSPACE/memory/brain-events.jsonl"
 
 TYPE=""; SIGNAL=""; SOURCE="verification-memory"

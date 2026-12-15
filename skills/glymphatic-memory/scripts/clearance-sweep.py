@@ -37,7 +37,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 
-WS = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
+WS = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
       or os.path.expanduser("~/workspace/harness"))
 MEM = os.path.join(WS, "memory")
 QUEUE_DIR = os.environ.get("GLYMPHATIC_QUEUE_DIR") or os.path.expanduser("~/.openclaw/queue")

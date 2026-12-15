@@ -5,7 +5,7 @@
 # Environment:
 #   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 MEMORY_DIR="$WORKSPACE/memory"
 

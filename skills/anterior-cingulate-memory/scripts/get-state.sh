@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/get-state.sh — Read raw conflict-state.json
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
 
 if [[ ! -f "$STATE_FILE" ]]; then

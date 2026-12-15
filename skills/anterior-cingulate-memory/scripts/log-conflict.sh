@@ -35,7 +35,7 @@ if ! { command -v bc >/dev/null 2>&1 && [ -x "$(command -v bc)" ]; }; then
   done
 fi
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
 source "$SKILL_DIR/scripts/conflict-state-io.sh"

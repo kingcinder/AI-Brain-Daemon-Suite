@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # visualize.sh — Terminal ASCII visualization of interoceptive state
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
 [ ! -f "$STATE_FILE" ] && echo "No state file" && exit 0

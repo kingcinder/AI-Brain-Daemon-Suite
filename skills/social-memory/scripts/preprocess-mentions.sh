@@ -3,7 +3,7 @@
 # new people/agents mentioned, trust/affinity-relevant moments, things promised.
 # Usage: preprocess-mentions.sh [--full]
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 AGENT_ID="${AGENT_ID:-main}"
 TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.openclaw/agents/$AGENT_ID/sessions}"
 OUTPUT="$WORKSPACE/memory/social-signals.jsonl"

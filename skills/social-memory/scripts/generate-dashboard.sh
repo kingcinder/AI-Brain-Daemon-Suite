@@ -14,7 +14,7 @@ if ! command -v bc >/dev/null 2>&1; then
 fi
 unset _LEGACY_BRAIN _bc
 # Canonical workspace default, same as every other organ script (X-01).
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"

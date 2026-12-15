@@ -2,7 +2,7 @@
 # preprocess-sense.sh — Extract interoceptive signals from session transcripts
 # Scans for friction, resonance, depletion, flow patterns since last watermark.
 set -euo pipefail
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/interoceptive-state.json"
 OUTPUT="$WORKSPACE/memory/pending-sense.json"

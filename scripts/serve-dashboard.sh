@@ -44,7 +44,7 @@ PY_SUITE_ROOT="$SUITE_ROOT"
 if command -v cygpath >/dev/null 2>&1; then
     PY_SUITE_ROOT="$(cygpath -aw "$SUITE_ROOT")"
 fi
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 HOST="${DASHBOARD_HOST:-127.0.0.1}"
 PORT="${DASHBOARD_PORT:-8123}"
 REFRESH_SECONDS="${DASHBOARD_REFRESH_SECONDS:-5}"

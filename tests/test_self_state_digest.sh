@@ -3,7 +3,7 @@
 # fixture state, with polarity following the fixture facts.
 set -euo pipefail
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 mkdir -p "$TMP/memory"
 cat > "$TMP/memory/helm-health.json" <<EOF
 {"epoch": 9999999999, "ts_utc": "fixture", "queue_depth": 0, "deadletter_count": 0}

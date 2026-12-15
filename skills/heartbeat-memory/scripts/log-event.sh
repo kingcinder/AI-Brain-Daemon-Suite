@@ -1,7 +1,7 @@
 #!/bin/bash
 # log-event.sh — Log heartbeat events to brain-events.jsonl
 set -e
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 LOG_FILE="$WORKSPACE/memory/brain-events.jsonl"
 mkdir -p "$(dirname "$LOG_FILE")"

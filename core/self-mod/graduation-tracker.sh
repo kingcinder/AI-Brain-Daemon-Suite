@@ -22,7 +22,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_DIR="$WORKSPACE/memory/self-mod"
 STATE_FILE="$STATE_DIR/graduation-streak.json"
 CLEAN_STREAK_TARGET="${CLEAN_STREAK_TARGET:-20}"

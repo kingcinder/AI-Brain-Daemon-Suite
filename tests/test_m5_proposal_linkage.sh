@@ -22,7 +22,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GEN="$ROOT/core/self-mod/generate-proposals-atlas.sh"
 WS=$(mktemp -d)
 WS2=$(mktemp -d)
-trap 'rm -rf "$WS" "$WS2"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac; case "$WS2" in /tmp/*|/private/tmp/*) rm -rf -- "$WS2";; *) echo "REFUSING rm -rf outside /tmp: $WS2" >&2;; esac' EXIT
 pass() { PASS=$((PASS + 1)); echo "  ✅ $1"; }
 fail() { FAIL=$((FAIL + 1)); echo "  ❌ $1"; }
 

@@ -8,7 +8,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${BRAIN_WORKSPACE:-${WORKSPACE:-$HOME/workspace/harness}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 EVENTS_FILE="$WORKSPACE/memory/brain-events.jsonl"
 
 EVENT="${1:-unknown}"
