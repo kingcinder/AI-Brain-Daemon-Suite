@@ -381,11 +381,23 @@ def _fidelity_sample(ledger: pathlib.Path, sample_size: int) -> dict[str, Any]:
                 else:
                     path, number = locator.rsplit(":", 1); number = int(number)
                 observed = fetched.get((path, source, number))
+            elif source in {"memory_md", "daily_file", "journal"}:
+                # Paraphrase preload: locator is <path>#chunk/<n>, text is
+                # "[<relpath>]\n<chunk>". Verify every chunk paragraph is
+                # present verbatim in the source file.
+                path = locator.split("#chunk/", 1)[0]
+                body = record["text"].split("\n", 1)[1] if "\n" in record["text"] else record["text"]
+                file_text = pathlib.Path(path).read_text(encoding="utf-8")
+                paras = [p.strip() for p in body.split("\n\n") if p.strip()]
+                ok = bool(paras) and all(
+                    p in file_text or p.split("\n", 1)[-1].strip() in file_text
+                    for p in paras)
+                observed = (record["text"] if ok else "", record.get("speaker_raw"), None)
             else:
                 observed = None
-        except (ValueError, TypeError, AttributeError):
+        except (ValueError, TypeError, AttributeError, OSError):
             observed = None
-        if source not in {"wiresweep", "legacy_store", "corpus"}:
+        if source not in {"wiresweep", "legacy_store", "corpus", "memory_md", "daily_file", "journal"}:
             defects.append({"seq": record["seq"], "source": source, "issue": "sample parser unavailable"})
             continue
         checked += 1

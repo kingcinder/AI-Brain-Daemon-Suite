@@ -14,6 +14,8 @@ CYCLE_FILE="$WORKSPACE/memory/executive/last-cycle.json"
 PROPOSALS_FILE="$WORKSPACE/memory/executive/goal-proposals.jsonl"
 OUTCOMES_FILE="$WORKSPACE/memory/executive/goal-outcomes.jsonl"
 mkdir -p "$FRAGMENTS_DIR"
+# Refresh live load (tracked-goals fallback in calc) so fragment never stale-zero
+bash "$WORKSPACE/core/executive-load/calc-executive-load.sh" --from-workspace --write "$LOAD_FILE" >/dev/null 2>&1 || true
 
 # ── Defaults (fragment always written; JS shows placeholder if no state) ──
 E="0.0"; BAND="—"; G="0"; Q="0"; REDUCE=false

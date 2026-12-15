@@ -42,6 +42,10 @@ while [[ $# -gt 0 ]]; do
       else
         G=0
       fi
+      # Live fallback: tracked goals in sibling workspace/goals/*/GOAL.md
+      if [ "${G:-0}" = "0" ]; then
+        G=$(ls -d "$(dirname "$WORKSPACE")"/goals/*/GOAL.md 2>/dev/null | wc -l)
+      fi
       if [ -f "$QUEUE_FILE" ]; then
         Q=$(jq 'if type=="array" then length else (.pending // .queue // []) | length end' "$QUEUE_FILE" 2>/dev/null || echo 0)
       else

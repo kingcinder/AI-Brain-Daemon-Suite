@@ -25,7 +25,12 @@ mkdir -p "$FRAGMENTS_DIR"
 [ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
 LOAD=$(jq -r '.executiveLoad // 0' "$STATE_FILE")
+# live-goals fallback: sibling tracked goals + executive-load.json
+if [ "$LOAD" = "0" ] && [ -f "$WORKSPACE/memory/executive-load.json" ]; then LOAD=$(jq -r '.E // 0' "$WORKSPACE/memory/executive-load.json"); fi
 GOALS=$(jq -c '[ (.goals // [])[] | select(.status=="active") | {description, priority}]' "$STATE_FILE")
+if [ "$GOALS" = "[]" ]; then GOALS=$(python3 -c "
+import glob,json,os
+print(json.dumps([{'description':open(p).readline().lstrip('# ').strip(),'priority':0.5} for p in sorted(glob.glob(os.path.join(os.path.dirname(os.environ.get('WORKSPACE','')),'goals','*','GOAL.md')))]))" 2>/dev/null || echo '[]'); fi
 INHIBITIONS=$(jq -c '[ (.inhibitions // [])[] | {pattern, reason}]' "$STATE_FILE")
 DECISIONS=$(jq -c '[ (.decisionLog // [])[:6][] | {context, chosen, reasoning}]' "$STATE_FILE")
 
