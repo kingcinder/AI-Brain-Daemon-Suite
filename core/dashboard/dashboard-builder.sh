@@ -95,15 +95,16 @@ REGISTRY="
 "
 
 # ── Identify agent name / avatar (cosmetic header, not skill-specific) ───────
-AGENT_NAME="Agent"; AVATAR_PATH=""
-if [ -f "$WORKSPACE/IDENTITY.md" ]; then
-    AGENT_NAME=$(grep -E "^\*\*Name:\*\*|^- \*\*Name:\*\*" "$WORKSPACE/IDENTITY.md" | head -1 | sed 's/.*Name:\*\* *//' | sed 's/`//g' | tr -d '\r')
-    AVATAR_RAW=$(grep -E "^\*\*Avatar:\*\*|^- \*\*Avatar:\*\*" "$WORKSPACE/IDENTITY.md" | head -1 | sed 's/.*Avatar:\*\* *//' | sed 's/`//g' | tr -d '\r')
+AGENT_NAME="Atlas"; AVATAR_PATH=""
+IDENTITY_FILE="$WORKSPACE/IDENTITY.md"; [ -f "$IDENTITY_FILE" ] || IDENTITY_FILE="$HOME/IDENTITY.md"
+if [ -f "$IDENTITY_FILE" ]; then
+    AGENT_NAME=$(grep -E "^\*\*Name:\*\*|^- \*\*Name:\*\*" "$IDENTITY_FILE" | head -1 | sed 's/.*Name:\*\* *//' | sed 's/`//g' | tr -d '\r')
+    AVATAR_RAW=$(grep -E "^\*\*Avatar:\*\*|^- \*\*Avatar:\*\*" "$IDENTITY_FILE" | head -1 | sed 's/.*Avatar:\*\* *//' | sed 's/`//g' | tr -d '\r' || true)
     if [ -n "$AVATAR_RAW" ]; then
         [[ "$AVATAR_RAW" == /* ]] || [[ "$AVATAR_RAW" == ~/* ]] && AVATAR_PATH="${AVATAR_RAW/#\~/$HOME}" || AVATAR_PATH="$WORKSPACE/$AVATAR_RAW"
     fi
 fi
-[ -z "$AGENT_NAME" ] && AGENT_NAME="Agent"
+[ -z "$AGENT_NAME" ] && AGENT_NAME="Atlas"
 if [ -z "$AVATAR_PATH" ] || [ ! -f "$AVATAR_PATH" ]; then
     for c in "$WORKSPACE/avatar.png" "$WORKSPACE/avatar.jpg"; do [ -f "$c" ] && AVATAR_PATH="$c" && break; done
 fi
@@ -406,9 +407,9 @@ for i in $SORTED_IDX; do
 "
         JS_SCRIPTS="${JS_SCRIPTS}
 // --- $id ---
-try {
+try { (() => {
 $FRAG_SCRIPT
-} catch (e) { console.error('[brain-dashboard] $id tab script failed:', e); }
+})(); } catch (e) { console.error('[brain-dashboard] $id tab script failed:', e); }
 "
     else
         cat >> "$OUTPUT_FILE" << INSTALLPROMPT
@@ -519,7 +520,7 @@ function renderJobSparkline(d) {
 }
 
 function pollStatus() {
-  fetch('/__daemon?t=' + Date.now(), { cache: 'no-store' })
+  fetch('/__daemon?t=' + Date.now(), { cache: 'no-store', headers: window.__DASH_TOKEN ? {'X-Dashboard-Token': window.__DASH_TOKEN} : {} })
     .then(r => r.json())
     .then(d => {
       const dot = document.getElementById('statusDot');
@@ -567,7 +568,7 @@ function pollStatus() {
     })
     .catch(() => { setStatus('statusBeat', '💓 daemon offline'); });
 
-  fetch('/__fragments?t=' + Date.now(), { cache: 'no-store' })
+  fetch('/__fragments?t=' + Date.now(), { cache: 'no-store', headers: window.__DASH_TOKEN ? {'X-Dashboard-Token': window.__DASH_TOKEN} : {} })
     .then(r => r.json())
     .then(d => {
       setStatus('statusFrags', '🧩 ' + d.count + ' fragments');
