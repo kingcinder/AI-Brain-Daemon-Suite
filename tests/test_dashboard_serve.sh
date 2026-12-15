@@ -90,10 +90,21 @@ else
     pass "on-disk dashboard file is pristine (injection is serve-time only)"
 fi
 
+# API GETs (/__dashboard_mtime, /__fragments, /__daemon) require the session
+# token (403 "token required" unauthenticated). The page load above is the
+# login-equivalent boundary: it injects window.__DASH_TOKEN and sets the
+# auth cookie. Present the token header on every API GET from here on
+# (same channel the cookie-auth section below exercises via -b).
+TOKEN=$(echo "$BODY" | sed -n 's/.*window.__DASH_TOKEN = "\([a-f0-9]*\)".*/\1/p' | head -1)
+if [ -z "$TOKEN" ]; then
+    fail "token not injected into served page (needed for authenticated API GETs)"
+fi
+AUTH=(-H "X-Dashboard-Token: $TOKEN")
+
 # ── Test 3: /__dashboard_mtime returns JSON mtime ───────────────────────
 echo "Test 3: /__dashboard_mtime returns the file's mtime"
 
-MTIME1=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/__dashboard_mtime")
+MTIME1=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__dashboard_mtime")
 if echo "$MTIME1" | jq -e '.mtime > 0' >/dev/null 2>&1; then
     pass "mtime endpoint returns positive mtime ($(echo "$MTIME1" | jq -c .))"
 else
@@ -105,7 +116,7 @@ echo "Test 4: regeneration bumps mtime (the auto-refresh trigger)"
 
 sleep 1.1  # ensure a distinct mtime
 printf '\n<!-- regenerated -->\n' >> "$TEST_WORKSPACE/brain-dashboard.html"
-MTIME2=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/__dashboard_mtime")
+MTIME2=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__dashboard_mtime")
 if [ -n "$MTIME2" ] && [ "$(echo "$MTIME1" | jq -r '.mtime')" != "$(echo "$MTIME2" | jq -r '.mtime')" ]; then
     pass "mtime changed after regeneration ($(echo "$MTIME1" | jq -r '.mtime') → $(echo "$MTIME2" | jq -r '.mtime'))"
 else
@@ -141,14 +152,14 @@ fi
 # ── Test 6: live-status endpoints ───────────────────────────────────────
 echo "Test 6: /__fragments, /__daemon, and /__regenerate endpoints"
 
-FRAGS=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/__fragments")
+FRAGS=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__fragments")
 if echo "$FRAGS" | jq -e '(.count | type) == "number" and (.fragments | type) == "array"' >/dev/null 2>&1; then
     pass "/__fragments returns fragment inventory (count=$(echo "$FRAGS" | jq -r '.count'))"
 else
     fail "/__fragments malformed: $FRAGS"
 fi
 
-DAEMON=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/__daemon")
+DAEMON=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__daemon")
 if echo "$DAEMON" | jq -e '(.heartbeat == null or (.heartbeat | type) == "object") and (.jobs | type) == "object" and (.summary | type) == "object"' >/dev/null 2>&1; then
     pass "/__daemon returns heartbeat + jobs + summary"
 else
@@ -164,7 +175,7 @@ cat > "$TEST_WORKSPACE/memory/daemon-job-history.jsonl" << 'EOF'
 {"ts":"2026-08-08T09:00:00Z","job":"verification_pass","success":false}
 {"ts":"2026-08-08T10:00:00Z","job":"verification_pass","success":true}
 EOF
-DAEMON2=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/__daemon")
+DAEMON2=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__daemon")
 if echo "$DAEMON2" | jq -e '(.jobs.history.verification_pass.runs == 3) and (.jobs.history.verification_pass.success_rate | type) == "number" and (.jobs.history.heartbeat_beat.recent | type) == "array"' >/dev/null 2>&1; then
     pass "/__daemon computes per-job success-rate history from the ledger"
 else
@@ -184,7 +195,7 @@ fi
 # on every response — an XSS reading document.cookie can't steal it, and a
 # cross-site request can't carry it. Assert the cookie flags, then prove the
 # cookie channel alone (no header) authorizes regenerate.
-SET_COOKIE=$(curl -s -D - -o /dev/null --max-time 5 "http://127.0.0.1:$PORT/__dashboard_mtime" | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: //p' | head -1)
+SET_COOKIE=$(curl -s -D - -o /dev/null --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__dashboard_mtime" | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: //p' | head -1)
 if [[ "$SET_COOKIE" == aibrain_dash_token=* ]] && [[ "$SET_COOKIE" == *HttpOnly* ]] && [[ "$SET_COOKIE" == *SameSite=Strict* ]]; then
     pass "auth cookie set with HttpOnly + SameSite=Strict"
 else
@@ -255,7 +266,7 @@ cat > "$TEST_WORKSPACE/memory/provenance/events.jsonl" << 'EOF'
 {"ts":"2026-08-07T09:00:00Z","event":"autonomy.gate.deferred","actor":"run-pipeline","detail":{"autonomy_mode":"steward_mode","review_mode":"full_review","reason":"steward_full_review_deferred"}}
 {"ts":"2026-08-08T09:00:00Z","event":"autonomy.gate.deploy_blocked","actor":"run-pipeline","detail":{"proposal":"p2","autonomy_mode":"steward_mode","review_mode":"full_review","reason":"full_review_human_approval_required"}}
 EOF
-DAEMON3=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/__daemon")
+DAEMON3=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__daemon")
 if echo "$DAEMON3" | jq -e '.autonomy.mode == "auto_mode" and .autonomy.auto == true and (.autonomy.evidence.clean_streak == 22)' >/dev/null 2>&1; then
     pass "/__daemon exposes the autonomy contract mode + evidence"
 else
@@ -277,7 +288,7 @@ fi
 cat > "$TEST_WORKSPACE/memory/self-mod/last-deferral.json" << 'EOF'
 {"deferred":true,"at":"2026-08-08T10:00:00Z","autonomy_mode":"steward_mode","review_mode":"full_review","reason":"steward_full_review_deferred"}
 EOF
-DAEMON4=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/__daemon")
+DAEMON4=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__daemon")
 if echo "$DAEMON4" | jq -e '.lastDeferral.deferred == true and .lastDeferral.autonomy_mode == "steward_mode" and .lastDeferral.review_mode == "full_review"' >/dev/null 2>&1; then
     pass "/__daemon exposes the deferral marker (cycle waited for the human)"
 else
