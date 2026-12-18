@@ -1,6 +1,6 @@
 # Insula Sense Encoding Prompt
 
-> **Note:** The insula encoding pipeline is rule-based and does not require a Juno ask for standard operation. `encode-pipeline.sh` handles signal detection automatically using regex pattern matching.
+> **Note:** The insula encoding pipeline is rule-based and does not require an Atlas ask for standard operation. `encode-pipeline.sh` handles signal detection automatically using regex pattern matching.
 >
 > This prompt is used only for **edge-case calibration** when the pipeline flags exchanges that need semantic review.
 
@@ -55,7 +55,7 @@ For each exchange that needs correction, call:
 ~/.openclaw/workspace/skills/insula-memory/scripts/update-state.sh \
   --signal <corrected_signal> \
   --intensity <0.3-0.9> \
-  --source "Juno calibration: <brief reason>"
+  --source "Atlas calibration: <brief reason>"
 ```
 
 Only call update-state.sh where the auto-detected signal is clearly wrong. If it looks right, skip it.

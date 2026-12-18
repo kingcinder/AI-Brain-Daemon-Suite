@@ -171,39 +171,104 @@ def _gap_record_error(row: dict[str, Any]) -> str | None:
     return None
 
 
-def _verify_manifests(root: pathlib.Path, expected_head: str) -> list[str]:
+def _verify_manifests(root: pathlib.Path, expected_head: str,
+                      ledger_count: int = 0,
+                      hash_by_seq: dict[int, str] | None = None) -> list[str]:
+    """Reconcile manifest index <-> manifest files <-> ledger (MW-03).
+
+    An empty/missing index over a non-empty ledger is a failure, every
+    batch-*.json on disk must be indexed, and each manifest's batch_id,
+    seq_range, hash_range, and appended count must agree with its index
+    row and with the ledger rows it claims. Seq ranges together must
+    cover the ledger exactly once.
+    """
     directory = root / "manifests"
     index = directory / "INDEX.jsonl"
+    hash_by_seq = hash_by_seq or {}
+    manifest_files = {path.name[len("batch-"):-len(".json")]
+                      for path in directory.glob("batch-*.json")} \
+        if directory.exists() else set()
     if not index.exists():
-        return ["manifest index missing"]
-    errors = []
-    indexed = []
-    seen = set()
+        if ledger_count or manifest_files:
+            return ["manifest index missing"]
+        return []
+    errors: list[str] = []
+    indexed: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    covered: dict[int, str] = {}
     with index.open("rb") as source:
         for line_no, line in enumerate(source, 1):
             try:
                 row = json.loads(line)
-                if _json(row).encode("utf-8") + b"\n" != line:
+                if not isinstance(row, dict) \
+                        or _json(row).encode("utf-8") + b"\n" != line:
                     raise ValueError("noncanonical index line")
-                if row["batch_id"] in seen:
+                batch_id = row.get("batch_id")
+                if not isinstance(batch_id, str) or not re.fullmatch(
+                        r"b\d{8}T\d{6}Z-[a-z_]+-\d{3}", batch_id):
+                    raise ValueError(f"invalid batch_id in index: {batch_id!r}")
+                if batch_id in seen:
                     raise ValueError("duplicate batch id")
-                seen.add(row["batch_id"])
-                manifest_path = directory / f"batch-{row['batch_id']}.json"
+                seen.add(batch_id)
+                manifest_path = directory / f"batch-{batch_id}.json"
                 data = manifest_path.read_bytes()
                 manifest = json.loads(data)
                 if _json(manifest).encode("utf-8") != data:
                     raise ValueError("manifest bytes are not canonical")
-                if hashlib.sha256(data).hexdigest() != row["manifest_sha256"]:
+                if hashlib.sha256(data).hexdigest() != row.get("manifest_sha256"):
                     raise ValueError("manifest sha256 mismatch")
+                if manifest.get("batch_id") != batch_id:
+                    raise ValueError("manifest batch_id differs from index row")
                 counts = manifest["input_counts"]
                 output = manifest["output_counts"]
-                accounted = output["appended"] + output["merged_into_existing"] + output["text_conflicts"]
+                accounted = output["appended"] + output["merged_into_existing"] \
+                    + output["text_conflicts"]
                 if counts["turns_extracted"] != accounted:
                     raise ValueError("turn extraction arithmetic mismatch")
+                if min(output["appended"], output["merged_into_existing"],
+                       output["text_conflicts"]) < 0:
+                    raise ValueError("negative output count")
+                hash_range = manifest.get("hash_range") or {}
+                if hash_range.get("head_hash_after") != row.get("head_hash_after"):
+                    raise ValueError("index head_hash_after differs from manifest")
+                rows_appended = output["appended"] + output["text_conflicts"]
+                if row.get("appended") != rows_appended:
+                    raise ValueError("index appended differs from manifest")
+                seq_range = manifest.get("seq_range")
+                if seq_range is None:
+                    if rows_appended:
+                        raise ValueError("manifest appended rows but has no seq_range")
+                    if hash_range.get("prev_hash_before") != hash_range.get("head_hash_after"):
+                        raise ValueError("empty batch hash_range prev != head")
+                else:
+                    first, last = seq_range.get("first"), seq_range.get("last")
+                    if not isinstance(first, int) or isinstance(first, bool) \
+                            or not isinstance(last, int) or isinstance(last, bool) \
+                            or first < 1 or last < first or last > ledger_count:
+                        raise ValueError(f"seq_range {seq_range!r} outside ledger "
+                                         f"of {ledger_count}")
+                    if last - first + 1 != rows_appended:
+                        raise ValueError("seq_range length differs from appended count")
+                    if hash_by_seq.get(last) != hash_range.get("head_hash_after"):
+                        raise ValueError("manifest head_hash_after differs from ledger")
+                    expected_prev = ZERO if first == 1 else hash_by_seq.get(first - 1)
+                    if expected_prev != hash_range.get("prev_hash_before"):
+                        raise ValueError("manifest prev_hash_before differs from ledger")
+                    for seq in range(first, last + 1):
+                        if seq in covered:
+                            raise ValueError(f"seq {seq} claimed by two manifests")
+                        covered[seq] = batch_id
                 indexed.append(row)
             except Exception as exc:
                 errors.append(f"manifests/INDEX.jsonl:{line_no}: {exc}")
-                break
+    if ledger_count and not indexed:
+        errors.append("manifest index empty over non-empty ledger")
+    for batch_id in sorted(manifest_files - seen):
+        errors.append(f"manifest not in index: batch-{batch_id}.json")
+    if ledger_count and not errors:
+        missing = [seq for seq in range(1, ledger_count + 1) if seq not in covered]
+        if missing:
+            errors.append(f"manifests do not cover ledger seqs: {missing[:10]}")
     if indexed and indexed[-1].get("head_hash_after") != expected_head:
         errors.append("latest manifest head differs from ledger head")
     return errors
@@ -316,11 +381,23 @@ def _fidelity_sample(ledger: pathlib.Path, sample_size: int) -> dict[str, Any]:
                 else:
                     path, number = locator.rsplit(":", 1); number = int(number)
                 observed = fetched.get((path, source, number))
+            elif source in {"memory_md", "daily_file", "journal"}:
+                # Paraphrase preload: locator is <path>#chunk/<n>, text is
+                # "[<relpath>]\n<chunk>". Verify every chunk paragraph is
+                # present verbatim in the source file.
+                path = locator.split("#chunk/", 1)[0]
+                body = record["text"].split("\n", 1)[1] if "\n" in record["text"] else record["text"]
+                file_text = pathlib.Path(path).read_text(encoding="utf-8")
+                paras = [p.strip() for p in body.split("\n\n") if p.strip()]
+                ok = bool(paras) and all(
+                    p in file_text or p.split("\n", 1)[-1].strip() in file_text
+                    for p in paras)
+                observed = (record["text"] if ok else "", record.get("speaker_raw"), None)
             else:
                 observed = None
-        except (ValueError, TypeError, AttributeError):
+        except (ValueError, TypeError, AttributeError, OSError):
             observed = None
-        if source not in {"wiresweep", "legacy_store", "corpus"}:
+        if source not in {"wiresweep", "legacy_store", "corpus", "memory_md", "daily_file", "journal"}:
             defects.append({"seq": record["seq"], "source": source, "issue": "sample parser unavailable"})
             continue
         checked += 1
@@ -348,7 +425,17 @@ def verify(root: pathlib.Path, anchor_log: pathlib.Path | None = None,
     gap_count, gap_head, gap_failures = _walk_chain(gaps, hash_key="gap_hash",
                                                    prev_key="prev_gap_hash")
     failures.extend(gap_failures)
-    failures.extend(_verify_manifests(root, head))
+    hash_by_seq: dict[int, str] = {}
+    if ledger.exists():
+        try:
+            with ledger.open("rb") as stream:
+                for line in stream:
+                    row = json.loads(line)
+                    if isinstance(row, dict) and isinstance(row.get("seq"), int):
+                        hash_by_seq[row["seq"]] = row.get("hash")
+        except (ValueError, UnicodeDecodeError):
+            hash_by_seq = {}
+    failures.extend(_verify_manifests(root, head, count, hash_by_seq))
     fidelity = _fidelity_sample(ledger, sample_size) if ledger.exists() and sample_size else {
         "status": "UNMEASURED", "sampled": 0, "required": sample_size, "defects": []}
     if sample_size > 0 and fidelity["status"] != "PASS":

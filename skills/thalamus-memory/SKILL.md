@@ -2,7 +2,7 @@
 name: thalamus-memory
 description: "Centralized attentional gating and signal routing for the AI Brain Suite. The thalamus receives signals from all brain skills and selectively amplifies or suppresses them based on current goals, executive load, and attentional priorities — like the thalamic reticular nucleus directing the brain's searchlight of attention. Part of the AI Brain series."
 metadata:
-  juno:
+  atlas:
     emoji: "🚦"
     tags: ["memory", "attention", "signaling", "ai-brain", "integration"]
   openclaw:
@@ -70,7 +70,7 @@ This is the attention-searchlight loop proper: cortex modulates the gate, and th
 ## Quick Start
 
 ```bash
-cd ~/.juno-brain/workspace/skills/thalamus-memory
+cd ~/workspace/harness/skills/thalamus-memory
 ./install.sh --with-cron
 
 # Check current attention state
@@ -199,7 +199,7 @@ Skills publish via the shared `publish.sh`:
 
 ```bash
 # In any skill script, instead of:
-#   ~/.juno-brain/workspace/skills/vta-memory/scripts/log-reward.sh --type social ...
+#   ~/workspace/harness/skills/vta-memory/scripts/log-reward.sh --type social ...
 #
 # Publish a signal:
 core/signaling/publish.sh \
@@ -220,14 +220,14 @@ The thalamus is the **integration hub** — it doesn't generate its own signals,
 
 ```markdown
 ## Every Session
-1. 🧠 Load memories: `~/.juno-brain/workspace/skills/hippocampus/scripts/load-core.sh`
-2. 🎭 Load emotional state: `~/.juno-brain/workspace/skills/amygdala-memory/scripts/load-emotion.sh`
-3. ⭐ Load motivation: `~/.juno-brain/workspace/skills/vta-memory/scripts/load-motivation.sh`
-4. 🎯 Load habits: `~/.juno-brain/workspace/skills/basal-ganglia-memory/load-habits.sh`
-5. 🌡️ Load felt sense: `~/.juno-brain/workspace/skills/insula-memory/scripts/load-sense.sh`
-6. ⚡ Load conflict state: `~/.juno-brain/workspace/skills/anterior-cingulate-memory/scripts/load-state.sh`
-7. 🔴 Load error patterns: `~/.juno-brain/workspace/skills/acc-error-memory/scripts/load-state.sh`
-8. 🚦 Load attention state: `~/.juno-brain/workspace/skills/thalamus-memory/scripts/gate.sh --status`
+1. 🧠 Load memories: `~/workspace/harness/skills/hippocampus/scripts/load-core.sh`
+2. 🎭 Load emotional state: `~/workspace/harness/skills/amygdala-memory/scripts/load-emotion.sh`
+3. ⭐ Load motivation: `~/workspace/harness/skills/vta-memory/scripts/load-motivation.sh`
+4. 🎯 Load habits: `~/workspace/harness/skills/basal-ganglia-memory/load-habits.sh`
+5. 🌡️ Load felt sense: `~/workspace/harness/skills/insula-memory/scripts/load-sense.sh`
+6. ⚡ Load conflict state: `~/workspace/harness/skills/anterior-cingulate-memory/scripts/load-state.sh`
+7. 🔴 Load error patterns: `~/workspace/harness/skills/acc-error-memory/scripts/load-state.sh`
+8. 🚦 Load attention state: `~/workspace/harness/skills/thalamus-memory/scripts/gate.sh --status`
 ```
 
 ## AI Brain Series

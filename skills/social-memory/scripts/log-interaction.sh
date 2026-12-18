@@ -2,7 +2,7 @@
 # log-interaction.sh — Record an interaction with a relationship
 # Usage: log-interaction.sh --id <id> --summary "..." [--trust-delta +/-0.x] [--affinity-delta +/-0.x]
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 # Recall-only pathway; no new interaction, execution or event.
 if [ "${1:-}" = "--recall" ]; then
     shift

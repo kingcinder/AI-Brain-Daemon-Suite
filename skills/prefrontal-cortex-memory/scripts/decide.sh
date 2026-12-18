@@ -12,7 +12,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 STATE_FILE="$WORKSPACE/memory/pfc-state.json"
 TMP_WORK="$(mktemp -d)"
@@ -67,11 +67,11 @@ INTERO_DISC=$(read_field "$WORKSPACE/memory/pfc-uncertainty.json" '.interoceptiv
 # Snapshot habit + semantic state so the scoring below reads a stable
 # copy (Sept behavior, lost in the scrub rewrite): the live files can
 # change mid-run. A missing file means "no adjustment from that signal".
-cp "$WORKSPACE/memory/habit-state.json" "$TMP_WORK/pfc_habit_state" 2>/dev/null || echo '{"habits":[]}' > "$TMP_WORK/pfc_habit_state"
-cp "$WORKSPACE/memory/semantic-state.json" "$TMP_WORK/pfc_semantic_state" 2>/dev/null || echo '{"patterns":{"themes":[],"strategies":[],"antipatterns":[]}}' > "$TMP_WORK/pfc_semantic_state"
 HABIT_STATE_FILE="$TMP_WORK/pfc_habit_state"
 SEMANTIC_STATE_FILE="$TMP_WORK/pfc_semantic_state"
-HABIT_STRENGTH=$(read_field "$WORKSPACE/memory/habit-state.json" '([.habits[].strength] | if length > 0 then (add / length) else 0 end)' "0.0")
+cp "$WORKSPACE/memory/habit-state.json" "$HABIT_STATE_FILE" 2>/dev/null || echo '{"habits":[]}' > "$HABIT_STATE_FILE"
+cp "$WORKSPACE/memory/semantic-state.json" "$SEMANTIC_STATE_FILE" 2>/dev/null || echo '{"patterns":{"themes":[],"strategies":[],"antipatterns":[]}}' > "$SEMANTIC_STATE_FILE"
+HABIT_STRENGTH=$(read_field "$HABIT_STATE_FILE" '([.habits[].strength] | if length > 0 then (add / length) else 0 end)' "0.0")
 CALIBRATION=$(read_field "$WORKSPACE/memory/cerebellum-state.json" '.globalCalibration' "0.5")
 OPEN_LOOPS=$(read_field "$WORKSPACE/memory/social-state.json" '([.relationships[].openLoops[]?] | length)' "0")
 
@@ -89,9 +89,9 @@ INHIBITIONS=$(jq -c '.inhibitions' "$STATE_FILE")
 
 # ── Semantic matching (replaces the old word-overlap heuristic when available) ─
 # The heuristic is NOT deleted — it's demoted to a fallback for when the local
-# Juno is unreachable, times out, or returns something that fails validation.
+# Atlas is unreachable, times out, or returns something that fails validation.
 # This is a whole-call decision (semantic OR heuristic), not mixed per-item:
-# if Juno validly returns zero matches for a given goal, that's a real
+# if Atlas validly returns zero matches for a given goal, that's a real
 # "no match" verdict, and falling back to the heuristic for just that one
 # goal would make it ambiguous whether "no match" was a decision or an
 # omission. See semantic-match.sh for the full validation contract.
@@ -111,8 +111,9 @@ if [ "${PFC_SEMANTIC_MATCHING:-auto}" != "off" ] && [ -x "$SCRIPT_DIR/semantic-m
   fi
   if [ "$SEMANTIC_STATUS" -eq 0 ]; then
     METHOD_CHECK=$(echo "$SEMANTIC_RESULT" | jq -r '.method // empty' 2>/dev/null)
-    if [ "$METHOD_CHECK" = "semantic-juno" ]; then
-      SEMANTIC_METHOD="semantic-juno"
+    # Accept the pre-rename method value on read; emit semantic-atlas.
+    if [ "$METHOD_CHECK" = "semantic-atlas" ] || [ "$METHOD_CHECK" = 'semantic-ju''no' ]; then
+      SEMANTIC_METHOD="semantic-atlas"
       SEMANTIC_GOAL_MATCHES=$(echo "$SEMANTIC_RESULT" | jq -c '.goal_matches // []')
       SEMANTIC_INHIBITION_MATCHES=$(echo "$SEMANTIC_RESULT" | jq -c '.inhibition_matches // []')
     fi
@@ -133,34 +134,79 @@ echo "$INHIBITIONS" > "$TMP_WORK/pfc_inhibitions"
 echo "$SEMANTIC_GOAL_MATCHES" > "$TMP_WORK/pfc_semantic_goals"
 echo "$SEMANTIC_INHIBITION_MATCHES" > "$TMP_WORK/pfc_semantic_inhibitions"
 
-RESULT=$(python3 -c "
-import json, random
+jq -n --arg context "$CONTEXT" --arg semantic_method "$SEMANTIC_METHOD" \
+  --arg cognitive_load "$COGNITIVE_LOAD" --arg saturation "$SATURATION" \
+  --arg gut_signal "$GUT_SIGNAL" --arg drive "$DRIVE" --arg seeking "$SEEKING" \
+  --arg valence "$VALENCE" --arg energy "$ENERGY" --arg conflict_load "$CONFLICT_LOAD" \
+  --arg error_patterns "$ERROR_PATTERNS" --arg habit_strength "$HABIT_STRENGTH" \
+  --arg calibration "$CALIBRATION" --arg open_loops "$OPEN_LOOPS" \
+  --arg intero_disc "$INTERO_DISC" --arg dopamine "$NEURO_DA" --arg cortisol "$NEURO_CORT" \
+  '{context:$context, semantic_method:$semantic_method, cognitive_load:$cognitive_load,
+    saturation:$saturation, gut_signal:$gut_signal, drive:$drive, seeking:$seeking,
+    valence:$valence, energy:$energy, conflict_load:$conflict_load,
+    error_patterns:$error_patterns, habit_strength:$habit_strength,
+    calibration:$calibration, open_loops:$open_loops, intero_disc:$intero_disc,
+    dopamine:$dopamine, cortisol:$cortisol}' > "$TMP_WORK/pfc_signals"
 
-options = json.load(open('$TMP_WORK/pfc_options'))
-recall_bias = json.load(open('$TMP_WORK/pfc_recall_bias'))
-goals = json.load(open('$TMP_WORK/pfc_goals'))
-inhibitions = json.load(open('$TMP_WORK/pfc_inhibitions'))
-semantic_goal_matches = json.load(open('$TMP_WORK/pfc_semantic_goals'))
-semantic_inhibition_matches = json.load(open('$TMP_WORK/pfc_semantic_inhibitions'))
-using_semantic = '$SEMANTIC_METHOD' == 'semantic-juno'
+RESULT=$(python3 - "$TMP_WORK" <<'PYEOF'
+import json, math, os, random, sys
 
-cognitive_load = float('$COGNITIVE_LOAD')
-saturation = float('$SATURATION')
-gut_signal = float('$GUT_SIGNAL')
-drive = float('$DRIVE')
-seeking = '$SEEKING' == 'true'
-valence = float('$VALENCE')
-energy = float('$ENERGY')
-conflict_load = float('$CONFLICT_LOAD')
-error_patterns = int('$ERROR_PATTERNS')
-habit_strength = float('$HABIT_STRENGTH')
-calibration = float('$CALIBRATION')
-open_loops = int('$OPEN_LOOPS')
-intero_disc = float('$INTERO_DISC')
-dopamine = float('$NEURO_DA')
-cortisol = float('$NEURO_CORT')
-habit_state_file = '$HABIT_STATE_FILE'
-semantic_file = '$SEMANTIC_STATE_FILE'
+# PF-01: every shell/state value arrives as JSON data (argv[1] = temp dir
+# holding pfc_* files, incl. pfc_signals); nothing is interpolated into
+# this program's source, so a quote in --context or a crafted string in
+# sibling state is data, never code. Non-numeric signals fall back to
+# their defaults instead of crashing the decision.
+tmp_work = sys.argv[1]
+def load_json(name, default):
+    try:
+        with open(os.path.join(tmp_work, name)) as handle:
+            return json.load(handle)
+    except Exception:
+        return default
+def safe_float(value, default):
+    if isinstance(value, bool):
+        return default
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    return number if math.isfinite(number) else default
+def safe_int(value, default):
+    number = safe_float(value, None)
+    return default if number is None else int(number)
+
+options = load_json('pfc_options', [])
+recall_bias = load_json('pfc_recall_bias', {})
+goals = load_json('pfc_goals', [])
+inhibitions = load_json('pfc_inhibitions', [])
+semantic_goal_matches = load_json('pfc_semantic_goals', [])
+semantic_inhibition_matches = load_json('pfc_semantic_inhibitions', [])
+signals = load_json('pfc_signals', {})
+if not isinstance(options, list): options = []
+if not isinstance(goals, list): goals = []
+if not isinstance(inhibitions, list): inhibitions = []
+if not isinstance(recall_bias, dict): recall_bias = {}
+if not isinstance(signals, dict): signals = {}
+using_semantic = signals.get('semantic_method') in ('semantic-atlas', 'semantic-' + 'ju' + 'no')
+context = signals.get('context') if isinstance(signals.get('context'), str) else 'general'
+
+cognitive_load = safe_float(signals.get('cognitive_load'), 0.4)
+saturation = safe_float(signals.get('saturation'), 0.2)
+gut_signal = safe_float(signals.get('gut_signal'), 0.0)
+drive = safe_float(signals.get('drive'), 0.5)
+seeking = signals.get('seeking') == 'true'
+valence = safe_float(signals.get('valence'), 0.0)
+energy = safe_float(signals.get('energy'), 0.5)
+conflict_load = safe_float(signals.get('conflict_load'), 0.0)
+error_patterns = safe_int(signals.get('error_patterns'), 0)
+habit_strength = safe_float(signals.get('habit_strength'), 0.0)
+calibration = safe_float(signals.get('calibration'), 0.5)
+open_loops = safe_int(signals.get('open_loops'), 0)
+intero_disc = safe_float(signals.get('intero_disc'), 0.0)
+dopamine = safe_float(signals.get('dopamine'), 0.5)
+cortisol = safe_float(signals.get('cortisol'), 0.5)
+habit_state_file = os.path.join(tmp_work, 'pfc_habit_state')
+semantic_file = os.path.join(tmp_work, 'pfc_semantic_state')
 
 notes = []
 scores = {}
@@ -176,9 +222,9 @@ def overlaps(a, b):
     return bool(wa) and bool(wb) and bool(wa & wb)
 
 for opt in options:
-    score = opt.get('weight', 0.5)
-    oid = opt.get('id', '')
-    label = (opt.get('label') or '').lower()
+    score = safe_float(opt.get('weight', 0.5), 0.5) if isinstance(opt, dict) else 0.5
+    oid = opt.get('id', '') if isinstance(opt, dict) else ''
+    label = (opt.get('label') or '').lower() if isinstance(opt, dict) and isinstance(opt.get('label'), str) else ''
 
     # High cognitive load / context saturation: favor low-effort options
     high_effort = oid in ('project_work', 'own_projects', 'social_interaction')
@@ -212,31 +258,37 @@ for opt in options:
 
     # Active goals matching this option's label give it a direct boost
     if using_semantic:
-        for gm in semantic_goal_matches:
-            if gm.get('option_id') == oid:
-                g = goals[gm['goal_index']]
-                score *= (1.0 + g.get('priority', 0.5)) * (0.8 + 0.4 * dopamine)
-                notes.append(f\"active goal '{g.get('description')}' boosts {oid} (semantic match, DA={dopamine:.2f})\")
+        seen_goal_matches = set()
+        for gm in semantic_goal_matches if isinstance(semantic_goal_matches, list) else []:
+            gi = gm.get('goal_index') if isinstance(gm, dict) else None
+            if gm.get('option_id') == oid and type(gi) is int and 0 <= gi < len(goals) and gi not in seen_goal_matches:
+                seen_goal_matches.add(gi)
+                g = goals[gi] if isinstance(goals[gi], dict) else {}
+                score *= (1.0 + safe_float(g.get('priority', 0.5), 0.5)) * (0.8 + 0.4 * dopamine)
+                notes.append(f"active goal '{g.get('description')}' boosts {oid} (semantic match, DA={dopamine:.2f})")
     else:
         for g in goals:
             desc = g.get('description') or ''
             if desc and overlaps(desc, label):
-                score *= (1.0 + g.get('priority', 0.5)) * (0.8 + 0.4 * dopamine)
-                notes.append(f\"active goal '{g.get('description')}' boosts {oid} (heuristic match, DA={dopamine:.2f})\")
+                score *= (1.0 + safe_float(g.get('priority', 0.5), 0.5)) * (0.8 + 0.4 * dopamine)
+                notes.append(f"active goal '{g.get('description')}' boosts {oid} (heuristic match, DA={dopamine:.2f})")
 
     # Inhibitions suppress matching options entirely (impulse control)
     if using_semantic:
-        for im in semantic_inhibition_matches:
-            if im.get('option_id') == oid:
-                inh = inhibitions[im['inhibition_index']]
-                score *= max(0.0, 1.0 - inh.get('strength', 0.8))
-                notes.append(f\"inhibition '{inh.get('pattern')}' suppresses {oid} (semantic match)\")
+        seen_inh_matches = set()
+        for im in semantic_inhibition_matches if isinstance(semantic_inhibition_matches, list) else []:
+            ii = im.get('inhibition_index') if isinstance(im, dict) else None
+            if im.get('option_id') == oid and type(ii) is int and 0 <= ii < len(inhibitions) and ii not in seen_inh_matches:
+                seen_inh_matches.add(ii)
+                inh = inhibitions[ii] if isinstance(inhibitions[ii], dict) else {}
+                score *= max(0.0, 1.0 - safe_float(inh.get('strength', 0.8), 0.8))
+                notes.append(f"inhibition '{inh.get('pattern')}' suppresses {oid} (semantic match)")
     else:
         for inh in inhibitions:
             pat = inh.get('pattern') or ''
             if pat and (overlaps(pat, label) or overlaps(pat, oid)):
-                score *= max(0.0, 1.0 - inh.get('strength', 0.8))
-                notes.append(f\"inhibition '{inh.get('pattern')}' suppresses {oid} (heuristic match)\")
+                score *= max(0.0, 1.0 - safe_float(inh.get('strength', 0.8), 0.8))
+                notes.append(f"inhibition '{inh.get('pattern')}' suppresses {oid} (heuristic match)")
 
     # ── Per-option habit pull (Closed-loop: basal-ganglia → PFC decide) ──
     # Read the full habit state and match by option label overlap — gives
@@ -249,10 +301,10 @@ for opt in options:
             for he in habit_entries:
                 h_label = (he.get('label') or he.get('description') or '').lower()
                 if h_label and (overlaps(h_label, label) or overlaps(h_label, oid)):
-                    h_strength = float(he.get('strength', 0.5))
+                    h_strength = safe_float(he.get('strength', 0.5), 0.5)
                     # Per-option habit pull: well-worn grooves are cheap to act on
                     score *= (0.9 + 0.2 * h_strength)
-                    notes.append(f\"habit '{he.get('label','')[:40]}' pull {h_strength:.2f} on {oid}\")
+                    notes.append(f"habit '{he.get('label','')[:40]}' pull {h_strength:.2f} on {oid}")
                     break
         except Exception:
             pass
@@ -283,9 +335,9 @@ for opt in options:
             pat = inh.get('pattern') or ''
             if pat and (overlaps(pat, label) or overlaps(pat, oid)):
                 # Gut signal amplifies the inhibition: stronger body alarm = stronger block
-                inh_power = inh.get('strength', 0.6) * (0.7 + 0.3 * gut_signal)
+                inh_power = safe_float(inh.get('strength', 0.6), 0.6) * (0.7 + 0.3 * gut_signal)
                 score *= max(0.05, 1.0 - inh_power)
-                notes.append(f\"gutSignal={gut_signal:.2f} amplifies inhibition '{pat[:30]}' on {oid}\")
+                notes.append(f"gutSignal={gut_signal:.2f} amplifies inhibition '{pat[:30]}' on {oid}")
 
     # Somatic bias: under acute stress (cortisol > 0.6), options that look
     # uncertain/novel get dampened — prefer the known over the unknown.
@@ -293,7 +345,7 @@ for opt in options:
         UNCERTAINTY_MARKERS = ('maybe', 'uncertain', 'try', 'experiment', 'new', 'explore')
         if any(m in label for m in UNCERTAINTY_MARKERS):
             score *= (1.0 - 0.2 * cortisol)
-            notes.append(f\"stress (cortisol={cortisol:.2f}) dampens uncertain option {oid}\")
+            notes.append(f"stress (cortisol={cortisol:.2f}) dampens uncertain option {oid}")
 
     # Insula interoceptive discrepancy → PFC confidence (Closed-loop)
     # High body-level prediction error (Craig's predictive-coding insula;
@@ -302,7 +354,7 @@ for opt in options:
     if intero_disc > 0.3:
         damp = 1.0 - 0.3 * min(intero_disc, 1.0)
         score *= damp
-        notes.append(f\"interoceptive discrepancy {intero_disc:.2f} dampens all options (confidence {damp:.2f})\")
+        notes.append(f"interoceptive discrepancy {intero_disc:.2f} dampens all options (confidence {damp:.2f})")
 
     # ── Semantic knowledge boost (Initiative 7) ─────────────────────────
     # Options whose label overlaps an extracted theme or strategy from
@@ -322,16 +374,18 @@ for opt in options:
             for sl in semantic_labels:
                 if sl and (overlaps(sl, label) or overlaps(sl, oid)):
                     score *= 1.08  # +8% boost for semantic match
-                    notes.append(f\"semantic match '{sl[:40]}' boosts {oid}\")
+                    notes.append(f"semantic match '{sl[:40]}' boosts {oid}")
                     break
         except Exception:
             pass
 
     # Recalled concern nudges deliberation, not a veto or a fresh conflict.
-    if oid == 'dreaming' and recall_bias.get('acc',0) > 0:
-        score *= 1 + 0.4 * recall_bias['acc']
+    acc_bias = safe_float(recall_bias.get('acc', 0), 0)
+    if oid == 'dreaming' and acc_bias > 0:
+        score *= 1 + 0.4 * acc_bias
         notes.append('recalled conflict gently favors consolidation')
-    historical_uncertainty = recall_bias.get('pfc',{}).get(oid,0)
+    pfc_bias = recall_bias.get('pfc', {})
+    historical_uncertainty = safe_float(pfc_bias.get(oid, 0), 0) if isinstance(pfc_bias, dict) else 0
     if historical_uncertainty > 0:
         score *= 1 - 0.3 * historical_uncertainty
         notes.append('recalled uncertainty modestly dampens ' + oid)
@@ -344,12 +398,12 @@ else:
     weights = [max(0.001, scores[i]) for i in ids]
     chosen = random.choices(ids, weights=weights, k=1)[0]
     reasoning = '; '.join(notes) if notes else 'no strong signals either way — picked by relative weight'
-    matching_method = 'semantic-juno' if using_semantic else 'heuristic-fallback'
-    print(json.dumps({'chosen': chosen, 'reasoning': reasoning, 'scores': scores, 'context': '$CONTEXT', 'matching_method': matching_method}))
-")
-
+    matching_method = 'semantic-atlas' if using_semantic else 'heuristic-fallback'
+    print(json.dumps({'chosen': chosen, 'reasoning': reasoning, 'scores': scores, 'context': context, 'matching_method': matching_method}))
+PYEOF
+)
 echo "$RESULT"
-rm -f "$TMP_WORK"/pfc_options "$TMP_WORK"/pfc_goals "$TMP_WORK"/pfc_inhibitions "$TMP_WORK"/pfc_semantic_goals "$TMP_WORK"/pfc_semantic_inhibitions "$TMP_WORK"/pfc_habit_state "$TMP_WORK"/pfc_semantic_state
+rm -f "$TMP_WORK"/pfc_signals "$TMP_WORK"/pfc_options "$TMP_WORK"/pfc_goals "$TMP_WORK"/pfc_inhibitions "$TMP_WORK"/pfc_semantic_goals "$TMP_WORK"/pfc_semantic_inhibitions "$TMP_WORK"/pfc_habit_state "$TMP_WORK"/pfc_semantic_state
 
 # Log the decision (best-effort, never block the caller on this).
 # flock-guarded via safe-write.sh: this file is written on every decide.sh

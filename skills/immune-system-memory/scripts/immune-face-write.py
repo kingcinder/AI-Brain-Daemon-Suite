@@ -12,12 +12,13 @@ and on demand from the heartbeat doctor. It changes nothing but the face.
 import json
 import os
 import re
+import sys
+import tempfile
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-WS = (os.environ.get("BRAIN_WORKSPACE") or os.environ.get("WORKSPACE")
-      or os.environ.get("OPENCLAW_WORKSPACE")
-      or os.path.expanduser("~/.juno-brain/workspace"))
+WS = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
+      or os.path.expanduser("~/workspace/harness"))
 MEM = os.path.join(WS, "memory")
 FACE = os.path.join(WS, "IMMUNE_STATE.md")
 PT = ZoneInfo("America/Los_Angeles")
@@ -47,8 +48,9 @@ def load_json(name):
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
-        return None
+    except Exception as e:
+        print(f"immune-face-write: CORRUPT {name} ({e}) — rendered as absent, WARNING", file=sys.stderr)
+        return {"__corrupt__": str(e)}
 
 
 def last_pulse():
@@ -82,7 +84,7 @@ def main():
                " 2026-11-24 is preserved as IMMUNE_STATE.seed-2026-11-24.md.")
     out.append("")
     if jam.get("jammed"):
-        out.append("## 🛑 IMMUNE JAM — THE SYSTEM IS JAMMED UNTIL JUNO REPAIRS IT")
+        out.append("## 🛑 IMMUNE JAM — THE SYSTEM IS JAMMED UNTIL ATLAS REPAIRS IT")
         out.append("")
         for j in jam.get("organs", []):
             out.append(f"- **{j.get('organ')}**: {j.get('cells')} immune cells accumulated "
@@ -90,6 +92,17 @@ def main():
         out.append(f"- Jammed since: {jam.get('since')}. Spawn-type organ work is deferred "
                    "while the jam holds. Only a patrol that measures these aspects at bar "
                    "clears it — no script, no hand edit, no mute.")
+        out.append("")
+    esc=(jam.get("escalation") or stations_data.get("escalation") or {})
+    if not esc and organ_cells:
+        _mx=max(int(v) for v in organ_cells.values()); _lv=min(_mx,3)
+        esc={"level":_lv,"name":["clear","yellow-green","orange","red"][_lv],"maxCells":_mx,"blocked":_lv>=3,"annoying":_lv==2}
+    if esc:
+        icon={0:"🟢",1:"🟡🟢",2:"🟠",3:"🔴"}.get(esc.get("level"),"⚪")
+        out.append(f"## {icon} IMMUNE ESCALATION: {str(esc.get('name','')).upper()} — max {esc.get('maxCells')} cell(s) (1=yellow-green, 2=orange, 3+=red)")
+        if esc.get("blocked"): out.append("**🔴 RED: Atlas is BLOCKED from non-immune-fix work until this is repaired. Daemon jobs paused except immune/dashboard. Gate ingress rejects non-immune-fix signals.**")
+        elif esc.get("annoying"):
+            for _ in range(3): out.append("**🟠 ORANGE: fix this now — gate penalizes non-immune work and this warning repeats everywhere until cells drop.**")
         out.append("")
     out.append(f"## Overall: {verdict}")
     out.append("")
@@ -105,7 +118,7 @@ def main():
     loaded = {k: v for k, v in sorted(organ_cells.items(), key=lambda kv: -kv[1]) if v}
     if loaded:
         for organ, cells in loaded.items():
-            marker = " — 🛑 JAMMED" if cells >= 3 else ""
+            marker = " — 🔴 RED/JAMMED" if cells >= 3 else (" — 🟠 ORANGE" if cells==2 else " — 🟡🟢 yellow-green")
             out.append(f"- {organ}: {cells} cell(s){marker}")
     else:
         out.append("- no cells stationed anywhere — every organ passing through clean")
@@ -121,8 +134,15 @@ def main():
     out.append(f"## Open warnings: {len(warnings)}")
     out.extend(warnings if warnings else ["- none"])
     out.append("")
-    with open(FACE, "w", encoding="utf-8") as f:
-        f.write("\n".join(out))
+    fd, tmp = tempfile.mkstemp(dir=WS, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(out)); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, FACE)
+    except BaseException:
+        try: os.unlink(tmp)
+        except OSError: pass
+        raise
     print(f"immune face written {now}: {verdict}; warnings={len(warnings)} queue={len(queued)}")
 
 

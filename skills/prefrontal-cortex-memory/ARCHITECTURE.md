@@ -23,10 +23,10 @@ state files from the scripts' actual references, and scheduling from
 | `scripts/get-state.sh` | Read memory/pfc-state.json for inspection (series get-* utility; the source script carries no header description) |
 | `scripts/goals.sh` | Manage executive goals add --description "..." [--priority 0.0-1.0] [--deadline "..."] list [--status active|complete] |
 | `scripts/inhibitions.sh` | Manage impulse-control patterns (things to resist) add --pattern "..." --reason "..." [--strength 0.0-1.0] |
-| `scripts/juno-ask.sh` | Ask Juno directly through the helm queue. |
+| `scripts/atlas-ask.sh` | Ask Atlas directly through the helm queue. |
 | `scripts/log-event.sh` | Append a timestamped event record to the shared memory/brain-events.json log (series-shared utility; the source script carries no header description) |
 | `scripts/safe-write.sh` | Flock-guarded wrapper for state-file read-modify-write cycles. |
-| `scripts/semantic-match.sh` | Ask Juno which goals/inhibitions are actually relevant to which candidate options, replacing the old bash/jq word-overlap |
+| `scripts/semantic-match.sh` | Ask Atlas which goals/inhibitions are actually relevant to which candidate options, replacing the old bash/jq word-overlap |
 | `scripts/sync-state.sh` | Render memory/pfc-state.json into the workspace PFC_STATE.md inject file (the source script carries no header description) |
 
 ## Data & State

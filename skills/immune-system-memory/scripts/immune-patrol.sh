@@ -3,9 +3,10 @@
 # run inside each heartbeat cycle (order of operations step 2, after the pulse
 # is read and before any drain or repair). Writes one verdict block to stdout
 # and appends it to the patrol log. Changes nothing. Ever.
-# Juno Moneta, 2026-11-24.
+# Atlas Moneta, 2026-11-24.
 set -u
-WS="${BRAIN_WORKSPACE:-${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.juno-brain/workspace}}}"
+WS="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE="$WS" BRAIN_WORKSPACE="$WS" OPENCLAW_WORKSPACE="$WS"
 NOW=$(date '+%Y-%m-%d %H:%M:%S %Z')
 now_epoch=$(date +%s)
 warn=0
@@ -25,7 +26,7 @@ else line "daemon process: ABSENT — WARNING"; warn=1; fi
 if pgrep -f 'helm-keeper' >/dev/null 2>&1; then line "keeper process: present"
 else line "keeper process: ABSENT — WARNING"; warn=1; fi
 # 2. Supervision (system scope; user units checked as files only)
-for u in aibrain.service helm-keeper.service; do
+for u in atlas-harness.service; do
   st=$(systemctl is-active "$u" 2>/dev/null || echo unknown)
   line "systemd $u: $st"
   [ "$st" = "active" ] || warn=1
@@ -53,10 +54,10 @@ for organ in "${!ORGAN_STATE[@]}"; do
 done
 # 4c. The spinal cord: the openclaw shim must be findable the way the
 # daemon looks for it — on the harness PATH, not just on disk.
-if PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH" command -v openclaw >/dev/null 2>&1; then
+if PATH="$HOME/.atlas-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH" command -v openclaw >/dev/null 2>&1; then
   line "spinal cord (openclaw shim): present on harness PATH"
 else line "spinal cord (openclaw shim): NOT FOUND on harness PATH — WARNING"; warn=1; fi
-# 4d. Spawn queue depth (unacked entries are undrained Juno turns)
+# 4d. Spawn queue depth (unacked entries are undrained Atlas turns)
 qd=$(~/.local/bin/openclaw drain:next --limit 200 2>/dev/null | grep -c '' || echo '?')
 line "spawn queue unacked: $qd"
 # 5. Backlogs (existence + age; growth judged across patrols in IMMUNE_STATE.md)
@@ -70,7 +71,33 @@ for f in pending-memories.json pending-emotions.json pending-held.json pending-c
   else line "backlog $f: absent"; fi
 done
 # 6. Organs enumerated
-n=$(ls "$WS/skills" | wc -l); line "organ directories enumerated: $n (heart included in Juno's count — Dither gave it to her 2026-11-24)"
+n=$(ls "$WS/skills" | wc -l); line "organ directories enumerated: $n (heart included in Atlas's count — Dither gave it to her 2026-11-24)"
+[ "$n" -ge 22 ] || { line "organ enumeration: $n < 22 expected — WARNING"; warn=1; }
+for d in "$WS"/skills/*/; do [ -f "$d/capability-manifest.json" ] || line "capability manifest missing: $(basename "$d") — WARNING"; [ -f "$d/capability-manifest.json" ] || warn=1; done
 # 6b. The heart itself, patrolled like anything else (Dither, 2026-11-24)
 age_check "$WS/memory/heartbeat-state.json" "heart (heartbeat organ state)" 93600
-if [ "$warn" -eq 0 ]; then echo "VERDICT: all aspects at bar."; else echo "VERDICT: WARNINGS OPEN — see IMMUNE_STATE.md for diagnoses."; fi
+# 6c. The measured station: every dashboard fragment parameter must be
+# measured — no unmeasured/default/never/0.00-placeholder values, and neither
+# the fragment nor its data-as-of timestamp may be stale (>15min). One
+# WARNING aspect per violating organ ("dashboard fragment <organ>"), so
+# stations-update accumulates one cell per patrol cycle in that organ:
+# 1 yellow-green, 2 orange, 3 red/jam. Scanner absence is itself a warning:
+# an unmeasured dashboard is never read as a healthy one.
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+MEASURED_CHECK="$SCRIPT_DIR/dashboard-measured-check.py"
+[ -f "$MEASURED_CHECK" ] || MEASURED_CHECK="$WS/skills/immune-system-memory/scripts/dashboard-measured-check.py"
+if [ -f "$MEASURED_CHECK" ]; then
+  frag_out=$(BRAIN_WORKSPACE="$WS" python3 "$MEASURED_CHECK" --format patrol 2>&1); frag_rc=$?
+  printf '%s\n' "$frag_out"
+  [ "$frag_rc" -eq 0 ] || warn=1
+else
+  line "dashboard fragment immune-system: measured-check scanner MISSING ($MEASURED_CHECK) — WARNING"; warn=1
+fi
+imax=$(jq -r '[.organCells[]?] | max // 0' "$WS/memory/immune-stations.json" 2>/dev/null || echo 0)
+case "$imax" in
+  0) line "immune escalation: 🟢 clear (0 cells)" ;;
+  1) line "immune escalation: 🟡🟢 YELLOW-GREEN (1 cell) — visible, fix soon" ;;
+  2) line "immune escalation: 🟠 ORANGE (2 cells) — FIX IT BEFORE RED"; line "immune escalation: 🟠 ORANGE repeats every patrol/signal/job until cells drop" ;;
+  *) line "immune escalation: 🔴 RED ($imax cells) — ATLAS BLOCKED from non-immune-fix work until repaired" ;;
+esac
+if [ "$warn" -eq 0 ]; then echo "VERDICT: all aspects at bar."; exit 0; else echo "VERDICT: WARNINGS OPEN — see IMMUNE_STATE.md for diagnoses."; exit 1; fi

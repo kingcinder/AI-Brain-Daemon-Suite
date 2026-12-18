@@ -10,7 +10,9 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
+[[ $# -eq 0 ]] || { echo "workspace-refresh.sh: unknown argument '$1'" >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 MEM="$WORKSPACE/memory"
 WS="$MEM/workspace.json"
@@ -18,7 +20,7 @@ NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 mkdir -p "$MEM"
 exec 200>"$WS.lock"
-flock 200
+flock -w "${THALAMUS_LOCK_TIMEOUT:-10}" 200 || { echo "workspace-refresh.sh: timed out waiting for lock" >&2; exit 75; }
 
 if [[ ! -f "$WS" ]]; then
     cat > "$WS" << 'EOF'
@@ -58,7 +60,7 @@ fi
 
 # ── neuromod snapshot (neutral defaults when the vector is absent) ─────
 if [[ -x "$SCRIPT_DIR/get-neuromod.sh" ]]; then
-    NEURO=$(bash "$SCRIPT_DIR/get-neuromod.sh" --json 2>/dev/null || echo "")
+    NEURO=$(bash "$SCRIPT_DIR/get-neuromod.sh" --json 200>&- 2>/dev/null || echo "")
     if [[ -n "$NEURO" ]] && jq -e '.modulators' <<< "$NEURO" > /dev/null 2>&1; then
         SNAP=$(jq -c '{drive: (.modulators.dopamine.value // 0.5),
                        arousal: (.composites.arousal // 0.5),

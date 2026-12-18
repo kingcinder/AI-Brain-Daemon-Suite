@@ -20,6 +20,12 @@ Use `well` before asserting any past fact about what Cody said, decided, or corr
 9. If `sensitive` is true, do not repeat credential-shaped text. Say the record is marked sensitive and cite it.
 10. Treat stale indexes and citations that fail `well verify-cite` as unverified. Check verifier status before describing a citation as verified.
 
+Speakers: new ingest attributes `cody`/`atlas`. Old records may carry
+legacy labels (`dither` and the predecessor assistant label); they load
+and verify as-is and are mapped to `cody`/`atlas` on read. Querying
+`--speaker cody`/`atlas` matches legacy records too, and legacy labels
+are accepted as `--speaker` values, mapping to `cody`/`atlas`.
+
 ## Commands
 
 ```sh

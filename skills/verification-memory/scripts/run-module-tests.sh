@@ -19,7 +19,7 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SUITE_ROOT="${SUITE_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 COOLDOWN_FILE="$WORKSPACE/memory/.verification-cooldowns"
 
 MODULE=""

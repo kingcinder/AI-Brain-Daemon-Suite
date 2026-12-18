@@ -12,7 +12,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 # Recall-only pathway; does not count as a new observation.
 if [ "${1:-}" = "--recall" ]; then
     shift

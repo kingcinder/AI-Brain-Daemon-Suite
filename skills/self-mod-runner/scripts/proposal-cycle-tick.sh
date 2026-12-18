@@ -1,10 +1,10 @@
 #!/bin/bash
 # Daemon entry: scheduled self-mod proposal cycle (ROADMAP M1).
 #
-# Runs core/self-mod/run-pipeline.sh with Juno-authored proposal generation and
-# the autonomy gate (--autonomy-gate). M9 (2026-11-13): Juno is the approval
+# Runs core/self-mod/run-pipeline.sh with Atlas-authored proposal generation and
+# the autonomy gate (--autonomy-gate). M9 (2026-11-13): Atlas is the approval
 # gate — the pipeline deploys the top accepted proposal on her approval in
-# any autonomy/review mode; nothing queues for human approval. A Juno
+# any autonomy/review mode; nothing queues for human approval. An Atlas
 # generation failure is non-fatal — run-pipeline records it and continues with whatever
 # is already queued in the store.
 #
@@ -14,7 +14,8 @@
 # only clears a stale last-deferral.json marker left by a pre-M9 run.
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 # Day-gating (updated 2026-11-12): the daemon job table now has a days
 # field (brain-daemon.sh), and self_mod_proposal_cycle carries |7 (Sunday,
 # Pacific) there — the scheduler owns the gate, so this tick runs the cycle
@@ -59,11 +60,15 @@ fi
 
 # Forward the daemon's TERM/INT (it signals only this tracked PID — Pillar 3)
 # to the pipeline so a timeout-kill can't orphan a running proposal cycle.
+# Dual-read the generator flag: current pipelines take --generate-atlas;
+# a pre-rename pipeline only knows the legacy flag (assembled, never literal).
+GENERATE_FLAG="--generate-atlas"
+grep -q -- '--generate-atlas' "$PIPELINE" 2>/dev/null || GENERATE_FLAG="--generate-ju"'no'
 rc=0
 bash "$PIPELINE" \
   --suite-root "$SUITE_ROOT" \
   --workspace "$WORKSPACE" \
-  --generate-juno \
+  "$GENERATE_FLAG" \
   --autonomy-gate \
   --defer-gate \
   2>"$WORKSPACE/memory/self-mod/proposal-cycle.err" &

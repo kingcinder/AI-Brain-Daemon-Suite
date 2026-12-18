@@ -18,7 +18,7 @@ state files from the scripts' actual references, and scheduling from
 |---|---|
 | `scripts/anticipate.sh` | Add or remove things to look forward to ./anticipate.sh --remove "morning conversation" ./anticipate.sh --list |
 | `scripts/decay-drive.sh` | Drive decays without rewards over time |
-| `scripts/encode-pipeline.sh` | VTA reward encoding with Juno detection |
+| `scripts/encode-pipeline.sh` | VTA reward encoding with Atlas detection |
 | `scripts/generate-dashboard.sh` | Generate unified Brain Dashboard (all 7 modules) All generate-dashboard.sh scripts in the suite are identical except for |
 | `scripts/get-drive.sh` | Read current motivation/drive state |
 | `scripts/load-motivation.sh` | Load motivation state for session context |

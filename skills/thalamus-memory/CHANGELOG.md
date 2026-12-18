@@ -2,9 +2,9 @@
 
 All notable changes to the thalamus-memory skill (bash-suite record).
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Direct scrub (seat identity now Atlas)
 
-- SKILL.md metadata block renamed metadata.hermes → metadata.juno (Juno is the seat the block describes).
+- SKILL.md metadata block is metadata.atlas (Atlas is the seat the block describes; legacy metadata key dual-read by consumers).
 
 ## [1.1.0] - 2026-11-08
 
