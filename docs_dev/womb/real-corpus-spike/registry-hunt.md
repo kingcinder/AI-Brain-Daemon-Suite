@@ -51,7 +51,7 @@ both. F: `lost+found` is empty; F: `.Trash-1000` holds no large/db files.
 ### 1. codypc NTFS volumes (C:, E:, I:; G:/H: report 0 GB, empty)
 Full metadata walks (reparse points skipped), patterns: `*registry*.db*`,
 `*genie*.db*`, any `*.db` > 500 MB, archives > 200 MB.
-- C: (`C:\Users`, `C:\data-pour`, `C:\serpent-backfill`, `C:\juno-stage`
+- C: (`C:\Users`, `C:\data-pour`, `C:\serpent-backfill`, `C:\atlas-stage`
   walked junction-safe; `C:\data-rescue` walked): only the three known
   damaged copies + 0-byte stubs. Other large DBs are other projects':
   `case-law\wa-corpus-2026-09-30.db` (5.39 GB — schema reads, holds
@@ -77,7 +77,7 @@ Full metadata walks (reparse points skipped), patterns: `*registry*.db*`,
   path, and size — no user-data backup among them.
 
 ### 3. This VM
-`find` over `~/.juno-brain` + `~/workspace`: no `*registry*.db`, no
+`find` over `~/.atlas-brain` + `~/workspace`: no `*registry*.db`, no
 `*genie*.db`; the only .db > 100 MB is a serpent backup. The VM root fs is
 7.5 GB — a 29 GB registry could not hide here regardless.
 

@@ -30,7 +30,7 @@ Stdlib-only (http.server, json, subprocess, secrets) — no pip dependencies,
 same python3 the daemon already requires.
 
 Env:
-  WORKSPACE                 default $HOME/.juno-brain/workspace
+  WORKSPACE                 default $HOME/workspace/harness
   SUITE_ROOT                repo/deployed root containing skills/ (default:
                             parent of this script's directory)
   DASHBOARD_HOST            default 127.0.0.1 (loopback only)
@@ -52,11 +52,22 @@ import sys
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-WORKSPACE = os.path.expanduser(os.environ.get("WORKSPACE", "~/.juno-brain/workspace"))
+WORKSPACE = os.path.expanduser(os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or "~/workspace/harness")
 SUITE_ROOT = os.environ.get("SUITE_ROOT") or os.path.dirname(
     os.path.dirname(os.path.abspath(__file__))
 )
-HOST = os.environ.get("DASHBOARD_HOST", "127.0.0.1")
+HOST = os.environ.get("DASHBOARD_HOST") or "127.0.0.1"
+# Host allowlist (F7, DNS-rebinding): the token is injected into the served
+# page, so anyone who can fetch the page can regenerate. A malicious site
+# resolving to 127.0.0.1 arrives with ITS hostname in Host: — reject any
+# Host that is not loopback, the configured bind host, or explicitly
+# allowed via DASHBOARD_ALLOWED_HOSTS (comma-separated, e.g. a tunnel name).
+ALLOWED_HOSTS = {"localhost", "127.0.0.1", "::1"}
+if HOST not in ("0.0.0.0", "::", "*"):
+    ALLOWED_HOSTS.add(HOST.lower())
+for _h in os.environ.get("DASHBOARD_ALLOWED_HOSTS", "").split(","):
+    if _h.strip():
+        ALLOWED_HOSTS.add(_h.strip().lower())
 PORT = int(os.environ.get("DASHBOARD_PORT", "8123"))
 REFRESH_SECONDS = int(os.environ.get("DASHBOARD_REFRESH_SECONDS", "5"))
 DASHBOARD = os.path.join(WORKSPACE, "brain-dashboard.html")
@@ -154,15 +165,47 @@ class Handler(SimpleHTTPRequestHandler):
         and would break non-browser clients (curl) that only have one.
         Comparisons are timing-safe."""
         header = self.headers.get("X-Dashboard-Token")
-        if header is not None and secrets.compare_digest(header, TOKEN):
+        # compare_digest on str raises for non-ASCII; compare bytes (F7).
+        if header is not None and secrets.compare_digest(
+                header.encode("utf-8", "replace"), TOKEN.encode()):
             return True
         cookie = self.headers.get("Cookie", "")
         for part in cookie.split(";"):
             part = part.strip()
             if part.startswith(AUTH_COOKIE_NAME + "="):
-                if secrets.compare_digest(part[len(AUTH_COOKIE_NAME) + 1:], TOKEN):
+                if secrets.compare_digest(
+                        part[len(AUTH_COOKIE_NAME) + 1:].encode("utf-8", "replace"),
+                        TOKEN.encode()):
                     return True
         return False
+    def _host_ok(self):
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host.startswith("["):  # [::1]:8123
+            host = host[1:].split("]", 1)[0]
+        elif host.count(":") == 1:
+            host = host.rsplit(":", 1)[0]
+        return host in ALLOWED_HOSTS
+
+    def _origin_ok(self):
+        # Browsers send Origin on POST; if present its host must be allowed
+        # too. Absent Origin (curl/local tooling) falls back to Host+token.
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True
+        from urllib.parse import urlparse
+        return (urlparse(origin).hostname or "").lower() in ALLOWED_HOSTS
+
+    def _security_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        # Inline script/style are the dashboard's own build shape; the
+        # load-bearing restrictions are no framing, no plugins, no
+        # off-origin loads (defense-in-depth behind the XSS escaping).
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self' 'unsafe-inline' data:; object-src 'none'; "
+            "base-uri 'none'; frame-ancestors 'none'")
+
     def _dashboard_mtime_ns(self):
         try:
             return os.stat(DASHBOARD).st_mtime_ns
@@ -172,6 +215,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _send_json(self, obj, status=200):
         body = json.dumps(obj).encode("utf-8")
         self.send_response(status)
+        self._security_headers()
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Set-Cookie", AUTH_COOKIE)
@@ -438,13 +482,17 @@ class Handler(SimpleHTTPRequestHandler):
             html = f.read()
         # Inject the auto-refresh script + token before </body>, once per
         # served page. Fall back to appending at EOF if no </body> at all.
-        if b"__dashboard_mtime" not in html:
+        # Guard on the token, not the poll path: a page mentioning
+        # __dashboard_mtime without the injected token would otherwise
+        # serve with no token and every API/regenerate call would 403.
+        if b"window.__DASH_TOKEN = " not in html or b"__dashboard_mtime" not in html:
             script = REFRESH_SCRIPT.encode()
             if b"</body>" in html:
                 html = html.replace(b"</body>", script + b"</body>", 1)
             else:
                 html = html + script
         self.send_response(200)
+        self._security_headers()
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Set-Cookie", AUTH_COOKIE)
@@ -453,7 +501,20 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(html)
 
     def do_GET(self):
+        if not self._host_ok():
+            self.send_error(403, "host not allowed")
+            return
         path = self.path.split("?")[0].rstrip("/") or "/"
+        # API payloads require the session token (cookie set by the page
+        # load, or header): fetching them cold no longer leaks daemon
+        # state to any local/LAN caller (F7). The page itself stays
+        # fetchable from an allowed Host — that is the login-equivalent
+        # boundary for this loopback/tunnel tool; do not bind 0.0.0.0
+        # on an untrusted network.
+        if path in ("/__dashboard_mtime", "/__fragments", "/__daemon") \
+                and not self._auth_ok():
+            self._send_json({"error": "forbidden — token required"}, status=403)
+            return
         if path == "/__dashboard_mtime":
             self._send_json({"mtime": self._dashboard_mtime_ns(), "file": "brain-dashboard.html"})
             return
@@ -466,14 +527,52 @@ class Handler(SimpleHTTPRequestHandler):
         if path in ("/", "/brain-dashboard.html", "/index.html"):
             self._serve_dashboard()
             return
-        # Static fallback: safe browser assets only (see SAFE_EXTENSIONS).
+        # Static fallback: safe browser assets only (see SAFE_EXTENSIONS),
+        # contained under WORKSPACE after symlink resolution, files only
+        # (no directory listings) (F7).
         ext = os.path.splitext(path)[1].lower()
         if ext not in SAFE_EXTENSIONS:
             self.send_error(404, "not a served GUI asset (extension blocked)")
             return
+        from urllib.parse import unquote
+        target = os.path.realpath(os.path.join(WORKSPACE, unquote(path).lstrip("/")))
+        root = os.path.realpath(WORKSPACE)
+        if os.path.commonpath([target, root]) != root or not os.path.isfile(target):
+            self.send_error(404, "not found")
+            return
         super().do_GET()
 
+    def do_HEAD(self):
+        # Never fall through to SimpleHTTPRequestHandler.do_HEAD: it would
+        # bypass the extension/containment gates above (F7).
+        if not self._host_ok():
+            self.send_error(403, "host not allowed")
+            return
+        path = self.path.split("?")[0].rstrip("/") or "/"
+        if path in ("/", "/brain-dashboard.html", "/index.html"):
+            target = DASHBOARD
+        elif os.path.splitext(path)[1].lower() in SAFE_EXTENSIONS:
+            from urllib.parse import unquote
+            target = os.path.realpath(os.path.join(WORKSPACE, unquote(path).lstrip("/")))
+            root = os.path.realpath(WORKSPACE)
+            if os.path.commonpath([target, root]) != root:
+                self.send_error(404, "not found")
+                return
+        else:
+            self.send_error(404, "not a served GUI asset (extension blocked)")
+            return
+        if not os.path.isfile(target):
+            self.send_error(404, "not found")
+            return
+        self.send_response(200)
+        self._security_headers()
+        self.send_header("Content-Length", str(os.path.getsize(target)))
+        self.end_headers()
+
     def do_POST(self):
+        if not self._host_ok() or not self._origin_ok():
+            self.send_error(403, "host/origin not allowed")
+            return
         path = self.path.split("?")[0].rstrip("/") or "/"
         if path == "/__regenerate":
             if not self._auth_ok():
@@ -500,13 +599,26 @@ def main():
         "(auto-refresh every %ds)" % (HOST, PORT, REFRESH_SECONDS),
         flush=True,
     )
+    # SIGTERM (systemd stop) must run the pidfile cleanup below, not leave
+    # a stale pidfile for the next start to trip over (F7).
+    import signal
+    def _term(signum, frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, _term)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        if pid_file and os.path.exists(pid_file):
-            os.remove(pid_file)
+        # Only remove the pidfile if it still names THIS process — a
+        # successor server may have replaced it (F7).
+        if pid_file:
+            try:
+                with open(pid_file) as f:
+                    if f.read().strip() == str(os.getpid()):
+                        os.remove(pid_file)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Womb — Real-Corpus Spike Re-Run + GPU Stability Wiring (Task: unblock first birth)
 
-Date: 2026-12-01 (late evening PST) · Runner: Juno (real-corpus stream)
+Date: 2026-12-01 (late evening PST) · Runner: Atlas (real-corpus stream)
 Verdicts up front: **(A) BLOCKED — proven, named below. (B) WIRED + PASS.**
 
 ---

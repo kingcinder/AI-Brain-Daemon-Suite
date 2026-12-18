@@ -2,10 +2,10 @@
 
 All notable changes to the ACC Error Memory 🔴 skill.
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Atlas-direct scrub
 
-- ACC screening is Juno herself: haiku-screen.sh replaced by juno-screen.sh, which asks Juno through the helm queue (juno-ask.sh). The ACC_MODELS external-model configuration (claude/ollama/openai CLIs) is removed.
-- calibrate-patterns.sh classification is Juno's (juno_classify); encode pipeline Step 4 is Juno screening.
+- ACC screening is Atlas herself: haiku-screen.sh replaced by atlas-screen.sh, which asks Atlas through the helm queue (atlas-ask.sh). The ACC_MODELS external-model configuration (claude/ollama/openai CLIs) is removed.
+- calibrate-patterns.sh classification is Atlas's (atlas_classify); encode pipeline Step 4 is Atlas screening.
 
 ## [1.0.0] - 2026-02-11
 

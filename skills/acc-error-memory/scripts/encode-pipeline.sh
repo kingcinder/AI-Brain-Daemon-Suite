@@ -15,7 +15,8 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 SKILL_DIR="$(dirname "$0")/.."
 PENDING_FILE="$WORKSPACE/memory/pending-errors.json"
 CALIBRATION_STATE="$WORKSPACE/memory/calibration-state.json"
@@ -143,19 +144,44 @@ trap 'exit 143' TERM
 RUN_COUNT=0
 CAL_INTERVAL=10
 if [ -f "$CALIBRATION_STATE" ]; then
-    RUN_COUNT=$(python3 -c "import json; d=json.load(open('$CALIBRATION_STATE')); print(d.get('runCount',0))")
-    CAL_INTERVAL=$(python3 -c "import json; d=json.load(open('$CALIBRATION_STATE')); print(d.get('calibrationInterval',10))")
+    # Corrupt/non-dict calibration state resets to defaults instead of
+    # crashing before the reset logic below can run. Values via argv only.
+    read -r RUN_COUNT CAL_INTERVAL <<< "$(python3 - "$CALIBRATION_STATE" << 'PY'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        d = json.load(f)
+    if not isinstance(d, dict):
+        raise ValueError("not a dict")
+    rc, iv = int(d.get('runCount', 0)), int(d.get('calibrationInterval', 10))
+except Exception:
+    rc, iv = 0, 10
+print(rc, iv if iv >= 1 else 10)
+PY
+)"
 fi
+[[ "$RUN_COUNT" =~ ^[0-9]+$ ]] || RUN_COUNT=0
+[[ "$CAL_INTERVAL" =~ ^[0-9]+$ ]] && [ "$CAL_INTERVAL" -ge 1 ] || CAL_INTERVAL=10
 RUN_COUNT=$((RUN_COUNT + 1))
 # Update runCount in state file
-python3 -c "
-import json
+python3 - "$CALIBRATION_STATE" "$RUN_COUNT" << 'PY'
+import json, os, sys
+path, run_count = sys.argv[1], int(sys.argv[2])
 try:
-    with open('$CALIBRATION_STATE') as f: d=json.load(f)
-except: d={'runCount':0,'calibrationInterval':10,'lastCalibration':None,'stats':{'calibrationRuns':0,'samplesAnalyzed':0,'regexMisses':0,'patternsAdded':0}}
-d['runCount']=$RUN_COUNT
-with open('$CALIBRATION_STATE','w') as f: json.dump(d,f,indent=2); f.write('\n')
-"
+    with open(path) as f:
+        d = json.load(f)
+    if not isinstance(d, dict):
+        raise ValueError("not a dict")
+except Exception:
+    d = {'runCount': 0, 'calibrationInterval': 10, 'lastCalibration': None,
+         'stats': {'calibrationRuns': 0, 'samplesAnalyzed': 0, 'regexMisses': 0, 'patternsAdded': 0}}
+d['runCount'] = run_count
+tmp = path + '.tmp.' + str(os.getpid())
+with open(tmp, 'w') as f:
+    json.dump(d, f, indent=2)
+    f.write('\n')
+os.replace(tmp, path)
+PY
 IS_CALIBRATION=false
 if [ $((RUN_COUNT % CAL_INTERVAL)) -eq 0 ]; then
     IS_CALIBRATION=true
@@ -187,7 +213,7 @@ if [ ! -f "$PENDING_FILE" ]; then
     exit 0
 fi
 
-TOTAL_COUNT=$(python3 -c "import json; print(len(json.load(open('$PENDING_FILE'))))")
+TOTAL_COUNT=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$PENDING_FILE")
 echo ""
 echo "Step 2: Found $TOTAL_COUNT total exchanges"
 
@@ -209,13 +235,13 @@ if [ "$IS_CALIBRATION" = true ]; then
     # Calibration outputs confirmed errors to calibration-errors.json
     "$SKILL_DIR/scripts/calibrate-patterns.sh" "$PENDING_FILE" 0.15 || echo "Calibration failed (non-fatal)"
 
-    # Use calibration results directly (skip regex + Juno screening)
+    # Use calibration results directly (skip regex + Atlas screening)
     if [ -f "$CALIB_ERRORS" ]; then
-        COUNT=$(python3 -c "import json; print(len(json.load(open('$CALIB_ERRORS'))))")
+        COUNT=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$CALIB_ERRORS")
         if [ "$COUNT" -gt 0 ]; then
             cp "$CALIB_ERRORS" "$PENDING_FILE.tmp.$$" && mv "$PENDING_FILE.tmp.$$" "$PENDING_FILE"
             echo ""
-            echo "Step 3: Using $COUNT errors from calibration (skipping regex+Juno screening)"
+            echo "Step 3: Using $COUNT errors from calibration (skipping regex+Atlas screening)"
             echo ""
             echo "Pending file: $PENDING_FILE"
             echo ""
@@ -236,19 +262,24 @@ echo "Step 3: Pre-filtering for error signals..."
 FILTERED=$("$SKILL_DIR/scripts/prefilter-exchanges.sh" "$PENDING_FILE")
 atomic_replace_pending "$FILTERED"
 
-REGEX_COUNT=$(python3 -c "import json; print(len(json.load(open('$PENDING_FILE'))))")
+REGEX_COUNT=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$PENDING_FILE")
 echo "Filtered $TOTAL_COUNT exchanges → $REGEX_COUNT candidates ($(( (TOTAL_COUNT - REGEX_COUNT) * 100 / TOTAL_COUNT ))% reduction)"
 
 # Stats (added 2026-11-25): totalScreened counts every exchange the
 # screening pass examined. No writer ever incremented it before, so the
 # organ reported 0 screened while screening ran every round.
-python3 -c "
-import json
-p = '$WORKSPACE/memory/acc-state.json'
-s = json.load(open(p))
-s.setdefault('stats', {})['totalScreened'] = s['stats'].get('totalScreened', 0) + $TOTAL_COUNT
-json.dump(s, open(p, 'w'), indent=2)
-" 2>/dev/null || true
+if ! python3 - "$WORKSPACE/memory/acc-state.json" "$TOTAL_COUNT" << 'PY'
+import json, os, sys
+p, delta = sys.argv[1], int(sys.argv[2])
+with open(p) as f:
+    s = json.load(f)
+s.setdefault('stats', {})['totalScreened'] = s['stats'].get('totalScreened', 0) + delta
+tmp = p + '.tmp.' + str(os.getpid())
+with open(tmp, 'w') as f:
+    json.dump(s, f, indent=2)
+os.replace(tmp, p)
+PY
+then echo "⚠️ stats update (totalScreened) failed" >&2; fi
 
 if [ "$REGEX_COUNT" -eq 0 ]; then
     echo "No error signals detected — nothing to analyze"
@@ -256,31 +287,36 @@ if [ "$REGEX_COUNT" -eq 0 ]; then
     exit 0
 fi
 
-# Step 4: Juno screening (Juno confirms each candidate)
+# Step 4: Atlas screening (Atlas confirms each candidate)
 echo ""
-echo "Step 4: Juno screening ($REGEX_COUNT candidates)..."
-SCREENED=$("$SKILL_DIR/scripts/juno-screen.sh" "$PENDING_FILE")
+echo "Step 4: Atlas screening ($REGEX_COUNT candidates)..."
+SCREENED=$("$SKILL_DIR/scripts/atlas-screen.sh" "$PENDING_FILE")
 atomic_replace_pending "$SCREENED"
 
-COUNT=$(python3 -c "import json; print(len(json.load(open('$PENDING_FILE'))))")
-echo "Juno confirmed $REGEX_COUNT → $COUNT errors"
+COUNT=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$PENDING_FILE")
+echo "Atlas confirmed $REGEX_COUNT → $COUNT errors"
 
 if [ "$COUNT" -eq 0 ]; then
-    echo "Juno rejected all candidates — nothing to analyze"
+    echo "Atlas rejected all candidates — nothing to analyze"
     rm -f "$PENDING_FILE"
     exit 0
 fi
 
-# Stats (added 2026-11-25): totalAnalyzed counts the exchanges Juno
+# Stats (added 2026-11-25): totalAnalyzed counts the exchanges Atlas
 # confirmed and handed to analysis. Same never-incremented defect as
 # totalScreened above.
-python3 -c "
-import json
-p = '$WORKSPACE/memory/acc-state.json'
-s = json.load(open(p))
-s.setdefault('stats', {})['totalAnalyzed'] = s['stats'].get('totalAnalyzed', 0) + $COUNT
-json.dump(s, open(p, 'w'), indent=2)
-" 2>/dev/null || true
+if ! python3 - "$WORKSPACE/memory/acc-state.json" "$COUNT" << 'PY'
+import json, os, sys
+p, delta = sys.argv[1], int(sys.argv[2])
+with open(p) as f:
+    s = json.load(f)
+s.setdefault('stats', {})['totalAnalyzed'] = s['stats'].get('totalAnalyzed', 0) + delta
+tmp = p + '.tmp.' + str(os.getpid())
+with open(tmp, 'w') as f:
+    json.dump(s, f, indent=2)
+os.replace(tmp, p)
+PY
+then echo "⚠️ stats update (totalAnalyzed) failed" >&2; fi
 
 echo ""
 echo "Step 5: $COUNT exchanges ready for analysis"

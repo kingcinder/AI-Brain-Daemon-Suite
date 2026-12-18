@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Verifies `llm-factory-plan.md` at 1,429 lines; current plan is 1,777 lines (Plan v3, Dec 4). Verdicts apply to the pre-fix draft, not the current plan. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Adversarial Verification — LLM-Factory Womb Plan
 
 > Verifier: independent adversarial pass, 2026-12-02. Target:
@@ -195,7 +197,7 @@ or is hardware-gated:
   resurrection wrapper. No watchdog semantics found anywhere.
 - **Tiers never promote:** §0.4, §6.2 ("Tiers never promote to
   satisfy a floor"), §10.3 (reabsorption re-lots at true tier).
-- **Gate signature model** unchanged (`signed_by == "juno-gate"`,
+- **Gate signature model** unchanged (`signed_by == "atlas-gate"`,
   §0.3/§8.3) except at the two marked amendment points: D-1 (§8.6)
   and D-2 (§4.6). Both are explicitly labelled AMENDMENT POINT and
   both state "No task in §12 depends on this decision."

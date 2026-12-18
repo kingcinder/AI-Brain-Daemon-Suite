@@ -44,7 +44,7 @@ CODE_CMD='powershell -NoProfile -EncodedCommand JABQAHIAbwBnAHIAZQBzAHMAUAByAGUA
 # every write is best-effort (|| true). The doctor ledger is NOT the
 # place — it is the doctor's own write path with a dedupe contract;
 # this log is the runner's.
-TUNNEL_LOG="$HOME/.juno-brain/logs/dashboard-tunnel.log"
+TUNNEL_LOG="$HOME/.atlas-brain/logs/dashboard-tunnel.log"
 BOOT_ID="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)"
 tunnel_trace() { # $1 = event, $2 = detail (key=value text)
   mkdir -p "$(dirname "$TUNNEL_LOG")" 2>/dev/null
@@ -53,7 +53,7 @@ tunnel_trace() { # $1 = event, $2 = detail (key=value text)
 
 # Step 0 — see header. A live local tunnel ssh is the tunnel; watching
 # its PID needs no route and cannot be fooled by a flap.
-ALIVE=$(pgrep -f 'ssh .* -R 127.0.0.1:18123:127.0.0.1:8123' | head -1)
+ALIVE=$(pgrep -u "$(id -u)" -f 'ssh .* -R 127.0.0.1:18123:127.0.0.1:8123' | head -1)
 if [ -n "$ALIVE" ]; then
   echo "$(date -Is) tunnel ssh $ALIVE already alive — monitoring it, not launching"
   tunnel_trace "adopt-alive" "pid=$ALIVE"

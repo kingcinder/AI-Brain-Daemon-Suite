@@ -34,7 +34,7 @@ Script: `C:\Users\cody\womb\scratch\carve\carve_p2.py` (codypc scratch).
 A "hit page" contains ≥1 pattern as raw bytes. Patterns are case-sensitive
 ASCII. Per-hit detail (page, absolute offset, page type, matched strings with
 per-page counts, first-match offset, excerpt ≤2 KB) is in
-[prellm-r2.hits.jsonl](sandbox://~/.juno-brain/workspace/docs_dev/womb/real-corpus-spike/surgery/carve/prellm-r2.hits.jsonl)
+`prellm-r2.hits.jsonl` (sidecar absent from repo — originally linked via dead `sandbox://~/.atlas-brain/…` path; link removed 2026-12-13, verdict text unchanged. Note: all 25 carve `*.hits.jsonl` sidecars are absent from the tree.)
 (8,854 lines, 18,415,060 B, SFTP-pulled from codypc and line-count-verified
 against the scan summary; max excerpt 1,662 B).
 

@@ -9,7 +9,8 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 
 PATTERN=""
 JSON_MODE=false
@@ -29,7 +30,7 @@ import json
 import os
 import sys
 
-workspace = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspace'))
+workspace = (os.environ.get('WORKSPACE') or os.environ.get('BRAIN_WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 state_file = os.path.join(workspace, 'memory', 'acc-state.json')
 pattern_filter = os.environ.get('PATTERN', '')
 json_mode = os.environ.get('JSON_MODE', 'false') == 'true'

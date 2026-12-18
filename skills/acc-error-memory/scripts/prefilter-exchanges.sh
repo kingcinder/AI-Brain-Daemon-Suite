@@ -1,6 +1,6 @@
 #!/bin/bash
 # ACC Pre-filter — Cost optimization for error analysis pipeline
-# Filters exchanges to only those containing error signals before Juno screening
+# Filters exchanges to only those containing error signals before Atlas screening
 #
 # Usage:
 #   prefilter-exchanges.sh <pending-errors.json>
@@ -18,7 +18,7 @@ if [ ! -f "$INPUT_FILE" ]; then
     exit 0
 fi
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 LEARNED_FILE="$WORKSPACE/memory/learned-patterns.json"
 
 export INPUT_FILE LEARNED_FILE

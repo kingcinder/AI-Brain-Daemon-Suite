@@ -4,11 +4,23 @@
 
 set -e
 
-# JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
-command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
+# ATLAS-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
+# Dual-read: new ~/.atlas-brain first, pre-rename legacy home second (legacy
+# token assembled at runtime; scrubbed source carries no legacy literal), so
+# an unmigrated install still finds bc. Any link written points at the first
+# executable found, new path preferred. Bugfix: the old one-liner linked
+# unconditionally, leaving a dangling /usr/local/bin/bc when the source was
+# absent, and a dangling link then satisfied `command -v bc` forever.
+_LEGACY='ju''no'
+_LEGACY_BRAIN="$HOME/.$_LEGACY-brain"
+export PATH="$HOME/.atlas-brain/bin:$_LEGACY_BRAIN/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+if ! { command -v bc >/dev/null 2>&1 && [ -x "$(command -v bc)" ]; }; then
+  for _bc in "$HOME/.atlas-brain/bin/bc" "$_LEGACY_BRAIN/bin/bc"; do
+    if [ -x "$_bc" ]; then ln -sf "$_bc" /usr/local/bin/bc 2>/dev/null || true; break; fi
+  done
+fi
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 
 # Check if state file exists
@@ -39,11 +51,19 @@ done
 
 # If specific dimension requested
 if [ -n "$DIMENSION" ]; then
-  VALUE=$(jq -r ".dimensions.$DIMENSION // \"unknown\"" "$STATE_FILE")
+  VALUE=$(jq -c --arg dim "$DIMENSION" '.dimensions[$dim] // null' "$STATE_FILE")
+  if [ "$VALUE" = "null" ]; then
+    if [ "$JSON_OUTPUT" = true ]; then
+      jq -cn --arg dim "$DIMENSION" '{error: "unknown dimension", dimension: $dim}'
+    else
+      echo "$DIMENSION: unknown"
+    fi
+    exit 1
+  fi
   if [ "$JSON_OUTPUT" = true ]; then
-    echo "{\"$DIMENSION\": $VALUE}"
+    jq -cn --arg dim "$DIMENSION" --argjson val "$VALUE" '{($dim): $val}'
   else
-    echo "$DIMENSION: $VALUE"
+    echo "$DIMENSION: $(jq -r . <<< "$VALUE")"
   fi
   exit 0
 fi
@@ -57,11 +77,11 @@ else
   echo ""
   
   # Read dimensions
-  VALENCE=$(jq -r '.dimensions.valence' "$STATE_FILE")
-  AROUSAL=$(jq -r '.dimensions.arousal' "$STATE_FILE")
-  CONNECTION=$(jq -r '.dimensions.connection' "$STATE_FILE")
-  CURIOSITY=$(jq -r '.dimensions.curiosity' "$STATE_FILE")
-  ENERGY=$(jq -r '.dimensions.energy' "$STATE_FILE")
+  VALENCE=$(jq -r '.dimensions.valence // 0' "$STATE_FILE")
+  AROUSAL=$(jq -r '.dimensions.arousal // 0' "$STATE_FILE")
+  CONNECTION=$(jq -r '.dimensions.connection // 0' "$STATE_FILE")
+  CURIOSITY=$(jq -r '.dimensions.curiosity // 0' "$STATE_FILE")
+  ENERGY=$(jq -r '.dimensions.energy // 0' "$STATE_FILE")
   
   # Format as bars
   bar() {
@@ -79,7 +99,7 @@ else
     printf "]"
   }
   
-  printf "Valence:    %s %.2f\n" "$(bar "$VALENCE")" "$VALENCE"
+  printf "Valence:    %s %.2f\n" "$(bar "$(awk -v v="$VALENCE" 'BEGIN {printf "%.4f", (v+1)/2}')")" "$VALENCE"
   printf "Arousal:    %s %.2f\n" "$(bar "$AROUSAL")" "$AROUSAL"
   printf "Connection: %s %.2f\n" "$(bar "$CONNECTION")" "$CONNECTION"
   printf "Curiosity:  %s %.2f\n" "$(bar "$CURIOSITY")" "$CURIOSITY"

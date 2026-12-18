@@ -18,7 +18,7 @@
 #   - --refresh re-deploys the five shipped targets from the repo into the
 #     existing workspace and restarts the daemon — no config change, no
 #     re-enable (use after pulling new code, e.g. a new daemon job)
-set -euo pipefail
+set -Eeuo pipefail  # -E errtrace: ERR trap must fire inside functions (F7)
 
 # ── CLI / env ──────────────────────────────────────────────────────────────
 # Non-interactive install: AIBRAIN_NONINTERACTIVE=1 or --yes skips the manual
@@ -163,6 +163,7 @@ deploy_workspace() {
     find "$WS/skills" -name "*.sh" -exec chmod +x {} \;
     find "$WS/core" -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
     find "$WS/tests" -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
+    find "$WS/scripts" -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
 }
 
 # ── systemd --user availability ─────────────────────────────────────────────
