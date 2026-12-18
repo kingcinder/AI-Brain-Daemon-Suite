@@ -116,6 +116,27 @@ SWEEP_OUTER_TIMEOUT=$((GATE_TIMEOUT + 600))
 # ISOLATED_EXTRA_ENV, set by this script itself (job-table gate flag) —
 # never inherited from the caller.
 ISOLATED_EXTRA_ENV=()
+# Isolated PATH: fixed system dirs plus the directories of the operator's
+# resolved bc/jq/python3. Declared tests legitimately need those tools, and
+# on CI python3 (with pytest/torch for womb fixtures) lives in a
+# hosted-toolcache dir outside the system PATH — stripping it made the
+# candidate sweep fail on missing tools, not on the proposal. Only dirs of
+# tools resolved by this trusted process are added, never caller PATH
+# wholesale, and never a relative entry.
+ISOLATED_PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+for _tool in bc jq python3; do
+  _resolved=$(command -v "$_tool" 2>/dev/null || true)
+  case "$_resolved" in
+    /*/*)
+      _dir=${_resolved%/*}
+      case ":$ISOLATED_PATH:" in
+        *":$_dir:"*) ;;
+        *) ISOLATED_PATH="$_dir:$ISOLATED_PATH" ;;
+      esac
+      ;;
+  esac
+done
+unset _tool _resolved _dir
 run_isolated() {
   local cwd="$1" ws="$2" tmo="$3"
   shift 3
@@ -130,7 +151,7 @@ run_isolated() {
   (
     cd "$cwd" && "${prefix[@]}" \
       env -i \
-        PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+        PATH="$ISOLATED_PATH" \
         HOME="$ws/home" \
         TMPDIR="$ws/tmp" \
         WORKSPACE="$ws" \

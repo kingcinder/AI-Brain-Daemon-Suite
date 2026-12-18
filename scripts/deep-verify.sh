@@ -135,6 +135,11 @@ else
   # about to delete with PROBE_WS — surface its tail or a rejection is
   # undiagnosable from deep-verify output alone.
   if [ -s "$ERR_LOG" ]; then
+    # Every failing declared test by name first (the tail alone truncates
+    # the list when many fail), then the tail for context.
+    echo "   --- failing declared tests ---" >&2
+    grep -E '^FAIL  ' "$ERR_LOG" >&2 || echo "   (none named in stderr)" >&2
+    grep -E '^verification: ' "$ERR_LOG" >&2 || true
     echo "   --- evaluate-proposal stderr (tail) ---" >&2
     tail -40 "$ERR_LOG" >&2
     echo "   --- end evaluate-proposal stderr ---" >&2
