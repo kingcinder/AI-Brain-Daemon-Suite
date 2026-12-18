@@ -17,7 +17,7 @@ set -euo pipefail
 
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 PROP_DIR="$WORKSPACE/memory/self-mod/proposals"
 TOP_K=""
 
@@ -75,7 +75,7 @@ fi
 
 # ── Score each proposal against goals ───────────────────────────────────────
 RESULT=$(python3 - "$GOALS" "$DA" "$CORTISOL" "$TOP_K" "${PROP_FILES[@]}" <<'PYEOF'
-import json, sys, re
+import json, math, sys, re
 from pathlib import Path
 
 goals_json = json.loads(sys.argv[1]) if sys.argv[1] != "[]" else []
@@ -123,7 +123,11 @@ for fp in prop_files:
     error_rate = float((p.get("estimated_components") or {}).get("error_rate", 0.15) or 0.15)
     stress_penalty = cortisol * error_rate * 0.3  # high cortisol + high risk = bigger penalty
     da_boost = (da - 0.5) * ga * 0.2  # DA above baseline amplifies aligned proposals
-    final_u = max(0, min(1.0, base_u + ga * 0.2 + da_boost - stress_penalty))
+    _raw_u = base_u + ga * 0.2 + da_boost - stress_penalty
+    # NaN clamp would silently become 1.0 (perfect utility).
+    final_u = max(0, min(1.0, _raw_u)) if math.isfinite(_raw_u) else 0.0
+    if not math.isfinite(base_u):
+        base_u = 0.0
     ranked.append({
         "proposal_id": pid,
         "module": module,

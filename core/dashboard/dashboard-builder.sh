@@ -32,7 +32,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 OUTPUT_FILE="$WORKSPACE/brain-dashboard.html"
 FOCUS_ID=""
@@ -67,30 +67,44 @@ trap 'rm -f "$OUTPUT_FILE"' EXIT
 
 # ── Static registry of known AI Brain Series tabs ────────────────────────────
 # order|id|label|icon|install_slug
+# 22-organ roster (2026-12-14): original 19 + womb-memory, memory-well,
+# mnemonic-membrane. Every organ has a generate-dashboard.sh fragment writer.
 REGISTRY="
+5|immuneSystem|Immune System|🛡️|immune-system-memory
 10|hippocampus|Memory|🧠|hippocampus-memory
+12|executive|Governance|🎛️|executive-function
 15|prefrontal|Executive|🧭|prefrontal-cortex-memory
 20|amygdala|Emotions|🎭|amygdala-memory
 30|vta|Drive|⭐|vta-memory
 40|basal|Habits|🎯|basal-ganglia-memory
 50|acc_error|Errors|🔴|acc-error-memory
+55|self_mod|Self-Mod|🛠️|self-mod-runner
 60|acc_conflict|Conflicts|⚡|anterior-cingulate-memory
 70|insula|Sense|🌡️|insula-memory
+72|hypothalamus|Homeostasis|🌡️|hypothalamus-memory
 75|heartbeat|Pulse|💓|heartbeat-memory
+80|thalamus|Thalamus|🚦|thalamus-memory
 85|social|Social|🫂|social-memory
+88|claustrum|Binding|🧩|claustrum-memory
+90|glymphatic|Clearance|🌊|glymphatic-memory
 95|cerebellum|Precision|🎚️|cerebellum-memory
+96|verification|Verification|🩺|verification-memory
+97|memory_well|Memory Well|🕳️|memory-well
+98|mnemonic|Membrane|🪞|mnemonic-membrane
+99|womb|Womb|🤰|womb-memory
 "
 
 # ── Identify agent name / avatar (cosmetic header, not skill-specific) ───────
-AGENT_NAME="Agent"; AVATAR_PATH=""
-if [ -f "$WORKSPACE/IDENTITY.md" ]; then
-    AGENT_NAME=$(grep -E "^\*\*Name:\*\*|^- \*\*Name:\*\*" "$WORKSPACE/IDENTITY.md" | head -1 | sed 's/.*Name:\*\* *//' | sed 's/`//g' | tr -d '\r')
-    AVATAR_RAW=$(grep -E "^\*\*Avatar:\*\*|^- \*\*Avatar:\*\*" "$WORKSPACE/IDENTITY.md" | head -1 | sed 's/.*Avatar:\*\* *//' | sed 's/`//g' | tr -d '\r')
+AGENT_NAME="Atlas"; AVATAR_PATH=""
+IDENTITY_FILE="$WORKSPACE/IDENTITY.md"; [ -f "$IDENTITY_FILE" ] || IDENTITY_FILE="$HOME/IDENTITY.md"
+if [ -f "$IDENTITY_FILE" ]; then
+    AGENT_NAME=$(grep -E "^\*\*Name:\*\*|^- \*\*Name:\*\*" "$IDENTITY_FILE" | head -1 | sed 's/.*Name:\*\* *//' | sed 's/`//g' | tr -d '\r')
+    AVATAR_RAW=$(grep -E "^\*\*Avatar:\*\*|^- \*\*Avatar:\*\*" "$IDENTITY_FILE" | head -1 | sed 's/.*Avatar:\*\* *//' | sed 's/`//g' | tr -d '\r' || true)
     if [ -n "$AVATAR_RAW" ]; then
         [[ "$AVATAR_RAW" == /* ]] || [[ "$AVATAR_RAW" == ~/* ]] && AVATAR_PATH="${AVATAR_RAW/#\~/$HOME}" || AVATAR_PATH="$WORKSPACE/$AVATAR_RAW"
     fi
 fi
-[ -z "$AGENT_NAME" ] && AGENT_NAME="Agent"
+[ -z "$AGENT_NAME" ] && AGENT_NAME="Atlas"
 if [ -z "$AVATAR_PATH" ] || [ ! -f "$AVATAR_PATH" ]; then
     for c in "$WORKSPACE/avatar.png" "$WORKSPACE/avatar.jpg"; do [ -f "$c" ] && AVATAR_PATH="$c" && break; done
 fi
@@ -277,7 +291,7 @@ else
 fi
 
 
-# ── Juno link indicator: DATA-PLANE probe, never control-plane status ──────
+# ── Atlas link indicator: DATA-PLANE probe, never control-plane status ──────
 # The link state baked into the status bar below comes ONLY from the
 # heartbeat card's cached probe artifact (heartbeat-check-latest.json):
 # its dashboard_tunnel check verifies the path end-to-end FROM codypc
@@ -286,15 +300,15 @@ fi
 # The builder never probes and never SSHes — it reads the cached result
 # and its timestamp. Fresh (<=35m) pass = UP/green, fresh fail =
 # DOWN/red, anything older or unreadable = UNKNOWN/amber, never green.
-# JUNO_LINK_PROBE_FILE overrides the artifact path (fixture testing).
-JUNO_LINK_PROBE_FILE="${JUNO_LINK_PROBE_FILE:-$HOME/workspace/memory-backups/heartbeat-check-latest.json}"
-read -r LINK_STATE LINK_DOT LINK_TIME <<< "$(JUNO_LINK_PROBE_FILE="$JUNO_LINK_PROBE_FILE" python3 - <<'PYEOF'
+# ATLAS_LINK_PROBE_FILE overrides the artifact path (fixture testing).
+ATLAS_LINK_PROBE_FILE="${ATLAS_LINK_PROBE_FILE:-$HOME/workspace/memory-backups/heartbeat-check-latest.json}"
+read -r LINK_STATE LINK_DOT LINK_TIME <<< "$(ATLAS_LINK_PROBE_FILE="$ATLAS_LINK_PROBE_FILE" python3 - <<'PYEOF'
 import json, os, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 PT = ZoneInfo("America/Los_Angeles")
 try:
-    d = json.load(open(os.environ["JUNO_LINK_PROBE_FILE"]))
+    d = json.load(open(os.environ["ATLAS_LINK_PROBE_FILE"]))
     raw = d.get("ran_at", "")
     naive = datetime.strptime(raw.rsplit(" ", 1)[0], "%Y-%m-%d %H:%M:%S")
     when = naive.replace(tzinfo=PT)
@@ -313,9 +327,9 @@ except Exception:
 PYEOF
 )"
 case "$LINK_STATE" in
-  up)   LINK_TEXT="🔗 Juno link UP · probe $LINK_TIME" ;;
-  down) LINK_TEXT="🔗 Juno link DOWN · probe $LINK_TIME" ;;
-  *)    LINK_TEXT="🔗 Juno link unknown — last probe $LINK_TIME" ;;
+  up)   LINK_TEXT="🔗 Atlas link UP · probe $LINK_TIME" ;;
+  down) LINK_TEXT="🔗 Atlas link DOWN · probe $LINK_TIME" ;;
+  *)    LINK_TEXT="🔗 Atlas link unknown — last probe $LINK_TIME" ;;
 esac
 
 cat >> "$OUTPUT_FILE" << HEADER
@@ -335,7 +349,7 @@ cat >> "$OUTPUT_FILE" << HEADER
         <div class="statusbar-item"><span id="statusHealth">✅ —</span></div>
         <div class="statusbar-item" id="statusAutoWrap" title="autonomy contract mode (deep-brain-kernel.py --autonomy)"><span id="statusAuto"><span class="autonomy-pill steward">🛡 steward</span></span></div>
         <div class="statusbar-item" id="statusDeferWrap" title="weekly self-mod cycle deferral"><span id="statusDefer">⏸ cycle —</span></div>
-        <div class="statusbar-item" id="statusLinkWrap" title="Juno link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT</span></div>
+        <div class="statusbar-item" id="statusLinkWrap" title="Atlas link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT</span></div>
         <button class="regen-btn" id="regenBtn" title="Run every skill's sync-state.sh, then rebuild the dashboard">🔄 Regenerate</button>
     </div>
 
@@ -393,9 +407,9 @@ for i in $SORTED_IDX; do
 "
         JS_SCRIPTS="${JS_SCRIPTS}
 // --- $id ---
-try {
+try { (() => {
 $FRAG_SCRIPT
-} catch (e) { console.error('[brain-dashboard] $id tab script failed:', e); }
+})(); } catch (e) { console.error('[brain-dashboard] $id tab script failed:', e); }
 "
     else
         cat >> "$OUTPUT_FILE" << INSTALLPROMPT
@@ -506,7 +520,7 @@ function renderJobSparkline(d) {
 }
 
 function pollStatus() {
-  fetch('/__daemon?t=' + Date.now(), { cache: 'no-store' })
+  fetch('/__daemon?t=' + Date.now(), { cache: 'no-store', headers: window.__DASH_TOKEN ? {'X-Dashboard-Token': window.__DASH_TOKEN} : {} })
     .then(r => r.json())
     .then(d => {
       const dot = document.getElementById('statusDot');
@@ -554,7 +568,7 @@ function pollStatus() {
     })
     .catch(() => { setStatus('statusBeat', '💓 daemon offline'); });
 
-  fetch('/__fragments?t=' + Date.now(), { cache: 'no-store' })
+  fetch('/__fragments?t=' + Date.now(), { cache: 'no-store', headers: window.__DASH_TOKEN ? {'X-Dashboard-Token': window.__DASH_TOKEN} : {} })
     .then(r => r.json())
     .then(d => {
       setStatus('statusFrags', '🧩 ' + d.count + ' fragments');

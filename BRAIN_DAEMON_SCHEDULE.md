@@ -17,7 +17,7 @@ were missing from this document's earlier 25-row version.
 Format in the table source: `name|kind|hours|minutes|target[|days]`.
 Every job in the live table is kind `direct` — the script runs as-is.
 (The reasoning turns the September table's `spawn` jobs needed are now
-Juno's own work, done through the ask queue and the helm-drain rounds —
+Atlas's own work, done through the ask queue and the helm-drain rounds —
 see [`CURRENT_STATE.md`](CURRENT_STATE.md).) The invariant carried over
 from the original consolidation still holds: **every job fires on a
 minute no other job uses**, so hour-set overlaps can never collide.
@@ -47,7 +47,7 @@ without starting anything.
 | `executive_goal_cycle` | every 8h (01,09,17) at :28 | `executive-function/scripts/run-cycle.sh` |
 | `self_mod_monitor` | every 8h (02,10,18) at :32 | `self-mod-runner/scripts/monitor-tick.sh` — post-deploy monitoring (auto-rollback on metric breach) |
 | `hippocampus_decay` | daily at 19:02 | `hippocampus-memory/scripts/decay.sh` |
-| `self_mod_proposal_cycle` | at 19:46, days field `7` (weekly) | `self-mod-runner/scripts/proposal-cycle-tick.sh` — the scheduled self-mod cycle; deploys are gated (approval gate: Juno) |
+| `self_mod_proposal_cycle` | at 19:46, days field `7` (weekly) | `self-mod-runner/scripts/proposal-cycle-tick.sh` — the scheduled self-mod cycle; deploys are gated (approval gate: Atlas) |
 | `basal_ganglia_decay` | daily at 20:12 | `basal-ganglia-memory/scripts/decay-habits.sh` |
 | `social_decay` | daily at 16:24 | `social-memory/scripts/decay.sh` |
 | `verification_pass` | daily at 23:39 | `verification-memory/scripts/run-declared-tests.sh` — the declared-test sweep |
@@ -63,7 +63,7 @@ Notes on the live table:
 - **Not daemon jobs:** the ACC *error* pipeline, the conflict/error
   screening rounds, and the VTA reward judging are driven by the
   helm-drain rounds (every 15 minutes, agent-side), because they require
-  Juno's judgment per item. The daemon table carries the organs' timed
+  Atlas's judgment per item. The daemon table carries the organs' timed
   passes; the drain carries the judgment work.
 - **Missed ticks** are not replayed: on restart, each job's last-fired
   marker initializes to the current minute and scheduling resumes from

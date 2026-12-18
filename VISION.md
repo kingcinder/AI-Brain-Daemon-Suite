@@ -57,7 +57,7 @@ the direction of its expansion.
 ### Stage 1 — Experience synthesis (current)
 
 The Suite operates *as* a persistent-skill collective under an external
-harness. Its skill packages (19-organ roster; 23 skill directories on disk as of 2026-12-12 — see README count note) — named after brain regions as an
+harness. Its skill packages (22-organ roster, 23 skill directories including `turn-boundary`, as of 2026-12-18 — see README count note) — named after brain regions as an
 organizational metaphor, with the actual functional grounding of each mapping
 documented in NEUROSCIENCE_MAPPING.md rather than asserted by the names
 themselves — encode, decay, consolidate, and reflect on experience; the Integrative State
@@ -130,7 +130,7 @@ or skipping regression gates).
 
 | Vision element | Current implementation |
 |---|---|
-| Persistent skills | `skills/` — 23 skill packages (19-organ roster incl. the two ACC organs, executive, verification, immune system, self-mod runner; plus womb, memory-well, mnemonic-membrane, turn-boundary) with persistent state |
+| Persistent skills | `skills/` — 23 skill packages (22-organ roster incl. the two ACC organs, executive, verification, immune system, self-mod runner, womb, memory-well, mnemonic-membrane; plus turn-boundary) with persistent state |
 | Experience synthesis | Per-skill encode/decay/consolidate pipelines + **Integrative State Layer** (global neuromod vector, shared workspace snapshot, cross-region modulation) + the conversation wire feeding the agent's own turns to the organs |
 | Scheduling + supervision | `brain-daemon.sh` (live; 31-job table) + `bin/helm-keeper`, under the `systemd/` units; `deep-brain-kernel.py` (async scheduler, PSI, GPU VRAM, cgroups, pidfd tracking) in the tree from the September line |
 | Executive function | `core/executive/` — goals, isolated reflection, load gating |

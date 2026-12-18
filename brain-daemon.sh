@@ -16,15 +16,15 @@
 #
 # TWO JOB KINDS — this distinction is load-bearing, not cosmetic:
 #   direct — the script is fully self-contained (decay/refine math, or a
-#            script that already does its own Juno ask and degrades
+#            script that already does its own Atlas ask and degrades
 #            gracefully, like insula's rule-based encoder, ACC-conflict's
-#            Juno ask via juno-ask.sh, or heartbeat's beat.sh). The
+#            Atlas ask via atlas-ask.sh, or heartbeat's beat.sh). The
 #            daemon just runs it.
 #   spawn  — the job's real work needs an actual reasoning agent turn over
 #            free text (deciding what's memory-worthy, what's an emotion,
 #            what's a conflict). These skills' encode-pipeline.sh scripts
 #            only do mechanical phase-1 staging and then hand the rest to
-#            Juno — there is no phase 2 without her. This
+#            Atlas — there is no phase 2 without her. This
 #            daemon does NOT invent that reasoning step in bash. It shells
 #            out to `openclaw sessions:spawn --task "..."`, reusing the
 #            exact task text each skill's own install.sh already used for
@@ -37,7 +37,7 @@
 # down. On startup, every job's "last fired" marker is initialized to now, so
 # scheduling resumes cleanly from the next real match going forward. This
 # avoids a thundering herd of encoding jobs (several of them waiting on
-# Juno queue turns) all firing at once right after a restart.
+# Atlas queue turns) all firing at once right after a restart.
 #
 # USAGE:
 #   brain-daemon.sh              # run the daemon (systemd calls this)
@@ -45,19 +45,20 @@
 #                                  every script path exists, then exit 0
 #                                  without starting the loop
 #
-# ENV: WORKSPACE (standard across the whole suite, default ~/.openclaw/workspace)
+# ENV: BRAIN_WORKSPACE, else WORKSPACE (standard across the whole suite,
+# default ~/workspace/harness — the live harness home bootstrap/systemd pin)
 
 set -u
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
-# Suite scripts split across both env names (WORKSPACE / OPENCLAW_WORKSPACE).
-# The daemon is the single launcher: unify them here so every job sees one workspace.
-export OPENCLAW_WORKSPACE="$WORKSPACE"
-# Queue asks (juno-ask.sh) default to a 30s wait, which the keeper's ~20s
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+# The daemon is the single launcher: unify every env name here so every job
+# sees one workspace (OPENCLAW_WORKSPACE is a compat export, never an input).
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
+# Queue asks (atlas-ask.sh) default to a 30s wait, which the keeper's ~20s
 # merge cycle plus any drainer latency cannot reliably meet; 240s makes
 # daemon-driven encoders (ACC conflicts/errors) servable by the 15-min
 # helm-drain cadence and by a live session. Set 2026-11-25, ACC install.
-export JUNO_TIMEOUT="${JUNO_TIMEOUT:-240}"
+export ATLAS_TIMEOUT="${ATLAS_TIMEOUT:-240}"
 SKILLS_DIR="$WORKSPACE/skills"
 PIDS_DIR="$WORKSPACE/memory/daemon-pids"
 TICK_SECONDS=30
@@ -121,6 +122,7 @@ vta_encoding|direct|1,4,7,10,13,16,19,22|44|vta-memory/scripts/encode-pipeline.s
 glymphatic_sweep|direct|0,4,8,12,16,20|19|glymphatic-memory/scripts/clearance-sweep.sh
 womb_sweep|direct|*|29|womb-memory/scripts/gestation-sweep.sh
 memory_well_capture_health|direct|*|11,41|memory-well/bin/well-health
+dashboard_refresh|direct|*|2,7,12,17,22,27,32,37,42,47,52,57|verification-memory/scripts/dashboard-refresh.sh
 "
 
 # Prefer PATH, then the two supported per-user shim locations. This keeps the
@@ -132,7 +134,7 @@ resolve_openclaw() {
     printf '%s\n' "$candidate"
     return 0
   fi
-  for candidate in "$HOME/.local/bin/openclaw" "$HOME/.juno-brain/bin/openclaw"; do
+  for candidate in "$HOME/.local/bin/openclaw" "$HOME/.atlas-brain/bin/openclaw"; do
     if [ -x "$candidate" ]; then
       printf '%s\n' "$candidate"
       return 0
@@ -247,8 +249,18 @@ mkdir -p "$PIDS_DIR"
 # external SIGTERMs at replacements and none could be boot-paired: the
 # receipts carried the signal and nothing else.
 BOOT_ID=$(cut -c1-8 /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)
-trap 'log "received SIGTERM — shutting down (boot=$BOOT_ID ppid=$PPID)"; exit 0' TERM
-trap 'log "received SIGINT — shutting down (boot=$BOOT_ID ppid=$PPID)"; exit 0' INT
+shutdown_daemon() {
+  log "received SIG$1 — shutting down (boot=$BOOT_ID ppid=$PPID)"
+  # Kill tick sleep / job children so exit is immediate, not tick-bound.
+  pkill -TERM -P $$ 2>/dev/null || true
+  # Release gate lease so a restart is not refused by our own stale lease.
+  if [ -x "$WORKSPACE/core/gate/lease.sh" ]; then
+    WORKSPACE="$WORKSPACE" bash "$WORKSPACE/core/gate/lease.sh" release --name brain-daemon --pid $$ >/dev/null 2>&1 || true
+  fi
+  exit 0
+}
+trap 'shutdown_daemon TERM' TERM
+trap 'shutdown_daemon INT' INT
 
 log "brain-daemon.sh starting. WORKSPACE=$WORKSPACE, tick=${TICK_SECONDS}s boot=$BOOT_ID"
 
@@ -258,7 +270,8 @@ log "brain-daemon.sh starting. WORKSPACE=$WORKSPACE, tick=${TICK_SECONDS}s boot=
 # below, so an unsupervised duplicate can never again appear with no
 # trace (the 2026-11-28 duplicate left no record anywhere, and this log
 # had been silent since 2026-11-20 when the daemon's stdout moved).
-LAUNCH_LOG="$HOME/.juno-brain/logs/brain-daemon-launch.log"
+LAUNCH_LOG="$HOME/.atlas-brain/logs/brain-daemon-launch.log"
+mkdir -p "$(dirname "$LAUNCH_LOG")" 2>/dev/null || true
 LAUNCH_SRC="$(tr '\0' ' ' < "/proc/$PPID/cmdline" 2>/dev/null | sed 's/ *$//')"
 [ -n "${INVOCATION_ID:-}" ] && LAUNCH_SRC="systemd invocation=$INVOCATION_ID ppid-cmd: $LAUNCH_SRC"
 printf '[%s] [INFO] brain-daemon.sh LAUNCH pid=%s ppid=%s boot=%s src=%s\n' \
@@ -320,16 +333,44 @@ minute_matches() {
   esac
 }
 
+immune_max_cells() {
+  jq -r '[.organCells[]?] | max // 0' "$WORKSPACE/memory/immune-stations.json" 2>/dev/null || echo 0
+}
 run_job() {
   local name="$1" kind="$2" target="$3"
+  # Immune escalation (Cody 2026-12-14): red (3+) pauses every job except
+  # immune/dashboard (heartbeat_beat carries the patrol = immune senses);
+  # orange (2) warns loudly on every firing; 1 yellow-green is visible.
+  local _imax; _imax=$(immune_max_cells); [[ "$_imax" =~ ^[0-9]+$ ]] || _imax=0
+  if [ "$_imax" -ge 3 ]; then
+    case "$name" in
+      dashboard_refresh|heartbeat_beat|heartbeat_state_beat) err "🔴 IMMUNE RED $_imax cells — $name allowed (immune/dashboard only)" ;;
+      *) err "🔴 IMMUNE RED $_imax cells — $name PAUSED until immune repair"; return ;;
+    esac
+  elif [ "$_imax" -eq 2 ]; then
+    warn "🟠 IMMUNE ORANGE: 2 cells — $name running under protest; FIX IT before red"
+    warn "🟠 IMMUNE ORANGE: 2 cells — this warning repeats every job until cells drop"
+  elif [ "$_imax" -eq 1 ]; then
+    warn "🟡🟢 IMMUNE yellow-green: 1 cell stationed ($name)"
+  fi
   local pid_file="$PIDS_DIR/${name}.pid"
 
   if [ -f "$pid_file" ]; then
     local existing_pid
     existing_pid=$(cat "$pid_file" 2>/dev/null || echo "")
+    # Identity check (F7): a bare kill -0 trusts PID reuse — a recycled pid
+    # would block this job forever. Only a live process whose cmdline names
+    # this daemon or the job target counts as still running; anything else
+    # is a stale pidfile and is cleared.
     if [ -n "$existing_pid" ] && kill -0 "$existing_pid" 2>/dev/null; then
-      warn "$name: still running from a previous tick (pid $existing_pid) — skipping this firing"
-      return
+      if [ -r "/proc/$existing_pid/cmdline" ] && \
+         ! tr '\0' ' ' < "/proc/$existing_pid/cmdline" 2>/dev/null | grep -qE 'brain-daemon\.sh|'"$target"; then
+        warn "$name: stale pidfile (pid $existing_pid is not this job — PID reuse?) — clearing"
+        rm -f "$pid_file"
+      else
+        warn "$name: still running from a previous tick (pid $existing_pid) — skipping this firing"
+        return
+      fi
     fi
   fi
 
@@ -352,16 +393,16 @@ run_job() {
     else
       # The jam (Dither-ordered 2026-11-27): while any organ holds >= 3
       # accumulated immune cells, the organs' reasoning work (spawn jobs)
-      # is deferred — loudly, at every firing — until Juno repairs the
+      # is deferred — loudly, at every firing — until Atlas repairs the
       # underlying aspect and a patrol stands the cells down. Direct jobs
       # never seize: the heartbeat is the alarm, the patrol is the senses,
       # and the repair path stays open. Same seam as PSI backpressure.
       if [ -f "$WORKSPACE/memory/immune-jam.json" ] && grep -q '"jammed": true' "$WORKSPACE/memory/immune-jam.json"; then
         JAM_ORGANS=$(python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print("; ".join("%s %s cells" % (o.get("organ"), o.get("cells")) for o in j.get("organs", [])))' "$WORKSPACE/memory/immune-jam.json" 2>/dev/null || echo "jammed organ unreadable")
-        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Juno repairs it"
+        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Atlas repairs it"
       elif [ -n "$OPENCLAW_BIN" ]; then
         log "$name: spawning agent session (waiting on shared spawn lock if another spawn job is mid-run)"
-        # Single shared lock across all spawn-kind jobs: two Juno turns
+        # Single shared lock across all spawn-kind jobs: two Atlas turns
         # reasoning concurrently would contend for the same queue seat.
         # Direct-kind jobs never touch this lock, so decay/heartbeat/etc.
         # keep running on schedule regardless.
@@ -382,19 +423,25 @@ run_job() {
 
 # Initialize: mark "now" as already-serviced for every job so a fresh start
 # (or restart after downtime) never fires a backlog of missed windows.
-INIT_HOUR=$(TZ=America/Los_Angeles date +"%H" | sed 's/^0//'); [ -z "$INIT_HOUR" ] && INIT_HOUR=0
-INIT_MIN=$(TZ=America/Los_Angeles date +"%M" | sed 's/^0//'); [ -z "$INIT_MIN" ] && INIT_MIN=0
+# Dedupe key MUST include the date (F7): a bare HH:MM key never resets, so
+# a daily/weekly job matched its own stored key every later day and fired
+# exactly once per daemon lifetime. The %z offset also distinguishes the
+# repeated fall-back DST hour. One date call: separate H/M/dow calls can
+# straddle midnight and mix two days in one tick.
+read -r INIT_DATE INIT_HOUR INIT_MIN INIT_OFF <<< "$(TZ=America/Los_Angeles date +"%Y-%m-%d %H %M %z")"
+INIT_HOUR=$(echo "$INIT_HOUR" | sed 's/^0//'); [ -z "$INIT_HOUR" ] && INIT_HOUR=0
+INIT_MIN=$(echo "$INIT_MIN" | sed 's/^0//'); [ -z "$INIT_MIN" ] && INIT_MIN=0
 while IFS='|' read -r name kind hours minutes target days; do
   [ -z "$name" ] && continue
-  LAST_FIRED_KEY["$name"]="${INIT_HOUR}:${INIT_MIN}"
+  LAST_FIRED_KEY["$name"]="${INIT_DATE} ${INIT_HOUR}:${INIT_MIN} ${INIT_OFF}"
 done <<< "$JOBS"
-log "initialized — will not fire for the current minute (${INIT_HOUR}:${INIT_MIN}), only from the next matching minute forward"
+log "initialized — will not fire for the current minute (${INIT_DATE} ${INIT_HOUR}:${INIT_MIN}), only from the next matching minute forward"
 
 while true; do
-  NOW_HOUR=$(TZ=America/Los_Angeles date +"%H" | sed 's/^0//'); [ -z "$NOW_HOUR" ] && NOW_HOUR=0
-  NOW_MIN=$(TZ=America/Los_Angeles date +"%M" | sed 's/^0//'); [ -z "$NOW_MIN" ] && NOW_MIN=0
-  NOW_DOW=$(TZ=America/Los_Angeles date +%u)
-  CURRENT_KEY="${NOW_HOUR}:${NOW_MIN}"
+  read -r NOW_DATE NOW_HOUR NOW_MIN NOW_DOW NOW_OFF <<< "$(TZ=America/Los_Angeles date +"%Y-%m-%d %H %M %u %z")"
+  NOW_HOUR=$(echo "$NOW_HOUR" | sed 's/^0//'); [ -z "$NOW_HOUR" ] && NOW_HOUR=0
+  NOW_MIN=$(echo "$NOW_MIN" | sed 's/^0//'); [ -z "$NOW_MIN" ] && NOW_MIN=0
+  CURRENT_KEY="${NOW_DATE} ${NOW_HOUR}:${NOW_MIN} ${NOW_OFF}"
 
   # Check system pressure once per tick (not once per job) — cheap, and
   # keeps every job in this tick judged against the same reading.
@@ -433,5 +480,9 @@ while true; do
     fi
   done <<< "$JOBS"
 
-  sleep "$TICK_SECONDS"
+  # Interruptible sleep: a foreground sleep defers the TERM/INT traps until
+  # it returns (daemon appeared to ignore SIGTERM, needed kill -9). Background
+  # sleep + wait lets the trap fire immediately.
+  sleep "$TICK_SECONDS" &
+  wait $!
 done

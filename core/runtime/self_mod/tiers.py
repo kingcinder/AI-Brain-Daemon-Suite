@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Autonomy tiers and immutable screening for Juno self-modification.
+"""Autonomy tiers and immutable screening for Atlas self-modification.
 
 Two tiers plus immutable — deliberately simpler than the suite's graduated
-tiers, because the Juno pipeline's value is discipline, not autonomy
+tiers, because the Atlas pipeline's value is discipline, not autonomy
 maximalism:
 
   * TIER_0 (trivial, self-gated): text-only changes to memory conventions
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import enum
 import fnmatch
+import posixpath
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -32,7 +33,7 @@ from pathlib import Path
 # --------------------------------------------------------------------------
 # Trust anchor — the heart cannot rewrite its own valves.
 # A superset of core/self-mod/immutable-paths.list (which also lists the
-# shared entries): the Juno side additionally protects the contract files
+# shared entries): the Atlas side additionally protects the contract files
 # and the Eternal Journal shape.
 # Matched against normalized target paths by fnmatch; also by suffix so an
 # absolute or differently-rooted path to the same file still trips.
@@ -49,8 +50,8 @@ TRUST_ANCHOR_PATTERNS = (
     "journal/*",
 )
 
-# The suite's own immutable core, defense-in-depth: a Juno proposal that
-# somehow names one of these is refused even though Juno targets live
+# The suite's own immutable core, defense-in-depth: an Atlas proposal that
+# somehow names one of these is refused even though Atlas targets live
 # outside the suite tree.
 SUITE_IMMUTABLE_PATTERNS = (
     "skills/prefrontal-cortex-memory/scripts/decide.sh",
@@ -60,6 +61,12 @@ SUITE_IMMUTABLE_PATTERNS = (
     "core/sandbox/sandbox-run.sh",
     "core/executive-load/calc-executive-load.sh",
     "core/self-mod/*",
+    # Gate/signaling/provenance/snapshot: the machinery every proposal
+    # trusts — never a self-mod target (P6 C1).
+    "core/gate/*",
+    "core/signaling/*",
+    "core/provenance/*",
+    "core/snapshot/*",
 )
 
 IMMUTABLE_PATTERNS = TRUST_ANCHOR_PATTERNS + SUITE_IMMUTABLE_PATTERNS
@@ -70,30 +77,57 @@ class ImmutableTargetError(Exception):
 
 
 def _normalize_target(target: str) -> str:
-    """Strip scope prefixes (``skills:``, ``memory:``, ``cron:``, ``file:``)
+    """Canonical spelling for immutable matching.
+
+    Strips scope prefixes (``skills:``, ``memory:``, ``cron:``, ``file:``)
     so ``skills:core/runtime/contract.py`` and bare
-    ``core/runtime/contract.py`` screen identically."""
-    t = target.strip().replace("\\", "/").lstrip("/")
+    ``core/runtime/contract.py`` screen identically, then lexically
+    collapses ``//``, ``./`` and ``x/../`` components and case-folds —
+    ``core//runtime/contract.py``, ``core/./runtime/contract.py``,
+    ``core/x/../runtime/contract.py`` and ``CORE/RUNTIME/CONTRACT.PY``
+    are the same file on any filesystem this runs on and must screen
+    identically (P6 C4). Leading ``../`` is preserved by normpath; the
+    suffix match in is_immutable_target still catches it."""
+    t = target.strip().replace("\\", "/")
     for scope in ("skills:", "memory:", "cron:", "file:", "plan:"):
-        if t.startswith(scope):
+        if t.lower().startswith(scope):
             t = t[len(scope):]
             break
-    return t.lstrip("/")
+    t = posixpath.normpath(t) if t.strip("/") else t
+    return t.casefold()
 
 
 def is_immutable_target(target: str) -> str | None:
     """Return the matched immutable pattern, or None. Suffix matching
     catches absolute/differently-rooted paths to the same file."""
     norm = _normalize_target(target)
+    # Journal history at any depth (memory/journal/..., x/journal/...):
+    # the "journal/*" pattern alone only anchors at the root.
+    if "journal" in norm.split("/"):
+        return "journal/*"
     for pat in IMMUTABLE_PATTERNS:
-        if fnmatch.fnmatch(norm, pat):
+        pat_cf = pat.casefold()
+        if fnmatch.fnmatchcase(norm, pat_cf):
             return pat
         # Suffix match: any trailing path components equal to the pattern's
-        # literal (non-glob) form.
-        literal = pat.replace("*", "")
+        # literal (non-glob) form (absolute/differently-rooted spellings).
+        literal = pat_cf.replace("*", "")
         if literal and (norm == literal.rstrip("/")
                         or norm.endswith("/" + literal.rstrip("/"))):
             return pat
+        # Glob-directory suffix: .../core/gate/envelope.py under any root.
+        if pat_cf.endswith("/*"):
+            prefix = pat_cf[:-1]  # core/gate/
+            if ("/" + prefix) in ("/" + norm) and \
+                    (norm == prefix.rstrip("/")
+                     or norm.startswith(prefix)
+                     or ("/" + prefix) in ("/" + norm + "/")):
+                # Only when the glob dir is a whole component sequence.
+                parts = norm.split("/")
+                dir_parts = prefix.rstrip("/").split("/")
+                if any(parts[i:i + len(dir_parts)] == dir_parts
+                       for i in range(len(parts) - len(dir_parts) + 1)):
+                    return pat
     return None
 
 
@@ -107,7 +141,7 @@ def assert_mutable_target(target: str) -> None:
 
 
 # --------------------------------------------------------------------------
-# Hard rules — parsed from JUNO_IMMUTABLE.md (machine-readable rules block).
+# Hard rules — parsed from ATLAS_IMMUTABLE.md (machine-readable rules block).
 # --------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -122,9 +156,9 @@ class HardRule:
 
 
 def parse_hard_rules(md_path: Path | str | None = None) -> tuple[HardRule, ...]:
-    """Parse the ```rules fenced block in JUNO_IMMUTABLE.md. Stdlib only;
+    """Parse the ```rules fenced block in ATLAS_IMMUTABLE.md. Stdlib only;
     the block format is ``key: value`` lines separated by ``---``."""
-    md_path = Path(md_path or Path(__file__).with_name("JUNO_IMMUTABLE.md"))
+    md_path = Path(md_path or Path(__file__).with_name("ATLAS_IMMUTABLE.md"))
     text = md_path.read_text(encoding="utf-8")
     m = re.search(r"```rules\n(.*?)```", text, re.DOTALL)
     if not m:

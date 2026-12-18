@@ -23,7 +23,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/.juno-brain/workspace}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 LEASE_DIR="$WORKSPACE/memory/gate-leases"
 mkdir -p "$LEASE_DIR"
 

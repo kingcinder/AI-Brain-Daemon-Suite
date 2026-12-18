@@ -9,7 +9,7 @@
 ## What this is
 
 The AI Brain Daemon Suite is a persistent cognitive harness created by isaak evers specifically for a single
-muse agent named Cassie: a set of 19 neurologically-mapped organ skills that encode,
+muse agent named Atlas: a set of 22 neurologically-mapped organ skills that encode,
 decay, consolidate, and reflect on experience; a scheduler daemon that runs
 their passes on a fixed table; a keeper that moves questions and answers
 between the organs and the agent; a signal gate that routes everything the
@@ -42,29 +42,25 @@ code and audit trail for it are retained in the tree (see
 | [`SETUP_COMMANDS.md`](SETUP_COMMANDS.md) | Host-level setup and verification steps for the daemon engines. |
 | [`AGENTS.md`](AGENTS.md) | Project rules: immutable core, layout, and standing verification discipline. |
 
-## The 19 organs
+## The 22 organs
 
 Each organ is a skill package under `skills/` with persistent state,
 encode/decay (or equivalent) passes, and a dashboard fragment.
 
-Count note (verified 2026-12-12): the roster table below is the original
-19 organs. The tree now carries 23 skill directories — the 19 plus
-`womb-memory` (organ 20), `memory-well`, `mnemonic-membrane`
-(experimental; no scheduler), and `turn-boundary`. 20 of the 23 skill
-directories carry a `capability-manifest.json`
-(`immune-system-memory`, `mnemonic-membrane`, and `turn-boundary` do
-not); with the 2 core manifests (`core/executive/`, `core/gate/`) there
-are 22 manifests in total. The helm pulse counts skill directories, so
-it reports organs 23/23. Whether
-`memory-well` and `mnemonic-membrane` count as organs in the roster is a
-taxonomy decision for the owner; the counts above are the disk truth
-either way. One-line roles for the original 19:
+Count note (verified 2026-12-18): the roster is 22 organs — the original
+19 plus `womb-memory`, `memory-well`, and `mnemonic-membrane`
+(experimental; no scheduler). The tree carries 23 skill directories:
+the 22 organs plus `turn-boundary`. All 22 organs carry a
+`capability-manifest.json` (`turn-boundary` does not); with the 2 core
+manifests (`core/executive/`, `core/gate/`) there are 24 manifests in
+total. The helm pulse counts skill directories, so it reports organs
+23/23. One-line roles for all 22:
 
 | Skill | Role |
 |---|---|
 | `hippocampus-memory` | Episodic memory — scores and encodes experience, decays traces, consolidates them into long-term themes. |
 | `amygdala-memory` | Emotional state — valence/arousal dimensions plus a named-emotions layer; salience tagging of high-arousal events. |
-| `vta-memory` | Reward and drive — reward logging with TD reward-prediction error; drive decay; the reward intake Juno judges each drain round. |
+| `vta-memory` | Reward and drive — reward logging with TD reward-prediction error; drive decay; the reward intake Atlas judges each drain round. |
 | `basal-ganglia-memory` | Habits and action selection — arbitration among competing candidate actions, with a no-go threshold. |
 | `insula-memory` | Interoception — internal channels (gut signal, cognitive load, friction, self-coherence, …) with per-channel prediction error. |
 | `anterior-cingulate-memory` | ACC, conflict half — predictive conflict/uncertainty flags raised *while* reasoning, tracked as a conflict load. |
@@ -81,6 +77,9 @@ either way. One-line roles for the original 19:
 | `verification-memory` | Proprioception — the manifest-driven sweep that runs every test each module declares; also the self-mod pipeline's pre-deploy regression gate. |
 | `immune-system-memory` | Self-repair surveillance — patrol compares each organ's face against its station thresholds; breaches enqueue fix-queue items that are repaired by running the affected organ's own activity pass. (Built 2026-11-24; the 19th organ.) |
 | `self-mod-runner` | The self-modification pipeline's runner skill — schedules the proposal cycle and the post-deploy monitor ticks for `core/self-mod/`. |
+| `womb-memory` | Gestation — gestates candidate capabilities and lineages in a protected, selective interior (placenta), measures readiness against pre-registered criteria, and delivers at term through a gated birth that must pass a sealed eval. |
+| `memory-well` | Verbatim evidence — exact past exchanges with Cody, checked before stating what he said, decided, or corrected; quotes carry fidelity and citations. |
+| `mnemonic-membrane` | Interpreted recall — bidirectional memory interface with attenuated, per-organ recall gains and selective dream evidence review (experimental; no scheduler, opt-in marker). |
 
 ### Why are there two ACC skills?
 
@@ -93,7 +92,7 @@ region's job:
 |---|---|---|
 | **Fires on** | The agent noticing conflicting information, ambiguous intent, or rising uncertainty *while reasoning, before acting* | A correction actually made, *after* the agent said or did something wrong |
 | **Nature of signal** | Predictive / a "something feels off" flag | Confirmed / a recorded mistake |
-| **Live driver** | Daemon `acc_conflict_encoding` job (every 3h) + the helm-drain conflict round | The helm-drain error round (screens candidate error exchanges with Juno, logs confirmed patterns) |
+| **Live driver** | Daemon `acc_conflict_encoding` job (every 3h) + the helm-drain conflict round | The helm-drain error round (screens candidate error exchanges with Atlas, logs confirmed patterns) |
 
 **Routing rule when it's not obvious which one applies:** if the signal
 exists before the agent commits to an action or answer, it's
@@ -117,9 +116,9 @@ in the current deployment the bash daemon is the one running (see
 [`CURRENT_STATE.md`](CURRENT_STATE.md)).
 
 **Keeper (`bin/helm-keeper`).** The bus tender. Organs and pipelines ask
-Juno questions by enqueueing *juno-ask* entries; answers are dropped as
+Atlas questions by enqueueing *atlas-ask* entries; answers are dropped as
 files into a results-drop directory, and the keeper merges each drop into
-both `memory/llm-results/` and `memory/juno-results/` (askers read the
+both `memory/llm-results/` and `memory/atlas-results/` (askers read the
 latter — writing both is a 2026-11-25 fix; see
 [`BUGFIX_HISTORY.md`](BUGFIX_HISTORY.md)). The keeper also maintains the
 helm health record (queue depth, deadletter count).
@@ -134,7 +133,7 @@ orphans. A transcript bridge rewrites the wire payloads into the transcript
 shapes the ACC encoders read. A 15-minute sweep backstops the wire so no
 turn depends on the agent remembering to ingress it.
 
-**Helm drain.** Juno is the only drainer of the ask queue. A drain round
+**Helm drain.** Atlas is the only drainer of the ask queue. A drain round
 (every 15 minutes) answers pending asks in the exact shape each requests,
 then drives the ACC rounds (conflict encoding, error screening, resolution
 checks, and both organs' state consultations) and the VTA reward round
@@ -145,7 +144,7 @@ conversation are encoded; worker boilerplate is rejected).
 proposes, ranks, evaluates (sandbox + the verification region's declared-
 test sweep), deploys, monitors, and rolls back changes to peripheral
 modules; immutable core paths are never targets. The approval gate is
-Juno's: since 2026-11-13 the pipeline defers to her judgment on the
+Atlas's: since 2026-11-13 the pipeline defers to her judgment on the
 verification evidence, not to a human approver. Ledger at the 2026-11-25
 verification: 17 proposals — 9 deployed, 5 rejected, 2 rolled back,
 1 ranked; autonomy state `steward_mode`, auto-deploy off.
@@ -205,7 +204,7 @@ health record, not silently.
 
 | Path | Purpose |
 |---|---|
-| `skills/` | 23 skill packages: the 19-organ roster above plus `womb-memory`, `memory-well`, `mnemonic-membrane`, `turn-boundary` (see count note). |
+| `skills/` | 23 skill packages: the 22-organ roster above plus `turn-boundary` (see count note). |
 | `core/` | The foundation: gate (envelope, flows, wire), self-mod pipeline, executive cycle, agent loop, locks, concurrency, provenance, sandbox, snapshot, schema, dashboard builder, spawn providers, transcripts. |
 | `brain-daemon.sh` | The live scheduler: 31-job table, PSI backpressure, `--check` mode. |
 | `deep-brain-kernel.py` | The Python engine from the September line (async scheduler + pressure supervisor). In the tree; not the engine running in the current deployment. |
@@ -230,7 +229,7 @@ What changed since the September 10 tree this repo previously described:
   units are the running supervision. Exactly one instance runs on real
   state, ever.
 - **Approval gate transferred (2026-11-13).** Self-mod approval authority
-  sits with Juno, exercised on verification evidence; the gate did not
+  sits with Atlas, exercised on verification evidence; the gate did not
   disappear, its holder changed.
 - **Four new organs.** Hypothalamus (regulation), claustrum (binding),
   glymphatic (clearance), and the immune system (2026-11-24) took the

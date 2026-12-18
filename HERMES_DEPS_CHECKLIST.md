@@ -9,8 +9,8 @@ Last audited: 2026-08-24; revised 2026-11-25 for the current deployment.
 
 > **2026-11-25 revision note:** the live deployment no longer runs under
 > Hermes Agent at all. Since the Stage 3 cutover (2026-11-10) the suite
-> runs as the agent Juno's own harness: agent reasoning for judgment work
-> is Juno herself, reached through the suite's ask queue, keeper, and
+> runs as the agent Atlas's own harness: agent reasoning for judgment work
+> is Atlas herself, reached through the suite's ask queue, keeper, and
 > helm-drain rounds; transcripts come from the conversation wire, not
 > from a Hermes session database. Rows below that described the Hermes
 > integration are annotated where the current deployment supersedes them.

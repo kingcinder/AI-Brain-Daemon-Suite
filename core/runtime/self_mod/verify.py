@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verification stage for Juno self-modification proposals.
+"""Verification stage for Atlas self-modification proposals.
 
 Stages run in order; any failure short-circuits to REJECTED. A failed
 verification BLOCKS apply — no exceptions, no overrides, no "but it's
@@ -55,7 +55,7 @@ class VerificationResult:
 
 class Verifier:
     """Runs the verification stages. Needs a target resolver — supplied by
-    the capability (JunoSelfMod) so the verifier never invents paths."""
+    the capability (AtlasSelfMod) so the verifier never invents paths."""
 
     def __init__(self, resolve_target):
         """

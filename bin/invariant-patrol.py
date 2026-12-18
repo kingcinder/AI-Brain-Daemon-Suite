@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""invariant-patrol — proactive invariant checks over Juno's harness.
+"""invariant-patrol — proactive invariant checks over Atlas's harness.
 
 Ordered by Dither 2026-11-20 ("proactively verify that those blockages and
 overflows are not still occurring in different as-of-yet undiscovered
@@ -22,7 +22,7 @@ Check families (each maps to a real past failure):
   KNOWN-DEFECT   encode-pipeline overwrite signature watch until the
                  merge fix (prop_8b37ab72c3f0829b) deploys.
 
-Read-only except its own snapshot: ~/.juno-brain/run/patrol-state.json.
+Read-only except its own snapshot: ~/.atlas-brain/run/patrol-state.json.
 Output: one line per check (PASS/WARN/FAIL/SKIP + values) and a summary.
 Exit code 1 if any FAIL, else 0. WARN = investigate in the DSIC report,
 not an emergency.
@@ -32,9 +32,9 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 HOME = os.path.expanduser("~")
-W = os.path.join(HOME, ".juno-brain", "workspace")
+W = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or os.path.join(HOME, "workspace", "harness"))
 MEM = os.path.join(W, "memory")
-SNAP_PATH = os.path.join(HOME, ".juno-brain", "run", "patrol-state.json")
+SNAP_PATH = os.path.join(HOME, ".atlas-brain", "run", "patrol-state.json")
 PT = ZoneInfo("America/Los_Angeles")
 
 results = []  # (status, name, detail)
@@ -106,7 +106,7 @@ prev = snap.get("values", {})
 now = {"ts": datetime.now(PT).isoformat()}
 
 # ---------- CONSERVATION ----------
-corpus_path = os.path.join(HOME, ".openclaw", "agents", "main", "sessions", "juno-conversation.jsonl")
+corpus_path = os.path.join(HOME, ".openclaw", "agents", "main", "sessions", "atlas-conversation.jsonl")
 try:
     with open(corpus_path, "rb") as f:
         corpus_n = sum(1 for _ in f)

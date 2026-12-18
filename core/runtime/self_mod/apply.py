@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply and rollback for Juno self-modification proposals.
+"""Apply and rollback for Atlas self-modification proposals.
 
 Every apply snapshots first. Rollback restores byte-for-byte and proves it
 by hash — rollback is tested, not just written (see

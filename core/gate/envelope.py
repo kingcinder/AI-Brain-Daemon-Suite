@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""envelope.py — Gated ingress for Juno's brain harness (Gated-Ingress
+"""envelope.py — Gated ingress for Atlas's brain harness (Gated-Ingress
 Refactor, Phase B, 2026-11-20).
 
-Every information unit that enters Juno's substrate — external stimulus,
-organ output, Juno's own reasoning products, scheduled-job output, and
+Every information unit that enters Atlas's substrate — external stimulus,
+organ output, Atlas's own reasoning products, scheduled-job output, and
 outputs of gates above the substrate (approvals, refusals, tool results)
 at the moment they land here — enters as a signal ENVELOPE through the
 thalamic gate. No side channels.
 
 Mandatory envelope fields (gate rejects any unit missing one):
   signal_id   unique id for this unit
-  origin      external | organ | juno | job | supra
-  source_id   who/what produced it (skill name, job name, "juno", ...)
+  origin      external | organ | atlas | job | supra
+              (producers emit "atlas"; pre-rename queued envelopes
+              must be rewritten to "atlas" before ingress)
+  source_id   who/what produced it (skill name, job name, "atlas", ...)
   ts          ISO-8601 UTC timestamp
   type        unit type (e.g. "signal", "proposal.defect-fix", "ask")
   urgency     routine | elevated | critical
@@ -28,11 +30,11 @@ Subcommands:
               - append the envelope to memory/brain-signals.jsonl
               - if urgency == critical and destination == helm-queue:
                 also enqueue a decision task into the helm queue via
-                the openclaw shim (juno:enqueue)
+                the openclaw shim (atlas:enqueue)
             Prints a receipt JSON. Exit 3 on rejection (nothing routed).
 
 Workspace resolution mirrors the openclaw shim: $BRAIN_WORKSPACE, else
-$WORKSPACE, else $OPENCLAW_WORKSPACE, else ~/.juno-brain/workspace.
+$WORKSPACE, else ~/workspace/harness.
 """
 import json
 import os
@@ -43,7 +45,7 @@ import sys
 
 MANDATORY = ["signal_id", "origin", "source_id", "ts", "type",
              "urgency", "destination", "provenance", "payload_ref"]
-ORIGINS = {"external", "organ", "juno", "job", "supra"}
+ORIGINS = {"external", "organ", "atlas", "job", "supra"}
 URGENCIES = {"routine", "elevated", "critical"}
 BUILTIN_DESTINATIONS = {"helm-queue", "brain-signals"}
 # \Z, not $: Python's $ also matches just before a trailing newline, so
@@ -53,11 +55,11 @@ SIGNAL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}\Z")
 
 
 def workspace():
-    for var in ("BRAIN_WORKSPACE", "WORKSPACE", "OPENCLAW_WORKSPACE"):
+    for var in ("BRAIN_WORKSPACE", "WORKSPACE"):
         val = os.environ.get(var)
         if val:
             return val
-    return os.path.expanduser("~/.juno-brain/workspace")
+    return os.path.expanduser("~/workspace/harness")
 
 
 def registry_destinations(ws):
@@ -81,6 +83,14 @@ def validate(env, ws):
             reasons.append(f"missing mandatory field: {field}")
     if reasons:
         return reasons
+    # Type-check before set membership: an unhashable origin/urgency/
+    # destination (list/dict) must be a clean rejection, not a TypeError.
+    for _f in ("origin", "urgency", "destination", "signal_id", "source_id",
+               "ts", "type", "payload_ref"):
+        if not isinstance(env[_f], str):
+            reasons.append(f"{_f} must be a string: {env[_f]!r}")
+    if reasons:
+        return reasons
     if not isinstance(env["signal_id"], str) or not SIGNAL_ID_RE.match(env["signal_id"]):
         reasons.append("invalid signal_id: must match [A-Za-z0-9][A-Za-z0-9._:/-]{0,127}")
     if env["origin"] not in ORIGINS:
@@ -91,8 +101,12 @@ def validate(env, ws):
     if not isinstance(prov, dict):
         reasons.append("provenance must be an object {parents|evidence}")
     else:
-        parents = prov.get("parents") or []
-        evidence = prov.get("evidence") or []
+        parents = prov.get("parents")
+        evidence = prov.get("evidence")
+        for key, val in (("parents", parents), ("evidence", evidence)):
+            if val is not None and (not isinstance(val, list)
+                    or not all(isinstance(x, str) and x for x in val)):
+                reasons.append(f"provenance.{key} must be a list of non-empty strings")
         if not parents and not evidence:
             reasons.append("provenance empty: needs parents and/or evidence refs")
     dest = env["destination"]
@@ -126,6 +140,27 @@ def cmd_validate(argv):
     return 0
 
 
+def immune_escalation(ws):
+    cells={}
+    for fn in ("immune-stations.json",):
+        try:
+            d=json.load(open(os.path.join(ws,"memory",fn)))
+            cells.update({k:int(v) for k,v in (d.get("organCells") or {}).items()})
+        except Exception: pass
+    try:
+        jam=json.load(open(os.path.join(ws,"memory","immune-jam.json")))
+        for o in jam.get("organs",[]) or []:
+            cells[o["organ"]]=max(cells.get(o["organ"],0),int(o.get("cells",0)))
+    except Exception: pass
+    mx=max(cells.values(),default=0); lv=min(mx,3)
+    return {"level":lv,"name":["clear","yellow-green","orange","red"][lv],
+            "color":["#10b981","#a3e635","#f97316","#ef4444"][lv],"maxCells":mx,
+            "blocked":lv>=3,"annoying":lv==2,"organCells":cells}
+
+def is_immune_fix(env):
+    text=" ".join(str(env.get(k,"")) for k in ("source_id","type","payload_ref")).lower()
+    return "immune" in text or "repair" in text or "jam" in text
+
 def cmd_ingress(argv):
     ws = workspace()
     try:
@@ -139,7 +174,18 @@ def cmd_ingress(argv):
         print(json.dumps({"rejected": True, "reasons": reasons}), file=sys.stderr)
         return 3
 
-    receipt = {"signal_id": env["signal_id"], "routed": []}
+    esc=immune_escalation(ws)
+    if esc["blocked"] and not is_immune_fix(env):
+        print(json.dumps({"rejected":True,"immune_escalation":esc,
+          "reasons":["🔴 IMMUNE RED (%d cells): Atlas blocked from non-immune-fix work until repaired"%esc["maxCells"]]}),file=sys.stderr)
+        return 5
+    if esc["annoying"]:
+        for _ in range(3):
+            print("🟠 IMMUNE ORANGE: 2 cells — fix it before red; non-immune work is penalized and this warning repeats",file=sys.stderr)
+        # NOTE: do not mutate env urgency — gate claim compares bus envelope
+        # to raw signal; mutation causes signal-bus conflict. Boost is
+        # applied in thalamus scoring + receipt flag below.
+    receipt = {"signal_id": env["signal_id"], "routed": [], "immune_escalation": esc, "urgency_boost": bool(esc["annoying"] and is_immune_fix(env))}
 
     # Route 1: the signal bus (gate --process consumes from its checkpoint).
     bus = os.path.join(ws, "memory", "brain-signals.jsonl")
@@ -159,7 +205,7 @@ def cmd_ingress(argv):
         sys.path.pop(0)
     receipt["routed"].append("brain-signals")
 
-    # Route 2 (I5): critical units bound for Juno's decision queue go to
+    # Route 2 (I5): critical units bound for Atlas's decision queue go to
     # the helm queue NOW (15-min rhythm), never to a weekly batch.
     if env["urgency"] == "critical" and env["destination"] == "helm-queue":
         req = {
@@ -174,7 +220,7 @@ def cmd_ingress(argv):
         shim = os.path.expanduser("~/.local/bin/openclaw")
         env_vars = dict(os.environ, BRAIN_WORKSPACE=ws)
         try:
-            out = subprocess.run([shim, "juno:enqueue"], input=json.dumps(req),
+            out = subprocess.run([shim, "atlas:enqueue"], input=json.dumps(req),
                                  capture_output=True, text=True, env=env_vars,
                                  timeout=30)
         except subprocess.TimeoutExpired:

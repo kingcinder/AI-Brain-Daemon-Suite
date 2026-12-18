@@ -1,9 +1,9 @@
 #!/bin/bash
 # shadow-watchdog.sh — Stage 2 shadow-run watchdog. Invoked by the
 # goal-owned cron `helm-shadow-watchdog` (~every 10 min) under
-# juno-at-the-helm-integration-2, and manually for kill tests.
+# atlas-at-the-helm-integration-2, and manually for kill tests.
 # Checks: both supervised processes + shadow heartbeat-pulse.log freshness.
-# Every check is logged to ~/.juno-brain/logs/watchdog.log.
+# Every check is logged to ~/.atlas-brain/logs/watchdog.log.
 #
 # SUPERVISION OWNERSHIP (Phase 3b, 2026-11-09 refactor): exactly one owner
 # at a time, decided by construction — if the systemd units are installed
@@ -18,10 +18,10 @@
 # is treated as hung and restarted once.
 set -u
 
-SHADOW="$HOME/.juno-brain/workspace-shadow"
-RUN_DIR="$HOME/.juno-brain/run"
-LOG_DIR="$HOME/.juno-brain/logs"
-SUP="$HOME/.juno-brain/bin/shadow-supervise.sh"
+SHADOW="$HOME/.atlas-brain/workspace-shadow"
+RUN_DIR="$HOME/.atlas-brain/run"
+LOG_DIR="$HOME/.atlas-brain/logs"
+SUP="$HOME/.atlas-brain/bin/shadow-supervise.sh"
 PULSE="$SHADOW/memory/heartbeat-pulse.log"
 STATE="$RUN_DIR/watchdog-state"
 WLOG="$LOG_DIR/watchdog.log"
@@ -131,14 +131,14 @@ units_installed=0
 # run landing before the keepalive cron would start shell instances and
 # the keepalive's systemd starts would then duplicate them. Whichever
 # job fires first after a replacement converges on systemd ownership.
-if [ "$units_installed" != "1" ] && [ -f "$HOME/.juno-brain/systemd/$DAEMON_UNIT" ] && [ -f "$HOME/.juno-brain/systemd/helm-keeper-shadow.service" ]; then
-  if cp "$HOME/.juno-brain/systemd/$DAEMON_UNIT" "$HOME/.juno-brain/systemd/helm-keeper-shadow.service" /etc/systemd/system/ 2>>"$WLOG"; then
+if [ "$units_installed" != "1" ] && [ -f "$HOME/.atlas-brain/systemd/$DAEMON_UNIT" ] && [ -f "$HOME/.atlas-brain/systemd/helm-keeper-shadow.service" ]; then
+  if cp "$HOME/.atlas-brain/systemd/$DAEMON_UNIT" "$HOME/.atlas-brain/systemd/helm-keeper-shadow.service" /etc/systemd/system/ 2>>"$WLOG"; then
     systemctl daemon-reload >> "$WLOG" 2>&1 || true
     systemctl enable "$DAEMON_UNIT" helm-keeper-shadow.service >> "$WLOG" 2>&1 || true
     systemctl start "$DAEMON_UNIT" helm-keeper-shadow.service >> "$WLOG" 2>&1 || true
     sleep 3
     [ -f "/etc/systemd/system/$DAEMON_UNIT" ] && units_installed=1
-    echo "[$(ts)] WATCHDOG: units were missing — reinstalled from ~/.juno-brain/systemd (converged to systemd ownership) boot=$BOOT" >> "$WLOG"
+    echo "[$(ts)] WATCHDOG: units were missing — reinstalled from ~/.atlas-brain/systemd (converged to systemd ownership) boot=$BOOT" >> "$WLOG"
   else
     echo "[$(ts)] WATCHDOG: unit reinstall failed — falling back to shell supervision this run boot=$BOOT" >> "$WLOG"
   fi

@@ -2,7 +2,7 @@
 
 See RUNTIME_CONTRACT.md. Reference implementation: contract.py.
 Adapters: adapters/codypc.py (Linux host, existing path preserved),
-adapters/juno.py (AI-assistant agent runtime, embedded-mind pattern).
+adapters/atlas.py (AI-assistant agent runtime, embedded-mind pattern).
 """
 
 from .contract import (

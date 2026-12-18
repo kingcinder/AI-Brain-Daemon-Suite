@@ -3,12 +3,12 @@
 
 Runs the contract-defined job against an adapter WITHOUT a live mind:
 
-    python3 -m core.runtime.demo --adapter juno --workspace /tmp/juno-demo
+    python3 -m core.runtime.demo --adapter atlas --workspace /tmp/atlas-demo
     python3 -m core.runtime.demo --adapter codypc --workspace /tmp/codypc-demo
 
 Flow: build_prompt() → reflection text (sample, or --reflection-file) →
 complete() → JobResult + artifacts printed. This is exactly the
-embedded-mind flow the Juno adapter uses in production (the agent performs
+embedded-mind flow the Atlas adapter uses in production (the agent performs
 the reflection step between build_prompt and complete).
 
 With --job memory-decay the demo instead runs slice 2: the real
@@ -34,7 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from core.runtime.adapters import CodypcRuntime, JunoRuntime  # noqa: E402
+from core.runtime.adapters import CodypcRuntime, AtlasRuntime  # noqa: E402
 from core.runtime.contract import ContractError, MindUnavailable  # noqa: E402
 from core.runtime.jobs import WeeklyReflectionJob  # noqa: E402
 from core.runtime.jobs.direct_job import hippocampus_decay_job  # noqa: E402
@@ -51,7 +51,7 @@ memory consolidation cycle — append-only logs are not a memory."""
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--adapter", choices=["codypc", "juno"], required=True)
+    ap.add_argument("--adapter", choices=["codypc", "atlas"], required=True)
     ap.add_argument("--workspace", default=None)
     ap.add_argument("--job", choices=["weekly-reflection", "memory-decay"],
                     default="weekly-reflection")
@@ -65,7 +65,7 @@ def main() -> int:
 
     if args.adapter == "codypc":
         runtime = CodypcRuntime(workspace=ws, suite_root=suite_root)
-    else:        runtime = JunoRuntime(root=ws, suite_root=suite_root)
+    else:        runtime = AtlasRuntime(root=ws, suite_root=suite_root)
 
     if args.job == "memory-decay":
         return _demo_memory_decay(runtime, ws, args)

@@ -13,14 +13,14 @@
 # Usage:
 #   isolated-reflect.sh [--workspace PATH] [--out PATH] [--with-inference]
 # Env:
-#   WORKSPACE  default ~/.juno-brain/workspace
+#   WORKSPACE  default ~/workspace/harness
 #
 # Exit 0 on success; prints path to reflection JSON on stdout last line.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 OUT_DIR=""
 WITH_INFERENCE=0
 
@@ -110,7 +110,7 @@ if [ "$WITH_INFERENCE" -eq 1 ]; then
     WITH_INFERENCE=0
   else
     # Offline synthesis only in this phase; release immediately after "reservation"
-    # (the full Juno path is Phase 3 / spawn). Holding the slot documents the contract.
+    # (the full Atlas path is Phase 3 / spawn). Holding the slot documents the contract.
     semaphore_release_inference || true
     WITH_INFERENCE=0
   fi

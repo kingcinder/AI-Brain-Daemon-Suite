@@ -2,7 +2,7 @@
 # tools.sh — Allowlisted tool registry for the internal agentic loop.
 #
 # The agent loop (agent-loop.sh) can ONLY execute tools declared here. This
-# is a fixed, curated allowlist of suite operations — Juno proposes a
+# is a fixed, curated allowlist of suite operations — Atlas proposes a
 # tool name + JSON args, the registry maps name → a fixed command with
 # jq-extracted arguments. Nothing is ever eval'd; an unknown tool name is a
 # rejected call, never an arbitrary command.
@@ -19,6 +19,11 @@
 # ENV: WORKSPACE, AGENT_ROOT (suite root — resolved by the caller)
 
 set -euo pipefail
+
+# Canonical workspace chain (split-brain fix): BRAIN_WORKSPACE > WORKSPACE > default.
+# Without this, unset WORKSPACE silently read /memory/... and returned empty.
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 
 # Documented allowlist of tools the agent loop may expose (consumed by
 # callers/evals via this constant; shellcheck can't see the cross-file use).
@@ -135,7 +140,7 @@ agent_tool_run() {
 
       # Resolve relative to WORKSPACE if not absolute
       local resolved ws
-      ws="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+      ws="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
       if [[ "$script_path" = /* ]]; then
         resolved="$script_path"
       elif [[ "$script_path" == */* ]]; then
@@ -181,7 +186,7 @@ agent_tool_run() {
 
       # Execute: capture output, return as JSON result
       local output
-      output=$(WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}" bash "$resolved" "${script_args[@]}" 2>&1 | head -c 2000) || {
+      output=$(WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}" bash "$resolved" "${script_args[@]}" 2>&1 | head -c 2000) || {
         echo "{\"tool_error\":\"run_suite_script\",\"reason\":\"exit code $?\"}"
         return 0
       }
@@ -231,8 +236,9 @@ cl = float('$conflict_load')
 el = float('$exec_e')
 er = float('$recent_errors')
 et = float('$recent_total') if float('$recent_total') > 0 else 1.0
+import math
 raw = 1.0 - (cl * 0.3) - (el * 0.2) - ((er / et) * 0.5)
-print(max(0.0, min(1.0, round(raw, 3))))
+print(max(0.0, min(1.0, round(raw, 3))) if math.isfinite(raw) else 0.5)
 " 2>/dev/null || echo "0.5")
       printf '{"confidence":%s,"conflictLoad":%s,"executiveLoad":%s,"recentErrors":%s,"note":"synthesized from ACC conflict + PFC load + error history"}' \
         "$confidence" "$conflict_load" "$exec_e" "$recent_errors"

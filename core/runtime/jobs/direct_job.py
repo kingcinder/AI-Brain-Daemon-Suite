@@ -126,16 +126,18 @@ class DirectJob(ContractJob):
 def hippocampus_decay_job() -> DirectJob:
     """The suite's hippocampus_decay JOBS entry as a ContractJob.
 
-    Mirrors deep-brain-kernel.JOBS: direct, days "3", hours "2", target
-    hippocampus-memory/scripts/decay.sh. (The JOBS entry pins no minute
-    value beyond the table's global uniqueness; the slice uses the slot
-    the kernel check reports.)
+    Mirrors deep-brain-kernel.JOBS exactly:
+    Job("hippocampus_decay", "direct", "3", "2",
+        "hippocampus-memory/scripts/decay.sh")
+    — positional hours="3", minutes="2", days default "*": daily 03:02.
+    (The previous days="3"/hours="2"/minutes="*" misread the positional
+    fields and fired every minute of hour 2 on weekday 3.)
     """
     return DirectJob(
         job_id="hippocampus_decay",
         script="skills/hippocampus-memory/scripts/decay.sh",
-        days="3",
-        hours="2",
-        minutes="*",
+        days="*",
+        hours="3",
+        minutes="2",
         timeout_s=300,
     )

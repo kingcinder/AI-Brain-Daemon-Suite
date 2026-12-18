@@ -19,7 +19,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 G=""
 Q=""
 I_SEC=""
@@ -42,10 +42,19 @@ while [[ $# -gt 0 ]]; do
       else
         G=0
       fi
+      # Live fallback: tracked goals in sibling workspace/goals/*/GOAL.md
+      if [ "${G:-0}" = "0" ]; then
+        G=$(ls -d "$(dirname "$WORKSPACE")"/goals/*/GOAL.md 2>/dev/null | wc -l)
+      fi
       if [ -f "$QUEUE_FILE" ]; then
         Q=$(jq 'if type=="array" then length else (.pending // .queue // []) | length end' "$QUEUE_FILE" 2>/dev/null || echo 0)
+        Q_SOURCE="memory/decision-queue.json"
+      elif [ -f "${WORKSPACE}/memory/spawn-queue.jsonl" ]; then
+        Q=$(grep -c . "${WORKSPACE}/memory/spawn-queue.jsonl" || true)
+        Q_SOURCE="memory/spawn-queue.jsonl (no decision-queue.json)"
       else
         Q=0
+        Q_SOURCE="no queue file present"
       fi
       if [ -f "$LOAD" ]; then
         # Prefer rolling window of last 10 tick inference samples if present
@@ -76,13 +85,16 @@ if [ -z "${G}" ] || [ -z "${Q}" ] || [ -z "${I_SEC}" ]; then
 fi
 
 # Compute E with python for float precision
-RESULT=$(G="$G" Q="$Q" I_SEC="$I_SEC" TICK="$TICK" python3 - <<'PY'
+RESULT=$(G="$G" Q="$Q" I_SEC="$I_SEC" TICK="$TICK" Q_SOURCE="${Q_SOURCE:-explicit --queue}" python3 - <<'PY'
 import json, os, math
 from datetime import datetime, timezone
 
 G = float(os.environ["G"])
 Q = float(os.environ["Q"])
 I = float(os.environ["I_SEC"])
+if not all(math.isfinite(v) and v >= 0 for v in (G, Q, I)):
+    raise SystemExit("calc-executive-load: goals/queue/i-sec must be "
+                     "finite and non-negative")
 tick = int(float(os.environ.get("TICK") or 0))
 
 E_raw = (G * 0.06) + (Q * 0.12) + (I / 25.0)
@@ -117,6 +129,8 @@ out = {
         "clip": 1.0,
     },
     "load_reduction_recommended": E >= 0.75 or clipped,
+    "q_source": os.environ.get("Q_SOURCE", "explicit --queue"),
+    "i_source": "memory/executive-load.json inference_window/I_sec (absent = no inference samples recorded)",
 }
 print(json.dumps(out))
 PY

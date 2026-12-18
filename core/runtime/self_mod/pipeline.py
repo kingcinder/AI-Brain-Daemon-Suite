@@ -50,7 +50,7 @@ class Pipeline:
     def __init__(self, runtime, capability):
         """
         runtime: a Runtime (memory + provenance for the audit trail).
-        capability: JunoSelfMod — target resolution, plan emission, backups.
+        capability: AtlasSelfMod — target resolution, plan emission, backups.
         """
         self.runtime = runtime
         self.capability = capability
@@ -114,6 +114,7 @@ class Pipeline:
                 f"verify requires status 'proposed', got {proposal.status!r}")
         result = self.verifier.verify(proposal)
         if result.ok:
+            proposal.verified_hash = proposal.content_hash()
             proposal.transition("verified",
                                 f"{len(result.stages)} stages passed; "
                                 f"agent checks pending: "
@@ -138,6 +139,25 @@ class Pipeline:
         if proposal.status != "verified":
             raise GateRefused(
                 f"gate requires status 'verified', got {proposal.status!r}")
+        # Verification and approval bind to content: mutating target/
+        # content/kind after verify (or approving other content) must
+        # not ride the old verification through the gate.
+        if proposal.verified_hash != proposal.content_hash():
+            raise GateRefused(
+                "proposal content changed since verification "
+                "(verified_hash mismatch) — re-verify and re-approve")
+        # Re-screen + re-classify at the gate: tier/flags recorded at
+        # submit are not trusted if the object was mutated since.
+        matched = (is_immutable_target(
+                       f"{proposal.scope}:{proposal.target}")
+                   or is_immutable_target(proposal.target))
+        if matched:
+            raise GateRefused(f"immutable target ({matched})")
+        tier, flags = classify(proposal.scope, proposal.change_kind,
+                               proposal.target, proposal.change,
+                               proposal.rationale,
+                               proposal.new_content or "")
+        proposal.tier, proposal.hard_rule_flags = tier, flags
         if not proposal.agent_checks_clear():
             pending = [c["description"] for c in proposal.agent_checks
                        if c["passed"] is not True]
@@ -165,6 +185,17 @@ class Pipeline:
             raise GateRefused(
                 f"apply requires status 'approved' (verified + gated), "
                 f"got {proposal.status!r}")
+        if proposal.verified_hash != proposal.content_hash():
+            raise GateRefused(
+                "proposal content changed since verification/approval "
+                "(hash mismatch) — re-verify and re-approve")
+        req = proposal.gate_requirement
+        if req == "dyther" and not proposal.dyther_approved():
+            raise GateRefused(
+                "no active hash-bound Dyther approval for current content")
+        if req in ("self", "self_notify") and not proposal.self_approved():
+            raise GateRefused(
+                "no active hash-bound self-approval for current content")
         try:
             result = self.applier.apply(proposal)
         except Exception:
