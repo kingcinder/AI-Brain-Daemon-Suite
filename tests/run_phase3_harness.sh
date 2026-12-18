@@ -403,6 +403,10 @@ BEFORE=$(cat "$SUITE/skills/demo-mod/scripts/hello.sh")
 # in the store — the raw $LEGAL temp file carries no status/content_hash
 # and is (correctly) refused by the deploy gate.
 LEGAL_STORED="$WORKSPACE/memory/self-mod/proposals/prop_demo_ok.json"
+# The failing-regression evaluation above stamped the store copy
+# rejected; re-evaluate to re-stamp accepted + hash-bound before deploy.
+WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" >/dev/null
 DEP=$(WORKSPACE="$WORKSPACE" bash "$SM/deploy-proposal.sh" \
   --proposal "$LEGAL_STORED" --suite-root "$SUITE" --workspace "$WORKSPACE" --skip-eval 2>/tmp/dep_err.$$) || {
   cat /tmp/dep_err.$$ >&2
