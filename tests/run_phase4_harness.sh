@@ -26,7 +26,7 @@ FAILURES=0
 PASSES=0
 
 pass() { echo "  PASS: $1"; PASSES=$((PASSES + 1)); }
-fail() { echo "  FAIL: $1"; FAILURES=$((FAILURES + 1)); }
+fail() { echo "  FAIL: $1"; echo "::error title=harness failed::run_phase4_harness.sh $1"; FAILURES=$((FAILURES + 1)); }
 section() { echo ""; echo "=== $1 ==="; }
 
 export WORKSPACE
