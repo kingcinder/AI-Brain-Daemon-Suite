@@ -78,10 +78,12 @@ trap 'rm -rf "$PROBE_WS"; [ "${OWN_WS:-0}" = 1 ] && rm -rf "$WORKSPACE"' INT TER
 echo "── deep-verify: building no-op probe proposal (target skills/verification-memory/deep-verify-probe.md)"
 
 PID="deep_verify_$(date +%Y%m%dT%H%M%SZ)"
+CREATED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 PROBE="$PROBE_WS/$PID.json"
 cat > "$PROBE" <<EOF
 {
   "proposal_id": "$PID",
+  "created_at": "$CREATED_AT",
   "module": "verification-memory",
   "rationale": "deep-verify: no-op probe — accepted iff every declared test passes and the daemon job table is intact",
   "target_paths": ["skills/verification-memory/deep-verify-probe.md"],
