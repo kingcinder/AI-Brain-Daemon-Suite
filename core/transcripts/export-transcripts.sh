@@ -1,40 +1,40 @@
 #!/bin/bash
-# export-transcripts.sh — Juno session → suite transcript bridge (Open Item 5).
+# export-transcripts.sh — Atlas session → suite transcript bridge (Open Item 5).
 #
 # The suite's memory preprocess scripts (hippocampus, amygdala, VTA, basal
 # ganglia, ACC-error, social, insula) consume per-message JSONL transcripts:
 #
 #     {"type":"message","message":{"role":"user","content":"..."},"timestamp":"ISO-8601"}
 #
-# Juno's own sessions are the source. By default the bridge reads the
+# Atlas's own sessions are the source. By default the bridge reads the
 # session files the helm corpus already maintains
 # (~/.openclaw/agents/main/sessions/*.jsonl — per-message lines) and
 # rewrites them into the normalized per-message shape above. If
-# JUNO_SESSION_EXPORT is set, it names a command that writes session JSONL
+# ATLAS_SESSION_EXPORT is set, it names a command that writes session JSONL
 # to a file argument instead (session-level objects with a "messages"
 # array are also accepted — the transform handles both shapes); tests use
-# that seam with a Juno stub. The preprocess watermark
+# that seam with an Atlas stub. The preprocess watermark
 # (lastProcessedTimestamp) makes re-export idempotent — messages already
 # seen are skipped on the next run.
 #
 # Environment:
-#   WORKSPACE          - suite workspace (default ~/.juno-brain/workspace)
+#   WORKSPACE          - suite workspace (default ~/workspace/harness)
 #   TRANSCRIPT_DIR     - where the transformed per-message .jsonl is written
 #                        (default $WORKSPACE/transcripts)
-#   JUNO_SESSION_DIR   - Juno session files to read in default mode
+#   ATLAS_SESSION_DIR   - Atlas session files to read in default mode
 #                        (default ~/.openclaw/agents/main/sessions)
-#   JUNO_SESSION_EXPORT - command that writes session JSONL to a file arg
+#   ATLAS_SESSION_EXPORT - command that writes session JSONL to a file arg
 #
-# Exit codes: 0 success · 3 Juno session source unavailable · 4 export/read
+# Exit codes: 0 success · 3 Atlas session source unavailable · 4 export/read
 # failed · 5 transform failed
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$WORKSPACE/transcripts}"
-JUNO_SESSION_DIR="${JUNO_SESSION_DIR:-$HOME/.openclaw/agents/main/sessions}"
-JUNO_SESSION_EXPORT="${JUNO_SESSION_EXPORT:-}"
-OUTFILE="juno-sessions.jsonl"
+ATLAS_SESSION_DIR="${ATLAS_SESSION_DIR:-$HOME/.openclaw/agents/main/sessions}"
+ATLAS_SESSION_EXPORT="${ATLAS_SESSION_EXPORT:-}"
+OUTFILE="atlas-sessions.jsonl"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -50,35 +50,35 @@ STAGE=""
 TMPOUT="$TRANSCRIPT_DIR/$OUTFILE.tmp"
 trap 'rm -f "$STAGE" "$TMPOUT"' EXIT
 
-if [ -n "$JUNO_SESSION_EXPORT" ]; then
+if [ -n "$ATLAS_SESSION_EXPORT" ]; then
     STAGE="$(mktemp "$TRANSCRIPT_DIR/.export-stage.XXXXXX.jsonl")"
-    echo "export-transcripts: collecting Juno sessions via JUNO_SESSION_EXPORT..."
+    echo "export-transcripts: collecting Atlas sessions via ATLAS_SESSION_EXPORT..."
     # The export command receives the stage file as its last argument.
-    if ! $JUNO_SESSION_EXPORT "$STAGE"; then
-        echo "export-transcripts: Juno session export failed" >&2
+    if ! $ATLAS_SESSION_EXPORT "$STAGE"; then
+        echo "export-transcripts: Atlas session export failed" >&2
         exit 4
     fi
     if [ ! -s "$STAGE" ]; then
-        echo "export-transcripts: Juno session export produced no data" >&2
+        echo "export-transcripts: Atlas session export produced no data" >&2
         exit 4
     fi
     SRC="$STAGE"
 else
-    if [ ! -d "$JUNO_SESSION_DIR" ]; then
-        echo "export-transcripts: Juno session source unavailable: $JUNO_SESSION_DIR not found" >&2
+    if [ ! -d "$ATLAS_SESSION_DIR" ]; then
+        echo "export-transcripts: Atlas session source unavailable: $ATLAS_SESSION_DIR not found" >&2
         exit 3
     fi
     shopt -s nullglob
-    SESSION_FILES=("$JUNO_SESSION_DIR"/*.jsonl)
+    SESSION_FILES=("$ATLAS_SESSION_DIR"/*.jsonl)
     shopt -u nullglob
     if [ "${#SESSION_FILES[@]}" -eq 0 ]; then
-        echo "export-transcripts: Juno session source unavailable: no .jsonl in $JUNO_SESSION_DIR" >&2
+        echo "export-transcripts: Atlas session source unavailable: no .jsonl in $ATLAS_SESSION_DIR" >&2
         exit 3
     fi
-    echo "export-transcripts: reading ${#SESSION_FILES[@]} Juno session file(s) from $JUNO_SESSION_DIR..."
+    echo "export-transcripts: reading ${#SESSION_FILES[@]} Atlas session file(s) from $ATLAS_SESSION_DIR..."
     # Default mode streams the session files directly (no staging copy —
-    # Juno's live session file can be ~1GB, a copy would double its cost).
-    SRC="$JUNO_SESSION_DIR"
+    # Atlas's live session file can be ~1GB, a copy would double its cost).
+    SRC="$ATLAS_SESSION_DIR"
 fi
 
 echo "export-transcripts: transforming to per-message transcripts in $TRANSCRIPT_DIR..."
@@ -168,7 +168,7 @@ with open(dst + ".tmp", "w", encoding="utf-8") as g:
             for msg in record.get("messages") or []:
                 emit(g, msg.get("role"), msg.get("content"), msg.get("timestamp"), counters)
         elif isinstance(record.get("message"), dict):
-            # Per-message object: Juno's own session file shape.
+            # Per-message object: Atlas's own session file shape.
             msg = record["message"]
             emit(g, msg.get("role"), msg.get("content"), record.get("timestamp"), counters)
 

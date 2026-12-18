@@ -13,7 +13,7 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 
 # ── Routing Table ───────────────────────────────────────────────────────
 # Format: source_module | source_signal | target_module | target_script | arg_template

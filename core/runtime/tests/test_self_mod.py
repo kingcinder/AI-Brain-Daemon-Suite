@@ -26,9 +26,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.runtime.adapters import JunoRuntime  # noqa: E402
+from core.runtime.adapters import AtlasRuntime  # noqa: E402
 from core.runtime.self_mod import (  # noqa: E402
-    GateRefused, ImmutableTargetError, JunoSelfMod, Pipeline, Proposal,
+    GateRefused, ImmutableTargetError, AtlasSelfMod, Pipeline, Proposal,
     StatusTransitionError, Tier, assert_mutable_target, classify,
     is_immutable_target,
 )
@@ -60,8 +60,8 @@ class SelfModTest(unittest.TestCase):
         (base / "skills" / "demo").mkdir()
         (base / "skills" / "demo" / "SKILL.md").write_text(
             "# Demo skill\n", encoding="utf-8")
-        self.rt = JunoRuntime(root=str(base / "rt"))
-        self.cap = JunoSelfMod(
+        self.rt = AtlasRuntime(root=str(base / "rt"))
+        self.cap = AtlasSelfMod(
             self.rt,
             skills_root=str(base / "skills"),
             memory_root=str(base / "memory"),
@@ -82,6 +82,30 @@ class SelfModTest(unittest.TestCase):
             with self.assertRaises(ImmutableTargetError, msg=target):
                 assert_mutable_target(target)
             self.assertIsNotNone(is_immutable_target(target), target)
+
+    def test_immutable_alias_spellings_and_gate(self):
+        for target in ("core/gate/envelope.py",
+                       "core//gate/envelope.py",
+                       "core/x/../gate/envelope.py",
+                       "CORE/GATE/ENVELOPE.PY",
+                       "core/signaling/signal_bus.py",
+                       "memory/journal/2026-09-10.md",
+                       "memory:journal/2026-09-10.md"):
+            self.assertIsNotNone(is_immutable_target(target), target)
+
+    def test_approval_bound_to_content_hash(self):
+        p = make_proposal("p-hash", scope="memory",
+                          target="conventions.md", change_kind="text")
+        self.pipe.submit(p)
+        self.pipe.verify(p)
+        p.approve_self("looks good")
+        self.assertTrue(p.self_approved())
+        # Mutate after approval+verify: approval no longer authorizes.
+        p.new_content = "tampered content\n"
+        self.assertFalse(p.self_approved())
+        from core.runtime.self_mod.pipeline import GateRefused
+        with self.assertRaises(GateRefused):
+            self.pipe.gate(p)
 
     def test_immutable_rejected_at_submit(self):
         # traversal is refused at construction...
@@ -631,9 +655,9 @@ class SelfModTest(unittest.TestCase):
 
     # -- heartbeat ---------------------------------------------------------------------------
     def _live_runtime(self, tmp):
-        from core.runtime.juno_main import get_pipeline, get_store
-        from core.runtime.adapters.juno import JunoRuntime
-        rt = JunoRuntime(root=Path(tmp) / "rt",
+        from core.runtime.atlas_main import get_pipeline, get_store
+        from core.runtime.adapters.atlas import AtlasRuntime
+        rt = AtlasRuntime(root=Path(tmp) / "rt",
                          skills_root=Path(tmp) / "skills",
                          memory_root=Path(tmp) / "memory")
         (Path(tmp) / "memory").mkdir(parents=True, exist_ok=True)
@@ -664,7 +688,7 @@ class SelfModTest(unittest.TestCase):
         self.assertEqual([x.id for x in store.all()], ["p-store"])
 
     def test_heartbeat_advances_and_needs_agent_for_approval(self):
-        from core.runtime.juno_main import heartbeat
+        from core.runtime.atlas_main import heartbeat
         with tempfile.TemporaryDirectory() as tmp:
             rt, pipe, store = self._live_runtime(tmp)
             p = make_proposal(
@@ -684,7 +708,7 @@ class SelfModTest(unittest.TestCase):
             self.assertIn("streak", report)
 
     def test_heartbeat_full_cycle_across_beats(self):
-        from core.runtime.juno_main import heartbeat
+        from core.runtime.atlas_main import heartbeat
         with tempfile.TemporaryDirectory() as tmp:
             rt, pipe, store = self._live_runtime(tmp)
             p = make_proposal(
@@ -715,7 +739,7 @@ class SelfModTest(unittest.TestCase):
             self.assertEqual(draft.prompt_source, "scheduled")
 
     def test_heartbeat_journals_itself(self):
-        from core.runtime.juno_main import heartbeat
+        from core.runtime.atlas_main import heartbeat
         with tempfile.TemporaryDirectory() as tmp:
             rt, pipe, store = self._live_runtime(tmp)
             heartbeat(rt)

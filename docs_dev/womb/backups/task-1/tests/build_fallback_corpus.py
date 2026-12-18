@@ -7,7 +7,7 @@
 # PARTIAL — fallback corpus.
 import json, sys
 
-SRC = "/home/hatch/.juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl"
+SRC = "/home/hatch/.atlas-brain/workspace/transcripts/corpus/atlas-conversation.jsonl"
 N = 1185
 
 
@@ -30,8 +30,8 @@ def main(out: str) -> int:
     for i in range(N):
         rows.append({"row_id": f"fallback-{i:04d}",
                      "text": texts[int(i * step)],
-                     "source": "transcripts/corpus/juno-conversation.jsonl",
-                     "validator": "juno",
+                     "source": "transcripts/corpus/atlas-conversation.jsonl",
+                     "validator": "atlas",
                      "tier": "harness_transcript_unadjudicated"})
     with open(out, "w") as f:
         for r in rows:

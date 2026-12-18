@@ -66,16 +66,17 @@ def is_immutable(rel: str, immutable: list[str]) -> bool:
     bare directory (e.g. 'core/self-mod/*' matches 'core/self-mod/foo' and
     'core/self-mod'). decide.sh has a hard rule beyond the list.
     """
-    rel = norm(rel)
+    # Canonicalize here, not just in callers: is_immutable alone must not
+    # be bypassable by //, mid-path ./, x/../, or case spelling (P6 C4).
+    rel = lexical_rel(rel).casefold()
     for pat in immutable:
-        if fnmatch.fnmatch(rel, pat) or rel == pat.rstrip("/*") or rel.startswith(pat.rstrip("*").rstrip("/")):
-            # careful: core/self-mod/* should match core/self-mod/foo
-            if pat.endswith("/*"):
-                prefix = pat[:-1]  # core/self-mod/
-                if rel.startswith(prefix) or rel == pat[:-2]:
-                    return True
-            elif fnmatch.fnmatch(rel, pat) or rel == pat:
+        pat = pat.casefold()
+        if pat.endswith("/*"):
+            prefix = pat[:-1]  # core/self-mod/
+            if rel.startswith(prefix) or rel == pat[:-2]:
                 return True
+        elif fnmatch.fnmatchcase(rel, pat) or rel == pat:
+            return True
     # decide.sh hard match
     if rel.endswith("prefrontal-cortex-memory/scripts/decide.sh"):
         return True
@@ -276,3 +277,25 @@ def patch_targets(diff: str) -> list[str]:
             continue
         out.append(p1)
     return out
+
+
+# ── Proposal content hash (approval/evaluation binding, P6 C2) ──────────
+# Volatile bookkeeping fields are excluded: evaluation stamps status/
+# scores/evaluation onto the stored proposal, and that stamping must not
+# change the hash of the content that was evaluated. Everything else —
+# module, targets, files map, patch, description, source — is bound.
+_VOLATILE_PROPOSAL_KEYS = frozenset({
+    "status", "scores", "evaluation", "updated_at", "content_hash",
+    "approval", "approvals", "gate", "provenance",
+})
+
+
+def proposal_content_hash(prop: dict) -> str:
+    """SHA-256 of the canonical JSON of a proposal's content fields."""
+    import hashlib
+
+    bound = {k: v for k, v in prop.items()
+             if k not in _VOLATILE_PROPOSAL_KEYS}
+    blob = json.dumps(bound, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()

@@ -13,7 +13,7 @@ set -euo pipefail
 
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SUITE_ROOT="$ROOT"
 STATUS="queued"
 TOP_K=""
@@ -198,7 +198,8 @@ import json,sys
 rows=json.load(sys.stdin)
 min_u=float('$MIN_U')
 top_k=int('$TOP_K')
-rows=[r for r in rows if float(r.get('pre_utility', -999)) >= min_u]
+import math
+rows=[r for r in rows if math.isfinite(float(r.get('pre_utility', -999))) and float(r.get('pre_utility', -999)) >= min_u]
 rows.sort(key=lambda r: float(r.get('pre_utility', -999)), reverse=True)
 print(json.dumps({'top_k': top_k, 'count': len(rows), 'ranked': rows[:top_k]}, indent=2))
 ")
