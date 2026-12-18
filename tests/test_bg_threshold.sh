@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export WORKSPACE; WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 
 OPTS='[{"id":"a","label":"risky bet","score":0.3},{"id":"b","label":"safe move","score":0.8}]'
 

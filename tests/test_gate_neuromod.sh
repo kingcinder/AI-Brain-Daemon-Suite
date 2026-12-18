@@ -11,14 +11,14 @@
 # Requires: jq, bc
 
 set -euo pipefail
-# JUNO-BC-PATH (2026-11-15, Dither-ordered; applied to thalamus 2026-11-27
+# ATLAS-BC-PATH (2026-11-15, Dither-ordered; applied to thalamus 2026-11-27
 # gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+export PATH="$HOME/.atlas-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 
 PASS=0
 FAIL=0
 TEST_WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$TEST_WORKSPACE"' EXIT
+trap 'case "$TEST_WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$TEST_WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $TEST_WORKSPACE" >&2;; esac' EXIT
 
 export WORKSPACE="$TEST_WORKSPACE"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

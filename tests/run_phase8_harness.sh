@@ -34,7 +34,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 SUITE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE" "$SUITE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; case "$SUITE" in /tmp/*|/private/tmp/*) rm -rf -- "$SUITE";; *) echo "REFUSING rm -rf outside /tmp: $SUITE" >&2;; esac' EXIT
 
 mkdir -p "$WORKSPACE/memory"
 chmod +x "$SM"/*.sh 2>/dev/null || true
@@ -211,6 +211,10 @@ fi
 section "M6-evaluate-new-module"
 mkdir -p "$WORKSPACE/memory/self-mod"
 echo '{"task_success":0.7,"latency_norm":1.0,"memory_kv_norm":1.0}' > "$WORKSPACE/memory/self-mod/baseline-metrics.json"
+# Store first: evaluate stamps status=accepted + content_hash on the
+# store copy, which is what --skip-eval deploy requires.
+WORKSPACE="$WORKSPACE" bash "$SM/proposal-store.sh" add --file "$NM_OK" >/dev/null
+NM_STORED="$WORKSPACE/memory/self-mod/proposals/prop_newmod_ok.json"
 EV=$(WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$NM_OK" --suite-root "$SUITE" --workspace "$WORKSPACE" 2>/dev/null)
 if echo "$EV" | jq -e '.accepted==true' >/dev/null; then
   pass "evaluate accepts the new-module proposal"
@@ -226,7 +230,7 @@ else
   fail "new module absent before deploy"
 fi
 DEP=$(WORKSPACE="$WORKSPACE" bash "$SM/deploy-proposal.sh" \
-  --proposal "$NM_OK" --suite-root "$SUITE" --workspace "$WORKSPACE" --skip-eval 2>/tmp/p8_dep_err.$$) || {
+  --proposal "$NM_STORED" --suite-root "$SUITE" --workspace "$WORKSPACE" --skip-eval 2>/tmp/p8_dep_err.$$) || {
   cat /tmp/p8_dep_err.$$ >&2
   fail "deploy exit 0 for new module"
   DEP="{}"
@@ -292,7 +296,7 @@ else
     fail "pipeline deployed the new module (got $(cat "$SUITE/skills/newmod/scripts/hello.sh" 2>/dev/null || echo missing))"
   fi
 fi
-rm -rf "$WORKSPACE2"
+case "$WORKSPACE2" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE2";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE2" >&2;; esac
 
 # ── Summary ──────────────────────────────────────────────────────────────────
 echo ""

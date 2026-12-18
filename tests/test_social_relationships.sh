@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT="$ROOT/skills/social-memory/scripts/list-relationships.sh"
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory"
 cat > "$WORKSPACE/memory/social-state.json" << 'EOF'
 {
@@ -28,17 +28,14 @@ cat > "$WORKSPACE/memory/social-state.json" << 'EOF'
   }
 }
 EOF
-chmod +x "$SCRIPT"
+[ -x "$SCRIPT" ] || { echo "FAIL: $SCRIPT not executable" >&2; exit 1; }
 OUT=$(WORKSPACE="$WORKSPACE" bash "$SCRIPT")
 echo "$OUT" | grep -q 'Alice'
 echo "$OUT" | grep -q 'trust 0.7'
 OUT_H=$(WORKSPACE="$WORKSPACE" bash "$SCRIPT" --type human)
 echo "$OUT_H" | grep -q 'Alice'
-echo "$OUT_H" | grep -vq 'BotOne' || {
-  # if bot appears, filter failed
-  if echo "$OUT_H" | grep -q 'BotOne'; then
-    echo "FAIL: type filter human still shows ai_agent" >&2
-    exit 1
-  fi
-}
+if echo "$OUT_H" | grep -q 'BotOne'; then
+  echo "FAIL: type filter human still shows ai_agent" >&2
+  exit 1
+fi
 echo "PASS: social list-relationships skill-specific"

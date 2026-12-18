@@ -7,7 +7,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export WORKSPACE; WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory"
 cat > "$WORKSPACE/memory/heartbeat-state.json" << 'EOF'
 {"beatCount":42,"lastBeat":"2026-11-27T00:00:00Z","lastChosenAction":"patrol","circadian":{"wakeHour":7,"sleepHour":23},"projects":[{"name":"a","status":"active"},{"name":"b","status":"paused"}],"actionHistory":[{"timestamp":"2026-11-27T00:00:00Z","action":"patrol","skipped":false,"note":"rounds done"}]}
@@ -23,8 +23,8 @@ EMPTY_WS=$(mktemp -d)
 mkdir -p "$EMPTY_WS/memory"
 if WORKSPACE="$EMPTY_WS" bash "$ROOT/skills/heartbeat-memory/scripts/get-state.sh" >/dev/null 2>&1; then
   echo "FAIL: get-state should exit non-zero when heartbeat-state.json is absent" >&2
-  rm -rf "$EMPTY_WS"
+  case "$EMPTY_WS" in /tmp/*|/private/tmp/*) rm -rf -- "$EMPTY_WS";; *) echo "REFUSING rm -rf outside /tmp: $EMPTY_WS" >&2;; esac
   exit 1
 fi
-rm -rf "$EMPTY_WS"
+case "$EMPTY_WS" in /tmp/*|/private/tmp/*) rm -rf -- "$EMPTY_WS";; *) echo "REFUSING rm -rf outside /tmp: $EMPTY_WS" >&2;; esac
 echo "PASS: heartbeat get-state"

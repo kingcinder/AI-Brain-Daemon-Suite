@@ -16,7 +16,7 @@
 #     never hangs CI
 #   - graceful systemd-user-session detection; removal-marker checks so we
 #     never delete a foreign workspace/unit
-set -euo pipefail
+set -Eeuo pipefail  # -E errtrace: ERR trap must fire inside functions (F7)
 
 # ── CLI / env ──────────────────────────────────────────────────────────────
 # Non-interactive uninstall: AIBRAIN_NONINTERACTIVE=1 or --yes skips the

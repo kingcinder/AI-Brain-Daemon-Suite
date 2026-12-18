@@ -3,7 +3,7 @@
 #
 # M8 made the M7 autonomy contract a real control consumed by
 # run-pipeline.sh --autonomy-gate. M9 (Dither's order, 2026-11-13) moved the
-# approval gate from the human to Juno: the autonomy mode and graduation
+# approval gate from the human to Atlas: the autonomy mode and graduation
 # review_mode are still computed and recorded in the run summary as
 # evidence, but neither can block a deploy, defer a run, or queue a
 # proposal for human approval.
@@ -40,7 +40,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 SUITE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE" "$SUITE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; case "$SUITE" in /tmp/*|/private/tmp/*) rm -rf -- "$SUITE";; *) echo "REFUSING rm -rf outside /tmp: $SUITE" >&2;; esac' EXIT
 
 mkdir -p "$WORKSPACE/memory"
 chmod +x "$SM"/*.sh 2>/dev/null || true
@@ -240,7 +240,7 @@ else
   fail "--defer-gate: content not applied"
 fi
 rm -f "$PROPD"
-rm -rf "$WD"
+case "$WD" in /tmp/*|/private/tmp/*) rm -rf -- "$WD";; *) echo "REFUSING rm -rf outside /tmp: $WD" >&2;; esac
 
 # ── M8: --defer-gate must NOT defer when auto_mode (contract wins) ──────────
 section "M8-defer-gate-auto-mode-deploys"
@@ -285,7 +285,7 @@ else
   fail "--defer-gate auto_mode: content applied"
 fi
 rm -f "$PROPA"
-rm -rf "$WA"
+case "$WA" in /tmp/*|/private/tmp/*) rm -rf -- "$WA";; *) echo "REFUSING rm -rf outside /tmp: $WA" >&2;; esac
 
 # ── M9: steward_mode + full_review → Atlas approves, deploy proceeds ────────
 section "M9-steward-full-review-atlas-approves"
@@ -347,7 +347,7 @@ else
   pass "steward full_review: no deploy_blocked event under M9"
 fi
 rm -f "$PROP2"
-rm -rf "$W2"
+case "$W2" in /tmp/*|/private/tmp/*) rm -rf -- "$W2";; *) echo "REFUSING rm -rf outside /tmp: $W2" >&2;; esac
 
 # ── M8: steward_mode + relaxed_review → auto-deploys (M2 preserved) ─────────
 section "M8-steward-relaxed-deploys"
@@ -393,7 +393,7 @@ else
   fail "steward relaxed: content applied"
 fi
 rm -f "$PROP3"
-rm -rf "$W3"
+case "$W3" in /tmp/*|/private/tmp/*) rm -rf -- "$W3";; *) echo "REFUSING rm -rf outside /tmp: $W3" >&2;; esac
 
 # ── M9: missing autonomy-state → reports steward_mode, blocks nothing ───────
 section "M9-missing-autonomy-state-does-not-block"
@@ -432,7 +432,7 @@ else
   fail "missing autonomy-state: content applied"
 fi
 rm -f "$PROP4"
-rm -rf "$W4"
+case "$W4" in /tmp/*|/private/tmp/*) rm -rf -- "$W4";; *) echo "REFUSING rm -rf outside /tmp: $W4" >&2;; esac
 
 # ── Back-compat: no gate → deploys (unchanged Phase 3 behavior) ─────────────
 section "backcompat-no-gate"
@@ -468,7 +468,7 @@ else
   fail "no gate: autonomy provenance event written without a gate ($(cat "$W5/memory/provenance/events.jsonl" 2>/dev/null))"
 fi
 rm -f "$PROP5"
-rm -rf "$W5"
+case "$W5" in /tmp/*|/private/tmp/*) rm -rf -- "$W5";; *) echo "REFUSING rm -rf outside /tmp: $W5" >&2;; esac
 
 # ── Summary ─────────────────────────────────────────────────────────────────
 echo ""

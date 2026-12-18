@@ -22,7 +22,7 @@ set -euo pipefail
 PASS=0
 FAIL=0
 TEST_WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$TEST_WORKSPACE"' EXIT
+trap 'case "$TEST_WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$TEST_WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $TEST_WORKSPACE" >&2;; esac' EXIT
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BACKFILL="$ROOT/skills/verification-memory/scripts/backfill-history.sh"
@@ -94,7 +94,7 @@ if WORKSPACE="$EMPTY_WS" "$BACKFILL" --days 5 --quiet 2>/dev/null; then
 else
     pass "backfill with no ledger refuses (exit 1)"
 fi
-rm -rf "$EMPTY_WS"
+case "$EMPTY_WS" in /tmp/*|/private/tmp/*) rm -rf -- "$EMPTY_WS";; *) echo "REFUSING rm -rf outside /tmp: $EMPTY_WS" >&2;; esac
 
 # A ledger with only a targeted (filter=<module>) entry → no full-sweep source.
 MOD_ONLY=$(mktemp -d)
@@ -106,7 +106,7 @@ else
     pass "backfill without filter=all entry refuses (exit 1)"
 fi
 if [ "$(wc -l < "$MOD_ONLY/memory/verification-report.jsonl")" -eq 1 ]; then pass "refusal leaves the ledger untouched"; else fail "refusal mutated the ledger"; fi
-rm -rf "$MOD_ONLY"
+case "$MOD_ONLY" in /tmp/*|/private/tmp/*) rm -rf -- "$MOD_ONLY";; *) echo "REFUSING rm -rf outside /tmp: $MOD_ONLY" >&2;; esac
 
 # ── Test 5b: red-sweep fixture (failure paths with spaces) stays one JSON line per entry ──
 echo "Test 5b: backfilling a red sweep never word-splits the ledger lines"
@@ -139,7 +139,7 @@ if [ "$RED_KEEP" -ge 1 ]; then
 else
     fail "backfilled failure path corrupted (matches=$RED_KEEP)"
 fi
-rm -rf "$RED_WS"
+case "$RED_WS" in /tmp/*|/private/tmp/*) rm -rf -- "$RED_WS";; *) echo "REFUSING rm -rf outside /tmp: $RED_WS" >&2;; esac
 
 # ── Test 5: query-history surfaces the backfilled runs as sparkline points ─
 echo "Test 5: query-history sees the trend"

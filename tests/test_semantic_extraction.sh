@@ -9,7 +9,7 @@ set -euo pipefail
 
 PASS=0; FAIL=0
 WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 export WORKSPACE
 
 pass() { echo "  PASS $1"; PASS=$((PASS+1)); }
@@ -74,7 +74,7 @@ fi
 # ── Test 3: Empty workspace produces valid (but empty) output ──────────────
 echo "Test 3: empty workspace produces valid empty semantic state"
 WS2=$(mktemp -d)
-trap 'rm -rf "$WS2"' EXIT
+trap 'case "$WS2" in /tmp/*|/private/tmp/*) rm -rf -- "$WS2";; *) echo "REFUSING rm -rf outside /tmp: $WS2" >&2;; esac' EXIT
 WORKSPACE="$WS2" bash skills/hippocampus-memory/scripts/extract-patterns.sh --days 7 2>/dev/null
 if [ -f "$WS2/memory/semantic-state.json" ] && jq -e '.patterns.themes == []' "$WS2/memory/semantic-state.json" >/dev/null 2>&1; then
     pass "empty workspace produces valid empty semantic state"

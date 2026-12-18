@@ -4,7 +4,7 @@
 # contradiction record; a true statement must yield none.
 set -u
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 mkdir -p "$TMP/memory"
 python3 - "$TMP" <<'PY'
 import json, sys
