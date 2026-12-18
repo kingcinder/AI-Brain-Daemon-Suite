@@ -46,21 +46,40 @@ valid_pid() {
     'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
 }
 valid_pid "$PID" || { echo "{\"error\":\"invalid_proposal_id\"}" >&2; exit 1; }
-# Content hash binding (P6 C2): acceptance/evaluation is for specific
+# Content hash binding (P6 C2, C4): acceptance/evaluation is for specific
 # content. Hash at entry, require it unchanged before apply; with
-# --skip-eval additionally require status=accepted and the hash stamped
-# by evaluate-proposal.sh to match — skip-eval must never mean
-# skip-acceptance.
+# --skip-eval additionally require the STORE record for this id to carry
+# evaluate's stamp for exactly this hash — skip-eval must never mean
+# skip-acceptance, and the handed file's own status/content_hash fields
+# are self-asserted (anyone can compute the unkeyed hash), so they prove
+# nothing without the store-side stamp evaluate wrote after comparing
+# the store record to the bytes it actually evaluated.
 proposal_hash() {
   PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
     'import json,pathguard,sys; print(pathguard.proposal_content_hash(json.load(open(sys.argv[1]))))' "$1"
 }
 CONTENT_HASH=$(proposal_hash "$PROPOSAL")
 if [ "$SKIP_EVAL" -eq 1 ]; then
-  PSTATUS=$(jq -r '.status // ""' "$PROPOSAL")
-  STAMPED=$(jq -r '.content_hash // ""' "$PROPOSAL")
-  if [ "$PSTATUS" != "accepted" ] || [ -z "$STAMPED" ] || [ "$STAMPED" != "$CONTENT_HASH" ]; then
-    echo "{\"error\":\"skip_eval_requires_accepted_hash_bound_proposal\",\"status\":\"$PSTATUS\"}" >&2
+  STORE_FILE="$WORKSPACE/memory/self-mod/proposals/${PID}.json"
+  if [ ! -f "$STORE_FILE" ]; then
+    echo "{\"error\":\"skip_eval_requires_store_stamped_proposal\",\"reason\":\"no_store_record\"}" >&2
+    exit 1
+  fi
+  # The store record must be the accepted, hash-bound stamp for the
+  # exact content being deployed: status, top-level stamp, and the
+  # evaluation record's hash/accepted flag must all agree with the
+  # handed file's content hash. A retained/forged copy whose content
+  # differs from what evaluate stamped is refused here.
+  if ! jq -e --arg h "$CONTENT_HASH" \
+      '.status == "accepted" and .content_hash == $h
+       and (.evaluation.accepted == true)
+       and (.evaluation.content_hash == $h)' \
+      "$STORE_FILE" >/dev/null 2>&1; then
+    echo "{\"error\":\"skip_eval_requires_store_stamped_proposal\",\"reason\":\"store_stamp_mismatch\"}" >&2
+    exit 1
+  fi
+  if [ "$(proposal_hash "$STORE_FILE")" != "$CONTENT_HASH" ]; then
+    echo "{\"error\":\"skip_eval_requires_store_stamped_proposal\",\"reason\":\"store_content_mismatch\"}" >&2
     exit 1
   fi
 fi
@@ -130,6 +149,15 @@ if [ "$SKIP_EVAL" -eq 0 ]; then
   fi
   if [ "$(proposal_hash "$PROPOSAL")" != "$CONTENT_HASH" ]; then
     echo '{"error":"proposal_content_changed_during_eval"}' >&2
+    exit 1
+  fi
+  # The bytes evaluate judged (its snapshot hash, reported in the eval
+  # result) must be the bytes about to deploy — not merely an unchanged
+  # handed file (C4: PID aliasing evaluated one proposal and stamped/
+  # deployed another under the same id).
+  EVAL_HASH=$(echo "$EVAL" | jq -r '.content_hash // ""')
+  if [ -z "$EVAL_HASH" ] || [ "$EVAL_HASH" != "$CONTENT_HASH" ]; then
+    echo '{"error":"evaluated_content_hash_mismatch"}' >&2
     exit 1
   fi
   rwlock_write_heartbeat "$LOCK_DIR"

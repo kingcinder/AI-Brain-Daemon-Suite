@@ -282,11 +282,19 @@ def patch_targets(diff: str) -> list[str]:
 # ── Proposal content hash (approval/evaluation binding, P6 C2) ──────────
 # Volatile bookkeeping fields are excluded: evaluation stamps status/
 # scores/evaluation onto the stored proposal, and that stamping must not
-# change the hash of the content that was evaluated. Everything else —
+# change the hash of the content that was evaluated. Store-ingress-owned
+# fields (created_at/origin/class — overwritten by proposal-store.sh add,
+# never proposer-chosen) are excluded for the same reason: the raw file a
+# proposer handed in and the stored record legitimately differ in exactly
+# those fields, and the stamp must bind the *content* both share.
+# Approval-shaped fields are excluded because they are stripped at ingress
+# and never authorize anything in the shell pipeline. Everything else —
 # module, targets, files map, patch, description, source — is bound.
 _VOLATILE_PROPOSAL_KEYS = frozenset({
     "status", "scores", "evaluation", "updated_at", "content_hash",
-    "approval", "approvals", "gate", "provenance",
+    "approval", "approvals", "approver", "gate", "gate_requirement",
+    "verified_hash", "provenance",
+    "created_at", "origin", "class", "proposal_class",
 })
 
 

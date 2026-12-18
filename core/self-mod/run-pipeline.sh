@@ -18,21 +18,24 @@
 # --autonomy-gate (ROADMAP M2 + M8, superseded by M9 on 2026-11-13): reads
 #   graduation-tracker review-frequency and the persisted autonomy mode
 #   (memory/self-mod/autonomy-state.json, written by deep-brain-kernel.py
-#   --autonomy) and records both in the run summary as evidence. Under the
-#   M9 contract (Dither's order, 2026-11-13) the approval gate is ATLAS:
-#   neither the autonomy mode nor the review mode blocks a deploy, and no
-#   proposal is ever queued for human approval. An accepted proposal
-#   (check-target + evaluate green) is approved by Atlas and deploys; the
-#   decision is recorded as a provenance event
-#   (autonomy.gate.deploy_allowed, approver:"atlas"). The verification gates
-#   — check-target, evaluate/regression, deploy verification, rollback —
-#   are unchanged: they are proof, not permission. Without this flag,
-#   behavior is unchanged (deploy first accepted proposal, and no gate
-#   provenance event is written).
+#   --autonomy) and records both in the run summary as evidence. Neither
+#   the autonomy mode nor the review mode blocks a deploy. An accepted
+#   proposal (check-target + evaluate green) deploys on the strength of
+#   those verification gates alone.
+#   Trust chain (C3): this pipeline NEVER stamps an approver. The former
+#   M9 provenance event claimed approver:"atlas" for a decision the
+#   pipeline itself made — the proposer approving itself, recorded as if
+#   an independent approval existed. No approval is sought or recorded
+#   here, so the provenance event says exactly that
+#   (autonomy.gate.deploy_allowed, approver:null,
+#   approval:"none_recorded"): the gates are proof, not permission, and
+#   the audit trail must not fabricate the permission. Without this
+#   flag, behavior is unchanged (deploy first accepted proposal, and no
+#   gate provenance event is written).
 #
 # --defer-gate (weekly cycle): retained for back-compat with the cycle
-#   tick's flags. Under M9 it no longer defers anything — the weekly cycle
-#   always runs; there is no human approval to wait for.
+#   tick's flags. It no longer defers anything — the weekly cycle
+#   always runs; there is no approval step in this pipeline to wait for.
 #
 # Does not modify Immutable Core modules. Pipeline code under core/self-mod
 # is never a legal proposal target.
@@ -92,9 +95,10 @@ mkdir -p "$WORKSPACE/memory/self-mod/proposals" \
 
 # ── 0. Defer gate: REMOVED under M9 (2026-11-13) ────────────────────────────
 # The weekly cycle formerly deferred the whole run under steward_mode +
-# full_review to wait for human approval. The approval gate is Atlas now;
-# nothing defers to the human, so --defer-gate is accepted and ignored,
-# and the run always proceeds to baseline/generate/rank/evaluate/deploy.
+# full_review to wait for human approval. There is no approval step in
+# this pipeline (and it must not stamp one — see header), so
+# --defer-gate is accepted and ignored, and the run always proceeds to
+# baseline/generate/rank/evaluate/deploy.
 
 # ── 1. Baseline ─────────────────────────────────────────────────────────────
 BASE_SNAP=$(WORKSPACE="$WORKSPACE" bash "$ROOT/core/snapshot/snapshot.sh" create --label "pipeline-baseline")
@@ -164,29 +168,32 @@ if [ "$AUTONOMY_GATE" -eq 1 ]; then
   REVIEW_MODE=$(WORKSPACE="$WORKSPACE" bash "$SELF_DIR/graduation-tracker.sh" review-frequency \
     2>/dev/null | jq -r '.review_mode // "full_review"' 2>/dev/null || echo "full_review")
   REVIEW_MODE="${REVIEW_MODE:-full_review}"  # safe default; never empty
-  # M9: autonomy mode + review mode are recorded as evidence only. They no
-  # longer gate the deploy — the approval gate is Atlas (see header). A
+  # Autonomy mode + review mode are recorded as evidence only. They do
+  # not gate the deploy, and no approver is stamped (see header). A
   # missing/unreadable autonomy-state.json still reports as steward_mode in
   # the summary (a truthful record of the evidence state); it blocks nothing.
   AUTONOMY_MODE=$(jq -r '.mode // "steward_mode"' "$WORKSPACE/memory/self-mod/autonomy-state.json" 2>/dev/null || echo "steward_mode")
   AUTONOMY_MODE="${AUTONOMY_MODE:-steward_mode}"
 fi
 if [ "$NO_DEPLOY" -eq 0 ] && [ -n "$DEPLOY_CANDIDATE" ]; then
-  # M9: Atlas is the approval gate. An accepted proposal deploys on her
-  # approval — no autonomy mode or review mode can queue it for a human.
+  # An accepted proposal deploys on the verification gates alone
+  # (check-target + evaluate stamp, re-compared by deploy --skip-eval
+  # against the store record). No approval is sought, and none is
+  # claimed in the audit trail (C3).
   # attach baseline metrics into deploy record path via env file
   DEPLOY_RESULT=$(bash "$SELF_DIR/deploy-proposal.sh" \
     --proposal "$DEPLOY_CANDIDATE" \
     --suite-root "$SUITE_ROOT" \
     --workspace "$WORKSPACE" \
     --skip-eval)
-  # Audit trail: Atlas's gate decision is a provenance event. Only when the
-  # gate was actually consulted — a no-gate run (--autonomy-gate absent)
-  # makes no gate decision and must not pollute the audit trail.
+  # Audit trail: record that the gates passed and NO approver exists.
+  # Only when the gate evidence was actually consulted — a no-gate run
+  # (--autonomy-gate absent) makes no gate decision and must not
+  # pollute the audit trail.
   if [ "$AUTONOMY_GATE" -eq 1 ] && [ -f "$ROOT/core/provenance/log-provenance.sh" ]; then
     WORKSPACE="$WORKSPACE" bash "$ROOT/core/provenance/log-provenance.sh" event \
       --event "autonomy.gate.deploy_allowed" --actor "run-pipeline" \
-      --detail "$(jq -nc --arg p "$DEPLOY_CANDIDATE" --arg m "${REVIEW_MODE:-}" --arg a "${AUTONOMY_MODE:-}" '{proposal:$p, autonomy_mode:$a, review_mode:$m, approver:"atlas", reason:"atlas_approval_gate"}')" \
+      --detail "$(jq -nc --arg p "$DEPLOY_CANDIDATE" --arg m "${REVIEW_MODE:-}" --arg a "${AUTONOMY_MODE:-}" '{proposal:$p, autonomy_mode:$a, review_mode:$m, approver:null, approval:"none_recorded", reason:"verification_gates_passed_no_approver"}')" \
       >/dev/null 2>&1 || true
   fi
   # Store baseline metrics on deploy record

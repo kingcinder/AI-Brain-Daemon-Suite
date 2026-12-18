@@ -11,7 +11,10 @@
 #   * check-target REJECTS: manifest missing from the files map, an invalid
 #     proposed manifest (immutable/schema/module-mismatch), and a declared
 #     test that isn't shipped.
-#   * evaluate accepts the new-module proposal (regression gate green).
+#   * evaluate accepts the new-module proposal (regression gate green) —
+#     or, on a host without user-namespace isolation, DEFERS it to manual
+#     review instead of executing proposer-authored tests pre-approval
+#     (C1); deploy/pipeline sections then skip with the deferral proven.
 #   * deploy creates the module's files live; rollback removes them.
 #   * the full run-pipeline flow can propose → evaluate → deploy the new module.
 #
@@ -216,10 +219,26 @@ echo '{"task_success":0.7,"latency_norm":1.0,"memory_kv_norm":1.0}' > "$WORKSPAC
 WORKSPACE="$WORKSPACE" bash "$SM/proposal-store.sh" add --file "$NM_OK" >/dev/null
 NM_STORED="$WORKSPACE/memory/self-mod/proposals/prop_newmod_ok.json"
 EV=$(WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" --proposal "$NM_OK" --suite-root "$SUITE" --workspace "$WORKSPACE" 2>/dev/null)
-if echo "$EV" | jq -e '.accepted==true' >/dev/null; then
-  pass "evaluate accepts the new-module proposal"
+if echo "$EV" | jq -e '.accepted==false and .stage=="isolation" and .route=="manual-review" and .reason=="new_module_proposer_tests_require_namespace_isolation"' >/dev/null; then
+  # No namespace isolation on this host: proposer-authored new-module
+  # tests must not execute pre-approval (C1). Deferral is the correct
+  # outcome; deploy/pipeline coverage requires an isolating host.
+  pass "evaluate defers new-module proposal without namespace isolation (proposer tests not executed)"
+  if [ ! -f "$SUITE/skills/newmod/scripts/hello.sh" ]; then
+    pass "deferred new module was not deployed"
+  else
+    fail "deferred new module was not deployed"
+  fi
+  echo ""
+  echo "=========================================="
+  echo "Phase 8 harness: $PASSES passed, $FAILURES failed (deploy/pipeline skipped: no namespace isolation)"
+  echo "=========================================="
+  [ "$FAILURES" -eq 0 ] && exit 0 || exit 1
+fi
+if echo "$EV" | jq -e '.accepted==true and .isolation=="namespace-user-net-pid"' >/dev/null; then
+  pass "evaluate accepts the new-module proposal under namespace isolation"
 else
-  fail "evaluate accepts the new-module proposal ($EV)"
+  fail "evaluate accepts the new-module proposal under namespace isolation ($EV)"
 fi
 
 # ── deploy: creates the new module's files live; rollback removes them ───────

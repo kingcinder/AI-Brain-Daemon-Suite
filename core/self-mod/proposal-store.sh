@@ -9,6 +9,24 @@
 #   proposal-store.sh list [--status queued|ranked|accepted|rejected|deployed|rolled_back]
 #   proposal-store.sh get --id ID
 #   proposal-store.sh set-status --id ID --status STATUS
+#
+# Trust chain (C3): `add` is the ingress boundary and owns every
+# pipeline-state field. It OVERWRITES status (always "queued"),
+# created_at/updated_at (store clock — the evaluate age gate measures
+# from this, so a proposer-supplied timestamp must never survive),
+# origin (always "organ": nothing arriving through the store is
+# authenticated as atlas/external/job/supra) and class/proposal_class
+# (re-derived store-side from the description, never proposer-chosen),
+# and STRIPS approval/stamp-shaped fields (approval(s), approver, gate,
+# gate_requirement, content_hash, verified_hash, scores, evaluation,
+# provenance). A proposer therefore cannot mint an "accepted" proposal,
+# backdate one past the age gate, or claim a routing class/origin.
+# Re-adding an existing id with identical content is idempotent (the
+# stored record, incl. any evaluate stamp, is preserved; a rejected/
+# rolled_back record is re-queued); re-adding the id with different
+# content is refused — ids are never silently overwritten.
+# `set-status` likewise refuses "accepted": only evaluate-proposal.sh
+# stamps acceptance, bound to the evaluated content hash.
 
 set -euo pipefail
 
@@ -52,7 +70,7 @@ cmd_add() {
   raw_file=$(mktemp)
   printf '%s' "$raw" > "$raw_file"
   PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$STORE" "$INDEX" "$raw_file" <<'PY' || { rm -f "$raw_file"; exit 1; }
-import json, sys, hashlib
+import json, re, sys, hashlib
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -61,18 +79,82 @@ import pathguard
 store = Path(sys.argv[1])
 index = Path(sys.argv[2])
 prop = json.loads(Path(sys.argv[3]).read_text())
+if not isinstance(prop, dict):
+    print(json.dumps({"ok": False, "error": "proposal_not_an_object"}))
+    sys.exit(1)
 now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 if not prop.get("proposal_id"):
     blob = json.dumps(prop, sort_keys=True)
     prop["proposal_id"] = "prop_" + hashlib.sha256(blob.encode()).hexdigest()[:16]
-prop.setdefault("status", "queued")
-prop.setdefault("created_at", now)
-prop.setdefault("updated_at", now)
 pid = prop["proposal_id"]
 if not pathguard.valid_proposal_id(pid):
     print(json.dumps({"ok": False, "error": "invalid_proposal_id"}))
     sys.exit(1)
+# Ingress owns pipeline state (see header): strip approval/stamp-shaped
+# fields, then overwrite status/timestamps/origin/class. `source` and
+# `proposer` remain as untrusted labels only — nothing downstream may
+# treat them as authenticated identity.
+for _owned in ("approval", "approvals", "approver", "gate",
+               "gate_requirement", "content_hash", "verified_hash",
+               "scores", "evaluation", "provenance"):
+    prop.pop(_owned, None)
+prop["status"] = "queued"
+prop["created_at"] = now
+prop["updated_at"] = now
+prop["origin"] = "organ"
+# Class is re-derived store-side (same defect-fix inference the gate
+# hook used to apply to the proposer-claimed class): a proposer can
+# neither claim "routine" for a defect-fix to dodge the helm queue nor
+# claim a critical class it was not routed as.
+_desc = f"{prop.get('description') or ''} {prop.get('title') or ''}"
+_targets = prop.get("target_paths") or prop.get("targets") or []
+if re.search(r"defect|overwrite|regression|live code", _desc, re.I) \
+        and isinstance(_targets, list) and len(_targets) > 0:
+    prop["class"] = "defect-fix"
+else:
+    prop["class"] = "routine"
+prop["proposal_class"] = prop["class"]
 path = store / f"{pid}.json"
+if path.is_file():
+    # Idempotent re-add / collision refusal: identical content (hash
+    # excludes exactly the ingress/stamp-owned fields) preserves the
+    # stored record — re-adding must not reset an accepted/deployed
+    # proposal or its stamp; a terminally rejected/rolled_back record
+    # may be re-queued for a fresh evaluation. Different content under
+    # an existing id is refused, never a silent overwrite.
+    try:
+        existing = json.loads(path.read_text())
+    except Exception:
+        existing = None
+    if isinstance(existing, dict) and \
+            pathguard.proposal_content_hash(existing) == \
+            pathguard.proposal_content_hash(prop):
+        if existing.get("status") in ("rejected", "rolled_back"):
+            for _owned in ("approval", "approvals", "approver", "gate",
+                           "gate_requirement", "content_hash",
+                           "verified_hash", "scores", "evaluation",
+                           "provenance"):
+                existing.pop(_owned, None)
+            existing["status"] = "queued"
+            existing["created_at"] = now
+            existing["updated_at"] = now
+            existing["origin"] = "organ"
+            existing["class"] = prop["class"]
+            existing["proposal_class"] = prop["class"]
+            path.write_text(json.dumps(existing, indent=2, sort_keys=True) + "\n")
+            with open(index, "a") as f:
+                f.write(json.dumps({"proposal_id": pid, "status": "queued", "ts": now}, sort_keys=True) + "\n")
+            print(json.dumps({"stored": str(path), "proposal_id": pid, "status": "queued", "requeued": True}, indent=2))
+        else:
+            with open(index, "a") as f:
+                f.write(json.dumps({"proposal_id": pid, "status": existing.get("status"), "ts": now}, sort_keys=True) + "\n")
+            print(json.dumps({"stored": str(path), "proposal_id": pid,
+                              "status": existing.get("status"),
+                              "already_stored": True}, indent=2))
+        sys.exit(0)
+    print(json.dumps({"ok": False, "error": "proposal_id_collision",
+                      "proposal_id": pid}))
+    sys.exit(1)
 path.write_text(json.dumps(prop, indent=2, sort_keys=True) + "\n")
 with open(index, "a") as f:
     f.write(json.dumps({"proposal_id": pid, "status": prop["status"], "ts": now}, sort_keys=True) + "\n")
@@ -82,8 +164,9 @@ PY
 
   # ── Gated ingress (Phase C, Gated-Ingress Refactor 2026-11-20) ──────
   # Every proposal enters the substrate as an envelope through the
-  # thalamic gate. Defect-fix class (explicit class/proposal_class
-  # field, or inferred: fix-shaped description + live target paths) is
+  # thalamic gate. Defect-fix class (re-derived store-side at ingress:
+  # fix-shaped description + live target paths; a proposer-claimed
+  # class is overwritten, never trusted) is
   # CRITICAL and routes to the helm decision queue under invariant I5 —
   # never only to the Sunday batch. Best-effort by design: a missing or
   # rejecting gate must never break the store; all hook output goes to
@@ -101,34 +184,18 @@ PY
     # probe 3, 2026-11-20.)
     _gate="$_root/core/gate/envelope.py"
     if [ -n "$_pid" ] && [ -f "$_pfile" ] && [ -f "$_gate" ]; then
-      _class=$(jq -r '.class // .proposal_class // ""' "$_pfile")
-      if [ -z "$_class" ]; then
-        if jq -e '((.description // "") + " " + (.title // "")) | test("defect|overwrite|regression|live code"; "i")' "$_pfile" >/dev/null 2>&1 \
-           && [ "$(jq -r '(.target_paths // .targets // []) | length' "$_pfile")" -gt 0 ]; then
-          _class="defect-fix"
-        else
-          _class="routine"
-        fi
-      fi
+      # Class/origin were overwritten store-side at ingress (cmd_add):
+      # class is the store's own derivation and origin is always
+      # "organ" — neither is proposer-claimed, so the envelope simply
+      # carries the stored values. `source` stays an untrusted label
+      # (source_id only; it confers no origin authority).
+      _class=$(jq -r '.class // "routine"' "$_pfile")
       case "$_class" in
-        defect-fix|defect_fix|critical-fix) _urgency="critical"; _dest="helm-queue" ;;
-        *) _urgency="routine"; _dest="self-mod-proposals" ;;
+        defect-fix) _urgency="critical"; _dest="helm-queue" ;;
+        *) _class="routine"; _urgency="routine"; _dest="self-mod-proposals" ;;
       esac
-      # Origin/source preserve the proposer: .origin if it is a valid
-      # envelope origin, else derived from .source ("atlas"/
-      # "organ" pass through; any other named source is an organ-side
-      # producer, kept verbatim as source_id). Never hardcode atlas.
       _src=$(jq -r '.source // "proposal-store"' "$_pfile")
-      _origin=$(jq -r '.origin // ""' "$_pfile")
-      case "$_origin" in
-        external|organ|atlas|job|supra) ;;
-        *)
-          case "$_src" in
-            atlas|external|job|supra) _origin="$_src" ;;
-            *) _origin="organ" ;;
-          esac
-          ;;
-      esac
+      _origin="organ"
       _env_tmp=$(mktemp)
       jq -nc --arg sid "env_${_pid#prop_}" --arg cls "$_class" \
          --arg urg "$_urgency" --arg dst "$_dest" \
@@ -209,6 +276,13 @@ cmd_set_status() {
   done
   [ -n "$id" ] && [ -n "$status" ] || { echo "set-status requires --id and --status" >&2; exit 2; }
   valid_pid "$id" || { echo "invalid proposal id: $id" >&2; exit 2; }
+  # "accepted" is not settable here: acceptance is stamped only by
+  # evaluate-proposal.sh, bound to the evaluated content hash (C3/C4).
+  # Any other status string is likewise refused rather than recorded.
+  case "$status" in
+    queued|ranked|rejected|deployed|rolled_back) ;;
+    *) echo "set-status: status not settable via store: $status" >&2; exit 2 ;;
+  esac
   python3 - "$STORE/$id.json" "$status" "$INDEX" <<'PY'
 import json, sys
 from pathlib import Path
@@ -218,6 +292,12 @@ status = sys.argv[2]
 index = Path(sys.argv[3])
 d = json.loads(path.read_text())
 d["status"] = status
+if status in ("queued", "ranked", "rejected", "rolled_back"):
+    # Leaving (or never reaching) acceptance voids any prior stamp, so a
+    # stale content_hash can never ride a later status flip.
+    d["content_hash"] = None
+    if isinstance(d.get("evaluation"), dict):
+        d["evaluation"] = {**d["evaluation"], "accepted": False}
 d["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 path.write_text(json.dumps(d, indent=2, sort_keys=True) + "\n")
 with open(index, "a") as f:

@@ -9,7 +9,12 @@ and to provenance.
 Enforcement invariants (no exceptions, no overrides):
   * submit() refuses proposals without a valid prompt_source — nothing is
     ever unprompted, at any graduation band.
-  * apply() refuses any proposal whose status is not "verified".
+  * apply() refuses any proposal whose status is not "approved", whose
+    recorded gate_requirement is missing/unknown (a null requirement must
+    never skip the approval check), or whose recorded approval does not
+    satisfy the requirement re-derived at apply time from a fresh
+    classification — a forged status/gate_requirement/tier in a loaded
+    document authorizes nothing on its own.
   * gate() refuses any tier with unresolved agent checks, and enforces the
     graduation-band requirement: streak 0 => every Tier 1 needs Dyther;
     clean streak shrinks the requirement for routine Tier 1, never for
@@ -189,13 +194,52 @@ class Pipeline:
             raise GateRefused(
                 "proposal content changed since verification/approval "
                 "(hash mismatch) — re-verify and re-approve")
+        # A missing/unknown gate_requirement must never skip the approval
+        # check (C3): previously req=None matched neither branch below and
+        # a document forged with status="approved" + a self-computed
+        # verified_hash applied with no approval at all. Fail closed.
         req = proposal.gate_requirement
-        if req == "dyther" and not proposal.dyther_approved():
+        if req not in ("dyther", "self", "self_notify"):
             raise GateRefused(
-                "no active hash-bound Dyther approval for current content")
-        if req in ("self", "self_notify") and not proposal.self_approved():
+                f"apply requires a recorded gate_requirement from gate(), "
+                f"got {req!r} — a null/unknown requirement is not approval")
+        # Re-derive the requirement at apply time from a fresh
+        # classification (same re-screen as gate()): tier/flags recorded
+        # in a loaded document are not trusted, so forging
+        # gate_requirement="self" on a Tier 1 code change does not
+        # downgrade the Dyther requirement. The approval must satisfy
+        # BOTH the recorded requirement and the re-derived one; a Dyther
+        # approval satisfies a self/self_notify requirement (stronger
+        # approval), never the reverse.
+        matched = (is_immutable_target(
+                       f"{proposal.scope}:{proposal.target}")
+                   or is_immutable_target(proposal.target))
+        if matched:
+            raise GateRefused(f"immutable target ({matched})")
+        tier, flags = classify(proposal.scope, proposal.change_kind,
+                               proposal.target, proposal.change,
+                               proposal.rationale,
+                               proposal.new_content or "")
+        proposal.tier, proposal.hard_rule_flags = tier, flags
+        if not proposal.agent_checks_clear():
+            pending = [c["description"] for c in proposal.agent_checks
+                       if c["passed"] is not True]
             raise GateRefused(
-                "no active hash-bound self-approval for current content")
+                f"{len(pending)} agent check(s) unresolved: {pending}")
+        derived = approval_requirement(
+            proposal.tier, proposal.change_kind,
+            proposal.hard_rule_flags, self.graduation.streak)
+        for required in {req, derived}:
+            if required == "dyther":
+                if not proposal.dyther_approved():
+                    raise GateRefused(
+                        "no active hash-bound Dyther approval for "
+                        "current content")
+            elif not (proposal.self_approved()
+                      or proposal.dyther_approved()):
+                raise GateRefused(
+                    "no active hash-bound self-approval for current "
+                    f"content (requirement={required})")
         try:
             result = self.applier.apply(proposal)
         except Exception:

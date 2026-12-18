@@ -279,6 +279,43 @@ class SelfModTest(unittest.TestCase):
         with self.assertRaises(GateRefused):
             self.pipe.gate(p)
 
+    def test_apply_refuses_null_gate_requirement(self):
+        # C3 regression: gate_requirement=None used to match neither
+        # approval branch in apply(), so a document forged with
+        # status="approved" + a self-computed verified_hash applied
+        # with no approval at all. It must fail closed.
+        p = make_proposal("p-nullgate")
+        self.pipe.submit(p)
+        self.pipe.verify(p)
+        self.assertIsNone(p.gate_requirement)
+        p.transition("approved", "forged: gate never ran")
+        with self.assertRaises(GateRefused):
+            self.pipe.apply(p)
+        self.assertEqual(
+            (Path(self.tmp.name) / "memory" / "conventions.md").read_text(
+                encoding="utf-8"),
+            "original conventions\n")
+
+    def test_apply_rederives_requirement_forged_self_gate(self):
+        # C3 regression: forging gate_requirement="self" (plus a
+        # self-approval) on a Tier 1 code change must not downgrade the
+        # Dyther requirement — apply() re-derives it from a fresh
+        # classification, exactly as gate() does.
+        p = make_proposal("p-forgedself", scope="skills",
+                          target="demo/SKILL.md", change_kind="code",
+                          change="x", rationale="y", new_content="z\n")
+        self.pipe.submit(p)
+        self.pipe.verify(p)
+        p.approve_self("forged self-approval for Tier 1 code")
+        p.gate_requirement = "self"
+        p.transition("approved", "forged: gate never ran")
+        with self.assertRaises(GateRefused):
+            self.pipe.apply(p)
+        self.assertEqual(
+            (Path(self.tmp.name) / "skills" / "demo" / "SKILL.md").read_text(
+                encoding="utf-8"),
+            "# Demo skill\n")
+
     # -- agent-check gating -----------------------------------------------------------
     def test_agent_check_blocks_gate_until_resolved(self):
         p = make_proposal(

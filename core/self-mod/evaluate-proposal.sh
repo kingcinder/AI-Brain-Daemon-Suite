@@ -13,6 +13,31 @@
 # Usage:
 #   evaluate-proposal.sh --proposal PATH.json [--suite-root PATH] [--timeout SEC]
 # Env: WORKSPACE (for provenance / baseline metrics)
+#
+# Trust chain (C1/C4) — proposer code executes here, pre-approval: the
+# declared-test sweep runs the proposer's modified module scripts, and a
+# new_module proposal ships its own declared tests. Every such execution
+# goes through run_isolated below:
+#   * env -i with a fixed PATH and sandbox HOME/TMPDIR/WORKSPACE — no
+#     inherited secrets, tokens, or caller env (incl. test-trap vars);
+#   * an outer timeout and ulimit caps (CPU, file size, processes,
+#     open files, no core dumps);
+#   * when available, a user+network+pid namespace (unshare -r -n -p -f):
+#     no network, and the process tree dies with the namespace.
+# A new_module proposal's proposer-authored tests are REFUSED here
+# (deferred to manual review) when namespace isolation is unavailable —
+# running brand-new proposer code with only env/timeout/ulimit between
+# it and the host is not isolation enough for pre-approval execution.
+# RESIDUAL (documented, not solved here): even in namespace mode the
+# filesystem is shared and the uid maps back to the daemon uid, so
+# proposer code that writes live paths by absolute path can still reach
+# them; env -i/timeout/ulimit bound secrets and resources, they do not
+# contain writes. True containment needs a separate uid / container /
+# read-only bind of the live tree. What this layer does guarantee: no
+# inherited environment, no network (namespace mode), bounded runtime,
+# and — via the snapshot + stamp binding below — code that mutates its
+# own proposal during the sweep cannot get the mutated bytes stamped
+# or deployed.
 
 set -euo pipefail
 
@@ -20,11 +45,13 @@ set -euo pipefail
 # Register cleanup before any path can exit after one has been created.
 BWS=""
 SB=""
+EVAL_SNAPSHOT=""
 cleanup() {
   local status=$?
   trap - EXIT
   [ -z "$SB" ] || rm -rf -- "$SB" || true
   [ -z "$BWS" ] || rm -rf -- "$BWS" || true
+  [ -z "$EVAL_SNAPSHOT" ] || rm -f -- "$EVAL_SNAPSHOT" || true
   exit "$status"
 }
 trap cleanup EXIT
@@ -64,6 +91,73 @@ else
   HAVE_TIMEOUT=0
 fi
 
+# ── Isolation for proposer-influenced execution (C1) ────────────────────────
+# Probe the exact namespace form run_isolated will use; a host where
+# unprivileged user namespaces are disabled (or macOS, no unshare at
+# all) falls back to env/timeout/ulimit only, and new_module proposals
+# are deferred rather than executed in that mode (see header).
+ISOLATION_MODE="env-timeout-ulimit"
+if command -v unshare >/dev/null 2>&1 \
+   && unshare -r -n -p -f --kill-child true 2>/dev/null; then
+  ISOLATION_MODE="namespace-user-net-pid"
+fi
+# Outer wall-clock cap for a full sweep: the per-test GATE_TIMEOUT floor
+# is 300s and a healthy full sweep runs ~160s, so the outer cap must
+# clear both without letting a pathological sweep run unbounded (the
+# candidate sweep previously had no outer timeout at all).
+SWEEP_OUTER_TIMEOUT=$((GATE_TIMEOUT + 600))
+[ "$SWEEP_OUTER_TIMEOUT" -ge 900 ] || SWEEP_OUTER_TIMEOUT=900
+
+# run_isolated <cwd> <workspace> <timeout-sec> <cmd...>
+# Runs cmd with cwd=<cwd> (the suite root under test), a scrubbed
+# environment pointing WORKSPACE/BRAIN_WORKSPACE/HOME/TMPDIR inside
+# <workspace>, resource caps, an outer timeout, and namespace isolation
+# when probed available. The only extra env ever conveyed is via
+# ISOLATED_EXTRA_ENV, set by this script itself (job-table gate flag) —
+# never inherited from the caller.
+ISOLATED_EXTRA_ENV=()
+run_isolated() {
+  local cwd="$1" ws="$2" tmo="$3"
+  shift 3
+  mkdir -p "$ws/home" "$ws/tmp"
+  local -a prefix=()
+  if [ "$ISOLATION_MODE" = "namespace-user-net-pid" ]; then
+    prefix+=(unshare -r -n -p -f --kill-child)
+  fi
+  if [ "$HAVE_TIMEOUT" -eq 1 ]; then
+    prefix+=(timeout --signal=TERM --kill-after=10 "$tmo")
+  fi
+  (
+    cd "$cwd" && "${prefix[@]}" \
+      env -i \
+        PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+        HOME="$ws/home" \
+        TMPDIR="$ws/tmp" \
+        WORKSPACE="$ws" \
+        BRAIN_WORKSPACE="$ws" \
+        SUITE_ROOT="$cwd" \
+        LANG="C.UTF-8" \
+        LC_ALL="C.UTF-8" \
+        TERM="dumb" \
+        SANDBOX="1" \
+        EVALUATE_ISOLATION="$ISOLATION_MODE" \
+        "${ISOLATED_EXTRA_ENV[@]}" \
+        bash -c '
+          # Loopback only: a fresh net namespace has lo down, which
+          # would break hermetic tests that bind/connect localhost;
+          # external network stays unreachable either way.
+          ip link set lo up 2>/dev/null || true
+          ulimit -c 0 2>/dev/null || true
+          ulimit -t "$1" 2>/dev/null || true
+          ulimit -f 262144 2>/dev/null || true
+          ulimit -n 1024 2>/dev/null || true
+          ulimit -u 2048 2>/dev/null || true
+          shift
+          exec "$@"
+        ' evaluate-isolated $((tmo + 60)) "$@"
+  )
+}
+
 # Stored-state numerics are data, never code: validate at read, pass via
 # argv, and fail closed (reject) on a non-numeric baseline/threshold value
 # instead of splicing it into python3 -c.
@@ -82,6 +176,39 @@ valid_pid() {
 if ! valid_pid "$PID"; then
   echo '{"accepted":false,"stage":"proposal-id","reason":"invalid_proposal_id"}'
   exit 1
+fi
+
+# Snapshot the evaluated bytes (C4): everything below — check-target,
+# age gate, apply-patch, target lists — reads this private copy, never
+# the handed file again. Proposer code running in the sweep therefore
+# cannot mutate the proposal mid-evaluation and have the mutated bytes
+# stamped (the stamp below binds EVALUATED_HASH, and the store record
+# must hash to the same value or nothing is stamped). The snapshot path
+# is never passed to isolated execution (env -i, no argv mention).
+proposal_hash() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import json,pathguard,sys; print(pathguard.proposal_content_hash(json.load(open(sys.argv[1]))))' "$1"
+}
+EVAL_SNAPSHOT=$(mktemp "${TMPDIR:-/tmp}/aibrain-eval-proposal.XXXXXX")
+cp -- "$PROPOSAL" "$EVAL_SNAPSHOT"
+chmod 400 "$EVAL_SNAPSHOT" 2>/dev/null || true
+PROPOSAL="$EVAL_SNAPSHOT"
+EVALUATED_HASH=$(proposal_hash "$PROPOSAL")
+
+# New-module proposer tests require namespace isolation (C1): a
+# new_module proposal's declared tests are proposer-authored code that
+# has never run anywhere; executing them pre-approval under only
+# env/timeout/ulimit is refused and deferred to manual review instead.
+# Existing-module proposals still evaluate in fallback mode (their
+# declared tests are the live grader invoking modified module code —
+# residual documented in the header).
+if [ "$(jq -r '.new_module == true' "$PROPOSAL" 2>/dev/null)" = "true" ] \
+   && [ "$ISOLATION_MODE" != "namespace-user-net-pid" ]; then
+  jq -nc --arg pid "$PID" --arg iso "$ISOLATION_MODE" --arg h "$EVALUATED_HASH" \
+    '{proposal_id:$pid, accepted:false, stage:"isolation",
+      reason:"new_module_proposer_tests_require_namespace_isolation",
+      route:"manual-review", isolation:$iso, content_hash:$h}'
+  exit 0
 fi
 
 CHECK_JSON=$(bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL" 2>/dev/null) || {
@@ -166,25 +293,20 @@ if [ -z "$BASE_LAT_SEC" ] || [ "$BASE_LAT_SEC" = "null" ] || [ "$BASELINE_METHOD
   BWS=$(mktemp -d "${TMPDIR:-/tmp}/aibrain-baseline.XXXXXX")
   B0=$(date +%s%N)
   if [ -f "$SWEEP_SH" ]; then
-    # Sweep with an isolated WORKSPACE: it publishes signals and writes
-    # verification state that must never land in the live brain. Outer timeout
-    # 600 keeps a pathological baseline from stalling evaluation; a timeout here
-    # only inflates the baseline (fail-safe for the latency rule). On systems
-    # without GNU timeout, rely on the sweep's own per-test timeout.
+    # Sweep isolated (run_isolated: env -i, sandbox WORKSPACE/HOME,
+    # timeout, ulimit, namespace when available): it publishes signals
+    # and writes verification state that must never land in the live
+    # brain. Outer timeout 600 keeps a pathological baseline from
+    # stalling evaluation; a timeout here only inflates the baseline
+    # (fail-safe for the latency rule).
     set +e
-    if [ "$HAVE_TIMEOUT" -eq 1 ]; then
-      (cd "$SUITE_ROOT" && WORKSPACE="$BWS" timeout 600 bash "$SWEEP_SH" --quiet --timeout "$GATE_TIMEOUT" >"$BWS/baseline_sweep.out" 2>&1)
-    else
-      (cd "$SUITE_ROOT" && WORKSPACE="$BWS" bash "$SWEEP_SH" --quiet --timeout "$GATE_TIMEOUT" >"$BWS/baseline_sweep.out" 2>&1)
-    fi
+    run_isolated "$SUITE_ROOT" "$BWS" 600 \
+      bash "$SWEEP_SH" --quiet --timeout "$GATE_TIMEOUT" >"$BWS/baseline_sweep.out" 2>&1
     set -e
   elif [ -f "$SUITE_ROOT/tests/run_phase1_harness.sh" ]; then
     set +e
-    if [ "$HAVE_TIMEOUT" -eq 1 ]; then
-      (cd "$SUITE_ROOT" && timeout 90 bash tests/run_phase1_harness.sh >"$BWS/baseline_harness.out" 2>&1)
-    else
-      (cd "$SUITE_ROOT" && bash tests/run_phase1_harness.sh >"$BWS/baseline_harness.out" 2>&1)
-    fi
+    run_isolated "$SUITE_ROOT" "$BWS" 90 \
+      bash tests/run_phase1_harness.sh >"$BWS/baseline_harness.out" 2>&1
     set -e
   else
     sleep 0.05
@@ -256,13 +378,15 @@ REG_OUT=""
 START=$(date +%s%N)
 set +e
 if [ -f "$VERIFY_SH" ]; then
-  echo "evaluate-proposal: regression gate: verification-memory declared-test sweep" >&2
-  REG_OUT=$(cd "$SB/suite" && WORKSPACE="$SB/ws" bash "$VERIFY_SH" --quiet --timeout "$GATE_TIMEOUT" 2>&1)
+  echo "evaluate-proposal: regression gate: verification-memory declared-test sweep (isolation=$ISOLATION_MODE)" >&2
+  REG_OUT=$(run_isolated "$SB/suite" "$SB/ws" "$SWEEP_OUTER_TIMEOUT" \
+    bash "$VERIFY_SH" --quiet --timeout "$GATE_TIMEOUT" 2>&1)
   REG_RC=$?
 elif [ -f "$SB/suite/tests/run_phase1_harness.sh" ]; then
   # Fallback: phase1 harness (pre-verification-region installs / minimal fixtures)
-  echo "evaluate-proposal: regression gate: phase1 harness (fallback)" >&2
-  REG_OUT=$(cd "$SB/suite" && bash tests/run_phase1_harness.sh 2>&1)
+  echo "evaluate-proposal: regression gate: phase1 harness (fallback, isolation=$ISOLATION_MODE)" >&2
+  REG_OUT=$(run_isolated "$SB/suite" "$SB/ws" "$GATE_TIMEOUT" \
+    bash tests/run_phase1_harness.sh 2>&1)
   REG_RC=$?
 else
   # Last resort: syntax-check applied targets
@@ -315,7 +439,8 @@ if [ ${#clean_cross[@]} -gt 0 ]; then
     cs_test=$(find "$SB/suite/skills/$cs" -name 'test_*.sh' -o -name 'run_*.sh' 2>/dev/null | head -1)
     if [ -n "$cs_test" ] && [ -f "$cs_test" ]; then
       set +e
-      CROSS_OUT=$(cd "$SB/suite" && bash "$cs_test" 2>&1)
+      CROSS_OUT=$(run_isolated "$SB/suite" "$SB/ws" "$GATE_TIMEOUT" \
+        bash "$cs_test" 2>&1)
       CROSS_RC=$?
       set -e
       if [ "$CROSS_RC" -ne 0 ]; then
@@ -344,8 +469,14 @@ CK_OUT=""
 if [ -f "$SB/suite/deep-brain-kernel.py" ]; then
   echo "evaluate-proposal: job-table gate: deep-brain-kernel.py --check" >&2
   set +e
-  CK_OUT=$(cd "$SB/suite" && WORKSPACE="$SB/suite" DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1 python3 deep-brain-kernel.py --check 2>&1)
+  # WORKSPACE=$SB/suite makes SKILLS_DIR resolve the patched scripts;
+  # the skip-atlas flag is conveyed as the one explicit extra env var
+  # (set here, never inherited). Timeout bounds the check (~1s healthy).
+  ISOLATED_EXTRA_ENV=("DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1")
+  CK_OUT=$(run_isolated "$SB/suite" "$SB/suite" 120 \
+    python3 deep-brain-kernel.py --check 2>&1)
   CK_RC=$?
+  ISOLATED_EXTRA_ENV=()
   set -e
 else
   echo "evaluate-proposal: job-table gate: skipped (no deep-brain-kernel.py in sandbox suite)" >&2
@@ -500,24 +631,38 @@ fi
 # Optional sandbox-run wrapper for provenance (memory-side command)
 # Keep lightweight: already evaluated in SB suite.
 
-# Persist scores onto proposal if in store
-if [ -f "$WORKSPACE/memory/self-mod/proposals/${PID}.json" ]; then
-  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$WORKSPACE/memory/self-mod/proposals/${PID}.json" "$UTIL" "$THR" "$ACCEPTED" "$REASON" "$GATE_RC" <<'PY'
+# Persist scores onto proposal if in store — bound to the evaluated
+# bytes (C4). The stamp hash is EVALUATED_HASH (hash of the snapshot
+# actually applied and swept), never a fresh hash of whatever the store
+# file contains now. If the store record's content differs from the
+# evaluated snapshot — PID aliasing, or proposer code mutating its store
+# file during the sweep — nothing is stamped and acceptance is void:
+# deploy --skip-eval compares against this stamp, so stamping mutated
+# content would ship unevaluated bytes through the canonical pipeline.
+STORE_PROPOSAL="$WORKSPACE/memory/self-mod/proposals/${PID}.json"
+if [ "$(proposal_hash "$PROPOSAL")" != "$EVALUATED_HASH" ]; then
+  ACCEPTED=false
+  REASON="${REASON:+$REASON;}evaluated_snapshot_mutated"
+elif [ -f "$STORE_PROPOSAL" ] && [ "$(proposal_hash "$STORE_PROPOSAL")" != "$EVALUATED_HASH" ]; then
+  ACCEPTED=false
+  REASON="${REASON:+$REASON;}store_content_mismatch_not_stamped"
+elif [ -f "$STORE_PROPOSAL" ]; then
+  python3 - "$STORE_PROPOSAL" "$UTIL" "$THR" "$ACCEPTED" "$REASON" "$GATE_RC" "$EVALUATED_HASH" "$ISOLATION_MODE" <<'PY'
 import json,sys
 from pathlib import Path
-import pathguard
 p=Path(sys.argv[1]); util=json.loads(sys.argv[2]); thr=json.loads(sys.argv[3])
 accepted=sys.argv[4]=="true"; reason=sys.argv[5]; rc=int(sys.argv[6])
+chash=sys.argv[7]; isolation=sys.argv[8]
 d=json.loads(p.read_text())
-# Bind acceptance to content: deploy --skip-eval requires this hash to
-# still match, so post-evaluation mutation cannot ride the acceptance.
-chash=pathguard.proposal_content_hash(d)
+# Bind acceptance to the evaluated content: deploy --skip-eval requires
+# this stamp (status + content_hash + evaluation.content_hash) to match
+# the deployed bytes, so post-evaluation mutation cannot ride it.
 d.setdefault("scores",{})
 d["scores"]["post_utility"]=util.get("U")
 d["scores"]["post_components"]=util.get("components")
 d["scores"]["threshold_check"]=thr
 d["evaluation"]={"accepted":accepted,"reason":reason,"regression_exit":rc,
-                 "content_hash":chash}
+                 "content_hash":chash,"isolation":isolation}
 d["content_hash"]=chash if accepted else None
 d["status"]="accepted" if accepted else "rejected"
 p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
@@ -570,11 +715,15 @@ jq -nc \
   --argjson elapsed "$ELAPSED_SEC" \
   --arg apply "$APPLY" \
   --arg base_u "$BASE_U" \
+  --arg chash "$EVALUATED_HASH" \
+  --arg iso "$ISOLATION_MODE" \
   --argjson graduation "$GRAD_JSON" \
   '{
     proposal_id: $pid,
     accepted: $accepted,
     reason: $reason,
+    content_hash: $chash,
+    isolation: $iso,
     utility: $utility,
     baseline_U: ($base_u|tonumber),
     threshold_check: $threshold,

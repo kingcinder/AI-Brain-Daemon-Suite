@@ -524,6 +524,16 @@ prop.setdefault("estimated_components", {
 prop["proposer"] = "generate-proposals-atlas"
 prop["source"] = "atlas"
 prop["atlas_generated"] = True
+# Trust chain (C3): LLM output must never carry pipeline-owned state into
+# the store. Strip approval/status/stamp-shaped fields here; proposal-store
+# add independently overwrites status/created_at/origin/class and strips
+# the same fields at ingress (defense in depth — either layer alone must
+# be sufficient, because other producers bypass this generator).
+for _owned in ("status", "created_at", "updated_at", "origin", "class",
+               "proposal_class", "approval", "approvals", "approver",
+               "gate", "gate_requirement", "content_hash", "verified_hash",
+               "scores", "evaluation", "provenance"):
+    prop.pop(_owned, None)
 # immutable guard — same list + normalization as the gate (pathguard),
 # not a hand-rolled prefix check that misses gate/signaling/aliases.
 _imm = pathguard.load_immutable(
