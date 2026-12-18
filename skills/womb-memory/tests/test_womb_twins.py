@@ -155,7 +155,7 @@ def test_twins_retry_start_and_isolate_addressed_consumption(tmp_path):
     entries, _ = womb_ledger.read(twin.contact.ledger, require_chain=True)
     assert sum(entry.get("operation") == "union_reward_observed"
                for entry in entries if entry.get("action") == "contact_transition") == 1
-    signature = {"at": NOW.isoformat(), "signed_by": "juno-gate", "staging_hash": _hash(receipt)}
+    signature = {"at": NOW.isoformat(), "signed_by": "atlas-gate", "staging_hash": _hash(receipt)}
     digest = twin.seal(receipt, signature)
     terminal = twin.contact.apply(attempt, "start", "womb", "start", {"receipt_hash": digest}, now=NOW)
     assert terminal["terminal"]["loin_released"]

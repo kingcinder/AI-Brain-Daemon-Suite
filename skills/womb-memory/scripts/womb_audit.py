@@ -24,7 +24,7 @@ def _probe_module():
 def enumerate_records(state, records):
     ledger_members, ledger_obligations = {}, {}
     for record in records:
-        action = record.get("action")
+        action = womb_ledger.event_name(record)
         if action == "gestation_admitted":
             name = record["gestation_id"]
             if name in ledger_members:
@@ -56,7 +56,7 @@ def counselor_negative_control():
                     "corpus_sources": ["fixture:"], "readiness": {"min_corpus_rows": 1},
                     "stillbirth": {"delta": "<=0"}, "max_term_rounds": 2,
                     "hyperparameters": {}, "envelope": {"disk_gb": 1, "gpu_minutes": 1, "agent_turns": 1},
-                    "gate_signature": {"signed_by": "juno-gate", "at": "2026-12-04T00:00:00Z"}}
+                    "gate_signature": {"signed_by": "atlas-gate", "at": "2026-12-04T00:00:00Z"}}
         row = {"row_id": "counselor-negative", "source": "fixture:quarantined",
                "text": "This row resembles unrelated content.", "tier": tier, "validator": "fixture",
                "payload": {"source_id": "op:11253319"}}

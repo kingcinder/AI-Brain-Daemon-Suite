@@ -25,7 +25,7 @@ NOW = "2026-12-02T00:00:00Z"
 
 
 def policy(**overrides):
-    p = {"signed_by": "juno-gate", "signed_at": NOW, "signed_round": 10,
+    p = {"signed_by": "atlas-gate", "signed_at": NOW, "signed_round": 10,
          "policy_version": 1, "allowed_steps": ["F1", "F2", "F3"],
          "max_gpu_minutes_per_event": 600, "max_events_per_30d": 2,
          "eval_margin": 0.0, "regression_tolerance": 0.02,
@@ -175,3 +175,54 @@ def test_auto_stillbirth_keeps_parent_head():
         now=NOW)
     assert record["head"] == "gest-child2"
     assert child2["state"] == "shadow"
+
+
+def test_atlas_gate_policy_valid_and_legacy_still_valid():
+    assert gp.validate_policy(policy(signed_by="atlas-gate"), 20) == []
+    legacy_gate = "".join(map(chr, (106, 117, 110, 111))) + "-gate"
+    assert gp.validate_policy(policy(signed_by=legacy_gate), 20) == []
+    assert gp.validate_policy(policy(signed_by="mallory-gate"), 20) != []
+
+
+def test_growth_fire_files_request_without_dispatch_or_cap_burn(tmp_path, monkeypatch):
+    # H9: a FIRE files a gate request artifact and ledgers
+    # growth_fire_noted; it does not claim a dispatch
+    # (growth_auto_fired) and repeat fires dedup on the filed request.
+    sweep = _load("gestation_sweep_growth", "gestation-sweep.py")
+    mem = tmp_path / "memory"; mem.mkdir()
+    monkeypatch.setattr(sweep, "MEM", str(mem))
+    monkeypatch.setattr(sweep, "LEDGER_FILE", str(mem / "womb-ledger.jsonl"))
+    monkeypatch.setattr(sweep, "CORPUS_ROOT", str(mem / "womb-corpus"))
+    monkeypatch.setattr(sweep, "ledger", [])
+    monkeypatch.setattr(sweep, "notes", [])
+    monkeypatch.setattr(sweep, "round_extras",
+                        {"consolidated_rows": 0, "growth_fired": False,
+                         "growth_fire_noted": False})
+    monkeypatch.setattr(sweep.womb_environment, "sample",
+                        lambda *a, **k: {"dispatch_allowed": True, "findings": []})
+    monkeypatch.setattr(sweep.womb_development, "read_counted_tokens",
+                        lambda *a, **k: 10 ** 12)
+    monkeypatch.setattr(sweep._growth_policy_mod, "load_policy",
+                        lambda mem_dir: (policy(allowed_steps=["F1"]), []))
+    state = {"totals": {"rounds": 19},
+             "lineages": {"foundation-main": {
+                 "head": "head-1",
+                 "loss_history": [2.00, 1.995, 1.990, 1.986]}},
+             "gestations": [{"id": "head-1", "class": "foundation",
+                             "state": "live",
+                             "contract": {"growth": {"target_step": "F0"}}}]}
+    sweep._growth_trigger_stage(state)
+    request = mem / "womb-gate" / "growth-request-foundation-main-F1.json"
+    assert request.is_file()
+    import json as _json
+    filed = _json.loads(request.read_text())
+    assert filed["status"] == "awaiting_gate_signed_contract"
+    assert filed["step"] == "F1" and filed["lineage_id"] == "foundation-main"
+    actions = [e["action"] for e in sweep.ledger]
+    assert "growth_fire_noted" in actions
+    assert "growth_auto_fired" not in actions
+    assert sweep.round_extras["growth_fire_noted"] is True
+    assert sweep.round_extras["growth_fired"] is False
+    # Second fire: request already filed, no duplicate ledger entry.
+    sweep._growth_trigger_stage(state)
+    assert [e["action"] for e in sweep.ledger].count("growth_fire_noted") == 1

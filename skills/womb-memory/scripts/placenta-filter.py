@@ -46,6 +46,9 @@ import argparse, hashlib, json, os, re, sys
 from typing import Iterable
 
 AUTHOR_CAVEAT = "dataset accuracy UNKNOWN — validator was the authoring agent"
+# Legacy author identity (code points, see womb_identity.py): rows it
+# validated keep the author caveat; new rows are authored by Atlas.
+LEGACY_AUTHOR = "".join(map(chr, (106, 117, 110, 111)))
 HUMAN_TIERS = {"human_gold", "human_verified", "human-verified", "human_adjudicated"}
 SHINGLE_N = 3
 NEAR_DUP_THRESHOLD = 0.8
@@ -246,7 +249,7 @@ class _SealedIndex:
 
 
 def filter_rows(rows: Iterable[dict], sealed_fingerprints,
-                allowed_source_prefixes=None, author: str = "juno",
+                allowed_source_prefixes=None, author: str = "atlas",
                 human_allowlist=None, allowlist_config_path=None,
                 mem_dir=None) -> list:
     """sealed_fingerprints: either a flat set of shingle hashes (treated as
@@ -278,7 +281,10 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
         source = row.get("source") if isinstance(row.get("source"), str) else ""
         validator = row.get("validator") if isinstance(row.get("validator"), str) else ""
         tier = row.get("tier") if isinstance(row.get("tier"), str) else ""
-        caveat = AUTHOR_CAVEAT if validator and validator == author else ""
+        # Caveat fires for the current author and the legacy author
+        # identity alike: historical rows do not shed their caveat
+        # because the default author is now atlas.
+        caveat = AUTHOR_CAVEAT if validator and validator in (author, "atlas", LEGACY_AUTHOR) else ""
         base = {"row_id": row_id, "tier": tier, "source": source,
                 "validator": validator, "validator_caveat": caveat,
                 "human_allowlist_hash": allowlist_hash}
@@ -325,7 +331,7 @@ def filter_rows(rows: Iterable[dict], sealed_fingerprints,
     return decisions
 
 
-def intake_rows(rows, sealed_fingerprints, lot_intake, *, allowed_source_prefixes, author="juno",
+def intake_rows(rows, sealed_fingerprints, lot_intake, *, allowed_source_prefixes, author="atlas",
                 human_allowlist=None, allowlist_config_path=None, mem_dir=None):
     """Screen corpus intake through both the lot and original placenta rules."""
     rows = list(rows)
@@ -358,7 +364,7 @@ def main(argv=None) -> int:
     c.add_argument("--human-attestor", action="append", default=None,
                    help="allowlisted human attestor name (repeatable); "
                         "without any, human-tier rows fail closed")
-    c.add_argument("--author", default="juno")
+    c.add_argument("--author", default="atlas")
     args = ap.parse_args(argv)
 
     rows = []

@@ -4,7 +4,7 @@
 # registry; module rank >= 8 and a multiple of 8; router top_k <=
 # number of enabled modules; memory read_block < n_layers.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import importlib.util
 import os
 

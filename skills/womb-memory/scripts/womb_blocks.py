@@ -18,6 +18,7 @@ import warnings
 import torch
 
 import womb_bars
+import womb_identity
 import womb_stability
 import womb_environment
 import womb_ledger
@@ -218,7 +219,7 @@ def _preflight(plan, registry, output, model, mode, warnings_context,
     admission_path = memory / "womb-gate" / f"{plan['child']}.training-signed.json"
     admission = json.loads(admission_path.read_bytes())
     womb_bars.require_identity(registry, admission.get("bar_registry"), "training signature")
-    if (admission.get("signed_by") != "juno-gate" or not admission.get("at")
+    if (not womb_identity.is_gate_signer(admission.get("signed_by")) or not admission.get("at")
             or admission.get("plan_hash") != digest(plan)):
         raise ValueError("training_signature_invalid")
     if type(plan.get("disk_bytes")) is not int or plan["disk_bytes"] <= 0:

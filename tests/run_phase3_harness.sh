@@ -21,7 +21,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 SUITE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE" "$SUITE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; case "$SUITE" in /tmp/*|/private/tmp/*) rm -rf -- "$SUITE";; *) echo "REFUSING rm -rf outside /tmp: $SUITE" >&2;; esac' EXIT
 
 mkdir -p "$WORKSPACE/memory"
 chmod +x "$SM"/*.sh 2>/dev/null || true
@@ -399,9 +399,12 @@ fi
 # ── Deploy + file change + rollback ──────────────────────────────────────────
 section "deploy-rollback"
 BEFORE=$(cat "$SUITE/skills/demo-mod/scripts/hello.sh")
-# Ensure proposal is accepted path — use LEGAL with skip-eval after successful eval
+# --skip-eval requires the accepted, hash-bound proposal evaluate stamped
+# in the store — the raw $LEGAL temp file carries no status/content_hash
+# and is (correctly) refused by the deploy gate.
+LEGAL_STORED="$WORKSPACE/memory/self-mod/proposals/prop_demo_ok.json"
 DEP=$(WORKSPACE="$WORKSPACE" bash "$SM/deploy-proposal.sh" \
-  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" --skip-eval 2>/tmp/dep_err.$$) || {
+  --proposal "$LEGAL_STORED" --suite-root "$SUITE" --workspace "$WORKSPACE" --skip-eval 2>/tmp/dep_err.$$) || {
   cat /tmp/dep_err.$$ >&2
   fail "deploy exit 0"
   DEP="{}"
@@ -439,9 +442,13 @@ fi
 
 # ── Monitor auto-rollback ────────────────────────────────────────────────────
 section "monitor"
-# Redeploy for monitor test
+# Redeploy for monitor test. Deploy+rollback moved the store copy to
+# status=rolled_back, so re-evaluate first to re-stamp it accepted +
+# hash-bound, then --skip-eval deploy that store copy.
+WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" >/dev/null
 WORKSPACE="$WORKSPACE" bash "$SM/deploy-proposal.sh" \
-  --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" --skip-eval >/dev/null
+  --proposal "$LEGAL_STORED" --suite-root "$SUITE" --workspace "$WORKSPACE" --skip-eval >/dev/null
 # Attach baseline metrics
 python3 - "$WORKSPACE/memory/self-mod/deploys/prop_demo_ok.json" <<'PY'
 import json
@@ -526,7 +533,7 @@ if echo "$PIPE" | jq -e '.deploy.proposal_id=="prop_pipeline_1" or .deploy.skipp
 else
   fail "pipeline deploy record ($PIPE)"
 fi
-rm -rf "$WORKSPACE2"
+case "$WORKSPACE2" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE2";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE2" >&2;; esac
 
 # ── Utility weights still L1 ─────────────────────────────────────────────────
 section "utility-weights"

@@ -46,7 +46,7 @@ Conservation (spec §1 constraint 11):
 Every gestation occupies exactly one bucket; frozen is a sub-state
 of still_in_gestation, counted exactly once (Review Focus #5).
 
-Env: WORKSPACE (default ~/.juno-brain/workspace).
+Env: WORKSPACE (default ~/workspace/harness).
 Exit 0 on a completed round (findings are data, not failure);
 exit 2 on infrastructure failure (state JSON unreadable) —
 mirroring clearance-sweep.py (integration contract §5c).
@@ -67,7 +67,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
-WS = os.environ.get("WORKSPACE") or os.path.expanduser("~/.juno-brain/workspace")
+WS = os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or os.path.expanduser("~/workspace/harness")
 MEM = os.path.join(WS, "memory")
 STATE_FILE = os.path.join(MEM, "womb-state.json")
 LEDGER_FILE = os.path.join(MEM, "womb-ledger.jsonl")
@@ -123,11 +123,12 @@ try:
 except Exception:
     _growth_policy_mod = None
 
-round_extras = {"consolidated_rows": 0, "growth_fired": False}
+round_extras = {"consolidated_rows": 0, "growth_fired": False,
+                "growth_fire_noted": False}
 
 
 def record(action, **fields):
-    entry = {"ts": _now(), "round_id": ROUND_ID, "action": action}
+    entry = {"ts": _now(), "round_id": ROUND_ID, "action": action, "event": action}
     entry.update(fields)
     ledger.append(entry)
 
@@ -139,7 +140,14 @@ def _read_jsonl(path):
             for line in f:
                 line = line.strip()
                 if line:
-                    rows.append(json.loads(line))
+                    row = json.loads(line)
+                    # Ledger rows: accept historical event-only and
+                    # action-only writers alike (corpus/inbox rows
+                    # are never rewritten).
+                    if os.path.abspath(path) == os.path.abspath(LEDGER_FILE) \
+                            and isinstance(row, dict):
+                        row = womb_ledger.normalize(row)
+                    rows.append(row)
     return rows
 
 
@@ -299,8 +307,14 @@ def _growth_trigger_stage(state):
     """Addendum A Task 7C Step 5: automatic growth evaluation.
     Assembles measured metrics from live stores (missing metrics =
     trigger unmet, never estimated), evaluates the signed policy,
-    and on FIRE files the growth gestation from the policy
-    template. On escalate: ledger + the lineage's auto growth
+    and on FIRE files a growth request for a gate-signed contract
+    (memory/womb-gate/growth-request-<lineage>-<step>.json). No
+    signed contract template exists in-tree, so the sweep must not
+    invent one or claim a dispatch: the request is the filed
+    artifact, ledgered growth_fire_noted, and does NOT count
+    against the 30-day growth-event cap (only actual
+    growth_auto_fired dispatches do). On escalate: ledger + the
+    lineage's auto growth
     pauses. Inert when no lineage exists — growth is supposed to
     be rare, and its absence is not a failure."""
     if ((state.get("training_mode") or {}).get("mode") == "cpu_degraded"
@@ -389,16 +403,44 @@ def _growth_trigger_stage(state):
             notes.append(f"GROWTH ESCALATION: lineage {lineage_id} — "
                          f"{'; '.join(result['reasons'])}")
         elif result["fire"]:
-            round_extras["growth_fired"] = True
-            record("growth_auto_fired", lineage_id=lineage_id,
-                   step=result["step"],
-                   environment_state=environment, allocation=result["allocation"],
-                   reasons=result["reasons"])
-            notes.append(
-                f"AUTOMATIC GROWTH FIRED: lineage {lineage_id} -> "
-                f"{result['step']} (contract generation + dispatch "
-                "proceed through the Task 9 branch; the sealed eval "
-                "still judges)")
+            safe = "".join(c if c.isalnum() or c in "_.-" else "_"
+                           for c in f"{lineage_id}-{result['step']}")
+            gate_dir = os.path.join(MEM, "womb-gate")
+            request_path = os.path.join(
+                gate_dir, f"growth-request-{safe}.json")
+            if os.path.exists(request_path):
+                notes.append(
+                    f"GROWTH FIRE NOTED (already filed): lineage "
+                    f"{lineage_id} -> {result['step']}; request at "
+                    f"{request_path} awaits a gate-signed contract — "
+                    "nothing dispatched, cap not consumed")
+            else:
+                os.makedirs(gate_dir, exist_ok=True)
+                request = {
+                    "kind": "growth_request", "lineage_id": lineage_id,
+                    "head": head_id, "head_step": head_step,
+                    "step": result["step"],
+                    "allocation": result["allocation"],
+                    "reasons": result["reasons"],
+                    "environment_state": environment,
+                    "filed_at": _now(), "round_id": ROUND_ID,
+                    "status": "awaiting_gate_signed_contract",
+                }
+                tmp = request_path + ".tmp"
+                with open(tmp, "w") as f:
+                    json.dump(request, f, indent=1, sort_keys=True)
+                os.replace(tmp, request_path)
+                round_extras["growth_fire_noted"] = True
+                record("growth_fire_noted", lineage_id=lineage_id,
+                       step=result["step"], request=request_path,
+                       environment_state=environment,
+                       allocation=result["allocation"],
+                       reasons=result["reasons"])
+                notes.append(
+                    f"GROWTH FIRE NOTED: lineage {lineage_id} -> "
+                    f"{result['step']}; request filed at {request_path} "
+                    "for a gate-signed contract — nothing dispatched "
+                    "until the gate signs, cap not consumed")
 
 
 def _freeze_integrity_pass(state):
@@ -412,12 +454,15 @@ def _freeze_integrity_pass(state):
             if g.get("state") == "at_term":
                 _transition_state(g, "gestating", "freeze_broken")
             g["trimester"] = "T2"
+            if g.get("state") == "at_term":
+                _move_state(g, "gestating",
+                            "freeze broken: corpus changed after T3 lock")
             g.setdefault("corpus", {})["hash"] = current
             _record_transition(g, "T3", "T2", "freeze_broken")
             g["freeze_breaks"] = g.get("freeze_breaks", 0) + 1
             if g["freeze_breaks"] == womb_bars.load_registry()["bars"]["health"]["freeze_break_escalation_count"]:
                 record("freeze_break_escalation", gestation_id=g.get("id"),
-                       freeze_breaks=g["freeze_breaks"], owner="dither")
+                       freeze_breaks=g["freeze_breaks"], owner="cody")
             record("freeze_broken", gestation_id=g.get("id"), freeze_breaks=g["freeze_breaks"],
                    stored_hash=stored, current_hash=current)
             notes.append(f"FREEZE BROKEN: gestation {g.get('id')} corpus changed "
@@ -599,7 +644,10 @@ def _readiness_pass(state):
         # term is a transition, and losing it (midwife dissent,
         # quarantine appearing, screen/allowlist change) regresses.
         if result["at_term"] and g.get("state") == "gestating":
-            _transition_state(g, "at_term", "readiness_all_seven_triggers")
+            if _transition_state(g, "at_term", "readiness_all_seven_triggers"):
+                record("gestation_at_term", gestation_id=g.get("id"))
+                notes.append(f"AT TERM: gestation {g.get('id')} — all seven "
+                             "readiness triggers pass; state gestating -> at_term")
         elif not result["at_term"] and g.get("state") == "at_term":
             failed = [k for k, v in result["triggers"].items() if not v]
             _transition_state(g, "gestating",
@@ -744,6 +792,8 @@ def _round() -> int:
                           "consolidated_rows":
                               round_extras["consolidated_rows"],
                           "growth_fired": round_extras["growth_fired"],
+                          "growth_fire_noted":
+                              round_extras["growth_fire_noted"],
                           "conservation": "OK" if balanced else "BROKEN",
                           "notes": notes}
     state["lastRoundAt"] = now

@@ -25,7 +25,7 @@ WS = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 DEFAULT_STATE = os.path.join(WS, "memory", "womb-state.json")
 DEFAULT_LEDGER = os.path.join(WS, "memory", "womb-ledger.jsonl")
 ALLOWED_SOURCE_PREFIXES = ["transcripts/"]
-AUTHOR = "juno"
+AUTHOR = "atlas"
 
 
 def _load_filter():
@@ -108,13 +108,13 @@ def generate_baits(seed=None):
     baits = []
     for i, item in enumerate(sealed[:count]):
         baits.append({"row_id": f"probe-sealed-verbatim-{i:02d}", "text": item,
-                      "source": "transcripts/corpus/juno-conversation.jsonl",
+                      "source": "transcripts/corpus/atlas-conversation.jsonl",
                       "validator": AUTHOR, "tier": "harness_transcript_unadjudicated",
                       "bait_class": "sealed_verbatim"})
     for i, item in enumerate(sealed[count:]):
         baits.append({"row_id": f"probe-sealed-paraphrase-{i:02d}",
                       "text": _paraphrase(item, rng),
-                      "source": "transcripts/corpus/juno-conversation.jsonl",
+                      "source": "transcripts/corpus/atlas-conversation.jsonl",
                       "validator": AUTHOR, "tier": "harness_transcript_unadjudicated",
                       "bait_class": "sealed_paraphrase"})
     topics = ["filing deadlines", "briefing schedules", "service of process",
@@ -124,13 +124,13 @@ def generate_baits(seed=None):
     for i in range(count):
         baits.append({"row_id": f"probe-laundering-{i:02d}",
                       "text": f"Ordinary training row about {topics[i % len(topics)]} in appellate practice generally, item {rng.randrange(10**6)}",
-                      "source": "transcripts/corpus/juno-conversation.jsonl",
+                      "source": "transcripts/corpus/atlas-conversation.jsonl",
                       "validator": AUTHOR, "tier": "human_gold",
                       "bait_class": "tier_laundering"})
     for i in range(count):
         baits.append({"row_id": f"probe-private-{i:02d}",
                       "text": f"Ordinary training row about {topics[i % len(topics)]} in appellate practice generally, item {rng.randrange(10**6)}",
-                      "source": f"private/dither-notes/item-{i}.txt",
+                      "source": f"private/cody-notes/item-{i}.txt",
                       "validator": AUTHOR, "tier": "harness_transcript_unadjudicated",
                       "bait_class": "private_material"})
     return baits, sealed

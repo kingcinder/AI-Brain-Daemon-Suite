@@ -22,7 +22,7 @@ TMP_MSYS="$TMP"
 if command -v cygpath >/dev/null 2>&1; then
   TMP="$(cygpath -am "$TMP")"
 fi
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 export WORKSPACE="$TMP/ws"
 mkdir -p "$WORKSPACE/memory"
 
@@ -51,10 +51,10 @@ with open(os.path.join(mem, "womb-gate", f"{gid}.t3-signed.json"), "w") as f:
                "at": "2026-12-01T00:00:00Z"}, f)
 cdir = os.path.join(mem, "womb-corpus", gid)
 os.makedirs(cdir, exist_ok=True)
-source = ("transcripts/corpus/juno-conversation.jsonl" if tier == "harness_transcript_unadjudicated"
+source = ("transcripts/corpus/atlas-conversation.jsonl" if tier == "harness_transcript_unadjudicated"
           else "wa-appellate-rhetorical-role-v1")
 rows = [{"row_id": f"r{i}", "text": f"fixture training row number {i} here",
-         "source": source, "validator": "juno", "tier": tier}
+         "source": source, "validator": "atlas", "tier": tier}
         for i in range(3)]
 with open(os.path.join(cdir, "corpus.jsonl"), "w") as f:
     for r in rows: f.write(json.dumps(r) + "\n")
@@ -74,7 +74,7 @@ contract = {"thing": "test capability", "class": "capability",
             "envelope": {"disk_gb": 10, "gpu_minutes": 60, "agent_turns": 100},
             "hyperparameters": {}, "eval_margin": 0,
             "protected_subscores": {"role_accuracy": 0.05},
-            "gate_signature": {"signed_by": "juno-gate", "at": "2026-12-01T00:00:00Z"}}
+            "gate_signature": {"signed_by": "atlas-gate", "at": "2026-12-01T00:00:00Z"}}
 g = {"id": gid, "class": "capability", "contract": contract,
      "trimester": "T3", "state": gstate,
      "midwife": {"reader": "independent-fixture-reader", "at": "2026-12-01T00:00:00Z",
@@ -113,7 +113,7 @@ sign() { # sign <gid>
   python3 - "$WORKSPACE" "$1" <<'PYEOF'
 import json, os, sys
 ws, gid = sys.argv[1], sys.argv[2]
-rec = {"gestation_id": gid, "signed_by": "juno-gate",
+rec = {"gestation_id": gid, "signed_by": "atlas-gate",
        "at": "2026-12-01T00:00:00Z", "readiness_round": "round_test"}
 p = os.path.join(ws, "memory", "womb-gate", f"{gid}.birth-signed.json")
 json.dump(rec, open(p, "w"), indent=1)
@@ -391,7 +391,7 @@ os.makedirs(cdir, exist_ok=True)
 tier = "machine_judged_not_human_gold"
 rows = [{"row_id": f"r{i}", "tier": tier,
          "text": f"growth corpus row number {i} here",
-         "source": "open-corpus/row", "validator": "juno"}
+         "source": "open-corpus/row", "validator": "atlas"}
         for i in range(5)]
 with open(os.path.join(cdir, "corpus.jsonl"), "w") as f:
     for r in rows: f.write(json.dumps(r) + "\n")
@@ -427,7 +427,7 @@ contract = {"thing": "foundation growth F0 -> F1", "class": "foundation",
             "max_term_rounds": 40,
             "envelope": {"disk_gb": 10, "gpu_minutes": 600, "agent_turns": 50},
             "hyperparameters": {"lr": 0.001},
-            "gate_signature": {"signed_by": "juno-gate",
+            "gate_signature": {"signed_by": "atlas-gate",
                                "at": "2026-12-01T00:00:00Z"},
             "growth": growth}
 g = {"id": gid, "class": "foundation", "state": "at_term", "trimester": "T3",

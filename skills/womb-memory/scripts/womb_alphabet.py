@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 import womb_bars
+import womb_identity
 import womb_development
 from womb_stability import _trainer
 
@@ -126,7 +127,7 @@ def validate_certificate(alphabet, tokenizer, mapping, organs, certificate, *, e
     signer = certificate.get("signed_by")
     verifier = certificate.get("verified_by")
     artifact = certificate.get("evaluated_checkpoint_hash")
-    if (certificate.get("scope") != "lineage" or signer != "juno-gate"
+    if (certificate.get("scope") != "lineage" or not womb_identity.is_gate_signer(signer)
             or not verifier or verifier in (signer, certificate.get("builder"))
             or not certificate.get("signed_at") or not _is_sha256(artifact)
             or (certificate.get("alphabet_hash"), certificate.get("tokenizer_sha256"),

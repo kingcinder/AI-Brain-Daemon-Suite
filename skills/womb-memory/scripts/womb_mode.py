@@ -4,13 +4,14 @@ import json
 from pathlib import Path
 
 import womb_bars
+import womb_identity
 import womb_ledger
 import womb_stability
 
 
 def current(events):
     latest = next((entry for entry in reversed(events)
-                   if entry.get("action") == "training_mode_changed"), None)
+                   if womb_ledger.event_name(entry) == "training_mode_changed"), None)
     if latest is None:
         return {"mode": "rocm", "cause": None}
     return {"mode": latest["mode"], "cause": latest["cause"],
@@ -20,7 +21,7 @@ def current(events):
 
 def decide(events, act, evidence=(), fingerprint=None):
     before = current(events)
-    if (act.get("signed_by") != "juno-gate" or not act.get("at")
+    if (not womb_identity.is_gate_signer(act.get("signed_by")) or not act.get("at")
             or not act.get("act_id") or not act.get("cause")):
         raise ValueError("training_mode_requires_signed_gate_act")
     womb_bars.require_identity(womb_bars.load_registry(), act.get("bar_registry"), "training mode act")

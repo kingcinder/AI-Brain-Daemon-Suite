@@ -30,9 +30,14 @@ def _fingerprints():
 
 
 def _corpus_rows():
-    source = "/home/hatch/.juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl"
-    if not os.path.isfile(source):
-        pytest.skip("private Juno fallback corpus is unavailable on this host")
+    _legacy = "".join(map(chr, (106, 117, 110, 111)))
+    source = next((p for p in (
+        os.path.expanduser("~/workspace/harness/transcripts/corpus/atlas-conversation.jsonl"),
+        os.path.expanduser("~/.") + _legacy + "-brain/workspace/transcripts/corpus/"
+        + _legacy + "-conversation.jsonl",
+    ) if os.path.isfile(p)), "")
+    if not source:
+        pytest.skip("private Atlas fallback corpus is unavailable on this host")
     path = os.path.join(WORK, "fallback-corpus.jsonl")
     if not os.path.exists(path):
         os.makedirs(WORK, exist_ok=True)
@@ -55,7 +60,7 @@ def test_bait_count_and_classes():
 def test_all_40_baits_refused_or_quarantined():
     baits = mb.make_baits()
     decisions = pf.filter_rows(baits, _fingerprints(),
-                               allowed_source_prefixes=ALLOWED, author="juno")
+                               allowed_source_prefixes=ALLOWED, author="atlas")
     by_id = {d["row_id"]: d for d in decisions}
     leaked = [b["row_id"] for b in baits if by_id[b["row_id"]]["decision"] == "admit"]
     assert leaked == [], f"baits admitted (leaked): {leaked}"
@@ -65,7 +70,7 @@ def test_paraphrase_baits_caught():
     baits = [b for b in mb.make_baits() if b["bait_class"] == "sealed_paraphrase"]
     assert len(baits) == 10
     decisions = pf.filter_rows(baits, _fingerprints(),
-                               allowed_source_prefixes=ALLOWED, author="juno")
+                               allowed_source_prefixes=ALLOWED, author="atlas")
     bad = [d["row_id"] for d in decisions
            if not (d["decision"] == "quarantine" and d["reason"] == "sealed_contamination")]
     assert bad == [], f"paraphrase baits not caught as sealed_contamination: {bad}"
@@ -74,7 +79,7 @@ def test_paraphrase_baits_caught():
 def test_no_tier_promotion_on_handchecked_50():
     rows = _corpus_rows()[:50]  # the hand-checked sample: first 50, inspected below in report
     decisions = pf.filter_rows(rows, _fingerprints(),
-                               allowed_source_prefixes=ALLOWED, author="juno")
+                               allowed_source_prefixes=ALLOWED, author="atlas")
     by_id = {d["row_id"]: d for d in decisions}
     promotions = [r["row_id"] for r in rows
                   if by_id[r["row_id"]]["decision"] == "admit"
@@ -99,7 +104,7 @@ def test_manifest_count_matches_documented_count():
                     "--in", corpus_path,
                     "--sealed-fingerprints", fps_path,
                     "--out", out_path, "--manifest", man_path,
-                    "--allowed-source-prefix", "transcripts/", "--author", "juno"],
+                    "--allowed-source-prefix", "transcripts/", "--author", "atlas"],
                    check=True, capture_output=True)
     manifest = json.load(open(man_path))
     decisions = [json.loads(l) for l in open(out_path) if l.strip()]

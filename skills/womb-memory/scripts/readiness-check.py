@@ -44,9 +44,9 @@
                        present on the gestation (Task 5; the Womb
                        never writes its own). A dissent is a read
                        that BLOCKS term; it never satisfies it.
-  7. gate_signature  — Juno-as-gate's T3 signature record at
+  7. gate_signature  — Atlas-as-gate's T3 signature record at
                        memory/womb-gate/<id>.t3-signed.json explicitly
-                       naming this gestation, signed_by "juno-gate",
+                       naming this gestation, signed_by "atlas-gate" (legacy signer valid),
                        with a timestamp (and, when it binds a
                        corpus_hash, that hash). An empty {} record
                        signs nothing.
@@ -63,6 +63,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import womb_bars
+import womb_identity
 
 _spec = importlib.util.spec_from_file_location(
     "placenta_filter",
@@ -222,7 +223,8 @@ def _trials_met(g):
         return False
     measured_by = record.get("measured_by")
     if not isinstance(measured_by, str) or not measured_by.strip() \
-            or measured_by.strip().lower() in ("juno", "womb", "juno-gate") \
+            or measured_by.strip().lower() == "womb" \
+            or womb_identity.is_gate_identity(measured_by) \
             or measured_by.strip() == str(g.get("id")) \
             or not _is_timestamp(record.get("at")):
         return False
@@ -253,7 +255,7 @@ def _midwife_concurs(g) -> bool:
     midwife = g.get("midwife") or {}
     reader = midwife.get("reader")
     return (isinstance(reader, str) and bool(reader.strip())
-            and reader.strip() != "juno-gate"
+            and not womb_identity.is_gate_identity(reader)
             and _is_timestamp(midwife.get("at"))
             and midwife.get("verdict") == "concur")
 
@@ -266,7 +268,7 @@ def _gate_signature_ok(gid, mem_dir, frozen_hash) -> bool:
     except Exception:
         return False
     if not isinstance(rec, dict) or rec.get("gestation_id") != gid \
-            or rec.get("signed_by") != "juno-gate" \
+            or not womb_identity.is_gate_signer(rec.get("signed_by")) \
             or not _is_timestamp(rec.get("at")):
         return False
     bound = rec.get("corpus_hash")

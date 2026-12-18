@@ -184,7 +184,8 @@ def recalls(memory):
     if not path.exists():
         return set()
     return {row["lot_hash"] for row in _rows(path.read_bytes())
-            if row.get("action") == "lot_recalled"}
+            if row.get("action", row.get("event")) == "lot_recalled"
+            and row.get("lot_hash")}
 
 
 def main():

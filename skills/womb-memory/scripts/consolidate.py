@@ -28,7 +28,7 @@
 # Corpus versions are immutable once written: a new cycle writes a
 # new version directory, never an edit.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import hashlib
 import importlib.util
 import json
@@ -180,41 +180,68 @@ def _version_dirs(corpus_root):
     return out
 
 
-def build_mix(versions, new_version, anchor_rows=None):
-    """build_mix(versions, new_version, anchor_rows=None) -> manifest
+def build_mix(versions, new_version, anchor_rows=None, new_rows=None):
+    """build_mix(versions, new_version, anchor_rows=None, new_rows=None)
+    -> manifest
 
     Pure function (unit-testable without the round): the training
     view for new_version = its rows + a deterministic reservoir
     sample of all prior versions' rows sized so prior material is
-    >= 20% of the (new + prior) mix, + optional anchor rows sized
-    toward the >= 30% anchor floor when supplied. The manifest
-    records the exact fractions; validate_mix enforces the floors."""
-    new_rows = _read_jsonl(os.path.join(new_version, "rows.jsonl"))
+    >= 20% of the mix, + anchor rows sized toward the >= 30% anchor
+    floor when supplied. Replay and anchor samples are sized
+    JOINTLY (fixed point): sizing replay first and adding anchors
+    after would dilute replay below its floor. Passing anchor_rows
+    (even empty) declares anchor material part of the mix contract,
+    recorded as anchor_declared and enforced by validate_mix; rows
+    flagged anchor: true inside the mix count toward the fraction
+    too. new_rows lets a caller validate the mix before the version
+    directory exists."""
+    if new_rows is None:
+        new_rows = _read_jsonl(os.path.join(new_version, "rows.jsonl"))
+    else:
+        new_rows = list(new_rows)
     prior_rows = []
     for v in versions:
         if os.path.abspath(v) != os.path.abspath(new_version):
             prior_rows.extend(_read_jsonl(os.path.join(v, "rows.jsonl")))
     prior_rows.sort(key=lambda r: hashlib.sha256(
         str(r.get("row_id", "")).encode()).hexdigest())
-    # prior / (prior + new) >= 0.20  <=>  prior >= new / 4; aim 25%.
-    want_prior = int(math.ceil(len(new_rows) / 3.0)) if new_rows else 0
+    anchor_declared = anchor_rows is not None
+    anchor_pool = list(anchor_rows or [])
+    n_new = len(new_rows)
+    # Joint sizing: prior/(total) >= REPLAY_FLOOR (aim 25% of
+    # new+prior when no anchors) AND anchor/(total) >= ANCHOR_FLOOR
+    # when declared. Iterate to the fixed point, capped by supply.
+    want_prior = int(math.ceil(n_new / 3.0)) if n_new else 0
+    want_anchor = 0
+    for _ in range(20):
+        if anchor_declared:
+            base = n_new + want_prior
+            want_anchor = int(math.ceil(
+                base * ANCHOR_FLOOR / (1 - ANCHOR_FLOOR))) if base else 0
+        need_prior = int(math.ceil(
+            (n_new + want_anchor) * REPLAY_FLOOR / (1 - REPLAY_FLOOR))) \
+            if n_new + want_anchor else 0
+        need_prior = max(need_prior,
+                         int(math.ceil(n_new / 3.0)) if n_new else 0)
+        if need_prior == want_prior:
+            break
+        want_prior = need_prior
     sampled_prior = prior_rows[:want_prior]
-    anchor = list(anchor_rows or [])
-    base = len(new_rows) + len(sampled_prior)
-    # anchor / total >= 0.30 <=> anchor >= 0.3/0.7 * base
-    want_anchor = int(math.ceil(base * ANCHOR_FLOOR / (1 - ANCHOR_FLOOR))) \
-        if base else 0
-    anchor = anchor[:want_anchor] if want_anchor else anchor
-    total = base + len(anchor)
+    anchor = anchor_pool[:want_anchor] if anchor_declared else []
+    flagged = sum(1 for r in new_rows + sampled_prior if r.get("anchor"))
+    anchor_count = len(anchor) + flagged
+    total = n_new + len(sampled_prior) + len(anchor)
     manifest = {
         "new_version": os.path.basename(new_version),
-        "new_rows": len(new_rows),
+        "new_rows": n_new,
         "prior_rows_available": len(prior_rows),
         "prior_rows_sampled": len(sampled_prior),
-        "anchor_rows": len(anchor),
+        "anchor_declared": anchor_declared,
+        "anchor_rows": anchor_count,
         "total_rows": total,
         "replay_fraction": (len(sampled_prior) / total) if total else 0.0,
-        "anchor_fraction": (len(anchor) / total) if total else 0.0,
+        "anchor_fraction": (anchor_count / total) if total else 0.0,
     }
     # Defect fix D3: on the FIRST cycle there is no prior corpus, so
     # the replay floor is inapplicable — but that is recorded
@@ -241,7 +268,13 @@ def validate_mix(manifest, anchor_fraction_min=ANCHOR_FLOOR):
         errors.append(
             f"replay_fraction {manifest.get('replay_fraction')} below "
             f"the {REPLAY_FLOOR} floor")
-    if manifest.get("anchor_declared") and \
+    # Declared explicitly, or anchor material present in a manifest
+    # that predates the flag: either way the floor is enforced.
+    # anchor_declared: False with no anchor rows is the explicit
+    # no-anchor-contract case and stays clean.
+    anchor_declared = manifest.get(
+        "anchor_declared", manifest.get("anchor_rows", 0) > 0)
+    if anchor_declared and \
             manifest.get("anchor_fraction", 0.0) < anchor_fraction_min:
         errors.append(
             f"anchor_fraction {manifest.get('anchor_fraction')} below "
@@ -311,6 +344,7 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None,
                                allowlist_config_path=allowlist_config_path,
                                mem_dir=mem)
     admitted, rejected, deferred = [], [], []
+    quarantined_rows, refused_rows = [], []
     per_organ, tier_mix = {}, {}
     for row, d in zip(inbox, decisions):
         if pf.is_transient(d):
@@ -318,7 +352,6 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None,
             continue
         if d["decision"] == "admit" and womb_environment.cells_for_source(environment, row.get("source")):
             d.update(decision="quarantine", reason="producing_organ_under_patrol")
-            _append_jsonl(os.path.join(exp_dir, "quarantine.jsonl"), [row])
         organ = (row.get("payload") or {}).get("organ") or \
             str(row.get("source", "")).split(":")[0]
         if d["decision"] == "admit":
@@ -327,6 +360,16 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None,
             tier = row.get("tier") or ""
             tier_mix[tier] = tier_mix.get(tier, 0) + 1
         else:
+            # Non-admitted rows are preserved VERBATIM (with their
+            # decision), never consumed into a summary and lost:
+            # quarantine.jsonl / refused.jsonl are the archive, the
+            # inbox is cleared only after they are on disk.
+            archived = {**row, "_decision": d["decision"],
+                        "_reason": d["reason"]}
+            if d["decision"] == "quarantine":
+                quarantined_rows.append(archived)
+            else:
+                refused_rows.append(archived)
             rejected.append({"row_id": row.get("row_id"),
                              "decision": d["decision"],
                              "reason": d["reason"]})
@@ -339,11 +382,22 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None,
                 "trigger": trigger, "phase": phase,
                 "environment_state": environment,
                 "deferred_rows": len(deferred), "rejected_rows": 0,
+                "quarantined_rows": 0, "refused_rows": 0,
                 "human_allowlist": allowlist, "tier_mix": {}}
 
     existing = _version_dirs(corpus_root)
-    version_name = f"v{len(existing) + 1}"
+    next_n = max((int(os.path.basename(v)[1:]) for v in existing),
+                 default=0) + 1
+    version_name = f"v{next_n}"
     vdir = os.path.join(exp_dir, version_name)
+    # Validate the mix BEFORE creating the version or touching the
+    # inbox: a failed cycle leaves every row where it was, so a
+    # retry neither duplicates a version nor loses material.
+    mix = build_mix(existing, vdir, new_rows=admitted)
+    mix_errors = validate_mix(mix)
+    if mix_errors:
+        raise ValueError(
+            "mix_validation_failed: " + "; ".join(mix_errors))
     os.makedirs(vdir)
     _append_jsonl(os.path.join(vdir, "rows.jsonl"), admitted)
     manifest = {"version": version_name, "created_at": now,
@@ -353,26 +407,21 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None,
                 "environment_state": environment,
                 "consolidated_rows": len(admitted),
                 "rejected_rows": len(rejected),
+                "quarantined_rows": len(quarantined_rows),
+                "refused_rows": len(refused_rows),
                 "per_organ": per_organ, "tier_mix": tier_mix,
-                "lots": sorted({r["lot_hash"] for r in admitted}),
+                "lots": sorted({r["lot_hash"] for r in admitted
+                                if r.get("lot_hash")}),
+                "mix": mix,
                 "decision_ledger": "experience/rejected.jsonl + round ledger"}
-    with open(os.path.join(vdir, "manifest.json"), "w") as f:
-        json.dump(manifest, f, indent=1)
-    mix = build_mix(existing + [vdir], vdir)
-    # Defect fix D3: the mix must validate before the cycle counts.
-    # First cycle carries replay_exempt "no_prior_corpus" explicitly;
-    # any later cycle below the replay floor fails here, named.
-    mix_errors = validate_mix(mix)
-    if mix_errors:
-        raise ValueError(
-            "mix_validation_failed: " + "; ".join(mix_errors))
-    manifest["mix"] = mix
     if mix.get("replay_exempt"):
         manifest["replay_exempt"] = mix["replay_exempt"]
     with open(os.path.join(vdir, "mix-manifest.json"), "w") as f:
         json.dump(mix, f, indent=1)
     with open(os.path.join(vdir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1)
+    _append_jsonl(os.path.join(exp_dir, "quarantine.jsonl"), quarantined_rows)
+    _append_jsonl(os.path.join(exp_dir, "refused.jsonl"), refused_rows)
     with open(inbox_path, "w") as f:  # consumed except deferred rows
         for row in deferred:
             f.write(json.dumps(row) + "\n")
@@ -382,8 +431,11 @@ def consolidate(state_path, corpus_root, now, allowed_source_prefixes=None,
             "replay_fraction": mix["replay_fraction"],
             "replay_exempt": mix.get("replay_exempt"),
             "anchor_fraction": mix["anchor_fraction"],
+            "anchor_declared": mix["anchor_declared"],
             "trigger": trigger, "phase": phase, "environment_state": environment,
             "rejected_rows": len(rejected),
+            "quarantined_rows": len(quarantined_rows),
+            "refused_rows": len(refused_rows),
             "deferred_rows": len(deferred),
             "human_allowlist": allowlist,
             "tier_mix": tier_mix}

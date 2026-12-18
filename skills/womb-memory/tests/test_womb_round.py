@@ -105,12 +105,12 @@ def test_placenta_pass_admits_and_ledgers(tmp_path):
     sealed_text = "the court held that the statute applies retroactively to pending cases"
     rows = [
         {"row_id": "r1", "text": "alpha beta gamma delta epsilon zeta eta theta",
-         "source": "transcripts/x.jsonl", "validator": "juno",
+         "source": "transcripts/x.jsonl", "validator": "atlas",
          "tier": "harness_transcript_unadjudicated"},
         {"row_id": "r2", "text": "some ordinary training sentence here now",
-         "source": "transcripts/x.jsonl", "validator": "juno", "tier": "human_gold"},
+         "source": "transcripts/x.jsonl", "validator": "atlas", "tier": "human_gold"},
         {"row_id": "r3", "text": sealed_text,
-         "source": "transcripts/x.jsonl", "validator": "juno",
+         "source": "transcripts/x.jsonl", "validator": "atlas",
          "tier": "harness_transcript_unadjudicated"},
     ]
     from womb_lots import write_lot
@@ -143,7 +143,7 @@ def test_sealed_index_matches_reference_and_filter_uses_index():
         assert index.similarity(row_hashes) == pf._sealed_similarity(row_hashes, groups)
 
     row = {"row_id": "indexed", "text": "ordinary words outside sealed set",
-           "source": "transcripts/fixture", "validator": "juno",
+           "source": "transcripts/fixture", "validator": "atlas",
            "tier": "harness_transcript_unadjudicated"}
     with patch.object(pf, "_sealed_similarity", side_effect=AssertionError("brute-force path used")):
         decision = pf.filter_rows([row], groups, ["transcripts/"])[0]
@@ -170,9 +170,9 @@ def test_readiness_requires_all_seven(tmp_path):
     cdir = ws / "memory" / "womb-corpus" / "g1"
     cdir.mkdir(parents=True)
     rows = [{"row_id": "a", "text": "one two three four", "source": "transcripts/x",
-             "validator": "juno", "tier": "harness_transcript_unadjudicated"},
+             "validator": "atlas", "tier": "harness_transcript_unadjudicated"},
             {"row_id": "b", "text": "five six seven eight", "source": "transcripts/x",
-             "validator": "juno", "tier": "harness_transcript_unadjudicated"}]
+             "validator": "atlas", "tier": "harness_transcript_unadjudicated"}]
     (cdir / "corpus.jsonl").write_text("\n".join(json.dumps(x) for x in rows) + "\n")
     (cdir / "manifest.json").write_text(json.dumps(
         {"gestation_id": "g1", "version": 1, "total_admitted": len(rows),
@@ -197,7 +197,7 @@ def test_readiness_requires_all_seven(tmp_path):
     gate = ws / "memory" / "womb-gate"
     gate.mkdir()
     (gate / "g1.t3-signed.json").write_text(json.dumps(
-        {"gestation_id": "g1", "signed_by": "juno-gate", "at": "2026-12-01T00:00:00Z"}))
+        {"gestation_id": "g1", "signed_by": "atlas-gate", "at": "2026-12-01T00:00:00Z"}))
     out = evaluate()  # seventh added
     assert out["at_term"] is True
     assert all(out["triggers"].values())
@@ -223,7 +223,7 @@ def test_frozen_corpus_mutation_resets_to_t2(tmp_path):
     cdir.mkdir(parents=True)
     (cdir / "corpus.jsonl").write_text(json.dumps(
         {"row_id": "a", "text": "frozen words here", "source": "transcripts/x",
-         "validator": "juno", "tier": "harness_transcript_unadjudicated"}) + "\n")
+         "validator": "atlas", "tier": "harness_transcript_unadjudicated"}) + "\n")
     st = _read_state(ws)
     st["gestations"][0]["corpus"]["hash"] = sweep.corpus_hash(str(cdir))
     (ws / "memory" / "womb-state.json").write_text(json.dumps(st))
@@ -246,7 +246,7 @@ def test_second_frozen_corpus_mutation_escalates(tmp_path):
     def write_corpus(row_id):
         corpus.write_text(json.dumps(
             {"row_id": row_id, "text": f"frozen words {row_id}",
-             "source": "transcripts/x", "validator": "juno",
+             "source": "transcripts/x", "validator": "atlas",
              "tier": "harness_transcript_unadjudicated"}) + "\n")
 
     write_corpus("first")
@@ -271,7 +271,7 @@ def test_second_frozen_corpus_mutation_escalates(tmp_path):
     escalation = [e for e in events if e["action"] == "freeze_break_escalation"]
     assert len(escalation) == 1
     assert escalation[0]["freeze_breaks"] == 2
-    assert escalation[0]["owner"] == "dither"
+    assert escalation[0]["owner"] == "cody"
     assert _read_state(ws)["gestations"][0]["freeze_breaks"] == 2
 
 

@@ -13,7 +13,7 @@
 # Usage: sealed-eval-run.sh <gestation-id>
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
 WOMB_SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export WOMB_SCRIPT_DIR
@@ -33,11 +33,12 @@ def now():
 
 
 sys.path.insert(0, os.environ["WOMB_SCRIPT_DIR"])
+import womb_identity
 import womb_ledger
 
 
 def ledger(event, **fields):
-    rec = {"ts": now(), "event": event}
+    rec = {"ts": now(), "action": event, "event": event}
     rec.update(fields)
     womb_ledger.append(LEDGER, [rec])
 
@@ -83,6 +84,13 @@ def main():
                "sealed suite must run the same way the T1 baseline ran, "
                "and that way is read from the record, not remembered")
 
+    # Dual-read recorded invocations: a baseline recorded under the
+    # legacy home (or the short-lived atlas-brain alias) replays
+    # against the current workspace; new baselines record Atlas paths.
+    for _old_home in ("$HOME/." + womb_identity.LEGACY_AUTHOR + "-brain/workspace",
+                      "$HOME/.atlas-brain/workspace",
+                      "~/.atlas-brain/workspace"):
+        invocation = invocation.replace(_old_home, WS)
     env = dict(os.environ, WOMB_GESTATION_ID=gid,
                WOMB_BIRTH_RECORD=rec_path, WOMB_ARTIFACT=str(record["artifact"]))
     try:
@@ -136,7 +144,7 @@ def main():
                     break
                 v = row.get("validator")
                 if v:
-                    caveat = AUTHOR_CAVEAT if v == "juno" else \
+                    caveat = AUTHOR_CAVEAT if v in womb_identity.AUTHOR_IDENTITIES else \
                         f"validator {v} — independent of the authoring agent"
                     break
     eval_rec = {"gestation_id": gid,

@@ -2,6 +2,7 @@
 import math
 
 import womb_bars
+import womb_identity
 
 
 def start(lineage, parent, child, parent_scores, suite_version):
@@ -21,7 +22,8 @@ def observe(lineage, evaluation, signature):
     evaluation_id = evaluation.get("evaluation_id")
     if (evaluation.get("child") != member or evaluation.get("head_hash") != lineage.get("head_hash")
             or evaluation.get("suite_version") != probation["suite_version"]
-            or evaluation.get("verified_by") in (None, "", "juno-gate")
+            or not evaluation.get("verified_by") \
+            or womb_identity.is_gate_identity(evaluation.get("verified_by"))
             or not isinstance(evaluation_id, str) or not evaluation_id.strip()):
         raise ValueError("probation_evaluation_evidence_invalid")
     blob = probation["seen_evaluations"].get(evaluation_id)
@@ -29,7 +31,7 @@ def observe(lineage, evaluation, signature):
         if blob != evaluation:
             raise ValueError("probation_evaluation_id_conflict")
         return None
-    if (signature.get("signed_by") != "juno-gate" or not signature.get("at")
+    if (not womb_identity.is_gate_signer(signature.get("signed_by")) or not signature.get("at")
             or signature.get("evaluation_id") != evaluation_id):
         raise ValueError("probation_requires_gate_act")
     scores = evaluation.get("per_organ_scores") or {}

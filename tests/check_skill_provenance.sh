@@ -1,17 +1,17 @@
 #!/bin/bash
 # Skill provenance check: asserts all 11 brain skills are local to this
-# suite and enabled for Juno (Juno-direct, 2026-11-20 scrub).
+# suite and enabled for Atlas (Atlas-direct, 2026-11-20 scrub).
 #
 # Two tiers:
 #   1. Repo tier (ALWAYS runs, CI-safe): verifies each skill dir exists in
 #      skills/ and its SKILL.md carries the required top-level
-#      name/description plus a metadata block with a Juno-era seat entry
-#      (`juno:` — the renamed block — or `openclaw:`, the helm shim's own
+#      name/description plus a metadata block with a Atlas-era seat entry
+#      (`atlas:` — the renamed block — or `openclaw:`, the helm shim's own
 #      block). This is the repo-side invariant that makes a skill local to
 #      the suite when installed. (CI has no shim and no queue state, so
 #      this is the tier that runs on every push.)
 #   2. Host tier (runs when the openclaw shim exists): asserts the helm
-#      queue answers a health probe through the shim (Juno's seat is
+#      queue answers a health probe through the shim (Atlas's seat is
 #      reachable) and that each skill is present in the deployed
 #      workspace — presence here, with no external registry, is what
 #      local/enabled means in the shim era.
@@ -63,9 +63,9 @@ for name in names:
     if not re.search(r"^description:\s*", fm, re.M):
         print(f"FAIL: {name} frontmatter lacks description"); bad += 1; continue
     if not re.search(r"^metadata:\s*$", fm, re.M) or not (
-        re.search(r"^  juno:\s*$", fm, re.M) or re.search(r"^  openclaw:\s*$", fm, re.M)
+        re.search(r"^  atlas:\s*$", fm, re.M) or re.search(r"^  openclaw:\s*$", fm, re.M)
     ):
-        print(f"FAIL: {name} frontmatter lacks a metadata.juno / metadata.openclaw block"); bad += 1; continue
+        print(f"FAIL: {name} frontmatter lacks a metadata.atlas / metadata.openclaw block"); bad += 1; continue
     print(f"PASS: {name} (frontmatter ok)")
 sys.exit(1 if bad else 0)
 PYEOF
@@ -78,7 +78,7 @@ if [ -x "$OC_BIN" ]; then
   echo "openclaw shim found: $OC_BIN — asserting the helm queue answers and skills are local/enabled"
   HEALTH="$(BRAIN_WORKSPACE="${BRAIN_WORKSPACE:-$ROOT}" "$OC_BIN" health 2>/dev/null)"
   if printf '%s' "$HEALTH" | grep -q '"queue_depth"'; then
-    echo "PASS: helm queue reachable via shim (Juno's seat answers)"
+    echo "PASS: helm queue reachable via shim (Atlas's seat answers)"
     for s in "${SKILLS[@]}"; do
       if [ -d "$ROOT/skills/$s" ] && [ -f "$ROOT/skills/$s/SKILL.md" ]; then
         echo "PASS: $s -> local/enabled"
@@ -95,8 +95,8 @@ fi
 
 echo
 if [ "$FAIL" -eq 0 ]; then
-  echo "Skill provenance check: PASS (all 11 brain skills local, enabled for Juno)"
+  echo "Skill provenance check: PASS (all 11 brain skills local, enabled for Atlas)"
 else
   echo "Skill provenance check: $FAIL failure(s) — provenance regression"
 fi
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

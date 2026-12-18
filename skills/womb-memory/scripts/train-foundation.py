@@ -24,7 +24,7 @@
 # --selftest trains the tiny fixture config for 20 steps on CPU and
 # exits 0; it is the only mode the test suite exercises.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import argparse
 import hashlib
 import importlib.util
@@ -142,7 +142,7 @@ def train(config, rows, out_dir, steps=20, init_from=None,
     model = fm.FoundationLM.from_config(config)
     if init_from:
         ckpt = torch.load(init_from, map_location="cpu",
-                          weights_only=False)
+                          weights_only=True)
         model.load_state_dict(ckpt["state_dict"])
     opt = torch.optim.AdamW(model.parameters(), lr=lr)
     ids, weights = _rows_to_batch(rows, config["vocab_size"], encode=encode)

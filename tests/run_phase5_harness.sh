@@ -24,7 +24,7 @@ section() { echo ""; echo "=== $1 ==="; }
 
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory/executive"
 
 # ── Fixture PFC state with two active goals ─────────────────────────────────

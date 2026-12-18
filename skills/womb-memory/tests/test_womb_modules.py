@@ -151,7 +151,7 @@ def test_module_widening_preserves_function(tmp_path):
         o: {"rank": 24 if o == "amygdala-memory" else 16, "enabled": True}
         for o in FIXTURE_ORGANS}
     child_path = str(tmp_path / "child.ckpt")
-    ckpt = torch.load(parent_path, map_location="cpu", weights_only=False)
+    ckpt = torch.load(parent_path, map_location="cpu", weights_only=True)
     sd, record = expand_mod.grow_modules_state_dict(
         ckpt["state_dict"], child_cfg, ["amygdala-memory"], rank_growth=8)
     assert record["amygdala-memory"]["from_rank"] == 16

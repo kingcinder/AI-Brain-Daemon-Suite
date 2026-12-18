@@ -1,7 +1,7 @@
 #!/bin/bash
 # birth-run.sh — the Womb's parturition dispatch (plan Task 6, spec
 # §7c). FAIL CLOSED, always:
-#   exit 3 = REFUSED (no/invalid Juno-gate birth signature, gestation
+#   exit 3 = REFUSED (no/invalid Atlas-gate birth signature, gestation
 #     not in at_term state, stored readiness not at_term / stale /
 #     unbound, FRESH seven-trigger re-evaluation (incl. placenta
 #     re-screen of the corpus) not at_term or diverging from the
@@ -37,7 +37,7 @@ PY_SCRIPT_DIR="$SCRIPT_DIR"
 if command -v cygpath >/dev/null 2>&1; then
     PY_SCRIPT_DIR="$(cygpath -w "$SCRIPT_DIR")"
 fi
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE WOMB_SCRIPT_DIR="$PY_SCRIPT_DIR"
 exec "${WOMB_PYTHON:-python3}" - "$@" <<'PYEOF'
 import importlib.util, json, os, re, shutil, subprocess, sys
@@ -50,6 +50,7 @@ LEDGER = os.path.join(MEM, "womb-ledger.jsonl")
 SCRIPT_DIR = os.environ["WOMB_SCRIPT_DIR"]
 sys.path.insert(0, SCRIPT_DIR)
 import womb_bars
+import womb_identity
 import womb_ledger
 CODYPX = os.environ.get("WOMB_CODYPX_EXEC") or os.path.expanduser("~/workspace/bin/codypc-exec")
 TIMEOUT = int(os.environ.get("WOMB_PROBE_TIMEOUT", "30"))
@@ -61,7 +62,7 @@ def now():
 
 
 def ledger(event, **fields):
-    rec = {"ts": now(), "event": event}
+    rec = {"ts": now(), "action": event, "event": event}
     rec.update(fields)
     os.makedirs(MEM, exist_ok=True)
     womb_ledger.append(LEDGER, [rec])
@@ -148,9 +149,9 @@ def main():
     if sig.get("gestation_id") != gid:
         refuse(gid, "birth_signature_invalid",
                f"signature gestation_id {sig.get('gestation_id')!r} != {gid!r}")
-    if sig.get("signed_by") != "juno-gate":
+    if not womb_identity.is_gate_signer(sig.get("signed_by")):
         refuse(gid, "birth_signature_invalid",
-               f"signed_by {sig.get('signed_by')!r} != 'juno-gate'")
+               f"signed_by {sig.get('signed_by')!r} is not the gate signer")
     if not sig.get("at") or not sig.get("readiness_round"):
         refuse(gid, "birth_signature_invalid",
                "signature record missing 'at' or 'readiness_round'")

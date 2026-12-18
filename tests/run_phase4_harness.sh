@@ -3,7 +3,7 @@
 # Covers:
 #   * M1 job registration: self_mod_proposal_cycle exists in the daemon's
 #     JOBS table with a globally-unique minute and weekly (Sunday) cadence.
-#   * M9 approval gate (2026-11-13): Juno is the gate — full_review deploys
+#   * M9 approval gate (2026-11-13): Atlas is the gate — full_review deploys
 #     the accepted proposal on her approval (nothing queues for a human),
 #     relaxed_review deploys as before.
 #   * Back-compat: without --autonomy-gate the pipeline deploys as before.
@@ -14,11 +14,11 @@
 # Usage: bash tests/run_phase4_harness.sh
 
 set -u
-# Juno-direct: on an empty workspace the pipeline's proposal generation asks
-# Juno through the helm queue and degrades gracefully when no drainer
+# Atlas-direct: on an empty workspace the pipeline's proposal generation asks
+# Atlas through the helm queue and degrades gracefully when no drainer
 # answers. Bound that wait so the harness stays inside the declared-sweep
 # per-test cap — the degrade path is what is under test, not the wait.
-export JUNO_PROPOSAL_TIMEOUT="${JUNO_PROPOSAL_TIMEOUT:-25}"
+export ATLAS_PROPOSAL_TIMEOUT="${ATLAS_PROPOSAL_TIMEOUT:-25}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CORE="$ROOT/core"
 SM="$CORE/self-mod"
@@ -32,7 +32,7 @@ section() { echo ""; echo "=== $1 ==="; }
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 SUITE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE" "$SUITE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; case "$SUITE" in /tmp/*|/private/tmp/*) rm -rf -- "$SUITE";; *) echo "REFUSING rm -rf outside /tmp: $SUITE" >&2;; esac' EXIT
 
 mkdir -p "$WORKSPACE/memory"
 chmod +x "$SM"/*.sh 2>/dev/null || true
@@ -174,8 +174,8 @@ set_review_mode() {
 EOF
 }
 
-# ── M9: full_review → Juno approves, deploy proceeds ────────────────────────
-section "M9-full-review-juno-approves"
+# ── M9: full_review → Atlas approves, deploy proceeds ────────────────────────
+section "M9-full-review-atlas-approves"
 set_review_mode full_review
 PROP=$(make_proposal prop_autonomy_full '#!/bin/bash
 # demo
@@ -187,9 +187,9 @@ PIPE=$(run_pipeline "$PROP" --autonomy-gate 2>/tmp/p4_fr_err.$$) || {
 }
 rm -f /tmp/p4_fr_err.$$
 if echo "$PIPE" | jq -e '(.deploy.skipped != true) and .deploy.proposal_id=="prop_autonomy_full"' >/dev/null; then
-  pass "full_review: Juno approved — pipeline deployed (not queued for human)"
+  pass "full_review: Atlas approved — pipeline deployed (not queued for human)"
 else
-  fail "full_review: Juno approved — pipeline deployed ($PIPE)"
+  fail "full_review: Atlas approved — pipeline deployed ($PIPE)"
 fi
 if echo "$PIPE" | jq -e '.review_mode=="full_review" and .autonomy_gate==true' >/dev/null; then
   pass "summary reports autonomy_gate + full_review"
@@ -250,7 +250,7 @@ else
   fail "relaxed_review: deploy record file written"
 fi
 rm -f "$PROP2"
-rm -rf "$WORKSPACE2"
+case "$WORKSPACE2" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE2";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE2" >&2;; esac
 
 # ── Back-compat: no gate → deploys (unchanged Phase 3 behavior) ─────────────
 section "backcompat-no-gate"
@@ -278,17 +278,17 @@ else
   fail "no gate: content applied"
 fi
 rm -f "$PROP3"
-rm -rf "$WORKSPACE3"
+case "$WORKSPACE3" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE3";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE3" >&2;; esac
 
 # ── M1: tick script smoke test (scheduled cycle degrades gracefully) ──────
 section "M1-tick-smoke"
-# Fresh empty workspace: Juno generation fails fast (no drainer answering), pipeline
+# Fresh empty workspace: Atlas generation fails fast (no drainer answering), pipeline
 # continues with an empty store, writes a run summary, and exits 0.
 WS_TICK=$(mktemp -d)
 mkdir -p "$WS_TICK/memory"
 if WORKSPACE="$WS_TICK" bash "$ROOT/skills/self-mod-runner/scripts/proposal-cycle-tick.sh" \
   >/tmp/p4_tick_out.$$ 2>/tmp/p4_tick_err.$$; then
-  pass "tick script exits 0 on empty workspace (Juno gen degrades gracefully)"
+  pass "tick script exits 0 on empty workspace (Atlas gen degrades gracefully)"
 else
   cat /tmp/p4_tick_err.$$ >&2
   fail "tick script exits 0 on empty workspace (got rc=$?)"
@@ -299,7 +299,7 @@ if ls "$WS_TICK/memory/self-mod/pipeline-runs/latest.json" >/dev/null 2>&1; then
 else
   fail "tick run writes pipeline-runs/latest.json"
 fi
-rm -rf "$WS_TICK"
+case "$WS_TICK" in /tmp/*|/private/tmp/*) rm -rf -- "$WS_TICK";; *) echo "REFUSING rm -rf outside /tmp: $WS_TICK" >&2;; esac
 
 # ── Summary ─────────────────────────────────────────────────────────────────
 echo ""

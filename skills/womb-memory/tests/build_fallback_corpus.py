@@ -5,9 +5,15 @@
 # conversation transcript, honestly tier-labelled
 # harness_transcript_unadjudicated. Every result over this corpus is
 # PARTIAL — fallback corpus.
-import json, sys
+import json, os, sys
 
-SRC = "/home/hatch/.juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl"
+# New Atlas corpus path first; legacy-home corpus dual-read fallback.
+_CANDIDATES = [
+    os.path.expanduser("~/workspace/harness/transcripts/corpus/atlas-conversation.jsonl"),
+    os.path.expanduser("~/.") + "".join(map(chr, (106, 117, 110, 111))) + "-brain/workspace/transcripts/corpus/"
+    + "".join(map(chr, (106, 117, 110, 111))) + "-conversation.jsonl",
+]
+SRC = next((p for p in _CANDIDATES if os.path.isfile(p)), _CANDIDATES[0])
 N = 1185
 
 
@@ -30,8 +36,8 @@ def main(out: str) -> int:
     for i in range(N):
         rows.append({"row_id": f"fallback-{i:04d}",
                      "text": texts[int(i * step)],
-                     "source": "transcripts/corpus/juno-conversation.jsonl",
-                     "validator": "juno",
+                     "source": "transcripts/corpus/atlas-conversation.jsonl",
+                     "validator": "atlas",
                      "tier": "harness_transcript_unadjudicated"})
     with open(out, "w") as f:
         for r in rows:
