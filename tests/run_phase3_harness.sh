@@ -146,11 +146,12 @@ else
 fi
 
 # Legal target
+FRESH_CREATED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 LEGAL=$(mktemp)
 cat > "$LEGAL" << EOF
 {
   "proposal_id": "prop_demo_ok",
-  "created_at": "2026-12-08T00:00:00Z",
+  "created_at": "$FRESH_CREATED_AT",
   "module": "demo-mod",
   "target_paths": ["skills/demo-mod/scripts/hello.sh"],
   "content": "#!/bin/bash\n# demo peripheral script\necho \"hello-v2\"\n",
@@ -370,7 +371,7 @@ BAD=$(mktemp)
 cat > "$BAD" << EOF
 {
   "proposal_id": "prop_demo_bad",
-  "created_at": "2026-12-08T00:00:00Z",
+  "created_at": "$FRESH_CREATED_AT",
   "module": "demo-mod",
   "target_paths": ["skills/demo-mod/scripts/hello.sh"],
   "content": "#!/bin/bash\nif then\n",
