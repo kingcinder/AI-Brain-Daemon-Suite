@@ -52,7 +52,8 @@ run_one() { # $1=label, rest=command
     local rc=$?
     echo "FAIL $name (exit $rc$([ "$rc" -eq 124 ] && echo ', timed out'))"
     # Surface the failing test as a CI annotation (visible without log access).
-    echo "::error title=unit test failed::$name exit $rc"
+    _detail=$(cat "$UT_OUT" "$UT_ERR" 2>/dev/null | grep -E "FAIL|Error|assert|Traceback" | head -5 | tr '\n' '|' | cut -c1-400)
+    echo "::error title=unit test failed::$name exit $rc $_detail"
     if [ -s "$UT_OUT" ]; then
       echo "--- $name stdout ---" >&2
       cat "$UT_OUT" >&2
