@@ -2,7 +2,7 @@
 
 ## Live measurement and stop rule
 
-Read-only source: `/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl`. Every Juno SSH connection began with an `htch-runtime` identity guard; `ssh juno-admin hostname` returned exactly `htch-runtime`.
+Read-only source: `/home/hatch/.atlas-brain/workspace/memory/womb-ledger.jsonl`. Every Atlas SSH connection began with an `htch-runtime` identity guard; `ssh atlas-admin hostname` returned exactly `htch-runtime`.
 
 | Records | Bytes | SHA-256 | Chain head |
 | ---: | ---: | --- | --- |
@@ -14,8 +14,8 @@ The live source was re-measured before replica writes and after synchronization.
 
 | Replica | Path/ref | Result |
 | --- | --- | --- |
-| Juno off-machine | `/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 767 records / 254,196 bytes / SHA-256 `4c4486547bf8a20fd1bf862713313088b62e9eec6f7407d79c7c612e5bac0245`; post-copy read-back matched |
-| Juno versioned-remote | `/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 767 records / 254,196 bytes / SHA-256 `4c4486547bf8a20fd1bf862713313088b62e9eec6f7407d79c7c612e5bac0245`; post-copy read-back matched |
+| Atlas off-machine | `/home/hatch/.atlas-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 767 records / 254,196 bytes / SHA-256 `4c4486547bf8a20fd1bf862713313088b62e9eec6f7407d79c7c612e5bac0245`; post-copy read-back matched |
+| Atlas versioned-remote | `/home/hatch/.atlas-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 767 records / 254,196 bytes / SHA-256 `4c4486547bf8a20fd1bf862713313088b62e9eec6f7407d79c7c612e5bac0245`; post-copy read-back matched |
 | VPS | `/home/ubuntu/womb-ledger/womb-ledger.jsonl` | 767 records / 254,196 bytes / SHA-256 `4c4486547bf8a20fd1bf862713313088b62e9eec6f7407d79c7c612e5bac0245`; fetched-back `wc` and SHA-256 matched |
 | GitHub `kingcinder/womb-ledger:main/womb-ledger.jsonl` | branch `main`, commit `8ad6ef5148745e43b4ec541b591e90feb7bf6e67` | 767 LF records / 254,196 bytes / SHA-256 `4c4486547bf8a20fd1bf862713313088b62e9eec6f7407d79c7c612e5bac0245`; branch-ref fetch-back returned blob `44154bfcfbd9c8a66411c0ccb463f3c21914a41e`, matching the created source blob |
 

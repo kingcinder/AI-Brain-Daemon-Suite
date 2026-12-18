@@ -14,6 +14,6 @@ The local build was run with Git Bash and the existing fixture Python. `tests/ru
 | dashboard serve | Server did not start in the Windows fixture. Curl returned HTTP code `000`. |
 | thalamus relay, gate neuromod, neuromod state, workspace broadcast, learning signal routes | A nested thalamus or PFC script exited 127. Its precise missing command still needs a nested trace. |
 | hippocampus replay | The second consolidation left theme weight at `0.1`, so the expected increase failed. |
-| Juno proposal modes, M5 proposal linkage, closed-loop ranking, files map gate, thalamus gate | The suites reported failed assertions. Exact producing operations need deeper trace where listed above. |
+| Atlas proposal modes, M5 proposal linkage, closed-loop ranking, files map gate, thalamus gate | The suites reported failed assertions. Exact producing operations need deeper trace where listed above. |
 
 The declared manifest sweep's 26 failures include the same unit scripts plus phase harnesses. Phase 1, 2, and 3 independently reproduced missing `flock`. No `flock` or `bc` executable is installed in Git Bash. The current run has identified shared causes and has not made the full Windows gate green.

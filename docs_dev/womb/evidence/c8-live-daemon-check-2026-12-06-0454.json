@@ -5,16 +5,16 @@
   "code_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
   "audit_identity": {
     "host": "htch-runtime",
-    "username": "juno",
+    "username": "atlas",
     "uid": 1000,
-    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace": "/home/hatch/.atlas-brain/workspace",
     "workspace_write_check": "read-only; no write attempted"
   },
   "check": {
     "observed_at_utc": "2026-12-06T04:54:57.778758Z",
-    "command": "bash /home/hatch/.juno-brain/workspace/brain-daemon.sh --check",
-    "workspace_env": "/home/hatch/.juno-brain/workspace",
-    "skills_dir_env": "/home/hatch/.juno-brain/workspace/skills",
+    "command": "bash /home/hatch/.atlas-brain/workspace/brain-daemon.sh --check",
+    "workspace_env": "/home/hatch/.atlas-brain/workspace",
+    "skills_dir_env": "/home/hatch/.atlas-brain/workspace/skills",
     "service_path": "/home/hatch/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
     "service_path_exit": 0,
     "service_path_job_rows_passed": 30,

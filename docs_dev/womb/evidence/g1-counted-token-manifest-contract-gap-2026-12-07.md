@@ -18,7 +18,7 @@ Focused verification on Windows with CUDA/HIP visibility disabled: `test_womb_de
 
 ## Owner/spec input still required
 
-The plan names Juno as the gate signer for the growth policy, but names no implementation owner for the G1 counted-token manifest or its eligibility rule. The factory policy owner must assign a Task 7A manifest owner and define/publish:
+The plan names Atlas as the gate signer for the growth policy, but names no implementation owner for the G1 counted-token manifest or its eligibility rule. The factory policy owner must assign a Task 7A manifest owner and define/publish:
 
 1. A versioned manifest schema, including which file and corpus version it binds, tokenizer hash, lot hashes, row/token counts, and integrity/provenance evidence.
 2. The exact per-row eligibility rule or allowed tiers, including how placenta admission and `training_eligible` are represented and checked.

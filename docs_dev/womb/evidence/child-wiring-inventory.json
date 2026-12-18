@@ -71,7 +71,7 @@
         "helm-queue",
         "helm-results",
         "helm-deadletter",
-        "juno-results",
+        "atlas-results",
         "executive-store",
         "executive-load",
         "self-mod-autonomy",
@@ -260,10 +260,10 @@
     },
     {
       "id": "helm-queue",
-      "source": "openclaw shim (sessions:spawn, juno:enqueue, cron add)",
-      "auxiliary_reader": "Juno via openclaw drain:next (helm decision queue)",
+      "source": "openclaw shim (sessions:spawn, atlas:enqueue, cron add)",
+      "auxiliary_reader": "Atlas via openclaw drain:next (helm decision queue)",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/spawn-queue.jsonl",
       "delivery_semantics": "append",
@@ -279,9 +279,9 @@
     {
       "id": "helm-results",
       "source": "openclaw shim drain:ack/drain:respond + helm-keeper merges",
-      "auxiliary_reader": "helm-keeper watermark/compaction + Juno drain",
+      "auxiliary_reader": "helm-keeper watermark/compaction + Atlas drain",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/spawn-results.jsonl",
       "delivery_semantics": "append",
@@ -297,9 +297,9 @@
     {
       "id": "helm-deadletter",
       "source": "openclaw shim (task failed 3 attempts)",
-      "auxiliary_reader": "Juno (helm-drain alarm) + invariant patrol freshness check",
+      "auxiliary_reader": "Atlas (helm-drain alarm) + invariant patrol freshness check",
       "child_recipients": [
-        "juno",
+        "atlas",
         "immune-system-memory"
       ],
       "auxiliary_store": "memory/spawn-deadletter.jsonl",
@@ -315,7 +315,7 @@
     },
     {
       "id": "helm-health",
-      "source": "~/.juno-brain/bin/helm-keeper",
+      "source": "~/.atlas-brain/bin/helm-keeper",
       "auxiliary_reader": "openclaw health + invariant patrol + DSIC digest",
       "child_recipients": [
         "heartbeat-memory",
@@ -333,21 +333,21 @@
       "coverage": "child_transport_mapped"
     },
     {
-      "id": "juno-results",
-      "source": "Juno via openclaw drain:respond",
-      "auxiliary_reader": "juno-ask.sh pollers (organ scripts, agent-loop, generate-proposals-juno)",
+      "id": "atlas-results",
+      "source": "Atlas via openclaw drain:respond",
+      "auxiliary_reader": "atlas-ask.sh pollers (organ scripts, agent-loop, generate-proposals-atlas)",
       "child_recipients": [
         "executive-function",
         "organ-subscribers"
       ],
-      "auxiliary_store": "memory/juno-results",
+      "auxiliary_store": "memory/atlas-results",
       "delivery_semantics": "merge",
       "state_owner": "executive-function",
       "delivery": "one_time",
       "delay": "release at typed deliver_after, record SLA latency",
       "external_primitive": "broker-receipt",
       "child_tensor_path": "flow_router.routes_tensor[6] and receivers_tensor[6]",
-      "verification_case": "test_mapped_flow_delivery[juno-results]",
+      "verification_case": "test_mapped_flow_delivery[atlas-results]",
       "domain_control": null,
       "coverage": "child_transport_mapped"
     },
@@ -1058,10 +1058,10 @@
     },
     {
       "id": "self-mod-proposals",
-      "source": "core/self-mod/proposal-store.sh add (generate-proposals-juno, run-pipeline ingest, DSIC, Juno)",
+      "source": "core/self-mod/proposal-store.sh add (generate-proposals-atlas, run-pipeline ingest, DSIC, Atlas)",
       "auxiliary_reader": "gate ingress triage at add (critical defect-fix -> helm-queue) + rank-candidates.sh / run-pipeline.sh",
       "child_recipients": [
-        "juno",
+        "atlas",
         "executive-function"
       ],
       "auxiliary_store": "memory/self-mod/proposals",
@@ -1188,10 +1188,10 @@
     {
       "id": "self-mod-chinks",
       "source": "core/self-mod/chink-check.sh",
-      "auxiliary_reader": "generate-proposals-juno.sh / DSIC (proposal genesis)",
+      "auxiliary_reader": "generate-proposals-atlas.sh / DSIC (proposal genesis)",
       "child_recipients": [
         "verification-memory",
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/self-mod/chinks-latest.json",
       "delivery_semantics": "merge",
@@ -1245,9 +1245,9 @@
     {
       "id": "agent-sessions",
       "source": "core/agent-loop/agent-loop.sh",
-      "auxiliary_reader": "Juno (agent-loop continuation)",
+      "auxiliary_reader": "Atlas (agent-loop continuation)",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/agent-sessions",
       "delivery_semantics": "append",
@@ -1285,7 +1285,7 @@
       "source": "glymphatic-memory/clearance-sweep.sh",
       "auxiliary_reader": "helm-drain",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/glymphatic-state.json",
       "delivery_semantics": "merge",
@@ -1319,9 +1319,9 @@
     {
       "id": "clearance-archive",
       "source": "glymphatic-memory/clearance-sweep.sh",
-      "auxiliary_reader": "juno",
+      "auxiliary_reader": "atlas",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/clearance-archive/",
       "delivery_semantics": "append",
@@ -1339,7 +1339,7 @@
       "source": "hypothalamus-memory/regulate.sh",
       "auxiliary_reader": "helm-drain",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/hypothalamus-state.json",
       "delivery_semantics": "merge",
@@ -1375,7 +1375,7 @@
       "source": "claustrum-memory/bind.sh",
       "auxiliary_reader": "helm-drain",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/claustrum-state.json",
       "delivery_semantics": "merge",
@@ -1426,7 +1426,7 @@
     },
     {
       "id": "conversation-turns",
-      "source": "~/workspace/bin/conversation-ingress (main chat turns, origin external|juno) + conversation-wire-sweep backstop",
+      "source": "~/workspace/bin/conversation-ingress (main chat turns, origin external|atlas) + conversation-wire-sweep backstop",
       "auxiliary_reader": "thalamus-memory/scripts/gate.sh --process",
       "child_recipients": [
         "thalamus-memory"
@@ -1520,9 +1520,9 @@
     {
       "id": "pending-clean",
       "source": "immune-system-memory/scripts/filter-pending.py",
-      "auxiliary_reader": "Juno (backlog processing) feeding hippocampus summarize-pending",
+      "auxiliary_reader": "Atlas (backlog processing) feeding hippocampus summarize-pending",
       "child_recipients": [
-        "juno",
+        "atlas",
         "hippocampus-memory"
       ],
       "auxiliary_store": "memory/pending-clean.json",
@@ -1539,9 +1539,9 @@
     {
       "id": "pending-held",
       "source": "immune-system-memory/scripts/filter-pending.py",
-      "auxiliary_reader": "Juno review only — held/quarantine partition, never auto-summarized",
+      "auxiliary_reader": "Atlas review only — held/quarantine partition, never auto-summarized",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/pending-held.json",
       "delivery_semantics": "replace",
@@ -1559,7 +1559,7 @@
       "source": "womb-memory/gestation-sweep.sh",
       "auxiliary_reader": "helm-drain",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/womb-state.json",
       "delivery_semantics": "merge",
@@ -1593,9 +1593,9 @@
     {
       "id": "womb-corpus",
       "source": "womb-memory/gestation-sweep.sh",
-      "auxiliary_reader": "juno",
+      "auxiliary_reader": "atlas",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/womb-corpus/",
       "delivery_semantics": "append",
@@ -1611,9 +1611,9 @@
     {
       "id": "womb-births",
       "source": "womb-memory/gestation-sweep.sh",
-      "auxiliary_reader": "juno",
+      "auxiliary_reader": "atlas",
       "child_recipients": [
-        "juno"
+        "atlas"
       ],
       "auxiliary_store": "memory/womb-births/",
       "delivery_semantics": "append",

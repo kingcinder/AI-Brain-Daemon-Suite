@@ -14,7 +14,7 @@ This note records repository and runtime findings from the Memory Well completio
 
 - Local `main` was 11 commits behind GitHub `main`; work started from fetched `origin/main` at `ff90890709d5fc8f6b6a1e87c646a8f7c5d2e68c`.
 - The newest S2 CLI replica receipt reports the Womb E1 state at 834 records: live and three replicas match, while VPS read-back remains at 822. E1 is still open. The main acceptance map previously ended at 814, and the long-form progress file still described a 349-record snapshot. Those summaries are corrected to the latest receipt while preserving historical receipts.
-- A read-only `ssh juno` probe during this pass failed with `channel 0: open failed: connect failed: Connection refused`. No live queue, cron, deployment, ledger, or decay script was changed in this pass.
+- A read-only `ssh atlas` probe during this pass failed with `channel 0: open failed: connect failed: Connection refused`. No live queue, cron, deployment, ledger, or decay script was changed in this pass.
 - Git Bash resolved to a WSL launcher with no installed distribution. The harness's full CI gate passed under MSYS2, where required tools such as `flock` are available.
 
 ## Open work

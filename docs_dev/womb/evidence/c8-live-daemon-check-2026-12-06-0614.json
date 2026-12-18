@@ -6,14 +6,14 @@
   "code_commit": "71efa0b2f960168a44d9ea8a721e726455c8bf2d",
   "audit_identity": {
     "host": "htch-runtime",
-    "username": "juno",
+    "username": "atlas",
     "uid": 1000,
     "workspace_write_access": false
   },
   "check": {
-    "command": "bash /home/hatch/.juno-brain/workspace/brain-daemon.sh --check",
-    "workspace": "/home/hatch/.juno-brain/workspace",
-    "skills_dir": "/home/hatch/.juno-brain/workspace/skills",
+    "command": "bash /home/hatch/.atlas-brain/workspace/brain-daemon.sh --check",
+    "workspace": "/home/hatch/.atlas-brain/workspace",
+    "skills_dir": "/home/hatch/.atlas-brain/workspace/skills",
     "system_path": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
     "system_path_exit": 1,
     "system_path_failure": "openclaw: NOT FOUND",

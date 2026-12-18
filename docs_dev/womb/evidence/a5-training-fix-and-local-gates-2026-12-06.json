@@ -30,7 +30,7 @@
       "failed": 0,
       "skipped": 6,
       "skip_reasons": [
-        "2 private Juno fallback corpus tests unavailable on this host",
+        "2 private Atlas fallback corpus tests unavailable on this host",
         "2 Linux POSIX ACL tests",
         "1 POSIX ACL tools test",
         "1 POSIX mode semantics test"

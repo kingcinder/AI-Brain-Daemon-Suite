@@ -34,7 +34,7 @@
     "remote_final_entry_matches_replica_head": true,
     "remote_replica_stale": true
   },
-  "vps_provenance": "not verified; ssh juno route refused before login",
+  "vps_provenance": "not verified; ssh atlas route refused before login",
   "private_bytes_saved_locally": false,
   "write_performed": false
 }

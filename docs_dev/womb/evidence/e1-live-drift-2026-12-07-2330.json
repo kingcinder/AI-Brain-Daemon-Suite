@@ -5,9 +5,9 @@
   "branch": "main",
   "commit": "8a1e535504f5c209b45f4b4d2a53929b55615a67",
   "host": "DESKTOP-D5EBT8P",
-  "juno": {
+  "atlas": {
     "host": "htch-runtime",
-    "identity": "uid=1000(juno)",
+    "identity": "uid=1000(atlas)",
     "workspace_access": "restored/readable at check time",
     "source_ledger": {
       "records": 633,
@@ -61,10 +61,10 @@
       "script": "/home/hatch/workspace/vps-tools/vps.py",
       "paramiko": "5.1.0 available in /home/hatch/workspace/vps-tools/lib/python3.12/site-packages; system python needs explicit PYTHONPATH",
       "run_with_custom_pythonpath": "PermissionError opening /home/hatch/.ssh/known_hosts_vps",
-      "known_hosts_readable_by_juno": false,
-      "private_key_readable_by_juno": false
+      "known_hosts_readable_by_atlas": false,
+      "private_key_readable_by_atlas": false
     },
-    "replica_writable_by_juno": false
+    "replica_writable_by_atlas": false
   },
   "oracle_vps": {
     "host": "monetarium-node",
@@ -81,5 +81,5 @@
     "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4"
   },
   "writes_performed": false,
-  "blocker": "Approved Juno identity is read-only; vps.py requires inaccessible pinned host key/private key; no authorized writable operator invocation available."
+  "blocker": "Approved Atlas identity is read-only; vps.py requires inaccessible pinned host key/private key; no authorized writable operator invocation available."
 }

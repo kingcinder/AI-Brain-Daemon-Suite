@@ -7,9 +7,9 @@
     "ci_run": 47938850822,
     "ci_conclusion": "success"
   },
-  "juno": {
+  "atlas": {
     "host": "htch-runtime",
-    "identity": "uid=1000(juno)",
+    "identity": "uid=1000(atlas)",
     "read_only_access": true,
     "last_live_append": {
       "action": "round_completed",
@@ -23,13 +23,13 @@
         "records": 576,
         "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
         "head": "10aa07f0ab1c80c2a0081e3a69e24d5f324b2a3e126c6a400fe8ade936b099b2",
-        "writable_by_juno": false
+        "writable_by_atlas": false
       },
       "versioned_remote": {
         "records": 576,
         "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4",
         "head": "10aa07f0ab1c80c2a0081e3a69e24d5f324b2a3e126c6a400fe8ade936b099b2",
-        "writable_by_juno": false
+        "writable_by_atlas": false
       }
     },
     "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de",
@@ -80,21 +80,21 @@
     "ledger_sha256": "bba060508e1180cc0533b46217c23c8edbd27115c58d3be865311fec1f1801a4"
   },
   "sync_blockers": [
-    "Juno is intentionally read-only and cannot write either configured replica.",
-    "Noninteractive sudo is unavailable to Juno.",
-    "Previously inspected juno-admin SSH route is denied; no authorized writable operator route was found.",
-    "The configured vps.py helper cannot run on Juno because Paramiko is missing, and Juno cannot read the required private key.",
-    "At 23:20Z the approved Juno identity also lost traversal at /home/hatch; source ledger could not be reread after the 23:05Z audit."
+    "Atlas is intentionally read-only and cannot write either configured replica.",
+    "Noninteractive sudo is unavailable to Atlas.",
+    "Previously inspected atlas-admin SSH route is denied; no authorized writable operator route was found.",
+    "The configured vps.py helper cannot run on Atlas because Paramiko is missing, and Atlas cannot read the required private key.",
+    "At 23:20Z the approved Atlas identity also lost traversal at /home/hatch; source ledger could not be reread after the 23:05Z audit."
   ],
   "writes_performed": false,
   "last_successful_readonly_audit_utc": "2026-12-07T23:05:54Z",
   "latest_access_check": {
     "checked_at_utc": "2026-12-07T23:20:27Z",
-    "identity": "uid=1000(juno)",
+    "identity": "uid=1000(atlas)",
     "workspace_readable": false,
-    "blocked_at": "/home/hatch/.juno-brain",
+    "blocked_at": "/home/hatch/.atlas-brain",
     "parent_mode_owner_group": "2770 root:nogroup on /home/hatch",
-    "observation": "namei reports Permission denied at .juno-brain; no current state or ledger reread was possible",
+    "observation": "namei reports Permission denied at .atlas-brain; no current state or ledger reread was possible",
     "keepalive_status": "unknown; systemctl --user cannot connect to a bus in the SSH session"
   }
 }

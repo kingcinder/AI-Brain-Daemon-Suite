@@ -2,7 +2,7 @@
 
 ## Live measurement
 
-Identity guard: `ssh juno-admin hostname` returned exactly `htch-runtime` before the Juno read and mirror writes. Read-only source: `/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl`.
+Identity guard: `ssh atlas-admin hostname` returned exactly `htch-runtime` before the Atlas read and mirror writes. Read-only source: `/home/hatch/.atlas-brain/workspace/memory/womb-ledger.jsonl`.
 
 | Records | Bytes | SHA-256 | Git blob hash | Chain head |
 | ---: | ---: | --- | --- | --- |
@@ -14,12 +14,12 @@ The measured head matched the required 788-record target. No write targeted the 
 
 | Replica | Records | Bytes | SHA-256 | Git blob hash | Commit |
 | --- | ---: | ---: | --- | --- | --- |
-| Juno off-machine `/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 788 | 263,265 | `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1` | `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5` | N/A; file replica |
-| Juno versioned-remote `/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 788 | 263,265 | `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1` | `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5` | N/A; file replica |
+| Atlas off-machine `/home/hatch/.atlas-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 788 | 263,265 | `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1` | `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5` | N/A; file replica |
+| Atlas versioned-remote `/home/hatch/.atlas-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 788 | 263,265 | `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1` | `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5` | N/A; file replica |
 | VPS `/home/ubuntu/womb-ledger/womb-ledger.jsonl` read-only read-back | 788 | 263,265 | `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1` | `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5` | N/A; file replica; no write attempted |
 | GitHub `kingcinder/womb-ledger:main/womb-ledger.jsonl` fetch-back | 788 | 263,265 | `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1` | `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5` | `e643bcfbfa4659a6c93beee83ce2f620d8a56f3b` |
 
-Both Juno mirrors were copied from the live file bytes and re-read. VPS read-back already matched; no VPS write was attempted. The off-machine Juno mirror was pulled to codypc via SFTP. Pulled bytes verified at 263,265 bytes, 788 records, SHA-256 `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1`, Git blob `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5`.
+Both Atlas mirrors were copied from the live file bytes and re-read. VPS read-back already matched; no VPS write was attempted. The off-machine Atlas mirror was pulled to codypc via SFTP. Pulled bytes verified at 263,265 bytes, 788 records, SHA-256 `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1`, Git blob `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5`.
 
 GitHub `kingcinder/womb-ledger` `main` before update: `bcb3c98b72ba608bf7e07da0755b43d0e6271198`. The create-blob response was `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5`, equal to the expected blob before commit creation. Created tree `0e0e625b2104862b044a39c2148cb89c79d12a88`; commit `e643bcfbfa4659a6c93beee83ce2f620d8a56f3b`; updated `main` with expected old head and `force=false`. Fetch-back from `main` was decoded to bytes and verified at SHA-256 `42e59c3039e95d8aab7256735f15863e5684baf6fd7e548d0622b6b85e9511b1`, 263,265 bytes, 788 records, Git blob `f524f2975d6f4bbe5e13208b1590e3a8ebcf6ba5`.
 

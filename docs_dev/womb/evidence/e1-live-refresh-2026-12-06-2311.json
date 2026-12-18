@@ -5,7 +5,7 @@
   "branch": "main",
   "audit_identity": {
     "host": "htch-runtime",
-    "username": "juno",
+    "username": "atlas",
     "uid": 1000,
     "workspace_write_access": false
   },
@@ -17,13 +17,13 @@
   },
   "configured_mirrors": [
     {
-      "path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
+      "path": "/home/hatch/.atlas-brain/workspace/memory/womb-replicas/off-machine",
       "records": 468,
       "sha256": "9875561ac240e9707dc5709e25de1b1db0703a7646e09322f19d58a1aeb9848b",
       "is_exact_prefix_of_live": true
     },
     {
-      "path": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote",
+      "path": "/home/hatch/.atlas-brain/workspace/memory/womb-replicas/versioned-remote",
       "records": 468,
       "sha256": "9875561ac240e9707dc5709e25de1b1db0703a7646e09322f19d58a1aeb9848b",
       "is_exact_prefix_of_live": true
@@ -41,5 +41,5 @@
   },
   "required_next_audit_order": "Synchronize authorized replicas, then reconcile immediately against the live ledger.",
   "writes_or_sync_performed": false,
-  "scope_note": "Only the live ledger and two configured Juno-local mirrors were independently read in this check; Oracle VPS and private repository copies were not freshly re-read."
+  "scope_note": "Only the live ledger and two configured Atlas-local mirrors were independently read in this check; Oracle VPS and private repository copies were not freshly re-read."
 }

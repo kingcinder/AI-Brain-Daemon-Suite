@@ -5,13 +5,13 @@
   "branch": "main",
   "audit_identity": {
     "host": "htch-runtime",
-    "username": "juno",
+    "username": "atlas",
     "uid": 1000,
-    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace": "/home/hatch/.atlas-brain/workspace",
     "write_access": "read-only; no write attempted"
   },
   "audit_tool": {
-    "path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/scripts/womb_audit.py",
+    "path": "/home/hatch/.atlas-brain/workspace/skills/womb-memory/scripts/womb_audit.py",
     "sha256": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
     "matches_repository_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68"
   },
@@ -56,5 +56,5 @@
     "result": "Permission denied",
     "rechecked_in_this_audit": false
   },
-  "scope_limit": "Fresh independent read-only stranger audit; configured mirrors are still Juno-local, not proof of Oracle provenance. No workspace or replica writes were attempted."
+  "scope_limit": "Fresh independent read-only stranger audit; configured mirrors are still Atlas-local, not proof of Oracle provenance. No workspace or replica writes were attempted."
 }
