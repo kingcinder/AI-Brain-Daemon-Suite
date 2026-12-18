@@ -205,18 +205,23 @@ if [ "$PROMOTE" -eq 1 ]; then
   fi
 fi
 if [ "$PROMOTE" -eq 1 ] || [ "$DEMOTE" -eq 1 ]; then
-  CURRENT=$(jq -r '.current_tier' "$STATE_FILE" 2>/dev/null || echo 0)
+  CURRENT=$(jq -r 'if (.current_tier | type) == "number" then (.current_tier | floor) else empty end' "$STATE_FILE" 2>/dev/null || true)
+  # Stored tier reaches bash arithmetic below: bounded uint or refuse.
+  if ! [[ "$CURRENT" =~ ^[0-9]{1,9}$ ]]; then
+    echo "check-tier: corrupt current_tier in state; refusing tier change" >&2
+    exit 1
+  fi
   if [ "$PROMOTE" -eq 1 ]; then
-    NEW_TIER=$((CURRENT + 1))
+    NEW_TIER=$((10#$CURRENT + 1))
     ACTION="promote"
   else
-    NEW_TIER=$((CURRENT - 1))
+    NEW_TIER=$((10#$CURRENT - 1))
     [ "$NEW_TIER" -lt 0 ] && NEW_TIER=0
     ACTION="demote"
   fi
 
   # Validate new tier exists in autonomy-tiers.json
-  TIER_NAME=$(jq -r ".tiers[\"$NEW_TIER\"].name // empty" "$TIERS_FILE" 2>/dev/null)
+  TIER_NAME=$(jq -r --arg t "$NEW_TIER" '.tiers[$t].name // empty' "$TIERS_FILE" 2>/dev/null)
   if [ -z "$TIER_NAME" ]; then
     echo "check-tier: cannot $ACTION to tier $NEW_TIER — not defined in autonomy-tiers.json" >&2
     exit 1

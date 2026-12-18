@@ -43,7 +43,9 @@ read_field() {
   # read_field <file> <jq filter> <default>
   local file="$1" filt="$2" default="$3"
   if [ -f "$file" ]; then
-    jq -r "$filt // \"$default\"" "$file" 2>/dev/null || echo "$default"
+    # $filt is an internal literal from the callers below; the default
+    # value passes as data (--argjson), never spliced into the program.
+    jq -r --argjson default "$default" "$filt // $default" "$file" 2>/dev/null || echo "$default"
   else
     echo "$default"
   fi

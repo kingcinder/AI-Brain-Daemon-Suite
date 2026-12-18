@@ -64,6 +64,12 @@ else
   HAVE_TIMEOUT=0
 fi
 
+# Stored-state numerics are data, never code: validate at read, pass via
+# argv, and fail closed (reject) on a non-numeric baseline/threshold value
+# instead of splicing it into python3 -c.
+_is_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$ ]]; }
+_is_uint() { [[ ${1:-} =~ ^[0-9]{1,18}$ ]]; }
+
 [ -f "$PROPOSAL" ] || { echo "evaluate requires --proposal" >&2; exit 2; }
 PID=$(jq -r '.proposal_id // empty' "$PROPOSAL")
 # proposal_id becomes a path component (backups/<id>/, deploys/<id>.json,
@@ -139,6 +145,13 @@ if [ -f "$BASELINE_METRICS" ]; then
   BASE_LAT_SEC=$(jq -r '.latency_sec // .baseline_latency_sec // empty' "$BASELINE_METRICS")
   BASE_MEM=$(jq -r '.memory_kv_norm // 1.0' "$BASELINE_METRICS")
   BASELINE_METHOD=$(jq -r '.method // ""' "$BASELINE_METRICS")
+  # Type-check every numeric baseline field before any use. A crafted or
+  # corrupt baseline must reject, never reach an interpreter as code.
+  if ! _is_num "$BASE_TS" || ! _is_num "$BASE_MEM" \
+      || { [ -n "$BASE_LAT_SEC" ] && [ "$BASE_LAT_SEC" != "null" ] && ! _is_num "$BASE_LAT_SEC"; }; then
+    echo '{"accepted":false,"stage":"baseline-metrics","reason":"non_numeric_baseline_metrics"}'
+    exit 1
+  fi
 fi
 # The regression gate is now the verification-memory declared-test sweep (or the
 # phase1 harness on installs without the verification region). Baseline latency
@@ -178,17 +191,20 @@ if [ -z "$BASE_LAT_SEC" ] || [ "$BASE_LAT_SEC" = "null" ] || [ "$BASELINE_METHOD
   fi
   B1=$(date +%s%N)
   rm -rf "$BWS"
-  BASE_LAT_SEC=$(python3 -c "print(round(($B1-$B0)/1e9, 4))")
+  _is_uint "$B0" && _is_uint "$B1" || { echo '{"accepted":false,"stage":"baseline-metrics","reason":"invalid_baseline_clock"}'; exit 1; }
+  BASE_LAT_SEC=$(python3 -c 'import sys; print(round((int(sys.argv[2])-int(sys.argv[1]))/1e9, 4))' "$B0" "$B1")
   # Never store zero
-  python3 -c "import sys; sys.exit(0 if float('$BASE_LAT_SEC')>0.01 else 1)" || BASE_LAT_SEC=0.05
+  python3 -c 'import sys; sys.exit(0 if float(sys.argv[1])>0.01 else 1)' "$BASE_LAT_SEC" || BASE_LAT_SEC=0.05
   jq -nc --argjson ts "$BASE_TS" --argjson lat "$BASE_LAT_SEC" --argjson mem "$BASE_MEM" --arg m "$GATE_METHOD" \
     '{task_success:$ts, latency_sec:$lat, memory_kv_norm:$mem, method:$m, source:"evaluate-proposal-measured", measured_at:(now|todateiso8601)}' \
     > "$BASELINE_METRICS" 2>/dev/null || \
-  python3 -c "import json,time; json.dump({'task_success':float('$BASE_TS'),'latency_sec':float('$BASE_LAT_SEC'),'memory_kv_norm':float('$BASE_MEM'),'method':'$GATE_METHOD','source':'evaluate-proposal-measured','measured_at':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}, open('$BASELINE_METRICS','w'), indent=2)"
+  python3 -c 'import json,sys,time; json.dump({"task_success":float(sys.argv[1]),"latency_sec":float(sys.argv[2]),"memory_kv_norm":float(sys.argv[3]),"method":sys.argv[4],"source":"evaluate-proposal-measured","measured_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}, open(sys.argv[5],"w"), indent=2)' \
+    "$BASE_TS" "$BASE_LAT_SEC" "$BASE_MEM" "$GATE_METHOD" "$BASELINE_METRICS"
   echo "evaluate-proposal: baseline latency_sec=$BASE_LAT_SEC (method=$GATE_METHOD)" >&2
 fi
 BASE_U=$(bash "$ROOT/core/utility/score-utility.sh" \
   --task-success "$BASE_TS" --resource-cost 0.2 --error-rate 0.0 --regression-penalty 0.0 | jq -r .U)
+_is_num "$BASE_U" || { echo '{"accepted":false,"stage":"utility","reason":"non_numeric_baseline_utility"}'; exit 1; }
 
 # Sandbox suite copy (skills + core scripts under evaluation — not full .git)
 SB=$(mktemp -d "${TMPDIR:-/tmp}/aibrain-eval.XXXXXX")
@@ -263,8 +279,9 @@ else
 fi
 set -e
 END=$(date +%s%N)
-ELAPSED_NS=$((END - START))
-ELAPSED_SEC=$(python3 -c "print(round($ELAPSED_NS/1e9, 4))")
+_is_uint "$START" && _is_uint "$END" || { echo '{"accepted":false,"stage":"timing","reason":"invalid_clock"}'; exit 1; }
+ELAPSED_NS=$((10#$END - 10#$START))
+ELAPSED_SEC=$(python3 -c 'import sys; print(round(int(sys.argv[1])/1e9, 4))' "$ELAPSED_NS")
 
 # Phase 3.4: Cross-skill regression — when a proposal targets a specific
 # skill, also run the tests of skills that import or source from that skill
@@ -370,10 +387,11 @@ TS=$( [ "$REG_FAIL" -eq 0 ] && echo 1.0 || echo 0.0 )
 # baseline workload's own measured time scores the baseline's own 0.2;
 # slower costs more, faster costs less. Falls back to the 60s cap when no
 # measured baseline latency exists.
-if [ -n "${BASE_LAT_SEC:-}" ] && [ "$BASE_LAT_SEC" != "null" ] && python3 -c "import sys; sys.exit(0 if float('$BASE_LAT_SEC')>0 else 1)" 2>/dev/null; then
-  RC_COST=$(python3 -c "print(min(1.0, max(0.0, float('$ELAPSED_SEC')/float('$BASE_LAT_SEC')*0.2)))")
+if [ -n "${BASE_LAT_SEC:-}" ] && [ "$BASE_LAT_SEC" != "null" ] && _is_num "$BASE_LAT_SEC" \
+    && python3 -c 'import sys; sys.exit(0 if float(sys.argv[1])>0 else 1)' "$BASE_LAT_SEC" 2>/dev/null; then
+  RC_COST=$(python3 -c 'import sys; print(min(1.0, max(0.0, float(sys.argv[1])/float(sys.argv[2])*0.2)))' "$ELAPSED_SEC" "$BASE_LAT_SEC")
 else
-  RC_COST=$(python3 -c "print(min(1.0, max(0.0, float('$ELAPSED_SEC')/60.0)))")
+  RC_COST=$(python3 -c 'import sys; print(min(1.0, max(0.0, float(sys.argv[1])/60.0)))' "$ELAPSED_SEC")
 fi
 ER=$( [ "$REG_FAIL" -eq 0 ] && echo 0.0 || echo 1.0 )
 RP=$( [ "$REG_FAIL" -eq 0 ] && echo 0.0 || echo 1.0 )
@@ -381,6 +399,7 @@ RP=$( [ "$REG_FAIL" -eq 0 ] && echo 0.0 || echo 1.0 )
 UTIL=$(bash "$ROOT/core/utility/score-utility.sh" \
   --task-success "$TS" --resource-cost "$RC_COST" --error-rate "$ER" --regression-penalty "$RP")
 U=$(echo "$UTIL" | jq -r .U)
+_is_num "$U" || { echo '{"accepted":false,"stage":"utility","reason":"non_numeric_candidate_utility"}'; exit 1; }
 
 # Rollback threshold checks vs baseline
 python3 - "$THRESH" "$BASE_TS" "$TS" "${BASE_LAT_SEC:-}" "$ELAPSED_SEC" "$BASE_MEM" "$REG_FAIL" "$BASE_U" "$U" <<'PY' > "$SB/threshold.json"
@@ -442,7 +461,9 @@ if [ -f "$CEREB_STATE" ]; then
     CEREBELLUM_CAL=$(jq -r '.globalCalibration // 0.5' "$CEREB_STATE" 2>/dev/null || echo "0.5")
 fi
 UTILITY_SLACK=0.0
-if python3 -c "import sys; sys.exit(0 if float('$CEREBELLUM_CAL') < 0.5 else 1)" 2>/dev/null; then
+# Only a well-formed calibration in [0,1] may relax the gate; anything
+# else (crafted string, negative, >1) grants no slack.
+if _is_num "$CEREBELLUM_CAL" && python3 -c 'import sys; v=float(sys.argv[1]); sys.exit(0 if 0 <= v < 0.5 else 1)' "$CEREBELLUM_CAL" 2>/dev/null; then
     # Low calibration: allow utility to be up to 10% below baseline before rejecting
     UTILITY_SLACK=0.10
 fi
@@ -469,8 +490,8 @@ if [ "$ROLLBACK" = "true" ]; then
 fi
 if [ "$REQUIRE_IMPROVE" = "true" ]; then
   # U must be strictly greater than baseline U (minus cerebellum slack)
-  THRESHOLD_U=$(python3 -c "print(max(0.0, float('$BASE_U') - float('$UTILITY_SLACK')))")
-  if ! python3 -c "import sys; sys.exit(0 if float('$U') > float('$THRESHOLD_U') else 1)"; then
+  THRESHOLD_U=$(python3 -c 'import sys; print(max(0.0, float(sys.argv[1]) - float(sys.argv[2])))' "$BASE_U" "$UTILITY_SLACK")
+  if ! python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) > float(sys.argv[2]) else 1)' "$U" "$THRESHOLD_U"; then
     ACCEPTED=false
     REASON="${REASON:+$REASON;}utility_not_improved"
   fi

@@ -6,9 +6,10 @@ STATE_FILE="$WORKSPACE/memory/social-state.json"
 OUTPUT_FILE="$WORKSPACE/SOCIAL_STATE.md"
 [ ! -f "$STATE_FILE" ] && { echo "❌ No social state found"; exit 1; }
 
-python3 -c "
-import json
-state = json.load(open('$STATE_FILE'))
+# Paths pass via env, never spliced into the program text.
+STATE_FILE="$STATE_FILE" OUTPUT_FILE="$OUTPUT_FILE" python3 -c "
+import json, os
+state = json.load(open(os.environ['STATE_FILE']))
 rels = state.get('relationships', {})
 lines = ['# 🫂 Social State', '']
 lines.append(f\"Known relationships: {len(rels)}\")
@@ -33,9 +34,9 @@ if spe:
     lines.append('## Social Prediction Errors (Behrens social-value learning)')
     for e in reversed(spe[-5:]):
         lines.append(f\"- {e.get('id','?')}: expected {e.get('expected',0):.2f} → outcome {e.get('outcome',0):.2f}, SPE {e.get('spe',0):+.3f}\")
-with open('$OUTPUT_FILE', 'w') as f:
+with open(os.environ['OUTPUT_FILE'], 'w') as f:
     f.write('\n'.join(lines) + '\n')
-print('✅ Synced to $OUTPUT_FILE')
+print('✅ Synced to ' + os.environ['OUTPUT_FILE'])
 "
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 [ -f "$SCRIPT_DIR/generate-dashboard.sh" ] && "$SCRIPT_DIR/generate-dashboard.sh" 2>/dev/null || true

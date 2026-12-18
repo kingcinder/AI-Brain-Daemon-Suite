@@ -31,15 +31,17 @@ echo "Processing: $SESSION_FILE"
 echo "Mode: $([ "$FULL_MODE" = true ] && echo 'FULL' || echo 'incremental')"
 echo "Watermark: ${WATERMARK:-'(none)'}"
 
-python3 -c "
+# Paths/watermark pass via env, never spliced into the program text.
+SESSION_FILE="$SESSION_FILE" OUTPUT="$OUTPUT" WATERMARK="$WATERMARK" FULL_MODE="$FULL_MODE" python3 -c "
 import sys
 import json
+import os
 import re
 
-session_file = '$SESSION_FILE'
-output_file = '$OUTPUT'
-watermark = '$WATERMARK' if '$WATERMARK' else None
-full_mode = '$FULL_MODE' == 'true'
+session_file = os.environ['SESSION_FILE']
+output_file = os.environ['OUTPUT']
+watermark = os.environ.get('WATERMARK') or None
+full_mode = os.environ.get('FULL_MODE') == 'true'
 
 signals = []
 found_watermark = False if watermark else True

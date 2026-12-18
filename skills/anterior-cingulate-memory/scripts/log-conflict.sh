@@ -89,6 +89,14 @@ if [[ -z "$INTENSITY" ]]; then
 fi
 
 # ── Generate conflict ID ───────────────────────────────────────────────────────
+# Intensity (caller arg) and current load (stored state) reach bc and
+# jq --argjson below: validate as plain decimals, fail closed.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+_num_or() { if _is_bc_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+if ! _is_bc_num "$INTENSITY"; then
+  echo "log-conflict: --intensity must be numeric" >&2; exit 1
+fi
+
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 EPOCH=$(date +%s)
 CONFLICT_ID="${TYPE}_${EPOCH}"
@@ -96,7 +104,8 @@ CONFLICT_ID="${TYPE}_${EPOCH}"
 acc_lock_state || exit 1
 
 # ── Calculate new load ────────────────────────────────────────────────────────
-CURRENT_LOAD=$(jq -r '.conflictLoad' "$STATE_FILE")
+CURRENT_LOAD=$(jq -r 'if (.conflictLoad | type) == "number" then .conflictLoad else empty end' "$STATE_FILE")
+_is_bc_num "$CURRENT_LOAD" || { echo "log-conflict: non-numeric conflictLoad in state; refusing" >&2; exit 1; }
 BOOST=$(echo "$INTENSITY * 0.15" | bc -l)
 NEW_LOAD=$(echo "if ($CURRENT_LOAD + $BOOST > 1.0) 1.0 else ($CURRENT_LOAD + $BOOST)" | bc -l)
 NEW_LOAD=$(printf "%.4f" "$NEW_LOAD")

@@ -42,7 +42,7 @@ NAME=$(echo "$NM" | jq -r '.name // empty')
 
 CAPS=$(echo "$NM" | jq -c '.capabilities // []')
 DESC=$(echo "$NM" | jq -r '.description // "Auto-generated module"')
-STATE_FILE=$(echo "$NM" | jq -r '.state_file // "memory/'"$NAME"'-state.json"')
+STATE_FILE=$(echo "$NM" | jq -r --arg name "$NAME" '.state_file // ("memory/" + $name + "-state.json")')
 
 # ── Guard (pathguard, same definitions as check-target/apply-patch) ─────────
 # This is a writer: an unvalidated name was a traversal primitive

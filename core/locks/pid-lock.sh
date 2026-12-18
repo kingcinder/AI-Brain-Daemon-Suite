@@ -18,8 +18,13 @@
 
 set -euo pipefail
 
+# Lock-dir files are stored state: validate pid/heartbeat as bounded
+# unsigned integers before arithmetic or kill(1) (see rwlock.sh).
+_pid_lock_is_uint() { [[ ${1:-} =~ ^[0-9]{1,18}$ ]]; }
+
 _pid_lock_starttime() {
   local pid="$1"
+  _pid_lock_is_uint "$pid" || { echo ""; return 0; }
   # field 22 of /proc/<pid>/stat (1-indexed) is starttime in clock ticks
   if [ -r "/proc/$pid/stat" ]; then
     awk '{print $22}' "/proc/$pid/stat" 2>/dev/null || echo ""
@@ -30,7 +35,7 @@ _pid_lock_starttime() {
 
 _pid_lock_alive() {
   local pid="$1" expected_st="$2"
-  if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
+  if ! _pid_lock_is_uint "$pid" || ! kill -0 "$pid" 2>/dev/null; then
     return 1
   fi
   local actual_st
@@ -49,14 +54,17 @@ _pid_lock_heartbeat_fresh() {
   fi
   local last now age
   last=$(cat "$hb_file" 2>/dev/null || echo 0)
+  _pid_lock_is_uint "$last" || return 1
+  _pid_lock_is_uint "$stale_sec" || stale_sec=90
   now=$(date +%s)
-  age=$((now - last))
-  [ "$age" -le "$stale_sec" ]
+  age=$((10#$now - 10#$last))
+  [ "$age" -ge 0 ] && [ "$age" -le "$stale_sec" ]
 }
 
 pid_lock_acquire() {
   local lock_dir="${1:?lock-dir required}"
   local stale_sec="${2:-90}"
+  _pid_lock_is_uint "$stale_sec" || stale_sec=90
   mkdir -p "$lock_dir"
   local flock_path="$lock_dir/holder.lock"
   local pid_path="$lock_dir/pid"

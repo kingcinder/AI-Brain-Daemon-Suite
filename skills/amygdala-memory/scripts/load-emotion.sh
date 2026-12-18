@@ -22,6 +22,11 @@ fi
 
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
+# Stored-state numerics are data, never bc program text: validate as
+# plain decimals at read; invalid values fall back to the neutral default.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+_num_or() { if _is_bc_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
 mkdir -p "$WORKSPACE/run" || exit 1
 exec 200>"$WORKSPACE/run/mnemonic-amygdala-recall.lock" || exit 1
 flock -w 10 200 || exit 3
@@ -62,6 +67,10 @@ case $FORMAT in
     ANTICIPATION=$(jq -r '.dimensions.anticipation // 0.3' "$STATE_FILE")
     TRUST=$(jq -r '.dimensions.trust // 0.5' "$STATE_FILE")
     FRUSTRATION_TOL=$(jq -r '.dimensions.frustrationTolerance // 0.5' "$STATE_FILE")
+    VALENCE=$(_num_or "$VALENCE" 0); AROUSAL=$(_num_or "$AROUSAL" 0)
+    CONNECTION=$(_num_or "$CONNECTION" 0); CURIOSITY=$(_num_or "$CURIOSITY" 0)
+    ENERGY=$(_num_or "$ENERGY" 0); ANTICIPATION=$(_num_or "$ANTICIPATION" 0.3)
+    TRUST=$(_num_or "$TRUST" 0.5); FRUSTRATION_TOL=$(_num_or "$FRUSTRATION_TOL" 0.5)
     
     # Interpret valence
     if (( $(echo "$VALENCE > 0.6" | bc -l) )); then

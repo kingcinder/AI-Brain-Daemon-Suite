@@ -25,6 +25,10 @@ DEFAULT_FILES=(
   "$_SNAP_WS/memory/decision-queue.json"
 )
 
+# Stored-state numerics are data, never code: validate before use and
+# pass via argv; a non-numeric executive load fails closed (retest).
+_is_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$ ]]; }
+
 hash_file() {
   if [ -f "$1" ]; then
     sha256sum "$1" | awk '{print $1}'
@@ -54,7 +58,9 @@ inhibitions_hash() {
 current_eload() {
   local f="$_SNAP_WS/memory/executive-load.json"
   if [ -f "$f" ]; then
-    jq -r '.E // 0' "$f" 2>/dev/null || echo 0
+    # Type-check in jq: a string/object E is corrupt state, not a number
+    # to splice downstream. Emit empty so callers fail closed.
+    jq -r 'if (.E | type) == "number" then .E else empty end' "$f" 2>/dev/null || true
   else
     echo 0
   fi
@@ -105,12 +111,17 @@ cmd_create() {
     fi
   done
 
+  local eload_now
+  eload_now=$(current_eload)
+  # Record null (not a fabricated 0) for corrupt load so divergence-check
+  # later fails closed instead of comparing against an invented baseline.
+  _is_num "$eload_now" || eload_now=null
   local meta
   meta=$(jq -nc \
     --arg id "$id" \
     --arg ts "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
     --argjson files "$file_meta" \
-    --argjson eload "$(current_eload)" \
+    --argjson eload "$eload_now" \
     --arg gh "$(goals_hash)" \
     --arg ih "$(inhibitions_hash)" \
     '{
@@ -239,7 +250,7 @@ cmd_divergence() {
   meta=$(cat "$SNAP_ROOT/$baseline/meta.json")
   gh=$(echo "$meta" | jq -r .goals_hash)
   ih=$(echo "$meta" | jq -r .inhibitions_hash)
-  base_e=$(echo "$meta" | jq -r .executive_load)
+  base_e=$(echo "$meta" | jq -r 'if (.executive_load | type) == "number" then .executive_load else empty end')
   [ -n "$current_e" ] || current_e=$(current_eload)
 
   local cur_gh cur_ih
@@ -251,8 +262,17 @@ cmd_divergence() {
   [ "$cur_ih" != "$ih" ] && inhib_changed=true
 
   local delta
-  delta=$(python3 -c "print(abs(float('$current_e') - float('$base_e')))")
-  python3 -c "import sys; sys.exit(0 if abs(float('$current_e')-float('$base_e')) > 0.12 else 1)" && eload_divergent=true || true
+  if _is_num "$current_e" && _is_num "$base_e"; then
+    delta=$(python3 -c 'import sys; print(abs(float(sys.argv[1]) - float(sys.argv[2])))' "$current_e" "$base_e")
+    python3 -c 'import sys; sys.exit(0 if abs(float(sys.argv[1])-float(sys.argv[2])) > 0.12 else 1)' "$current_e" "$base_e" && eload_divergent=true || true
+  else
+    # Corrupt/non-numeric load on either side: divergence unknown, so
+    # fail closed and require a retest rather than certifying sameness.
+    eload_divergent=true
+    delta=0
+    _is_num "$base_e" || base_e=0
+    _is_num "$current_e" || current_e=0
+  fi
 
   if $goals_changed || $inhib_changed || $eload_divergent; then
     retest=true

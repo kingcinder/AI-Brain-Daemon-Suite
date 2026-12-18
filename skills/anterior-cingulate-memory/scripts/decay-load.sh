@@ -32,11 +32,19 @@ acc_lock_state || exit 1
 
 NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
-CURRENT=$(jq -r '.conflictLoad' "$STATE_FILE")
-BASELINE=$(jq -r '.baseline.conflictLoad' "$STATE_FILE")
+CURRENT=$(jq -r 'if (.conflictLoad | type) == "number" then .conflictLoad else empty end' "$STATE_FILE")
+BASELINE=$(jq -r 'if (.baseline.conflictLoad | type) == "number" then .baseline.conflictLoad else empty end' "$STATE_FILE")
+# Stored numerics are data, never awk/bc program text. Corrupt load or
+# baseline fails closed: no decay write from unvalidated state.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+_num_or() { if _is_bc_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+if ! _is_bc_num "$CURRENT" || ! _is_bc_num "$BASELINE"; then
+  echo "decay-load: non-numeric conflictLoad/baseline in state; refusing" >&2
+  exit 1
+fi
 
-# Skip if already at or below baseline
-if awk "BEGIN{exit !($CURRENT <= $BASELINE)}"; then
+# Skip if already at or below baseline (values via awk -v, not spliced)
+if awk -v c="$CURRENT" -v b="$BASELINE" 'BEGIN{exit !(c <= b)}'; then
   exit 0
 fi
 
@@ -46,7 +54,8 @@ DECAY=$(echo "$GAP * 0.20" | bc -l)
 NEW_LOAD=$(echo "$CURRENT - $DECAY" | bc -l)
 
 # Clamp to baseline floor
-if awk "BEGIN{exit !($NEW_LOAD < $BASELINE)}"; then
+_is_bc_num "$NEW_LOAD" || { echo "decay-load: bc produced non-numeric load; refusing" >&2; exit 1; }
+if awk -v n="$NEW_LOAD" -v b="$BASELINE" 'BEGIN{exit !(n < b)}'; then
   NEW_LOAD="$BASELINE"
 fi
 

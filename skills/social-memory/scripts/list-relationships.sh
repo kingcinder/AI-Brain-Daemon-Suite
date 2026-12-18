@@ -8,10 +8,8 @@ STATE_FILE="$WORKSPACE/memory/social-state.json"
 TYPE_FILTER=""
 [ "$1" = "--type" ] && TYPE_FILTER="$2"
 
-FILTER='.relationships | to_entries[]'
-[ -n "$TYPE_FILTER" ] && FILTER="$FILTER | select(.value.type == \"$TYPE_FILTER\")"
-
-COUNT=$(jq "[$FILTER] | length" "$STATE_FILE")
+# Type filter is data via --arg, never spliced into the jq program.
+COUNT=$(jq --arg tf "$TYPE_FILTER" '[.relationships | to_entries[] | select($tf == "" or .value.type == $tf)] | length' "$STATE_FILE")
 [ "$COUNT" -eq 0 ] && { echo "No relationships recorded."; exit 0; }
 
-jq -r "$FILTER | \"\\(.key): \\(.value.name) (\\(.value.type), trust \\(.value.trust), affinity \\(.value.affinity), \\(.value.interactionCount) interactions)\"" "$STATE_FILE"
+jq -r --arg tf "$TYPE_FILTER" '.relationships | to_entries[] | select($tf == "" or .value.type == $tf) | "\(.key): \(.value.name) (\(.value.type), trust \(.value.trust), affinity \(.value.affinity), \(.value.interactionCount) interactions)"' "$STATE_FILE"

@@ -282,7 +282,8 @@ if pending:
 PYTHON
 
 # Check if we have pending rewards
-PENDING_COUNT=$(python3 -c "import json; d=json.load(open('$PENDING_FILE')); print(len(d.get('pending',[])))" 2>/dev/null || echo "0")
+PENDING_COUNT=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d.get("pending",[])))' "$PENDING_FILE" 2>/dev/null || echo "0")
+[[ "$PENDING_COUNT" =~ ^[0-9]{1,18}$ ]] || PENDING_COUNT=0
 
 if [ "$PENDING_COUNT" -eq 0 ]; then
     echo ""

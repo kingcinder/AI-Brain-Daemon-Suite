@@ -35,13 +35,18 @@ exec 200>"$OUT.lock"
 flock -w "${THALAMUS_LOCK_TIMEOUT:-10}" 200 || { echo "neuromod-update.sh: timed out waiting for lock" >&2; exit 75; }
 
 # ── read_field <file> <jq filter> <default> — fail-open reader ─────────
+# Every caller reads a numeric field that later reaches bc / arithmetic /
+# python int(): validate as a plain decimal here, at the read, and fall
+# back to the caller's neutral default for crafted/corrupt state.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
 read_field() {
-    local file="$1" filt="$2" default="$3"
+    local file="$1" filt="$2" default="$3" _val
     if [[ -f "$file" ]]; then
-        jq -r "$filt" "$file" 2>/dev/null || echo "$default"
+        _val=$(jq -r "$filt" "$file" 2>/dev/null || echo "$default")
     else
-        echo "$default"
+        _val="$default"
     fi
+    if _is_bc_num "$_val"; then printf '%s\n' "$_val"; else printf '%s\n' "$default"; fi
 }
 
 # recency helper (hours since lastUpdated, or "" if absent/broken)
@@ -94,6 +99,9 @@ FOCUS_LEN=$(read_field "$MEM/thalamus-state.json" \
 HOUR=$(date -u +%H | sed 's/^0//'); [ -z "$HOUR" ] && HOUR=0
 WAKE_HOUR=$(read_field "$MEM/heartbeat-state.json" '.circadian.wakeHour // 8' "8")
 SLEEP_HOUR=$(read_field "$MEM/heartbeat-state.json" '.circadian.sleepHour // 22' "22")
+# Hours reach bash arithmetic + python int(): bounded hour or default.
+[[ "$WAKE_HOUR" =~ ^([0-9]|1[0-9]|2[0-3])$ ]] || WAKE_HOUR=8
+[[ "$SLEEP_HOUR" =~ ^([0-9]|1[0-9]|2[0-3])$ ]] || SLEEP_HOUR=22
 ASLEEP=$(HOUR="$HOUR" WAKE_HOUR="$WAKE_HOUR" SLEEP_HOUR="$SLEEP_HOUR" python3 -c "
 import os
 h, w, s = int(os.environ['HOUR']), int(os.environ['WAKE_HOUR']), int(os.environ['SLEEP_HOUR'])
@@ -105,7 +113,7 @@ print('1' if (in_range(h, s, (s+1)%24) or in_range(h, (s+1)%24, w)) else '0')
 if [[ "$ASLEEP" = "1" ]]; then
     SLEEP_PRESSURE="0"
 else
-    HOURS_SINCE_WAKE=$(( (HOUR - WAKE_HOUR + 24) % 24 ))
+    HOURS_SINCE_WAKE=$(( (10#$HOUR - 10#$WAKE_HOUR + 24) % 24 ))
     SLEEP_PRESSURE=$(echo "scale=4; if ($HOURS_SINCE_WAKE / 24 > 1.0) 1.0 else $HOURS_SINCE_WAKE / 24" | bc 2>/dev/null || echo "0")
 fi
 

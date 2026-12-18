@@ -19,7 +19,7 @@ SNAPSHOT=$(cat "$STATE_FILE") || exit 1
 jq -e 'type == "object"' >/dev/null <<< "$SNAPSHOT" || exit 1
 
 # ── Read state ────────────────────────────────────────────────────────────────
-LOAD=$(jq -r '.conflictLoad' <<< "$SNAPSHOT")
+LOAD=$(jq -r 'if (.conflictLoad | type) == "number" then .conflictLoad else 0 end' <<< "$SNAPSHOT")
 LOAD_FMT=$(printf "%.2f" "$LOAD")
 ACTIVE=$(jq '.activeConflicts | length' <<< "$SNAPSHOT")
 FLAGS=$(jq '.attentionFlags | length' <<< "$SNAPSHOT")
@@ -28,16 +28,16 @@ UPDATED=$(jq -r '.lastUpdated' <<< "$SNAPSHOT")
 
 # ── Determine load status and guidance ───────────────────────────────────────
 LOAD_NUM=$(echo "$LOAD" | awk '{printf "%.4f", $1}')
-if   awk "BEGIN{exit !($LOAD_NUM < 0.2)}";  then
+if   awk -v v="$LOAD_NUM" 'BEGIN{exit !(v < 0.2)}';  then
   STATUS="🟢 Clear"
   GUIDANCE="Proceed confidently. No significant conflicts detected."
-elif awk "BEGIN{exit !($LOAD_NUM < 0.4)}";  then
+elif awk -v v="$LOAD_NUM" 'BEGIN{exit !(v < 0.4)}';  then
   STATUS="🟡 Low"
   GUIDANCE="Minor ambiguities present. Note them in responses where relevant."
-elif awk "BEGIN{exit !($LOAD_NUM < 0.6)}";  then
+elif awk -v v="$LOAD_NUM" 'BEGIN{exit !(v < 0.6)}';  then
   STATUS="🟠 Moderate"
   GUIDANCE="Some conflicts active. Verify key claims before responding."
-elif awk "BEGIN{exit !($LOAD_NUM < 0.8)}";  then
+elif awk -v v="$LOAD_NUM" 'BEGIN{exit !(v < 0.8)}';  then
   STATUS="🔴 Elevated"
   GUIDANCE="Multiple conflicts or significant ambiguity. Ask clarifying questions before proceeding."
 else

@@ -14,7 +14,7 @@ fi
 SNAPSHOT=$(cat "$STATE_FILE") || exit 1
 jq -e 'type == "object"' >/dev/null <<< "$SNAPSHOT" || exit 1
 
-LOAD=$(jq -r '.conflictLoad' <<< "$SNAPSHOT")
+LOAD=$(jq -r 'if (.conflictLoad | type) == "number" then .conflictLoad else 0 end' <<< "$SNAPSHOT")
 ACTIVE=$(jq '.activeConflicts | length' <<< "$SNAPSHOT")
 FLAGS=$(jq '.attentionFlags | length' <<< "$SNAPSHOT")
 ZONES=$(jq '.uncertaintyZones | length' <<< "$SNAPSHOT")
@@ -24,10 +24,10 @@ UPDATED=$(jq -r '.lastUpdated' <<< "$SNAPSHOT")
 
 # ── Determine load status ─────────────────────────────────────────────────────
 LOAD_NUM=$(echo "$LOAD" | awk '{printf "%.4f", $1}')
-if   awk "BEGIN{exit !($LOAD_NUM < 0.2)}";  then STATUS="🟢 clear — proceed normally"
-elif awk "BEGIN{exit !($LOAD_NUM < 0.4)}";  then STATUS="🟡 low — minor ambiguities present"
-elif awk "BEGIN{exit !($LOAD_NUM < 0.6)}";  then STATUS="🟠 moderate — verify key claims"
-elif awk "BEGIN{exit !($LOAD_NUM < 0.8)}";  then STATUS="🔴 elevated — ask before proceeding"
+if   awk -v v="$LOAD_NUM" 'BEGIN{exit !(v < 0.2)}';  then STATUS="🟢 clear — proceed normally"
+elif awk -v v="$LOAD_NUM" 'BEGIN{exit !(v < 0.4)}';  then STATUS="🟡 low — minor ambiguities present"
+elif awk -v v="$LOAD_NUM" 'BEGIN{exit !(v < 0.6)}';  then STATUS="🟠 moderate — verify key claims"
+elif awk -v v="$LOAD_NUM" 'BEGIN{exit !(v < 0.8)}';  then STATUS="🔴 elevated — ask before proceeding"
 else                                              STATUS="🚨 critical — explicit caution required"
 fi
 

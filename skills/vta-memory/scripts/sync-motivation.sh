@@ -17,11 +17,12 @@ if [ ! -f "$STATE_FILE" ]; then
   exit 1
 fi
 
-python3 -c "
-import json
+# Paths pass via env, never spliced into the program text.
+STATE_FILE="$STATE_FILE" OUTPUT_FILE="$OUTPUT_FILE" python3 -c "
+import json, os
 
-state_file = '$STATE_FILE'
-output_file = '$OUTPUT_FILE'
+state_file = os.environ['STATE_FILE']
+output_file = os.environ['OUTPUT_FILE']
 
 with open(state_file) as f:
     state = json.load(f)

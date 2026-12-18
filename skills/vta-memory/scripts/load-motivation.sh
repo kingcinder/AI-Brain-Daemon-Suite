@@ -15,6 +15,11 @@ fi
 
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/reward-state.json"
+# Stored-state numerics are data, never bc program text: validate as
+# plain decimals at read; invalid values fall back to the neutral default.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+_num_or() { if _is_bc_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
 mkdir -p "$WORKSPACE/run" || exit 1
 exec 200>"$WORKSPACE/run/mnemonic-vta-recall.lock" || exit 1
 flock -w 10 200 || exit 3
@@ -34,13 +39,13 @@ case $FORMAT in
     ;;
     
   brief)
-    DRIVE=$(jq -r '.drive' "$STATE_FILE")
+    DRIVE=$(jq -r 'if (.drive | type) == "number" then .drive else 0 end' "$STATE_FILE"); DRIVE=$(_num_or "$DRIVE" 0)
     TOTAL=$(jq -r '.rewardHistory.totalRewards' "$STATE_FILE")
     echo "Drive: $DRIVE | Rewards: $TOTAL"
     ;;
     
   prose|*)
-    DRIVE=$(jq -r '.drive' "$STATE_FILE")
+    DRIVE=$(jq -r 'if (.drive | type) == "number" then .drive else 0 end' "$STATE_FILE"); DRIVE=$(_num_or "$DRIVE" 0)
     TOTAL=$(jq -r '.rewardHistory.totalRewards' "$STATE_FILE")
     
     # Interpret drive level

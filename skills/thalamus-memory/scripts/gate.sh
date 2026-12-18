@@ -49,6 +49,18 @@ CHECKPOINT_DIR="$WORKSPACE/memory/.signal-checkpoints"
 GATE_CHECKPOINT="$CHECKPOINT_DIR/thalamus-gate"
 DEAD_LETTER="$WORKSPACE/memory/thalamus-dead-letter.jsonl"
 
+# Stored/signal numerics are data, never bc program text: every value
+# spliced into a bc expression is first validated as a plain decimal
+# (bc has no exponent notation) and, where the domain is 0-1, clamped.
+# Invalid reads fall back to the neutral default for that signal/state.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+_num_or() { if _is_bc_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+_clamp01() {
+    local _v
+    _v=$(_num_or "${1:-}" "${2:-0.5}")
+    echo "scale=4; if ($_v > 1.0) 1.0 else if ($_v < 0) 0 else $_v" | bc 2>/dev/null || printf '%s' "${2:-0.5}"
+}
+
 # ── Parse args strictly BEFORE taking any lock or touching state ───────
 # Unknown flags, missing values, conflicting modes, and stray feedback
 # options are usage errors (exit 2), never a silent --process run.
@@ -180,11 +192,11 @@ _get_active_goals() {
 
 # ── Read executive load ─────────────────────────────────────────────────
 _get_exec_load() {
+    local _e="0.5"
     if [[ -f "$EXEC_LOAD" ]]; then
-        jq -r '.E // 0.5' "$EXEC_LOAD" 2>/dev/null || echo "0.5"
-    else
-        echo "0.5"
+        _e=$(jq -r 'if (.E | type) == "number" then .E else 0.5 end' "$EXEC_LOAD" 2>/dev/null || echo "0.5")
     fi
+    _num_or "$_e" "0.5"
 }
 
 # ── Compute circadian gain ──────────────────────────────────────────────
@@ -219,6 +231,11 @@ _get_neuromod() {
         # suppression factor is (1 - 0.25*0) = 1.0), NOT the 0.5 baseline —
         # the 0.5 baseline would scale every out-of-focus score by 0.875 on a
         # fresh install, violating the neutral-by-default guarantee.
+        NEURO_NA=$(_clamp01 "$NEURO_NA" 0.5)
+        NEURO_DA=$(_clamp01 "$NEURO_DA" 0.5)
+        NEURO_ACH=$(_clamp01 "$NEURO_ACH" 0.5)
+        NEURO_CORT=$(_clamp01 "$NEURO_CORT" 0.5)
+        NEURO_SP=$(_clamp01 "$NEURO_SP" 0)
         [[ "$NEURO_PRESENT" = "1" ]] || NEURO_CORT="0"
     else
         NEURO_NA="0.5"; NEURO_DA="0.5"; NEURO_ACH="0.5"; NEURO_CORT="0"; NEURO_SP="0"
@@ -246,7 +263,8 @@ _score_signal() {
     if [[ "$source" = "$_legacy_origin" ]]; then source="atlas"; fi
     unset _legacy_origin
     signal_name=$(echo "$signal_json" | jq -r '.envelope.type // .signal // ""' 2>/dev/null || echo "")
-    intensity=$(echo "$signal_json" | jq -r '.intensity // ({"routine":0.5,"elevated":0.75,"critical":1.0}[.envelope.urgency // "routine"] // 0.5)' 2>/dev/null || echo "0.5")
+    intensity=$(echo "$signal_json" | jq -r 'if (.intensity | type) == "number" then .intensity else ({"routine":0.5,"elevated":0.75,"critical":1.0}[.envelope.urgency // "routine"] // 0.5) end' 2>/dev/null || echo "0.5")
+    intensity=$(_clamp01 "$intensity" 0.5)
 
     # 1. Goal relevance: does signal text match any active goal description?
     local goal_relevance=0.0
@@ -277,6 +295,7 @@ _score_signal() {
         recent_count=$(jq --arg src "$source" --arg sig "$signal_name" \
             '[.suppressedQueue[]? | select(.signal.source == $src and .signal.signal == $sig)] | length' \
             "$STATE_FILE" 2>/dev/null || echo "0")
+        [[ "$recent_count" =~ ^[0-9]{1,9}$ ]] || recent_count=0
         # Less suppressed = more novel
         novelty=$(echo "scale=4; if ($recent_count > 5) 0.1 else if ($recent_count > 2) 0.3 else if ($recent_count > 0) 0.5 else 0.7" | bc 2>/dev/null || echo "0.3")
     fi
@@ -350,7 +369,8 @@ _score_signal() {
             # consistent with the attentionFocus in-focus check above.
             if [[ "$combined_lc" == *"$(printf '%s' "$tgt" | tr '[:upper:]' '[:lower:]')"* ]]; then
                 local w
-                w=$(jq -r --arg tgt "$tgt" '[.relay.feedback[]? | select(.kind == "attend" and .target == $tgt) | .weight // 0.6] | max' "$STATE_FILE" 2>/dev/null || echo "0.6")
+                w=$(jq -r --arg tgt "$tgt" '[.relay.feedback[]? | select(.kind == "attend" and .target == $tgt) | .weight | select(type == "number")] | max // 0.6' "$STATE_FILE" 2>/dev/null || echo "0.6")
+                w=$(_clamp01 "$w" 0.6)
                 relay_gain=$(echo "scale=4; if ($w > $relay_gain) $w else $relay_gain" | bc 2>/dev/null || echo "$relay_gain")
             fi
         done <<< "$targets"
@@ -482,7 +502,9 @@ _dispatch() {
                --action "$action" --gate-score "$score" 2>/dev/null ) &
     fi
 
-    # Determine dispatch intensity
+    # Determine dispatch intensity (validated/clamped before bc: the
+    # caller-supplied intensity is signal data, not a bc program).
+    intensity=$(_clamp01 "$intensity" 0.5)
     local dispatch_intensity="$intensity"
     if [[ "$action" = "amplify" ]]; then
         dispatch_intensity=$(echo "scale=4; if ($intensity * 1.3 > 1.0) 1.0 else $intensity * 1.3" | bc 2>/dev/null || echo "$intensity")
@@ -502,22 +524,35 @@ _dispatch() {
         if ! "$route_script" 200>&- 2>"$route_err" | while IFS='|' read -r src sig tgt script args; do
             [[ "$src" = "$source" && "$sig" = "$signal_name" ]] || continue
 
-            # Resolve template placeholders
-            local resolved_args="${args//\{intensity\}/$dispatch_intensity}"
-            resolved_args="${resolved_args//\{signal\}/$signal_name}"
-            resolved_args="${resolved_args//\{source\}/$source}"
-            resolved_args="${resolved_args//\{energy\}/$dispatch_intensity}"
-
-            # Resolve payload placeholders
+            # Payload placeholders (signal data).
             local payload_type payload_pattern payload_mitigation payload_description
-            payload_type=$(echo "$raw_signal" | jq -r '.payload.type // ""' 2>/dev/null || echo "")
-            payload_pattern=$(echo "$raw_signal" | jq -r '.payload.pattern // ""' 2>/dev/null || echo "")
-            payload_mitigation=$(echo "$raw_signal" | jq -r '.payload.mitigation // ""' 2>/dev/null || echo "")
-            payload_description=$(echo "$raw_signal" | jq -r '.payload.description // ""' 2>/dev/null || echo "")
-            resolved_args="${resolved_args//\{payload_type\}/$payload_type}"
-            resolved_args="${resolved_args//\{payload_pattern\}/$payload_pattern}"
-            resolved_args="${resolved_args//\{payload_mitigation\}/$payload_mitigation}"
-            resolved_args="${resolved_args//\{payload_description\}/$payload_description}"
+            payload_type=$(echo "$raw_signal" | jq -r '.payload.type // "" | if type == "string" then . else tostring end' 2>/dev/null || echo "")
+            payload_pattern=$(echo "$raw_signal" | jq -r '.payload.pattern // "" | if type == "string" then . else tostring end' 2>/dev/null || echo "")
+            payload_mitigation=$(echo "$raw_signal" | jq -r '.payload.mitigation // "" | if type == "string" then . else tostring end' 2>/dev/null || echo "")
+            payload_description=$(echo "$raw_signal" | jq -r '.payload.description // "" | if type == "string" then . else tostring end' 2>/dev/null || echo "")
+
+            # Tokenize the TRUSTED route template first, then substitute
+            # placeholders inside each token. Signal/payload text therefore
+            # always lands inside exactly one argv element: embedded
+            # quotes, whitespace, or leading dashes in a payload can never
+            # split into extra handler options (argument injection).
+            local -a dispatch_args=()
+            if [ -n "$args" ]; then
+                local -a _template_tokens=()
+                mapfile -t _template_tokens < <(printf '%s\n' "$args" | xargs -n 1)
+                local _tok
+                for _tok in "${_template_tokens[@]}"; do
+                    _tok="${_tok//\{intensity\}/$dispatch_intensity}"
+                    _tok="${_tok//\{signal\}/$signal_name}"
+                    _tok="${_tok//\{source\}/$source}"
+                    _tok="${_tok//\{energy\}/$dispatch_intensity}"
+                    _tok="${_tok//\{payload_type\}/$payload_type}"
+                    _tok="${_tok//\{payload_pattern\}/$payload_pattern}"
+                    _tok="${_tok//\{payload_mitigation\}/$payload_mitigation}"
+                    _tok="${_tok//\{payload_description\}/$payload_description}"
+                    dispatch_args+=("$_tok")
+                done
+            fi
 
             local target_path="$WORKSPACE/skills/$tgt/$script"
             # Persist a delivery intent before the bus cursor can advance.
@@ -531,10 +566,6 @@ _dispatch() {
             fi
             # A claimed delivery is never automatically replayed.
             [[ -e "$receipt_dir/$receipt_id.claim" ]] && continue
-            local -a dispatch_args=()
-            if [ -n "$resolved_args" ]; then
-                mapfile -t dispatch_args < <(printf '%s\n' "$resolved_args" | xargs -n 1)
-            fi
             # Keep the gate lock out of the worker: some handlers call the gate.
             ( exec 200>&-
               python3 "$receipt_helper" run "$receipt_dir" "$receipt_id" "$target_path" "${dispatch_args[@]}" ) &
@@ -980,6 +1011,7 @@ _feedback() {
     _ensure_relay
 
     local weight="${FEEDBACK_WEIGHT:-0.6}"
+    weight=$(_num_or "$weight" 0.6)
     # Clamp weight to [0,1] — beyond 1.0 would overdrive the gain; negative
     # weights are "release", not attend.
     weight=$(echo "scale=4; if ($weight > 1.0) 1.0 else if ($weight < 0.0) 0.0 else $weight" | bc 2>/dev/null || echo "0.6")

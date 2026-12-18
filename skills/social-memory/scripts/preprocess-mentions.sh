@@ -22,12 +22,13 @@ SESSION_FILE=$(ls -t "$TRANSCRIPT_DIR"/*.jsonl 2>/dev/null | head -1)
 
 echo "Processing: $SESSION_FILE"
 
-python3 -c "
-import json, re
+# Paths/watermark pass via env, never spliced into the program text.
+SESSION_FILE="$SESSION_FILE" OUTPUT="$OUTPUT" WATERMARK="$WATERMARK" python3 -c "
+import json, os, re
 
-session_file = '$SESSION_FILE'
-output_file = '$OUTPUT'
-watermark = '$WATERMARK' if '$WATERMARK' else None
+session_file = os.environ['SESSION_FILE']
+output_file = os.environ['OUTPUT']
+watermark = os.environ.get('WATERMARK') or None
 
 signals = []
 found_watermark = False if watermark else True
