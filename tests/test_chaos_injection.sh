@@ -98,17 +98,14 @@ cat > "$DEPLOY" << 'EOF'
   "suite_root": "/tmp"
 }
 EOF
-# Exact pinned outcome (observed production behavior): missing backup_dir
-# exits 0, marks the record rolled_back, and restores 0 files / no snapshot.
-# NOTE: "rolled back" with nothing restored is itself questionable — pinned
-# here so any change is visible, not endorsed as correct.
+# Main-line rollback hardening: backup_dir must be exactly this
+# proposal's backup directory; anything else is refused nonzero and the
+# record is NOT marked rolled_back (nothing was restored).
 RB_OUT=$(bash "$ROOT/core/self-mod/rollback.sh" --deploy-record "$DEPLOY" --workspace "$WS" 2>/dev/null) && RB_RC=0 || RB_RC=$?
-if [ "$RB_RC" -eq 0 ] && [ "$(jq -r '.rolled_back' "$DEPLOY")" = "true" ] \
-   && [ "$(jq -r '.rollback_detail.files_restored' "$DEPLOY")" = "0" ] \
-   && [ "$(jq -r '.rollback_detail.snapshot_restored' "$DEPLOY")" = "false" ]; then
-    pass "rollback missing-backup: rc=0, rolled_back=true, 0 files restored (pinned)"
+if [ "$RB_RC" -ne 0 ] && [ "$(jq -r '.rolled_back // false' "$DEPLOY")" = "false" ]; then
+    pass "rollback foreign backup_dir refused: rc=$RB_RC, not marked rolled_back"
 else
-    fail "rollback missing-backup outcome changed: rc=$RB_RC record=$(cat "$DEPLOY")"
+    fail "rollback foreign backup_dir outcome changed: rc=$RB_RC record=$(cat "$DEPLOY")"
 fi
 # Deploy record should still be valid JSON
 python3 -m json.tool "$DEPLOY" >/dev/null 2>&1 && pass "deploy record still valid JSON" || fail "deploy record corrupted"
