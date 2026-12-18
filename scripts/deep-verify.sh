@@ -21,6 +21,10 @@
 #      broken/empty job target — rejects the probe, and this script exits 1,
 #      exactly like the weekly CI run would fail.
 #
+# Prerequisites: bash, jq, python3, and bc (declared tests shell out to bc;
+# CI installs it via apt — a missing bc otherwise surfaces only as obscure
+# sweep failures, so it is checked up front below).
+#
 # Usage:
 #   scripts/deep-verify.sh [--suite-root PATH] [--workspace PATH]
 # Env:
@@ -52,9 +56,9 @@ cd "$SUITE_ROOT"
   exit 2
 }
 
-for bin in bash jq python3; do
+for bin in bash jq python3 bc; do
   command -v "$bin" >/dev/null 2>&1 || {
-    echo "deep-verify: missing prerequisite '$bin'" >&2
+    echo "deep-verify: missing prerequisite '$bin' (declared tests require bash, jq, python3, bc; CI installs bc+jq via: apt-get install -y bc jq)" >&2
     exit 2
   }
 done
@@ -72,8 +76,15 @@ fi
 PROBE_WS="$(mktemp -d "${TMPDIR:-/tmp}/aibrain-probe.XXXXXX")"
 # Remove the self-created scratch workspace only; a caller-supplied
 # --workspace (OWN_WS=0) must survive cleanup untouched. (Note: ${OWN_WS:+…}
-# would expand for "0" too, so test the value, not emptiness.)
-trap 'case "$PROBE_WS" in /tmp/*) rm -rf -- "$PROBE_WS";; *) echo "REFUSING rm -rf outside /tmp: $PROBE_WS" >&2;; esac; if [ "${OWN_WS:-0}" = 1 ]; then case "$WORKSPACE" in /tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac; fi' INT TERM EXIT
+# would expand for "0" too, so test the value, not emptiness.) Scratch may
+# live under a relocated TMPDIR, not just /tmp — allow exactly that base
+# (normalized; a relative or root TMPDIR falls back to /tmp) so relocated
+# runs clean up instead of leaking probe dirs.
+SCRATCH_BASE="${TMPDIR:-/tmp}"
+SCRATCH_BASE="${SCRATCH_BASE%/}"
+case "$SCRATCH_BASE" in /*) ;; *) SCRATCH_BASE=/tmp ;; esac
+[ -n "$SCRATCH_BASE" ] || SCRATCH_BASE=/tmp
+trap 'case "$PROBE_WS" in "$SCRATCH_BASE"/*|/tmp/*) rm -rf -- "$PROBE_WS";; *) echo "REFUSING rm -rf outside scratch base: $PROBE_WS" >&2;; esac; if [ "${OWN_WS:-0}" = 1 ]; then case "$WORKSPACE" in "$SCRATCH_BASE"/*|/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside scratch base: $WORKSPACE" >&2;; esac; fi' INT TERM EXIT
 
 echo "── deep-verify: building no-op probe proposal (target skills/verification-memory/deep-verify-probe.md)"
 
@@ -95,9 +106,14 @@ echo "── deep-verify: running evaluate-proposal.sh sandbox gate (regression 
 # Capture stdout (the evaluation JSON) separately from stderr (diagnostics) —
 # merging them would feed the log lines into jq below.
 ERR_LOG="$PROBE_WS/eval.stderr"
-if ! OUT=$(WORKSPACE="$WORKSPACE" bash core/self-mod/evaluate-proposal.sh \
-    --proposal "$PROBE" --suite-root "$SUITE_ROOT" 2>"$ERR_LOG"); then
-  RC=$?
+# Capture the real exit code: `if ! OUT=$(...); then RC=$?` reports the
+# negated status (always 0), hiding how evaluate-proposal actually died.
+set +e
+OUT=$(WORKSPACE="$WORKSPACE" bash core/self-mod/evaluate-proposal.sh \
+    --proposal "$PROBE" --suite-root "$SUITE_ROOT" 2>"$ERR_LOG")
+RC=$?
+set -e
+if [ "$RC" -ne 0 ]; then
   echo "deep-verify: evaluate-proposal.sh failed hard (rc=$RC)" >&2
   tail -20 "$ERR_LOG" >&2
   exit 1
@@ -115,5 +131,13 @@ else
   [ -n "$REASON" ] && echo "   reason: $REASON" >&2
   echo "   regression_exit=$GATE_RC" >&2
   echo "$OUT" | jq -c '{accepted, reason, regression_exit, apply}' >&2 2>/dev/null || echo "$OUT" >&2
+  # The failing-test names live in evaluate's stderr, which the EXIT trap is
+  # about to delete with PROBE_WS — surface its tail or a rejection is
+  # undiagnosable from deep-verify output alone.
+  if [ -s "$ERR_LOG" ]; then
+    echo "   --- evaluate-proposal stderr (tail) ---" >&2
+    tail -40 "$ERR_LOG" >&2
+    echo "   --- end evaluate-proposal stderr ---" >&2
+  fi
   exit 1
 fi

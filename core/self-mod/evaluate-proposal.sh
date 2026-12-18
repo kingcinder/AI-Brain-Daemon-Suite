@@ -197,13 +197,28 @@ mkdir -p "$SB/suite"
 # Lightweight copy: skills + core + tests (enough to apply patch + run harnesses)
 for d in skills core tests; do
   if [ -d "$SUITE_ROOT/$d" ]; then
-    cp -a "$SUITE_ROOT/$d" "$SB/suite/"
+    # Preserve modes/timestamps/symlinks, but ownership preservation must
+    # not kill evaluation: on filesystems that refuse chown (mapped-uid
+    # mounts, suite owned by another user) plain `cp -a` copies everything
+    # and still exits nonzero, which set -e turned into a hard failure
+    # before any gate ran. GNU cp can skip ownership; BSD cp rejects the
+    # flag immediately (copying nothing), so fall back to plain cp -a there.
+    cp -a --no-preserve=ownership "$SUITE_ROOT/$d" "$SB/suite/" 2>/dev/null \
+      || cp -a "$SUITE_ROOT/$d" "$SB/suite/"
   fi
 done
-# Minimal stubs for harness ROOT detection
-if [ -f "$SUITE_ROOT/deep-brain-kernel.py" ]; then
-  cp -a "$SUITE_ROOT/deep-brain-kernel.py" "$SB/suite/" 2>/dev/null || true
-fi
+# Root-level files the declared-test sweep reads (audited 2026-12-18 against
+# every capability-manifest tests entry): deep-brain-kernel.py (phase
+# harnesses + job-table gate), README.md (tests/test_organ_roster.sh),
+# brain-daemon.sh (tests/test_immune_system.sh). Omitting any of these caps
+# the sandbox sweep below green and rejects every proposal, however healthy
+# the suite is. Keep this list in sync when a declared test starts reading
+# another root-level file.
+for f in deep-brain-kernel.py README.md brain-daemon.sh; do
+  if [ -f "$SUITE_ROOT/$f" ]; then
+    cp -a "$SUITE_ROOT/$f" "$SB/suite/" 2>/dev/null || true
+  fi
+done
 
 APPLY=$(bash "$SELF_DIR/apply-patch.sh" --suite-root "$SB/suite" --proposal "$PROPOSAL") || {
   jq -nc --arg pid "$PID" --arg err "$APPLY" \
