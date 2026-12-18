@@ -162,7 +162,7 @@ run_isolated() {
 # argv, and fail closed (reject) on a non-numeric baseline/threshold value
 # instead of splicing it into python3 -c.
 _is_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$ ]]; }
-_is_uint() { [[ ${1:-} =~ ^[0-9]{1,18}$ ]]; }
+_is_uint() { [[ ${1:-} =~ ^[0-9]{1,19}$ ]]; }
 
 [ -f "$PROPOSAL" ] || { echo "evaluate requires --proposal" >&2; exit 2; }
 PID=$(jq -r '.proposal_id // empty' "$PROPOSAL")

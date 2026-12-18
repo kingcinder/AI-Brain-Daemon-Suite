@@ -51,12 +51,12 @@ PFC_HASH_BEFORE=$(sha256sum "$WORKSPACE/memory/pfc-state.json" | awk '{print $1}
 
 # ── Isolated reflection: produces file, no pfc mutation ─────────────────────
 section "isolated-reflect"
-REF_OUT=$(bash "$CORE/executive/isolated-reflect.sh" --workspace "$WORKSPACE" 2>/tmp/iso_err.$$) || {
-  cat /tmp/iso_err.$$ >&2
+REF_OUT=$(bash "$CORE/executive/isolated-reflect.sh" --workspace "$WORKSPACE" 2>"$WORKSPACE/iso_err.$$") || {
+  cat "$WORKSPACE/iso_err.$$" >&2
   fail "isolated-reflect exit"
   REF_OUT=""
 }
-rm -f /tmp/iso_err.$$
+rm -f "$WORKSPACE/iso_err.$$"
 if [ -n "$REF_OUT" ] && [ -f "$REF_OUT" ]; then
   pass "reflection file created"
 else
@@ -85,12 +85,12 @@ fi
 
 # ── propose-goals without promote ───────────────────────────────────────────
 section "propose-goals-queue"
-QOUT=$(bash "$CORE/executive/propose-goals.sh" --workspace "$WORKSPACE" --reflection "$REF_OUT" 2>/tmp/pg_err.$$) || {
-  cat /tmp/pg_err.$$ >&2
+QOUT=$(bash "$CORE/executive/propose-goals.sh" --workspace "$WORKSPACE" --reflection "$REF_OUT" 2>"$WORKSPACE/pg_err.$$") || {
+  cat "$WORKSPACE/pg_err.$$" >&2
   fail "propose-goals queue exit"
   QOUT="{}"
 }
-rm -f /tmp/pg_err.$$
+rm -f "$WORKSPACE/pg_err.$$"
 if [ -f "$WORKSPACE/memory/executive/goal-proposals.jsonl" ]; then
   pass "goal-proposals.jsonl written"
 else
@@ -110,12 +110,12 @@ fi
 
 # ── promote under caps ──────────────────────────────────────────────────────
 section "propose-goals-promote"
-POUT=$(bash "$CORE/executive/propose-goals.sh" --workspace "$WORKSPACE" --reflection "$REF_OUT" --promote --max-active 5 --max-promote 2 2>/tmp/pm_err.$$) || {
-  cat /tmp/pm_err.$$ >&2
+POUT=$(bash "$CORE/executive/propose-goals.sh" --workspace "$WORKSPACE" --reflection "$REF_OUT" --promote --max-active 5 --max-promote 2 2>"$WORKSPACE/pm_err.$$") || {
+  cat "$WORKSPACE/pm_err.$$" >&2
   fail "propose-goals promote exit"
   POUT="{}"
 }
-rm -f /tmp/pm_err.$$
+rm -f "$WORKSPACE/pm_err.$$"
 ACTIVE=$(jq '[.goals[]? | select(.status=="active")] | length' "$WORKSPACE/memory/pfc-state.json")
 if [ "$ACTIVE" -ge 1 ] && [ "$ACTIVE" -le 2 ]; then
   pass "promoted goals within max-promote=2 (active=$ACTIVE)"
@@ -158,13 +158,13 @@ EOF
 cat > "$WORKSPACE/memory/executive-load.json" << 'EOF'
 {"E": 0.25, "band": "underutilized", "G": 0, "Q": 2, "I_sec": 0}
 EOF
-if bash "$CORE/executive/run-executive-cycle.sh" --workspace "$WORKSPACE" >/tmp/cyc_out.$$ 2>/tmp/cyc_err.$$; then
+if bash "$CORE/executive/run-executive-cycle.sh" --workspace "$WORKSPACE" >"$WORKSPACE/cyc_out.$$" 2>"$WORKSPACE/cyc_err.$$"; then
   pass "run-executive-cycle exit 0"
 else
-  cat /tmp/cyc_err.$$ >&2
+  cat "$WORKSPACE/cyc_err.$$" >&2
   fail "run-executive-cycle exit 0"
 fi
-rm -f /tmp/cyc_out.$$ /tmp/cyc_err.$$
+rm -f "$WORKSPACE/cyc_out.$$" "$WORKSPACE/cyc_err.$$"
 if [ -f "$WORKSPACE/memory/executive/last-cycle.json" ]; then
   pass "last-cycle.json marker"
 else

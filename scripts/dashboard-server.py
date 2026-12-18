@@ -517,14 +517,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _regenerate(self):
         """Run every skill's sync-state.sh (or generate-dashboard.sh) with
-        WORKSPACE set, then one canonical dashboard-builder.sh assembly."""
-        if not _REGEN_LOCK.acquire(blocking=False):
-            return {"ran": [], "failed": [], "busy": True,
-                    "mtime_ns": self._dashboard_mtime_ns()}
-        try:
-            return self._regenerate_locked()
-        finally:
-            _REGEN_LOCK.release()
+        WORKSPACE set, then one canonical dashboard-builder.sh assembly.
+
+        Caller (do_POST) already holds _REGEN_LOCK for single-flight
+        (429 for concurrent requests); re-acquiring the non-reentrant
+        lock here would always fail and silently no-op every rebuild."""
+        return self._regenerate_locked()
 
     def _regenerate_locked(self):
         results = {"ran": [], "failed": []}
