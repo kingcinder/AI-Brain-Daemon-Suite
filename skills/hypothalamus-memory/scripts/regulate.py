@@ -169,7 +169,9 @@ def main():
                 "urgency": "critical" if d["severity"] == "critical" else "elevated",
                 "destination": d["destination"],
                 "provenance": {"parents": [PASS_ID], "evidence": ["memory/homeostasis-ledger.jsonl"]},
-                "payload_ref": f"{d['variable']}={d['value']} (setpoint {d['direction']} {d['setpoint']})",
+                # Reference only (charset-capped at ingress); the
+                # value/setpoint detail lives in the ledger entry.
+                "payload_ref": f"memory/homeostasis-ledger.jsonl/{d['variable']}",
             }
             payload = write_temp_json(env_obj)
             try:

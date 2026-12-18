@@ -42,6 +42,10 @@ BRAIN_WORKSPACE="$TMP" python3 "$ROOT/core/gate/envelope.py" ingress "$TMP/env.j
 mk_env red2 immune-system-memory immune_repair > "$TMP/env.json"
 # immune-fix passes escalation (may fail later on bus in tmp; must not be rc5)
 BRAIN_WORKSPACE="$TMP" python3 "$ROOT/core/gate/envelope.py" ingress "$TMP/env.json" >/dev/null 2>&1; [ $? -ne 5 ]; ok $? red-allows-immune-fix
+# substring smuggling no longer exempts: immune/repair/jam in payload_ref
+# or type with a non-allowlisted source stays blocked at red
+python3 -c "import json;print(json.dumps({'signal_id':'red3','origin':'external','source_id':'evil','ts':'2026-12-14T00:00:00Z','type':'immune_repair','urgency':'routine','destination':'brain-signals','provenance':{'evidence':['t']},'payload_ref':'immune/repair/jam'}))" > "$TMP/env.json"
+BRAIN_WORKSPACE="$TMP" python3 "$ROOT/core/gate/envelope.py" ingress "$TMP/env.json" >/dev/null 2>&1; [ $? -eq 5 ]; ok $? red-blocks-substring-smuggle
 # orange: annoying warnings on stderr, not blocked
 printf '{"organCells":{"womb":2}}' > "$TMP/memory/immune-stations.json"; rm -f "$TMP/memory/immune-jam.json"
 mk_env org1 atlas atlas_output > "$TMP/env.json"

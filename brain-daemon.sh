@@ -185,6 +185,20 @@ resolve_openclaw() {
 }
 OPENCLAW_BIN="$(resolve_openclaw || true)"
 
+# Helm queue auth (docs/helm-queue-auth.md): load the 0600 token file into
+# HELM_QUEUE_TOKEN; bootstrap it via the exempt health verb if absent.
+if [ -z "${HELM_QUEUE_TOKEN:-}" ]; then
+  _helm_ws="$WORKSPACE"
+  if [ ! -f "$_helm_ws/memory/.helm-token" ]; then
+    WORKSPACE="$_helm_ws" BRAIN_WORKSPACE="$_helm_ws" "${OPENCLAW_BIN:-openclaw}" health >/dev/null 2>&1 || true
+  fi
+  if [ -f "$_helm_ws/memory/.helm-token" ]; then
+    HELM_QUEUE_TOKEN="$(cat "$_helm_ws/memory/.helm-token" 2>/dev/null || true)"
+    export HELM_QUEUE_TOKEN
+  fi
+  unset _helm_ws
+fi
+
 log() {
   echo "[$(TZ=America/Los_Angeles date +"%Y-%m-%dT%H:%M:%S %Z")] [INFO] $*"
 }
@@ -223,8 +237,8 @@ if [ "${1:-}" = "--check" ]; then
   echo "brain-daemon.sh --check"
   echo "WORKSPACE:   $WORKSPACE"
   echo "SKILLS_DIR:  $SKILLS_DIR"
-  if [ -e "$KILL_SWITCH_FILE" ]; then
-    echo "KILL-SWITCH: ENGAGED ($KILL_SWITCH_FILE) — all job firings are frozen"
+  if [ -e "$KILL_SWITCH_FILE" ] || [ -e "${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}" ]; then
+    echo "KILL-SWITCH: ENGAGED ($KILL_SWITCH_FILE and/or ${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}) — all job firings are frozen"
   else
     echo "KILL-SWITCH: not engaged"
   fi
@@ -384,8 +398,11 @@ immune_max_cells() {
 }
 run_job() {
   local name="$1" kind="$2" target="$3"
-  if [ -e "$KILL_SWITCH_FILE" ]; then
-    err "🛑 KILL-SWITCH engaged ($KILL_SWITCH_FILE) — $name FROZEN (scripts/kill-switch.sh release to clear)"
+  # Kill-switch, both locations honored (docs/helm-queue-auth.md):
+  # canonical $KILL_SWITCH_FILE (~/.atlas-brain) and legacy
+  # ${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}.
+  if [ -e "$KILL_SWITCH_FILE" ] || [ -e "${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}" ]; then
+    err "🛑 KILL-SWITCH engaged — $name FROZEN (scripts/kill-switch.sh release clears both locations)"
     return
   fi
   # Immune escalation (Cody 2026-12-14): red (3+) pauses every job except

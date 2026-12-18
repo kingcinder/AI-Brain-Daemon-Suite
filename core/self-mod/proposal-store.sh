@@ -242,8 +242,11 @@ PY
         defect-fix) _urgency="critical"; _dest="helm-queue" ;;
         *) _class="routine"; _urgency="routine"; _dest="self-mod-proposals" ;;
       esac
-      _src=$(jq -r '.source // "proposal-store"' "$_pfile")
-      _origin="organ"
+      _src=$(jq -r '.source // "proposal-store"' "$_pfile" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-64)
+      case "$_src" in [A-Za-z0-9]*) ;; *) _src="proposal-store" ;; esac
+      # Origin is store-derived (B: proposer origin stripped); juno stays
+      # distinct from atlas/organ (D: never alias identities).
+      case "$_src" in juno) _origin="juno" ;; *) _origin="organ" ;; esac
       _env_tmp=$(mktemp)
       jq -nc --arg sid "env_${_pid#prop_}" --arg cls "$_class" \
          --arg urg "$_urgency" --arg dst "$_dest" \

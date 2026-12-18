@@ -81,7 +81,9 @@ fi
 echo "state-restore: manifest OK"
 
 # A restore over running state races the daemon/keeper. Require the
-# freeze (kill-switch) or an explicit operator override.
+# freeze or an explicit operator override. Canonical kill-switch file
+# specifically: the legacy memory/KILL_SWITCH sits inside the tree being
+# replaced, so it cannot hold a freeze across the restore.
 if [ "$ASSUME_YES" -ne 1 ] && [ ! -e "$KILL_SWITCH_FILE" ]; then
   if [ -t 0 ]; then
     printf 'Kill-switch is not engaged (%s absent).\n' "$KILL_SWITCH_FILE"
@@ -91,6 +93,7 @@ if [ "$ASSUME_YES" -ne 1 ] && [ ! -e "$KILL_SWITCH_FILE" ]; then
   else
     echo "state-restore: kill-switch not engaged and no --yes; refusing" >&2
     echo "  Engage it: scripts/kill-switch.sh engage \"state restore\"" >&2
+    echo "  (memory/KILL_SWITCH alone does not count: restore replaces memory/)" >&2
     exit 1
   fi
 fi

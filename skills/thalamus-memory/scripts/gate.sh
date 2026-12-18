@@ -257,11 +257,8 @@ _score_signal() {
     # envelope-shaped signal parsed as empty source/signal, scored 0 on
     # goal relevance, and was auto-suppressed unread.
     source=$(echo "$signal_json" | jq -r '.envelope.source_id // .source // .envelope.origin // .origin // ""' 2>/dev/null || echo "")
-    # Envelope origin dual-read: legacy author origin reads as atlas;
-    # everything dispatched/written from here carries the atlas origin.
-    _legacy_origin='jun''o'
-    if [[ "$source" = "$_legacy_origin" ]]; then source="atlas"; fi
-    unset _legacy_origin
+    # Juno is the predecessor agent, a distinct identity: her signals are
+    # never rewritten to Atlas provenance (C17).
     signal_name=$(echo "$signal_json" | jq -r '.envelope.type // .signal // ""' 2>/dev/null || echo "")
     intensity=$(echo "$signal_json" | jq -r 'if (.intensity | type) == "number" then .intensity else ({"routine":0.5,"elevated":0.75,"critical":1.0}[.envelope.urgency // "routine"] // 0.5) end' 2>/dev/null || echo "0.5")
     intensity=$(_clamp01 "$intensity" 0.5)
@@ -387,7 +384,10 @@ _score_signal() {
     immune_max=$(jq -r '[.organCells[]?] | max // 0' "$WORKSPACE/memory/immune-stations.json" 2>/dev/null || echo 0)
     [[ "$immune_max" =~ ^[0-9]+$ ]] || immune_max=0
     local immune_fix=0
-    case "$(printf '%s %s' "$source" "$signal_name" | tr '[:upper:]' '[:lower:]')" in *immune*|*repair*|*jam*) immune_fix=1;; esac
+    # Exact allowlist only -- substrings in free-text fields never exempt.
+    case "$source|$signal_name" in
+        "immune-system-memory|immune_repair"|"immune-system-memory|immune.jam-clear") immune_fix=1;;
+    esac
     if [[ "$immune_max" -ge 3 && "$immune_fix" -eq 0 ]]; then
         echo "🔴 IMMUNE RED: $immune_max cells — signal suppressed; Atlas blocked until immune repair" >&2
         score=0; immune_penalty=1
@@ -1102,25 +1102,8 @@ _envelope() {
         rm -f "$tmp_env"
         exit 3
     fi
-    # Normalize a legacy envelope origin/source_id to atlas before
-    # validation/ingress so the bus only ever records the new origin.
-    _legacy_origin='jun''o'
-    if jq -e --arg legacy "$_legacy_origin" \
-         '(.origin // .source_id // .source // "") == $legacy' \
-         "$tmp_env" >/dev/null 2>&1; then
-        _norm_env="$tmp_env.norm.$$"
-        if jq --arg legacy "$_legacy_origin" '
-            if .origin == $legacy then .origin = "atlas" else . end
-            | if .source_id == $legacy then .source_id = "atlas" else . end
-            | if .source == $legacy then .source = "atlas" else . end
-        ' "$tmp_env" > "$_norm_env" 2>/dev/null; then
-            mv "$_norm_env" "$tmp_env"
-        else
-            rm -f "$_norm_env"
-        fi
-        unset _norm_env
-    fi
-    unset _legacy_origin
+    # Juno-origin envelopes keep their identity end-to-end; envelope.py
+    # accepts origin "juno" as distinct from "atlas" (never rewritten).
     local receipt gate_workspace="$WORKSPACE"
     if ! env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" validate "$tmp_env" > /dev/null; then
         rm -f "$tmp_env"

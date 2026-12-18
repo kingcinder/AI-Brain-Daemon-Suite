@@ -41,27 +41,16 @@
 # will answer within the wait.
 #
 # ENV OVERRIDES: ATLAS_TIMEOUT, ATLAS_RETRIES, ATLAS_QUEUE_WAIT (alias of the
-# wait bound), ATLAS_LABEL. The pre-rename equivalents of every ATLAS_* /
-# ATLAS_ASK_* variable are still read as fallbacks (dual-read); new names
-# win and are the only ones emitted/documented.
+# wait bound), ATLAS_LABEL.
 
 set -u
 
-# Dual-read pre-rename env: legacy names are assembled from fragments so
-# the retired name never appears literally in source.
-legacy_env() { local _n='JU''NO'"$1"; printf '%s' "${!_n:-}"; }
-TIMEOUT="${ATLAS_TIMEOUT:-${ATLAS_QUEUE_WAIT:-}}"
-[ -n "$TIMEOUT" ] || TIMEOUT="$(legacy_env _TIMEOUT)"
-[ -n "$TIMEOUT" ] || TIMEOUT="$(legacy_env _QUEUE_WAIT)"
-TIMEOUT="${TIMEOUT:-60}"
-RETRIES="${ATLAS_RETRIES:-}"
-[ -n "$RETRIES" ] || RETRIES="$(legacy_env _RETRIES)"
-RETRIES="${RETRIES:-0}"
-ASK_LABEL="${ATLAS_LABEL:-}"
-[ -n "$ASK_LABEL" ] || ASK_LABEL="$(legacy_env _LABEL)"
-# Emit the new label even if a legacy caller supplied the old default.
-[ "$ASK_LABEL" = 'ju''no-ask' ] && ASK_LABEL="atlas-ask"
-ASK_LABEL="${ASK_LABEL:-atlas-ask}"
+# Juno is the predecessor agent, not an alias for Atlas: only ATLAS_*
+# env names and the atlas queue verbs are read/emitted. Legacy JUNO_*
+# settings are ignored rather than silently acting as Atlas config.
+TIMEOUT="${ATLAS_TIMEOUT:-${ATLAS_QUEUE_WAIT:-60}}"
+RETRIES="${ATLAS_RETRIES:-0}"
+ASK_LABEL="${ATLAS_LABEL:-atlas-ask}"
 SYSTEM_PROMPT=""
 USER_PROMPT=""
 SYSTEM_FILE=""
@@ -153,6 +142,25 @@ if [ ! -x "$OC_BIN" ] || [ ! -d "$WS_DIR/memory" ]; then
   echo "❌ atlas-ask.sh: helm queue unavailable (shim or workspace missing) — caller's fallback engages" >&2
   exit 1
 fi
+# Both kill-switch locations honored (docs/helm-queue-auth.md).
+if [ -e "${BRAIN_KILL_SWITCH_FILE:-$WS_DIR/memory/KILL_SWITCH}" ] || [ -e "${AIBRAIN_KILL_SWITCH_FILE:-$HOME/.atlas-brain/KILL_SWITCH}" ]; then
+  echo "❌ atlas-ask.sh: KILL_SWITCH active — caller's fallback engages" >&2
+  exit 1
+fi
+
+# Helm queue auth (docs/helm-queue-auth.md): load the 0600 token file into
+# HELM_QUEUE_TOKEN; bootstrap it via the exempt health verb if absent.
+if [ -z "${HELM_QUEUE_TOKEN:-}" ]; then
+  _helm_ws="$WS_DIR"
+  if [ ! -f "$_helm_ws/memory/.helm-token" ]; then
+    WORKSPACE="$_helm_ws" BRAIN_WORKSPACE="$_helm_ws" "$OC_BIN" health >/dev/null 2>&1 || true
+  fi
+  if [ -f "$_helm_ws/memory/.helm-token" ]; then
+    HELM_QUEUE_TOKEN="$(cat "$_helm_ws/memory/.helm-token" 2>/dev/null || true)"
+    export HELM_QUEUE_TOKEN
+  fi
+  unset _helm_ws
+fi
 
 # Build the request JSON. File-sourced prompts go through jq --rawfile so
 # their bytes never travel as a command-line argument (the --arg form hits
@@ -187,13 +195,9 @@ ATTEMPT=0
 # Never fatal: a registration failure must not fail the ask.
 register_placed_ask() {
   local _file="${ATLAS_ASK_DEFERRED_FILE:-}"
-  [ -n "$_file" ] || _file="$(legacy_env _ASK_DEFERRED_FILE)"
   local _ws="${ATLAS_ASK_WINDOW_START:-}"
-  [ -n "$_ws" ] || _ws="$(legacy_env _ASK_WINDOW_START)"
   local _wc="${ATLAS_ASK_WINDOW_COUNT:-}"
-  [ -n "$_wc" ] || _wc="$(legacy_env _ASK_WINDOW_COUNT)"
   local _pa="${ATLAS_ASK_PLACED_AT:-}"
-  [ -n "$_pa" ] || _pa="$(legacy_env _ASK_PLACED_AT)"
   [ -n "$_file" ] || return 0
   [ -n "$_ws" ] || return 0
   [ -n "$_wc" ] || return 0
@@ -219,18 +223,14 @@ register_placed_ask() {
 
 register_placed_ask_bounded() {
   local _file="${ATLAS_ASK_DEFERRED_FILE:-}"
-  [ -n "$_file" ] || _file="$(legacy_env _ASK_DEFERRED_FILE)"
   local _ws="${ATLAS_ASK_WINDOW_START:-}"
-  [ -n "$_ws" ] || _ws="$(legacy_env _ASK_WINDOW_START)"
   local _wc="${ATLAS_ASK_WINDOW_COUNT:-}"
-  [ -n "$_wc" ] || _wc="$(legacy_env _ASK_WINDOW_COUNT)"
   local _pa="${ATLAS_ASK_PLACED_AT:-}"
-  [ -n "$_pa" ] || _pa="$(legacy_env _ASK_PLACED_AT)"
   [ -n "$_file" ] || return 0
   [ -n "$_ws" ] || return 0
   [ -n "$_wc" ] || return 0
   local _program
-  _program="$(declare -f legacy_env register_placed_ask)
+  _program="$(declare -f register_placed_ask)
 register_placed_ask"
   run_bounded "$DEADLINE_NS" empty env \
     QID="$QID" \
@@ -366,20 +366,10 @@ finally:
 while [ "$ATTEMPT" -le "$RETRIES" ]; do
   # One fresh deadline per enqueue attempt; retries do not share a budget.
   DEADLINE_NS=$(attempt_deadline_ns) || { echo "❌ atlas-ask.sh: could not start monotonic timer" >&2; exit 1; }
-  # Emit the new queue verb; a pre-rename shim rejects it as unknown
-  # (exit 2, nothing enqueued), so retrying once with the legacy verb
-  # inside the same attempt deadline is side-effect-free and keeps
-  # unmigrated shims working. Any other no-id outcome is uncertain.
   QUEUE_NS="atlas"
   QID=$(printf '%s' "$REQ_JSON" | run_bounded "$DEADLINE_NS" pipe \
     env WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" "$QUEUE_NS:enqueue" 2>/dev/null)
   ENQUEUE_RC=$?
-  if [ -z "$QID" ] && [ "$ENQUEUE_RC" -eq 2 ]; then
-    QUEUE_NS='ju''no'
-    QID=$(printf '%s' "$REQ_JSON" | run_bounded "$DEADLINE_NS" pipe \
-      env WORKSPACE="$WS_DIR" BRAIN_WORKSPACE="$WS_DIR" "$OC_BIN" "$QUEUE_NS:enqueue" 2>/dev/null)
-    ENQUEUE_RC=$?
-  fi
   if [ -z "$QID" ]; then
     echo "⚠️  atlas-ask.sh: UNCERTAIN — enqueue returned no ask id (shim exit ${ENQUEUE_RC}); it may have committed. Not retrying to avoid duplicate work." >&2
     exit 1

@@ -130,12 +130,13 @@ SKILLS_DIR = WORKSPACE / "skills"
 # SPAWN_PROVIDER value is unknown: warn and use atlas — never fail to
 # launch.
 SPAWN_PROVIDER = os.environ.get("SPAWN_PROVIDER", "atlas").strip().lower()
-# Dual-read: pre-rename provider value in an old config maps to atlas
-# (legacy token assembled at runtime; scrubbed source has no legacy
-# literal). agentloop is the shim's alias for the same loop.
-if SPAWN_PROVIDER in ("ju" + "no", "agentloop"):
+# agentloop is the shim's alias for the same loop. Juno is the
+# predecessor agent, never an alias for Atlas: SPAWN_PROVIDER=juno is
+# passed through so spawn-provider.sh refuses it honestly (exit 5)
+# instead of silently running Atlas under Juno's name.
+if SPAWN_PROVIDER == "agentloop":
     SPAWN_PROVIDER = "atlas"
-if SPAWN_PROVIDER not in ("atlas",):
+if SPAWN_PROVIDER not in ("atlas", "juno"):
     log.warning("unknown SPAWN_PROVIDER '%s' — expected atlas; using atlas", SPAWN_PROVIDER)
     SPAWN_PROVIDER = "atlas"
 SPAWN_PROVIDER_SHIM = Path(__file__).resolve().parent / "core" / "spawn" / "spawn-provider.sh"

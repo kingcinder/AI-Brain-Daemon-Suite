@@ -24,7 +24,7 @@ the live deployment.
 | Units | `systemd/*.service` | `/etc/systemd/system/` (system units as deployed today — no `User=`; hardening is tracked separately, pen-test C7). Dashboard + tunnel units included; `*-shadow` units are cutover-test only, do not enable on a rebuild |
 | Runtime state | **not in git** | `~/workspace/harness/memory/` — restore from a state-backup generation (below) or start empty knowingly |
 | Logs | — | `~/.atlas-brain/logs/` (units append there; create before first start) |
-| Kill-switch | `scripts/kill-switch.sh` | `~/.atlas-brain/KILL_SWITCH` (outside the workspace on purpose) |
+| Kill-switch | `scripts/kill-switch.sh` | `~/.atlas-brain/KILL_SWITCH` (canonical, outside the workspace on purpose); legacy `memory/KILL_SWITCH` also honored everywhere — either freezes, `release` clears both |
 | State backups | `scripts/state-backup.sh` | `~/.atlas-brain/backups/state-*/` |
 | Results drop | — | `~/bigpipe-share/results-drop/` (keeper merges Atlas answers from here) |
 | Tunnel proxy creds | `systemd/proxy.env.example` (template only) | `~/.config/aibrain/proxy.env`, mode `0600`, real values never committed |
@@ -146,9 +146,9 @@ In order, fastest first. Steps 1–2 need no cooperation from the suite.
 Kill-switch honesty: everything runs as one uid, so the switch is an
 operator freeze, not a security boundary against same-uid code. No
 normal organ/pipeline/agent path clears it; only an operator running
-`kill-switch.sh release` (or deleting `~/.atlas-brain/KILL_SWITCH` by
-hand) does. A state restore does not clear it (it lives outside the
-workspace).
+`kill-switch.sh release` (or deleting both `~/.atlas-brain/KILL_SWITCH`
+and `memory/KILL_SWITCH` by hand) does. A state restore does not clear
+the canonical file (it lives outside the workspace).
 
 ## Updating the live deployment
 

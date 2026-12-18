@@ -73,6 +73,12 @@ def pacific_now():
 def read_jsonl(path):
     out = []
     try:
+        if os.path.getsize(path) > 1048576 and "results-drop" in path:
+            log("drop rejected: file exceeds 1 MiB: %s" % path)
+            return []
+    except OSError:
+        pass
+    try:
         with open(path, "r", encoding="utf-8") as fh:
             for raw in fh:
                 raw = raw.strip()
@@ -125,14 +131,103 @@ def find_task(queue, tid):
     return found
 
 
+# --- Helm auth / kill-switch (docs/helm-queue-auth.md) -------------------
+# Results drops must carry an HMAC-SHA256 "sig" over
+# [id, outcome, response, note] keyed by memory/.helm-token (0600, O_EXCL
+# on first use). Produce one with `openclaw helm:sign-result`. Unsigned,
+# oversized, unknown-id, already-terminal, or non-atlas response drops are
+# rejected and logged, never merged.
+import hashlib as _hashlib
+import hmac as _hmac
+import re as _re
+import secrets as _secrets
+
+TOKEN_FILE = os.path.join(MEM, ".helm-token")
+# Both kill-switch locations honored (docs/helm-queue-auth.md): legacy
+# memory/KILL_SWITCH and canonical ~/.atlas-brain/KILL_SWITCH.
+KILL_FILES = (os.environ.get("BRAIN_KILL_SWITCH_FILE") or os.path.join(MEM, "KILL_SWITCH"),
+              os.environ.get("AIBRAIN_KILL_SWITCH_FILE") or os.path.expanduser("~/.atlas-brain/KILL_SWITCH"))
+_TASK_ID_RE = _re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
+MAX_RESPONSE_CHARS = 262144
+MAX_NOTE_CHARS = 2048
+MAX_DROP_BYTES = 1048576
+
+
+def ensure_token():
+    os.makedirs(MEM, exist_ok=True)
+    try:
+        fd = os.open(TOKEN_FILE, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        if os.path.islink(TOKEN_FILE):
+            raise ValueError("helm token path is a symlink; refusing")
+        with open(TOKEN_FILE, "r", encoding="utf-8") as fh:
+            token = fh.read().strip()
+        if len(token) < 32:
+            raise ValueError("helm token file is empty/short; refusing")
+        try:
+            os.chmod(TOKEN_FILE, 0o600)
+        except OSError:
+            pass
+        return token
+    token = _secrets.token_hex(32)
+    try:
+        os.write(fd, (token + "\n").encode("utf-8"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    return token
+
+
+def kill_switch_active():
+    return any(os.path.exists(f) for f in KILL_FILES)
+
+
+def drop_signature_ok(rec):
+    try:
+        token = ensure_token()
+    except (OSError, ValueError) as exc:
+        log("drop rejected: %s" % exc)
+        return False
+    canonical = json.dumps(
+        [rec.get("id", ""), rec.get("outcome", ""),
+         rec.get("response", ""), rec.get("note", "")],
+        ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    expected = _hmac.new(token.encode("utf-8"), canonical,
+                         _hashlib.sha256).hexdigest()
+    return _hmac.compare_digest(str(rec.get("sig", "")), expected)
+
+
 def apply_result(rec):
     """Same semantics as the shim's drain:ack / drain:respond."""
     tid = rec.get("id")
-    if not tid:
+    if not isinstance(tid, str) or not _TASK_ID_RE.match(tid) or ".." in tid:
+        log("drop rejected: invalid task id %r" % (tid,))
+        return
+    if kill_switch_active():
+        log("drop rejected: KILL_SWITCH active")
+        return
+    if not drop_signature_ok(rec):
+        log("drop rejected: missing/invalid HMAC sig for %s" % tid)
+        return
+    if len(str(rec.get("note", ""))) > MAX_NOTE_CHARS:
+        log("drop rejected: note too large for %s" % tid)
         return
     queue = read_jsonl(QUEUE)
     target = find_task(queue, tid)
+    if target is None:
+        log("drop rejected: unknown task id %s" % tid)
+        return
+    if tid in terminal_ids():
+        log("drop rejected: task %s already terminal" % tid)
+        return
     if "response" in rec:
+        if target.get("type") != "atlas":
+            log("drop rejected: %s is not an atlas task" % tid)
+            return
+        if not isinstance(rec["response"], str) \
+                or len(rec["response"]) > MAX_RESPONSE_CHARS:
+            log("drop rejected: response invalid/too large for %s" % tid)
+            return
         os.makedirs(LLM_RESULTS, exist_ok=True)
         atomic_write(os.path.join(LLM_RESULTS, tid + ".txt"),
                      str(rec["response"]).encode("utf-8"))
@@ -143,7 +238,7 @@ def apply_result(rec):
         })
         return
     outcome = rec.get("outcome")
-    if outcome not in ("ok", "failed") or target is None:
+    if outcome not in ("ok", "failed"):
         return
     append_line(RESULTS, {
         "id": tid, "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -166,6 +261,10 @@ def apply_result(rec):
 
 def cycle():
     os.makedirs(MEM, exist_ok=True)
+    try:
+        ensure_token()
+    except (OSError, ValueError) as exc:
+        log("helm token unavailable: %s" % exc)
     os.makedirs(LLM_RESULTS, exist_ok=True)
     for path in (QUEUE, RESULTS, DEAD):
         if not os.path.exists(path):
@@ -175,7 +274,7 @@ def cycle():
         fcntl.flock(lock_fd, fcntl.LOCK_EX)
 
         # 1) merge result drops
-        for drop in sorted(glob.glob(os.path.join(DROPS, "*.jsonl"))):
+        for drop in sorted(glob.glob(os.path.join(DROPS if not kill_switch_active() else os.path.join(DROPS, ".kill-switch-hold"), "*.jsonl"))):
             for rec in read_jsonl(drop):
                 try:
                     apply_result(rec)
@@ -231,6 +330,7 @@ def cycle():
             "deadletter_count": len(read_jsonl(DEAD)),
             "watermark": wm,
             "last_result_ts": results[-1].get("ts") if results else None,
+            "kill_switch": kill_switch_active(),
             "workspace": WS,
         }
         payload = (json.dumps(health, indent=1) + "\n").encode("utf-8")

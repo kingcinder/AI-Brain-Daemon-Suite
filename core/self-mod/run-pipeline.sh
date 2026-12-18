@@ -52,8 +52,9 @@ KILL_SWITCH_FILE="${AIBRAIN_KILL_SWITCH_FILE:-$HOME/.atlas-brain/KILL_SWITCH}"
 case " $* " in
   *" --help "*|*" -h "*) ;;
   *)
-    if [ -e "$KILL_SWITCH_FILE" ]; then
-      echo "run-pipeline: KILL-SWITCH engaged ($KILL_SWITCH_FILE) — refusing to run" >&2
+    # Both kill-switch locations honored (docs/helm-queue-auth.md).
+    if [ -e "$KILL_SWITCH_FILE" ] || [ -e "${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}" ]; then
+      echo "run-pipeline: KILL-SWITCH engaged — refusing to run" >&2
       echo "  Release with: scripts/kill-switch.sh release" >&2
       exit 3
     fi
