@@ -1,0 +1,29 @@
+# AI Brain Daemon Suite — Python runtime dependencies (pen-test C18).
+#
+# The daemon/keeper/gate/self-mod core is stdlib-only. The ONLY third-party
+# runtime imports in the tree are in womb-memory:
+#   torch       skills/womb-memory/foundation/model.py (+ 52 more sites)
+#   tokenizers  skills/womb-memory/scripts/womb_alphabet.py
+# (torch_directml is Windows-only and version-paired — see
+# requirements-windows-directml.txt. pytest is test-only — see
+# requirements-dev.txt.)
+#
+# Exact pins, matching CI (.github/workflows/verification.yml installs
+# torch==2.15.0+cpu from the PyTorch CPU index). Install the CPU build:
+#   python3 -m pip install --index-url https://download.pytorch.org/whl/cpu \
+#       "torch==2.15.0+cpu"
+#   python3 -m pip install "tokenizers==1.0.0"
+# A single `pip install -r requirements.txt` against PyPI also resolves,
+# but on Linux the PyPI torch wheel drags in the CUDA stack — prefer the
+# two-step CPU-index form above, as CI does.
+#
+# Hashes: intentionally not embedded here. torch/tokenizers wheels are
+# platform- and index-specific, and pip hash mode requires a hash for
+# every transitive dependency, so one portable hashed file cannot cover
+# Linux-CPU + Windows-DirectML. Generate a per-host hashed lock instead
+# (see DEPENDENCIES.md "Hash-locking") and keep it with the deployment.
+# requirements-dev.txt IS hash-locked (pure-Python wheels only).
+#
+# Requires Python >= 3.11 (see DEPENDENCIES.md).
+torch==2.15.0
+tokenizers==1.0.0

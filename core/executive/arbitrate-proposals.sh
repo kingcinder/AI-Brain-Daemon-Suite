@@ -79,9 +79,21 @@ import json, math, sys, re
 from pathlib import Path
 
 goals_json = json.loads(sys.argv[1]) if sys.argv[1] != "[]" else []
-da = float(sys.argv[2])
-cortisol = float(sys.argv[3])
-top_k = int(sys.argv[4])
+def _clamp01(v, default):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return default
+    return default if not math.isfinite(v) else min(1.0, max(0.0, v))
+# Stored neuromod values are data: clamp to [0,1] so a crafted 999/-999
+# cannot manufacture arbitration score; invalid falls back to neutral.
+da = _clamp01(sys.argv[2], 0.5)
+cortisol = _clamp01(sys.argv[3], 0.3)
+try:
+    top_k = int(sys.argv[4])
+except (TypeError, ValueError):
+    top_k = 3
+top_k = min(1000, max(0, top_k))
 prop_files = sys.argv[5:]
 
 def goal_alignment_score(description, module, goals):
@@ -93,7 +105,7 @@ def goal_alignment_score(description, module, goals):
     max_align = 0.0
     for g in goals:
         gtext = (g.get("description", "") or "").lower()
-        gpriority = float(g.get("priority", 0.5) or 0.5)
+        gpriority = _clamp01(g.get("priority", 0.5), 0.5)
         # Keyword overlap between proposal description and goal
         words_desc = set(re.findall(r'\w+', desc_lower))
         words_goal = set(re.findall(r'\w+', gtext))
@@ -115,19 +127,23 @@ for fp in prop_files:
     module = p.get("module", "")
     # Base utility from pre-ranking scores
     scores = p.get("scores", {})
-    base_u = float(scores.get("pre_utility", 0.5) or 0.5)
+    try:
+        base_u = float(scores.get("pre_utility", 0.5))
+    except (TypeError, ValueError):
+        base_u = 0.5
+    if not math.isfinite(base_u):
+        base_u = 0.0
+    base_u = min(1.0, max(-1.0, base_u))
     # Goal alignment
     ga = goal_alignment_score(desc, module, goals_json)
     # DA amplifies goal-aligned proposals (dopamine = goal motivation)
     # Cortisol dampens uncertain/risky proposals under stress
-    error_rate = float((p.get("estimated_components") or {}).get("error_rate", 0.15) or 0.15)
+    error_rate = _clamp01((p.get("estimated_components") or {}).get("error_rate", 0.15), 0.15)
     stress_penalty = cortisol * error_rate * 0.3  # high cortisol + high risk = bigger penalty
     da_boost = (da - 0.5) * ga * 0.2  # DA above baseline amplifies aligned proposals
     _raw_u = base_u + ga * 0.2 + da_boost - stress_penalty
     # NaN clamp would silently become 1.0 (perfect utility).
     final_u = max(0, min(1.0, _raw_u)) if math.isfinite(_raw_u) else 0.0
-    if not math.isfinite(base_u):
-        base_u = 0.0
     ranked.append({
         "proposal_id": pid,
         "module": module,

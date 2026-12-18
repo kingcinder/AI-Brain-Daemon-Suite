@@ -27,8 +27,16 @@
 
 set -euo pipefail
 
+# Lock-dir files are stored state: a crafted/corrupt count, heartbeat, or
+# pid must never reach bash arithmetic (recursive evaluation executes
+# a[$(cmd)] subscripts) or kill(1) as an option. Validate as bounded
+# unsigned integers at every read; invalid = not live / zero readers.
+_rwlock_is_uint() { [[ ${1:-} =~ ^[0-9]{1,18}$ ]]; }
+_rwlock_is_count() { [[ ${1:-} =~ ^[0-9]{1,9}$ ]]; }
+
 _rwlock_starttime() {
   local pid="$1"
+  _rwlock_is_uint "$pid" || { echo ""; return 0; }
   if [ -r "/proc/$pid/stat" ]; then
     awk '{print $22}' "/proc/$pid/stat" 2>/dev/null || echo ""
   else
@@ -45,9 +53,10 @@ _rwlock_writer_live() {
   local pid st
   pid=$(cat "$pid_path" 2>/dev/null || true)
   st=$(cat "$st_path" 2>/dev/null || true)
-  if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
+  if ! _rwlock_is_uint "$pid" || ! kill -0 "$pid" 2>/dev/null; then
     return 1
   fi
+  _rwlock_is_uint "$stale_sec" || stale_sec=120
   local actual
   actual=$(_rwlock_starttime "$pid")
   if [ -n "$st" ] && [ -n "$actual" ] && [ "$st" != "$actual" ]; then
@@ -56,9 +65,12 @@ _rwlock_writer_live() {
   if [ -f "$hb_path" ]; then
     local last now age
     last=$(cat "$hb_path" 2>/dev/null || echo 0)
+    # Non-numeric or future heartbeat = stale (fail closed for reclaim
+    # metadata; the flock itself still guards mutual exclusion).
+    _rwlock_is_uint "$last" || return 1
     now=$(date +%s)
-    age=$((now - last))
-    [ "$age" -le "$stale_sec" ] || return 1
+    age=$((10#$now - 10#$last))
+    { [ "$age" -ge 0 ] && [ "$age" -le "$stale_sec" ]; } || return 1
   fi
   return 0
 }
@@ -92,7 +104,8 @@ rwlock_try_read_acquire() {
   if [ -f "$lock_dir/readers.count" ]; then
     count=$(cat "$lock_dir/readers.count" 2>/dev/null || echo 0)
   fi
-  echo $((count + 1)) > "$lock_dir/readers.count"
+  _rwlock_is_count "$count" || count=0
+  echo $((10#$count + 1)) > "$lock_dir/readers.count"
   flock -u 211
   exec 211>&-
   # Keep shared write.lock flock held for duration of read (fd 210)
@@ -109,8 +122,9 @@ rwlock_read_release() {
   if [ -f "$lock_dir/readers.count" ]; then
     count=$(cat "$lock_dir/readers.count" 2>/dev/null || echo 0)
   fi
+  _rwlock_is_count "$count" || count=0
   if [ "$count" -gt 0 ]; then
-    echo $((count - 1)) > "$lock_dir/readers.count"
+    echo $((10#$count - 1)) > "$lock_dir/readers.count"
   else
     echo 0 > "$lock_dir/readers.count"
   fi
@@ -124,6 +138,8 @@ rwlock_write_acquire() {
   local lock_dir="${1:?lock-dir required}"
   local stale_sec="${2:-120}"
   local timeout_sec="${3:-15}"
+  _rwlock_is_uint "$stale_sec" || stale_sec=120
+  _rwlock_is_uint "$timeout_sec" || timeout_sec=15
   mkdir -p "$lock_dir"
   local write_lock="$lock_dir/write.lock"
   touch "$write_lock" 2>/dev/null || true

@@ -28,6 +28,12 @@ _SEM_WS="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 MAX_BACKGROUND_INFERENCE="${MAX_BACKGROUND_INFERENCE:-1}"
 MAX_TOTAL_CONTEXTS="${MAX_TOTAL_CONTEXTS:-2}"
 KV_CACHE_TOKEN_CAP="${KV_CACHE_TOKEN_CAP:-2048}"
+# Stored counts / env caps are data, never arithmetic code: validate as
+# bounded unsigned integers before $(( )), [ -gt ], or jq --argjson.
+_sem_is_uint() { [[ ${1:-} =~ ^[0-9]{1,9}$ ]]; }
+_sem_is_uint "$MAX_BACKGROUND_INFERENCE" || MAX_BACKGROUND_INFERENCE=1
+_sem_is_uint "$MAX_TOTAL_CONTEXTS" || MAX_TOTAL_CONTEXTS=2
+_sem_is_uint "$KV_CACHE_TOKEN_CAP" || KV_CACHE_TOKEN_CAP=2048
 
 _sem_dir() {
   echo "${1:-${SEM_DIR:-$_SEM_WS/memory/locks/inference-semaphore}}"
@@ -53,7 +59,7 @@ semaphore_acquire_inference() {
   if [ -f "$dir/holder.pid" ]; then
     prev_holder=$(cat "$dir/holder.pid" 2>/dev/null || true)
   fi
-  if [ -n "$prev_holder" ] && ! kill -0 "$prev_holder" 2>/dev/null; then
+  if [ -n "$prev_holder" ] && { ! _sem_is_uint "$prev_holder" || ! kill -0 "$prev_holder" 2>/dev/null; }; then
     echo "semaphore: stale holder pid $prev_holder (crashed?) — resetting contexts.count" >&2
     rm -f "$dir/contexts.count"
   fi
@@ -65,7 +71,10 @@ semaphore_acquire_inference() {
   if [ -f "$dir/contexts.count" ]; then
     contexts=$(cat "$dir/contexts.count")
   fi
-  contexts=$((contexts + 1))
+  # Corrupt count fails closed: treat as at-cap so acquire is refused
+  # rather than evaluating or silently resetting the budget.
+  _sem_is_uint "$contexts" || contexts="$MAX_TOTAL_CONTEXTS"
+  contexts=$((10#$contexts + 1))
   if [ "$contexts" -gt "$MAX_TOTAL_CONTEXTS" ]; then
     echo "semaphore: total contexts would exceed $MAX_TOTAL_CONTEXTS" >&2
     rm -f "$dir/holder.pid" "$dir/holder.since" "$dir/holder.kind"
@@ -82,8 +91,10 @@ semaphore_release_inference() {
   if [ -f "$dir/contexts.count" ]; then
     local contexts
     contexts=$(cat "$dir/contexts.count")
-    if [ "$contexts" -gt 0 ]; then
-      echo $((contexts - 1)) > "$dir/contexts.count"
+    if _sem_is_uint "$contexts" && [ "$contexts" -gt 0 ]; then
+      echo $((10#$contexts - 1)) > "$dir/contexts.count"
+    elif ! _sem_is_uint "$contexts"; then
+      echo 0 > "$dir/contexts.count"
     fi
   fi
   rm -f "$dir/holder.pid" "$dir/holder.since" "$dir/holder.kind" 2>/dev/null || true
@@ -93,7 +104,7 @@ semaphore_release_inference() {
 
 semaphore_check_kv_cap() {
   local requested="${1:?requested tokens required}"
-  if ! [[ "$requested" =~ ^[0-9]+$ ]]; then
+  if ! _sem_is_uint "$requested"; then
     echo "semaphore: requested tokens must be integer" >&2
     return 2
   fi
@@ -109,11 +120,14 @@ semaphore_status() {
   dir=$(_sem_dir "${1:-}")
   mkdir -p "$dir"
   local busy=false
-  if [ -f "$dir/holder.pid" ] && kill -0 "$(cat "$dir/holder.pid")" 2>/dev/null; then
+  local holder_pid=""
+  [ -f "$dir/holder.pid" ] && holder_pid=$(cat "$dir/holder.pid" 2>/dev/null || true)
+  if _sem_is_uint "$holder_pid" && kill -0 "$holder_pid" 2>/dev/null; then
     busy=true
   fi
   local contexts=0
   [ -f "$dir/contexts.count" ] && contexts=$(cat "$dir/contexts.count")
+  _sem_is_uint "$contexts" || contexts=0
   jq -nc \
     --argjson busy "$busy" \
     --argjson contexts "$contexts" \

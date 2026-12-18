@@ -29,11 +29,10 @@ def is_gate_signer(value) -> bool:
 
 
 def normalize_origin(value):
-    """Envelope/signal origin: legacy author reads as Atlas; new
-    records are written with the Atlas origin. Other values pass
-    through unchanged."""
-    if isinstance(value, str) and value.strip().lower() == LEGACY_AUTHOR:
-        return AUTHOR
+    """Envelope/signal origin: identities are never rewritten. Juno is
+    the predecessor agent, distinct from Atlas, so a juno origin stays
+    juno (historical signed records keep their signer; see
+    GATE_SIGNERS). Values pass through unchanged."""
     return value
 
 

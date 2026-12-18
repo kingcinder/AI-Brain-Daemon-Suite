@@ -7,6 +7,20 @@ set -e
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+
+# Helm queue auth (docs/helm-queue-auth.md): load the 0600 token file into
+# HELM_QUEUE_TOKEN; bootstrap it via the exempt health verb if absent.
+if [ -z "${HELM_QUEUE_TOKEN:-}" ]; then
+  _helm_ws="$WORKSPACE"
+  if [ ! -f "$_helm_ws/memory/.helm-token" ]; then
+    WORKSPACE="$_helm_ws" BRAIN_WORKSPACE="$_helm_ws" "$(command -v openclaw 2>/dev/null || echo "$HOME/.local/bin/openclaw")" health >/dev/null 2>&1 || true
+  fi
+  if [ -f "$_helm_ws/memory/.helm-token" ]; then
+    HELM_QUEUE_TOKEN="$(cat "$_helm_ws/memory/.helm-token" 2>/dev/null || true)"
+    export HELM_QUEUE_TOKEN
+  fi
+  unset _helm_ws
+fi
 MEMORY_DIR="$WORKSPACE/memory"
 STATE_FILE="$MEMORY_DIR/conflict-state.json"
 INJECT_FILE="$WORKSPACE/ACC_CONFLICT_STATE.md"

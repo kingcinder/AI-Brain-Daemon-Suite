@@ -30,6 +30,11 @@ export WORKSPACE
 # shellcheck disable=SC2034
 AGENT_TOOL_NAMES="get_goals get_lessons get_conflict_state get_heartbeat get_verification_report list_memory_state record_goal_outcome run_suite_script read_working_memory write_working_memory get_metacognition get_emotional_state get_social_context"
 
+# Stored-state numerics are data, never code: validate before any
+# interpreter/JSON use; invalid reads fall back to 0 (fail closed).
+_is_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$ ]]; }
+_num_or_zero() { if _is_num "${1:-}"; then printf '%s' "$1"; else printf '0'; fi; }
+
 agent_tool_descriptions() {
   cat << 'TOOLS'
 IMPORTANT: There is NO bash, shell, or command-line access. You cannot run arbitrary commands. Use ONLY these tools:
@@ -228,18 +233,20 @@ agent_tool_run() {
         recent_errors=$(jq -r '[.jobStats[]?.consecutive_failures // 0] | add // 0' "${WORKSPACE:-}/memory/deep-brain-kernel-state.json" 2>/dev/null || echo 0)
         recent_total=$(jq -r '[.jobStats[]? | (.success // 0) + (.failure // 0)] | add // 0' "${WORKSPACE:-}/memory/deep-brain-kernel-state.json" 2>/dev/null || echo 0)
       fi
-      # Confidence: high when conflict low, load moderate, errors rare
+      conflict_load=$(_num_or_zero "$conflict_load")
+      exec_e=$(_num_or_zero "$exec_e")
+      recent_errors=$(_num_or_zero "$recent_errors")
+      recent_total=$(_num_or_zero "$recent_total")
+      # Confidence: high when conflict low, load moderate, errors rare.
+      # Values pass via argv, never spliced into the program text.
       local confidence
-      confidence=$(python3 -c "
-import sys
-cl = float('$conflict_load')
-el = float('$exec_e')
-er = float('$recent_errors')
-et = float('$recent_total') if float('$recent_total') > 0 else 1.0
-import math
+      confidence=$(python3 -c '
+import math, sys
+cl, el, er, et_raw = (float(v) for v in sys.argv[1:5])
+et = et_raw if et_raw > 0 else 1.0
 raw = 1.0 - (cl * 0.3) - (el * 0.2) - ((er / et) * 0.5)
 print(max(0.0, min(1.0, round(raw, 3))) if math.isfinite(raw) else 0.5)
-" 2>/dev/null || echo "0.5")
+' "$conflict_load" "$exec_e" "$recent_errors" "$recent_total" 2>/dev/null || echo "0.5")
       printf '{"confidence":%s,"conflictLoad":%s,"executiveLoad":%s,"recentErrors":%s,"note":"synthesized from ACC conflict + PFC load + error history"}' \
         "$confidence" "$conflict_load" "$exec_e" "$recent_errors"
       ;;

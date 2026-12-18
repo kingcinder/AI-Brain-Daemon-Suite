@@ -309,7 +309,11 @@ send_zones_to_vta() {
 advance_watermark_by() {
   local _n="$1" _now
   _now=$("$SKILL_DIR/scripts/update-watermark.sh" --get 2>/dev/null || echo 0)
-  "$SKILL_DIR/scripts/update-watermark.sh" --set $(( _now + _n )) 2>/dev/null || true
+  # Watermark/count are stored state: bounded uints before arithmetic
+  # (recursive evaluation would execute a crafted subscript payload).
+  [[ "$_now" =~ ^[0-9]{1,18}$ ]] || _now=0
+  [[ "$_n" =~ ^[0-9]{1,18}$ ]] || return 0
+  "$SKILL_DIR/scripts/update-watermark.sh" --set $(( 10#$_now + 10#$_n )) 2>/dev/null || true
 }
 
 # write_deferred_record <atlas-ask-stderr-file>: record this round's
@@ -424,7 +428,9 @@ apply_deferred_answer() {
         "$SKILL_DIR/scripts/log-event.sh" encoding "superseded=$_other" "window=$_ws" "conflicts=$_sup_n" "applied=$_id" 2>/dev/null || true
       done
       rm -f "$DEFERRED_FILE"
-      echo "⚡ encode-pipeline: applied deferred answer $_id for window $_ws (+$_wc) — watermark now $(( _wm_now + _wc ))." >&2
+      [[ "$_wm_now" =~ ^[0-9]{1,18}$ ]] || _wm_now=0
+      [[ "$_wc" =~ ^[0-9]{1,18}$ ]] || _wc=0
+      echo "⚡ encode-pipeline: applied deferred answer $_id for window $_ws (+$_wc) — watermark now $(( 10#$_wm_now + 10#$_wc ))." >&2
       return 0
     fi
     echo "⚡ encode-pipeline: deferred answer $_id unreadable/invalid — trying next ask id." >&2

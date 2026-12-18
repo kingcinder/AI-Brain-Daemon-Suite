@@ -5,12 +5,44 @@ Documentation=file:///home/hatch/workspace/goals/atlas-at-the-helm-integration/h
 # from codypc at cutover). codypc's units were stopped before this started —
 # exactly one instance runs on real state, ever.
 
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
 [Service]
 Type=simple
+# C7/C13 hardening: never root on user-writable code; bounded resources.
+User=hatch
+Group=hatch
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+# PrivateDevices omitted: inference jobs may need GPU device nodes
+ProtectSystem=strict
+ReadWritePaths=/home/hatch
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+MemoryMax=4G
+MemorySwapMax=0
+CPUQuota=200%
+TasksMax=512
+LimitNOFILE=4096
+KillMode=control-group
+TimeoutStopSec=30
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=1000
+WatchdogSec=120
+NotifyAccess=all
 WorkingDirectory=/home/hatch/workspace/harness
 ExecStart=/bin/bash /home/hatch/workspace/harness/brain-daemon.sh
 Environment=HOME=/home/hatch
-Environment=PATH=/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin
 Environment=WORKSPACE=/home/hatch/workspace/harness
 Environment=BRAIN_WORKSPACE=/home/hatch/workspace/harness
 Environment=OPENCLAW_WORKSPACE=/home/hatch/workspace/harness

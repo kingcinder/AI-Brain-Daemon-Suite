@@ -47,6 +47,11 @@ name: Verification Gate
 # See skills/verification-memory/SKILL.md → "CI Integration".
 
 on:
+  # Direct pushes to main are this repo's landing pattern; without a push
+  # trigger they bypassed this gate until the nightly (phases 8-10, declared
+  # sweep, manifest validation, shellcheck all ungated on push).
+  push:
+    branches: [main]
   pull_request:
   # Scheduled drift checks on the default branch (GitHub schedules only fire
   # against the default branch). Nightly 04:17 UTC; weekly deep verify Monday
@@ -54,8 +59,14 @@ on:
   schedule:
     - cron: '17 4 * * *'
     - cron: '47 4 * * 1'
-  # Manual runs from the Actions tab (any branch).
+  # Manual runs from the Actions tab (any branch). deep_verify lets the
+  # weekly-only step be smoke-tested on demand instead of first at 04:47 Mon.
   workflow_dispatch:
+    inputs:
+      deep_verify:
+        description: "Also run the weekly deep-verify step"
+        type: boolean
+        default: false
 
 # One in-flight run per event+ref: a new push to the same PR cancels the
 # superseded run instead of queueing behind it, nightlies never overlap
@@ -63,7 +74,9 @@ on:
 # runs are deliberately a different group from the nightly (different
 # event_name), so a manual dispatch never cancels an in-flight scheduled check.
 concurrency:
-  group: verification-gate-${{ github.event_name }}-${{ github.ref }}
+  # Include the cron string so the Monday weekly run cannot cancel a
+  # still-running nightly (same event_name/ref, different schedule).
+  group: verification-gate-${{ github.event.schedule || github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -72,23 +85,56 @@ permissions:
 jobs:
   verification:
     name: Manifest-driven verification sweep
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Headroom for the declared sweep and Turn Boundary fixtures, plus the
     # weekly deep verify's sandbox gate (another full sweep + --check).
     timeout-minutes: 120
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Neither workflow pushes; do not leave the GITHUB_TOKEN in
+          # .git/config for the hundreds of repo scripts that run next.
+          persist-credentials: false
 
-      - name: Install dependencies (bc, jq, shellcheck)
+      - name: Secret scan (gitleaks, pinned + checksum-verified, HEAD tree)
+        # Scans the checked-out tree (--no-git): a credential committed in
+        # history but scrubbed from HEAD is an owner rotation/history action
+        # (see SECURITY.md), while anything present in HEAD must never land.
+        # --redact keeps any finding's value out of the CI log.
+        run: |
+          set -euo pipefail
+          version=8.28.0
+          tarball="gitleaks_${version}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$tarball"
+          echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar --no-same-owner -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" detect --no-git --source . --redact --no-banner
+
+      - name: Install dependencies (bc, jq)
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc jq shellcheck
+          sudo apt-get install -y bc jq
+
+      - name: Install shellcheck (pinned 0.11.0, checksum-verified)
+        # apt shellcheck on a floating runner image made the gate's greenness
+        # depend on the image vintage (0.12 added SC2336/SC2337 warnings on
+        # this surface). Pin the exact binary; bump deliberately.
+        run: |
+          set -euo pipefail
+          version=0.11.0
+          tarball="shellcheck-v${version}.linux.x86_64.tar.xz"
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/koalaman/shellcheck/releases/download/v${version}/$tarball"
+          echo "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar --no-same-owner -xJf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/shellcheck-v${version}" >> "$GITHUB_PATH"
 
       - name: Set up Python for Womb fixtures
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.12"
+          python-version: "3.12.7"
 
       - name: Install Womb fixture dependencies
         run: |
@@ -166,6 +212,12 @@ jobs:
       - name: Skill unit tests (tests/test_*.sh)
         run: bash tests/run_skill_unit_tests.sh
 
+      - name: Core runtime tests (core/runtime/tests, min-pass floor)
+        # The Python self-mod successor (immutable rejection, rollback,
+        # approval gating) was fully ungated while the shell pipeline was
+        # gated. Stdlib-only; floor enforced by the runner script.
+        run: bash scripts/run-runtime-tests.sh
+
       - name: Phase 6 bounded fixture repeatability (10 fresh workspaces)
         run: |
           for attempt in {1..10}; do
@@ -186,20 +238,39 @@ jobs:
         run: bash skills/verification-memory/scripts/run-declared-tests.sh --quiet
 
       - name: Static analysis — shellcheck on the core surface
-        # Mirrors ci-gate.sh step 5/5. shellcheck is installed in the
-        # dependency step above, so on CI this is a hard gate (unlike the
-        # local gate, which skips gracefully when shellcheck is absent).
+        # Mirrors ci-gate.sh. Pinned shellcheck (install step above) so a
+        # runner-image bump cannot red/green the gate with zero code change.
+        # stderr is NOT discarded and a shellcheck crash (rc > 1) fails the
+        # step: previously `2>/dev/null || true` read a crash as clean.
+        # Surface includes brain-daemon.sh + bin/*.sh (the live scheduler and
+        # keeper scripts were outside the gate); brain-daemon.sh gets
+        # SC2097/SC2098 excluded for its intentional WORKSPACE="$WORKSPACE"
+        # env-prefix idiom, everything else is checked at -S warning.
         run: |
+          set -uo pipefail
+          shellcheck --version | head -2
           failures=0
-          while IFS= read -r -d "" f; do
-            out=$(shellcheck -S warning "$f" 2>/dev/null || true)
-            if [ -n "$out" ]; then
+          check() {
+            local out rc
+            out=$(shellcheck -S warning "$@" 2>&1); rc=$?
+            if [ "$rc" -gt 1 ]; then
+              echo "shellcheck crashed (rc=$rc) on: $*" >&2
+              echo "$out" >&2
+              failures=$((failures + 1))
+            elif [ "$rc" -eq 1 ]; then
               echo "$out"
               failures=$((failures + 1))
             fi
-          done < <(find core scripts -name "*.sh" -print0; find skills -path "*/scripts/*.sh" -print0; printf "%s\0" install.sh uninstall.sh)
+          }
+          while IFS= read -r -d "" f; do check "$f"; done < <(
+            find core scripts bin -name "*.sh" -print0
+            find skills -path "*/scripts/*.sh" -print0
+            printf "%s\0" install.sh uninstall.sh
+          )
+          out=$(shellcheck -S warning -e SC2097,SC2098 brain-daemon.sh 2>&1); rc=$?
+          if [ "$rc" -ne 0 ]; then echo "$out" >&2; failures=$((failures + 1)); fi
           if [ "$failures" -gt 0 ]; then
-            echo "shellcheck: $failures file(s) with findings" >&2
+            echo "shellcheck: $failures file(s) with findings or crashes" >&2
             exit 1
           fi
           echo "shellcheck: core surface clean"
@@ -208,5 +279,5 @@ jobs:
       # carries the cron that fired). Every other trigger skips this step
       # (skipped steps are shown as such and don't fail the job).
       - name: Deep verify — self-mod sandbox gate against HEAD (weekly)
-        if: github.event_name == 'schedule' && github.event.schedule == '47 4 * * 1'
+        if: (github.event_name == 'schedule' && github.event.schedule == '47 4 * * 1') || inputs.deep_verify
         run: bash scripts/deep-verify.sh

@@ -44,6 +44,7 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.cerebellum;
   const g = (typeof s.globalCalibration === 'number') ? s.globalCalibration : null;
   document.getElementById('globalFill').style.width = g === null ? '0%' : Math.round(g*100) + '%';
@@ -52,7 +53,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const el = document.getElementById('skillList');
   if (s.skills && s.skills.length) {
     s.skills.forEach(sk => {
-      el.innerHTML += `<div class="dim"><span class="dim-icon">🎯</span><span class="dim-name" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${sk.name}">${sk.name}<span class="dim-sub">${sk.reps} reps · smooth ${sk.reps > 1 ? sk.smoothness.toFixed(2) : 'prior ' + sk.smoothness.toFixed(2)} · PE ${typeof sk.predictionError === 'number' ? sk.predictionError.toFixed(2) : ((sk.predictionError && sk.predictionError.value) || 'unmeasured · 0 samples')}</span></span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(sk.precision*100)}%;background:#06b6d4"></div></div><span class="dim-val">${sk.precision.toFixed(2)}</span></div>`;
+      el.innerHTML += `<div class="dim"><span class="dim-icon">🎯</span><span class="dim-name" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(sk.name)}">${esc(sk.name)}<span class="dim-sub">${sk.reps} reps · smooth ${sk.reps > 1 ? sk.smoothness.toFixed(2) : 'prior ' + sk.smoothness.toFixed(2)} · PE ${typeof sk.predictionError === 'number' ? sk.predictionError.toFixed(2) : esc((sk.predictionError && sk.predictionError.value) || 'unmeasured · 0 samples')}</span></span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(sk.precision*100)}%;background:#06b6d4"></div></div><span class="dim-val">${sk.precision.toFixed(2)}</span></div>`;
     });
   } else {
     el.innerHTML = '<div class="empty">No skills tracked yet. Run log-execution.sh</div>';

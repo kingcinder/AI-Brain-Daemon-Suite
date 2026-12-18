@@ -57,6 +57,19 @@ if PATH="$HOME/.atlas-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH" command -
   line "spinal cord (openclaw shim): present on harness PATH"
 else line "spinal cord (openclaw shim): NOT FOUND on harness PATH — WARNING"; warn=1; fi
 # 4d. Spawn queue depth (unacked entries are undrained Atlas turns)
+# Helm queue auth (docs/helm-queue-auth.md): load the 0600 token file into
+# HELM_QUEUE_TOKEN; bootstrap it via the exempt health verb if absent.
+if [ -z "${HELM_QUEUE_TOKEN:-}" ]; then
+  _helm_ws="$WS"
+  if [ ! -f "$_helm_ws/memory/.helm-token" ]; then
+    WORKSPACE="$_helm_ws" BRAIN_WORKSPACE="$_helm_ws" ~/.local/bin/openclaw health >/dev/null 2>&1 || true
+  fi
+  if [ -f "$_helm_ws/memory/.helm-token" ]; then
+    HELM_QUEUE_TOKEN="$(cat "$_helm_ws/memory/.helm-token" 2>/dev/null || true)"
+    export HELM_QUEUE_TOKEN
+  fi
+  unset _helm_ws
+fi
 qd=$(~/.local/bin/openclaw drain:next --limit 200 2>/dev/null | grep -c '' || echo '?')
 line "spawn queue unacked: $qd"
 # 5. Backlogs (existence + age; growth judged across patrols in IMMUNE_STATE.md)

@@ -13,21 +13,27 @@ fail() {
     exit 1
 }
 
+# Safe PATH: system dirs first (runuser lives in /usr/sbin on Debian/
+# Ubuntu); user-writable pkg-root only supplements, never shadows.
+# ATLAS_TRAVERSE_GUARD_BIN_DIR is a test-only override so fixtures can
+# fake id/runuser/setfacl without depending on the caller's PATH; the
+# production keepalive caller never sets it (the env vars above are
+# already trusted the same way). Set before any tool lookup so a
+# caller-supplied PATH cannot shadow system tools.
+PATH="${ATLAS_TRAVERSE_GUARD_BIN_DIR:+$ATLAS_TRAVERSE_GUARD_BIN_DIR:}/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$JB_ROOT/pkg-root/usr/bin"
+export PATH
+
 [ "$(id -u)" = 0 ] || fail "must_run_as_root"
 id "$ATLAS_USER_NAME" >/dev/null 2>&1 || fail "atlas_user_missing"
 [ -d "$HATCH_HOME_ROOT" ] || fail "hatch_home_missing"
 [ -d "$HATCH_HOME_ROOT/.atlas-brain" ] || fail "atlas_brain_home_missing"
 [ -f "$ATLAS_STATE_FILE" ] || fail "workspace_state_missing"
 
-PATH="$JB_ROOT/pkg-root/usr/bin:$PATH"
-export PATH
-if ! command -v setfacl >/dev/null 2>&1; then
-    acl_deb="$(find "$JB_ROOT/pkg-cache" -maxdepth 1 -type f -name 'acl_*.deb' -print -quit 2>/dev/null || true)"
-    [ -n "$acl_deb" ] || fail "setfacl_missing_and_acl_package_unavailable"
-    command -v dpkg >/dev/null 2>&1 || fail "dpkg_missing_for_acl_reinstall"
-    dpkg -i "$acl_deb" >/dev/null 2>&1 || fail "acl_package_reinstall_failed"
-    command -v setfacl >/dev/null 2>&1 || fail "setfacl_unavailable_after_acl_reinstall"
-fi
+# No dpkg install fallback (C7): runuser/setfacl must come from the
+# platform image. Absence fails closed with a named reason instead of
+# surfacing later as a cryptic ACL-restore failure.
+command -v runuser >/dev/null 2>&1 || fail "runuser_missing_provision_util_linux_in_image"
+command -v setfacl >/dev/null 2>&1 || fail "setfacl_missing_provision_acl_package_in_image"
 
 repairs=""
 for path in "$HATCH_HOME_ROOT" "$HATCH_HOME_ROOT/.atlas-brain"; do

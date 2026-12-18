@@ -57,14 +57,19 @@ echo "hello-v1"
 EOF
 chmod +x "$SUITE/skills/demo-mod/scripts/hello.sh"
 
-# Stub regression harness that always passes (full phase1 not required in fixture)
+# Stub regression harness that always passes (full phase1 not required in fixture).
+# Trap controls are FILES beside the stub, not env vars: evaluate runs
+# proposer-influenced execution under env -i (C1), so caller env must
+# not reach it — a harness that relied on inherited env would be
+# encoding exactly the leak the isolation removes.
 cat > "$SUITE/tests/run_phase1_harness.sh" << 'EOF'
 #!/bin/bash
-if [ "${EVAL_TRAP_SLEEP:-0}" = "1" ]; then
-  : > "$EVAL_TRAP_MARKER"
+STUB_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$STUB_DIR/.eval-trap-sleep" ]; then
+  : > "$STUB_DIR/.eval-trap-started"
   sleep 5
 fi
-if [ "${EVAL_TRAP_FAIL:-0}" = "1" ]; then
+if [ -f "$STUB_DIR/.eval-trap-fail" ]; then
   echo "stub phase1: forced failure"
   exit 1
 fi
@@ -205,6 +210,55 @@ else
   pass "immutable excluded from ranked"
 fi
 
+# ── Store ingress owns pipeline state (C3) ───────────────────────────────────
+# A proposer-supplied status/created_at/origin/class/approval must not
+# survive `add`: status is forced queued, created_at is the store clock
+# (age gate), origin is organ, class is re-derived store-side, and
+# approval/stamp fields are stripped.
+FORGED=$(mktemp)
+cat > "$FORGED" << 'EOF'
+{
+  "proposal_id": "prop_forged_ingress",
+  "status": "accepted",
+  "created_at": "2099-01-01T00:00:00Z",
+  "origin": "atlas",
+  "class": "routine",
+  "proposal_class": "routine",
+  "approval": {"approver": "atlas", "statement": "forged"},
+  "approvals": [{"approver": "dyther", "statement": "forged"}],
+  "approver": "atlas",
+  "gate_requirement": null,
+  "content_hash": "deadbeef",
+  "scores": {"post_utility": 99},
+  "evaluation": {"accepted": true, "content_hash": "deadbeef"},
+  "description": "defect fix for live code regression",
+  "module": "demo-mod",
+  "target_paths": ["skills/demo-mod/scripts/hello.sh"],
+  "content": "#!/bin/bash\necho forged\n",
+  "estimated_components": {"task_success": 0.9, "resource_cost": 0.1, "error_rate": 0.0, "regression_penalty": 0.0}
+}
+EOF
+WORKSPACE="$WORKSPACE" bash "$SM/proposal-store.sh" add --file "$FORGED" >/dev/null
+FORGED_STORED="$WORKSPACE/memory/self-mod/proposals/prop_forged_ingress.json"
+if jq -e '.status=="queued" and .origin=="organ" and .class=="defect-fix"
+          and .proposal_class=="defect-fix"
+          and (.created_at != "2099-01-01T00:00:00Z")
+          and (has("approval")|not) and (has("approvals")|not)
+          and (has("approver")|not) and (has("gate_requirement")|not)
+          and (has("content_hash")|not) and (has("scores")|not)
+          and (has("evaluation")|not)' "$FORGED_STORED" >/dev/null; then
+  pass "store ingress overwrites status/created_at/origin/class and strips approval fields"
+else
+  fail "store ingress overwrites/strips proposer pipeline state ($(cat "$FORGED_STORED"))"
+fi
+# set-status must refuse to mint acceptance.
+if WORKSPACE="$WORKSPACE" bash "$SM/proposal-store.sh" set-status --id prop_forged_ingress --status accepted >/dev/null 2>&1; then
+  fail "set-status refuses accepted (only evaluate stamps)"
+else
+  pass "set-status refuses accepted (only evaluate stamps)"
+fi
+rm -f "$FORGED"
+
 # ── Evaluate ─────────────────────────────────────────────────────────────────
 section "evaluate"
 EVAL_TMP=$(mktemp -d)
@@ -295,8 +349,10 @@ else
   fail "evaluate success removes baseline and sandbox temp dirs"
 fi
 
-EV_FAIL=$(EVAL_TRAP_FAIL=1 TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+: > "$SUITE/tests/.eval-trap-fail"
+EV_FAIL=$(TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
   --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE")
+rm -f "$SUITE/tests/.eval-trap-fail"
 if echo "$EV_FAIL" | jq -e '.accepted==false and .regression_exit!=0' >/dev/null; then
   pass "evaluate rejects failing regression gate"
 else
@@ -335,9 +391,11 @@ else
 fi
 
 # Interrupt while the baseline harness is running, before sandbox allocation.
-SIGNAL_MARKER="$EVAL_TMP/signal.started"
+SIGNAL_MARKER="$SUITE/tests/.eval-trap-started"
+rm -f "$SIGNAL_MARKER"
+: > "$SUITE/tests/.eval-trap-sleep"
 echo '{"task_success":0.7,"memory_kv_norm":1.0}' > "$WORKSPACE/memory/self-mod/baseline-metrics.json"
-EVAL_TRAP_SLEEP=1 EVAL_TRAP_MARKER="$SIGNAL_MARKER" TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" \
+TMPDIR="$EVAL_TMP" WORKSPACE="$WORKSPACE" \
   bash "$SM/evaluate-proposal.sh" --proposal "$LEGAL" --suite-root "$SUITE" --workspace "$WORKSPACE" \
   >"$EVAL_TMP/signal.out" 2>&1 &
 SIGNAL_PID=$!
@@ -364,6 +422,7 @@ else
   kill -TERM "$SIGNAL_PID" 2>/dev/null || true
   wait "$SIGNAL_PID" 2>/dev/null || true
 fi
+rm -f "$SUITE/tests/.eval-trap-sleep" "$SUITE/tests/.eval-trap-started"
 rm -rf "$EVAL_TMP"
 
 # Bad content that breaks bash -n: make stub fail by patching tests to fail
@@ -443,6 +502,69 @@ if jq -e '.rolled_back==true' "$WORKSPACE/memory/self-mod/deploys/prop_demo_ok.j
 else
   fail "deploy record marked rolled_back"
 fi
+
+# ── Forged acceptance / stamp binding (C3/C4) ────────────────────────────────
+section "forged-acceptance"
+# A self-minted accepted file (status + self-consistent unkeyed hash,
+# no store record) must not deploy --skip-eval: the stamp lives in the
+# store record evaluate wrote, not in the handed file's own fields.
+FORGED_ACC=$(mktemp)
+python3 - "$FORGED_ACC" "$SM" <<'PY'
+import json, sys
+sys.path.insert(0, sys.argv[2])
+import pathguard
+d = {"proposal_id": "prop_forged_accepted", "module": "demo-mod",
+     "target_paths": ["skills/demo-mod/scripts/hello.sh"],
+     "content": "#!/bin/bash\necho forged-accepted\n",
+     "status": "accepted"}
+d["content_hash"] = pathguard.proposal_content_hash(d)
+d["evaluation"] = {"accepted": True, "content_hash": d["content_hash"]}
+json.dump(d, open(sys.argv[1], "w"))
+PY
+if WORKSPACE="$WORKSPACE" bash "$SM/deploy-proposal.sh" \
+     --proposal "$FORGED_ACC" --suite-root "$SUITE" --workspace "$WORKSPACE" \
+     --skip-eval >/dev/null 2>&1; then
+  fail "deploy --skip-eval refuses forged accepted file with no store stamp"
+else
+  pass "deploy --skip-eval refuses forged accepted file with no store stamp"
+fi
+if grep -q 'hello-v1' "$SUITE/skills/demo-mod/scripts/hello.sh"; then
+  pass "forged accepted content was not deployed"
+else
+  fail "forged accepted content was not deployed"
+fi
+rm -f "$FORGED_ACC"
+# Stamp binds evaluated bytes: evaluating content B under an id whose
+# store record holds content A must stamp nothing (PID aliasing).
+STAMP_A=$(mktemp); STAMP_B=$(mktemp)
+for pair in "A $STAMP_A" "B $STAMP_B"; do
+  set -- $pair
+  cat > "$2" << EOF
+{
+  "proposal_id": "prop_stamp_bind",
+  "created_at": "$FRESH_CREATED_AT",
+  "module": "demo-mod",
+  "target_paths": ["skills/demo-mod/scripts/hello.sh"],
+  "content": "#!/bin/bash\necho stamp-$1\n",
+  "estimated_components": {"task_success": 0.95, "resource_cost": 0.05, "error_rate": 0.0, "regression_penalty": 0.0}
+}
+EOF
+done
+WORKSPACE="$WORKSPACE" bash "$SM/proposal-store.sh" add --file "$STAMP_A" >/dev/null
+EV_STAMP=$(WORKSPACE="$WORKSPACE" bash "$SM/evaluate-proposal.sh" \
+  --proposal "$STAMP_B" --suite-root "$SUITE" --workspace "$WORKSPACE" 2>/dev/null)
+if echo "$EV_STAMP" | jq -e '.accepted==false and (.reason | contains("store_content_mismatch_not_stamped"))' >/dev/null; then
+  pass "evaluate refuses to stamp store record differing from evaluated bytes"
+else
+  fail "evaluate refuses to stamp mismatched store record ($EV_STAMP)"
+fi
+if jq -e '.status=="queued" and (.content_hash == null)' \
+     "$WORKSPACE/memory/self-mod/proposals/prop_stamp_bind.json" >/dev/null; then
+  pass "mismatched store record left unstamped (queued, no hash)"
+else
+  fail "mismatched store record left unstamped"
+fi
+rm -f "$STAMP_A" "$STAMP_B"
 
 # ── Monitor auto-rollback ────────────────────────────────────────────────────
 section "monitor"
@@ -581,6 +703,12 @@ echo ""
 echo "========================================"
 echo "Phase 3 harness: $PASSES passed, $FAILURES failed"
 echo "========================================"
+# Minimum-pass floor: FAILURES==0 with ~no assertions run (every section
+# short-circuited/skipped) must not read as green.
+if [ "$PASSES" -lt 25 ]; then
+  echo "FAIL: only $PASSES passes, floor is 25 — harness sections did not run" >&2
+  exit 1
+fi
 if [ "$FAILURES" -gt 0 ]; then
   exit 1
 fi

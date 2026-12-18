@@ -181,11 +181,12 @@ printf '%s\n' "$LINE" >> "$MEM/heartbeat-pulse.log"
 # pulse; delivery outcomes land in the delivery log as before.
 {
   export WORKSPACE
+  export BRAIN_DASHBOARD_DEFER_BUILD=1
   for g in "$SKILLS_DIR"/*/scripts/generate-dashboard.sh; do
-    [ -f "$g" ] && bash "$g" >/dev/null 2>&1
+    [ -f "$g" ] && timeout 60 bash "$g" >/dev/null 2>&1
   done
   [ -f "$SKILLS_DIR/heartbeat-memory/scripts/dashboard-builder.sh" ] && \
-    bash "$SKILLS_DIR/heartbeat-memory/scripts/dashboard-builder.sh" >/dev/null 2>&1
+    timeout 120 bash "$SKILLS_DIR/heartbeat-memory/scripts/dashboard-builder.sh" --force >/dev/null 2>&1
   [ -x "$HOME/.atlas-brain/bin/helm-telemetry-deliver.py" ] && \
     "$HOME/.atlas-brain/bin/helm-telemetry-deliver.py" >> "$HOME/.atlas-brain/logs/helm-telemetry-delivery.log" 2>&1
 } || true

@@ -70,6 +70,7 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.executive || {};
   const load = (typeof s.E === 'number') ? s.E : null;
   const fill = document.getElementById('execLoadFill');
@@ -85,7 +86,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const pl = document.getElementById('execProposals');
   if (pl) {
     if (s.latestProposal) {
-      pl.innerHTML = '<div class="list-item"><div class="list-text">' + s.latestProposal + '<div class="list-sub">' + num(s.proposalCount) + ' proposals on file</div></div></div>';
+      pl.innerHTML = '<div class="list-item"><div class="list-text">' + esc(s.latestProposal) + '<div class="list-sub">' + num(s.proposalCount) + ' proposals on file</div></div></div>';
     } else {
       pl.innerHTML = '<div class="empty">No goal proposals yet. Run the executive cycle.</div>';
     }

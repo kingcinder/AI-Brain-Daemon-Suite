@@ -210,12 +210,24 @@ class SafetyKernelTest(unittest.TestCase):
                   "core/runtime/RUNTIME_CONTRACT.md",
                   "core/runtime/schedule.py",
                   "core/runtime/self_mod/pipeline.py",
-                  "skills/prefrontal-cortex-memory/scripts/decide.sh"):
+                  "skills/prefrontal-cortex-memory/scripts/decide.sh",
+                  # C14/C16 hardening: root daemon/kernel, CI, operator
+                  # scripts, validator, verification entry points.
+                  "deep-brain-kernel.py",
+                  "brain-daemon.sh",
+                  "install.sh",
+                  ".github/workflows/ci.yml",
+                  "bin/helm-keeper",
+                  "scripts/ci-gate.sh",
+                  "core/schema/validate-manifest.sh",
+                  "core/executive/run-executive-cycle.sh",
+                  "skills/self-mod-runner/scripts/proposal-cycle-tick.sh",
+                  "skills/verification-memory/scripts/run-declared-tests.sh"):
             self.assertTrue(self.rt.check_immutable(p), p)
         for p in ("skills/hippocampus-memory/scripts/reflect.sh",
                   "core/runtime/jobs/weekly_reflection.py",
-                  "core/runtime/adapters/atlas.py",
-                  "deep-brain-kernel.py"):
+                  "core/runtime/adapters/atlas.py"):
+            # Root-anchored scripts/* must not swallow skills/*/scripts/*.
             self.assertFalse(self.rt.check_immutable(p), p)
 
     def test_immutable_alias_spellings_and_gate(self):

@@ -41,14 +41,17 @@ LEASE="$LEASE_DIR/$NAME.json"
 LOCK="$LEASE_DIR/.leases.lock"
 
 boot_id() { cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo "unknown"; }
+# Stored/arg pids are data: only a bounded positive integer may reach
+# kill -0 (option/process-group injection: -1, 0) or a /proc path.
+_is_pid() { [[ ${1:-} =~ ^[1-9][0-9]{0,9}$ ]]; }
 start_time() { awk '{print $22}' "/proc/$1/stat" 2>/dev/null || echo ""; }
 
 holder_live() {
   # $1 = lease file. Returns 0 if the recorded holder is genuinely alive.
   [[ -f "$1" ]] || return 1
   local hpid hstart hboot
-  hpid=$(jq -r '.pid // empty' "$1" 2>/dev/null) || return 1
-  [[ -n "$hpid" ]] || return 1
+  hpid=$(jq -r 'if (.pid|type)=="number" then (.pid|floor) else empty end' "$1" 2>/dev/null) || return 1
+  _is_pid "$hpid" || return 1
   kill -0 "$hpid" 2>/dev/null || return 1
   hstart=$(jq -r '.proc_start // empty' "$1" 2>/dev/null || echo "")
   hboot=$(jq -r '.boot_id // empty' "$1" 2>/dev/null || echo "")
@@ -62,7 +65,7 @@ flock 201
 
 case "$ACTION" in
   acquire)
-    [[ -n "$PID" ]] || { echo "lease.sh: --pid required" >&2; exit 2; }
+    _is_pid "$PID" || { echo "lease.sh: --pid must be a positive integer" >&2; exit 2; }
     if holder_live "$LEASE"; then
       HPID=$(jq -r '.pid' "$LEASE")
       echo "lease refused: '$NAME' already held by live pid $HPID" >&2

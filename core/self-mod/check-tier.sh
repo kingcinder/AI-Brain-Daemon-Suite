@@ -20,18 +20,52 @@ AUTO_STATE="$WORKSPACE/memory/self-mod/autonomy-state.json"
 
 PROMOTE=0
 DEMOTE=0
+SIGN_STATE=0
 REASON=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --workspace) WORKSPACE="$2"; STATE_FILE="$WORKSPACE/memory/self-mod/autonomy-tiers-state.json"; GRAD_FILE="$WORKSPACE/memory/self-mod/graduation-streak.json"; AUTO_STATE="$WORKSPACE/memory/self-mod/autonomy-state.json"; shift 2 ;;
     --promote) PROMOTE=1; shift ;;
     --demote) DEMOTE=1; shift ;;
+    --sign-state) SIGN_STATE=1; shift ;;
     --reason) REASON="$2"; shift 2 ;;
     *) echo "check-tier: unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
-# Initialize tier state if missing
+# HMAC-signed tier state (C17): memory/self-mod/.autonomy-key (0600,
+# O_EXCL) keys an HMAC-SHA256 over the canonical state JSON (minus the
+# "sig" field). Unsigned or badly-signed state is CLAMPED to tier 0 and
+# cannot promote; --sign-state is the operator re-signing path after a
+# hand edit. Kill-switch also blocks promotion.
+sign_tier_state() {
+  python3 - "$STATE_FILE" "$WORKSPACE/memory/self-mod/.autonomy-key" <<'PYEOF'
+import hashlib, hmac, json, os, secrets, sys
+state_path, key_path = sys.argv[1], sys.argv[2]
+os.makedirs(os.path.dirname(key_path), exist_ok=True)
+try:
+    fd = os.open(key_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    key = secrets.token_hex(32)
+    os.write(fd, (key + "\n").encode()); os.fsync(fd); os.close(fd)
+except FileExistsError:
+    if os.path.islink(key_path):
+        sys.exit("check-tier: autonomy key is a symlink; refusing")
+    key = open(key_path).read().strip()
+    if len(key) < 32:
+        sys.exit("check-tier: autonomy key empty/short; refusing")
+    os.chmod(key_path, 0o600)
+state = json.load(open(state_path))
+state.pop("sig", None)
+canonical = json.dumps(state, sort_keys=True, separators=(",", ":")).encode()
+state["sig"] = hmac.new(key.encode(), canonical, hashlib.sha256).hexdigest()
+tmp = state_path + ".tmp"
+with open(tmp, "w") as fh:
+    json.dump(state, fh, indent=2); fh.write("\n")
+os.rename(tmp, state_path)
+PYEOF
+}
+
+# Initialize tier state if missing (signed at birth)
 if [ ! -f "$STATE_FILE" ]; then
   mkdir -p "$(dirname "$STATE_FILE")"
   jq -nc '{
@@ -44,10 +78,17 @@ if [ ! -f "$STATE_FILE" ]; then
     daemon_healthy_days: 0,
     graduation_evaluated_at: null
   }' > "$STATE_FILE"
+  sign_tier_state
 fi
 
-RESULT_JSON=$(python3 - "$TIERS_FILE" "$STATE_FILE" "$GRAD_FILE" "$AUTO_STATE" <<'PYEOF'
-import json, sys
+if [ "$SIGN_STATE" -eq 1 ]; then
+  sign_tier_state
+  echo "check-tier: tier state signed"
+  exit 0
+fi
+
+RESULT_JSON=$(python3 - "$TIERS_FILE" "$STATE_FILE" "$GRAD_FILE" "$AUTO_STATE" "$WORKSPACE" <<'PYEOF'
+import hashlib, hmac, json, os, sys
 from pathlib import Path
 
 tiers_file = Path(sys.argv[1])
@@ -81,7 +122,33 @@ if auto_file.exists():
     except Exception:
         pass
 
+# Verify HMAC; unsigned/forged tier state clamps to tier 0 (supervised).
+state_signed = False
+try:
+    _key = open(os.path.join(sys.argv[5], "memory", "self-mod",
+                             ".autonomy-key")).read().strip()
+    _unsigned = {k: v for k, v in state.items() if k != "sig"}
+    _canonical = json.dumps(_unsigned, sort_keys=True,
+                            separators=(",", ":")).encode()
+    _expected = hmac.new(_key.encode(), _canonical,
+                         hashlib.sha256).hexdigest()
+    state_signed = len(_key) >= 32 and hmac.compare_digest(
+        str(state.get("sig", "")), _expected)
+except Exception:
+    state_signed = False
+# Both kill-switch locations honored (docs/helm-queue-auth.md).
+kill_switch = os.path.exists(
+    os.environ.get("BRAIN_KILL_SWITCH_FILE")
+    or os.path.join(sys.argv[5], "memory", "KILL_SWITCH")) or os.path.exists(
+    os.environ.get("AIBRAIN_KILL_SWITCH_FILE")
+    or os.path.expanduser("~/.atlas-brain/KILL_SWITCH"))
 current_tier = state.get("current_tier", 0)
+if not isinstance(current_tier, int) or isinstance(current_tier, bool) \
+        or current_tier < 0:
+    current_tier = 0
+    state_signed = False
+if not state_signed and current_tier > 0:
+    current_tier = 0
 current_tier_str = str(current_tier)
 
 def check_criteria(state, criteria):
@@ -147,6 +214,12 @@ if next_tier in tiers and current_tier_str in tiers:
     # promotion checks the CURRENT tier's criteria, not the next tier's.
     criteria = tiers[current_tier_str]["graduation_criteria"]
     promotion_eligible, promotion_reasons = check_criteria(state, criteria)
+    if promotion_eligible and not state_signed:
+        promotion_eligible = False
+        promotion_reasons = promotion_reasons + ["unsigned_tier_state"]
+    if kill_switch:
+        promotion_eligible = False
+        promotion_reasons = promotion_reasons + ["kill_switch_active"]
 
 # Check if current tier should be demoted (criteria no longer met)
 demotion_needed = False
@@ -181,6 +254,8 @@ result = {
         "verification_pass_rate": state.get("verification_pass_rate", 0.0),
         "daemon_healthy_days": state.get("daemon_healthy_days", 0)
     },
+    "state_signed": state_signed,
+    "kill_switch": kill_switch,
     "allowed_actions": tiers.get(current_tier_str, {}).get("allowed_actions", []),
     "blocked_actions": tiers.get(current_tier_str, {}).get("blocked_actions", [])
 }
@@ -193,6 +268,11 @@ PYEOF
 # When --promote or --demote is passed, update the tier state and write a
 # provenance event so the live tier history becomes an auditable record.
 PROVENANCE_SH="$SELF_DIR/../provenance/log-provenance.sh"
+if [ "$PROMOTE" -eq 1 ] && { [ -e "${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}" ] || [ -e "${AIBRAIN_KILL_SWITCH_FILE:-$HOME/.atlas-brain/KILL_SWITCH}" ]; }; then
+  printf '%s\n' "$RESULT_JSON"
+  echo "check-tier: KILL_SWITCH active; promotion refused" >&2
+  exit 1
+fi
 if [ "$PROMOTE" -eq 1 ]; then
   # --promote is gated on computed eligibility; it was previously
   # unconditional (promoted with 0 clean / 99 rollbacks / 0.0 pass).
@@ -205,18 +285,25 @@ if [ "$PROMOTE" -eq 1 ]; then
   fi
 fi
 if [ "$PROMOTE" -eq 1 ] || [ "$DEMOTE" -eq 1 ]; then
-  CURRENT=$(jq -r '.current_tier' "$STATE_FILE" 2>/dev/null || echo 0)
+  # Base the change on the verified/clamped tier in RESULT_JSON, never
+  # the raw state file (unsigned/forged state clamps to 0 there).
+  CURRENT=$(printf '%s' "$RESULT_JSON" | jq -r 'if (.current_tier | type) == "number" then (.current_tier | floor) else empty end' 2>/dev/null || true)
+  # Tier reaches bash arithmetic below: bounded uint or refuse.
+  if ! [[ "$CURRENT" =~ ^[0-9]{1,9}$ ]]; then
+    echo "check-tier: corrupt current_tier in state; refusing tier change" >&2
+    exit 1
+  fi
   if [ "$PROMOTE" -eq 1 ]; then
-    NEW_TIER=$((CURRENT + 1))
+    NEW_TIER=$((10#$CURRENT + 1))
     ACTION="promote"
   else
-    NEW_TIER=$((CURRENT - 1))
+    NEW_TIER=$((10#$CURRENT - 1))
     [ "$NEW_TIER" -lt 0 ] && NEW_TIER=0
     ACTION="demote"
   fi
 
   # Validate new tier exists in autonomy-tiers.json
-  TIER_NAME=$(jq -r ".tiers[\"$NEW_TIER\"].name // empty" "$TIERS_FILE" 2>/dev/null)
+  TIER_NAME=$(jq -r --arg t "$NEW_TIER" '.tiers[$t].name // empty' "$TIERS_FILE" 2>/dev/null)
   if [ -z "$TIER_NAME" ]; then
     echo "check-tier: cannot $ACTION to tier $NEW_TIER — not defined in autonomy-tiers.json" >&2
     exit 1
@@ -227,6 +314,7 @@ if [ "$PROMOTE" -eq 1 ] || [ "$DEMOTE" -eq 1 ]; then
   jq --argjson tier "$NEW_TIER" --arg ts "$NOW" \
     '.current_tier = $tier | .tier_achieved_at = $ts | .graduation_evaluated_at = $ts' \
     "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+  sign_tier_state
 
   # Write provenance event if log-provenance.sh is available
   if [ -x "$PROVENANCE_SH" ]; then

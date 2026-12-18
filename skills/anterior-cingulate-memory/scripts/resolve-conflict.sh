@@ -78,11 +78,17 @@ resolve_one() {
     return 1
   fi
 
-  INTENSITY=$(jq --arg id "$ID" '.activeConflicts[$id].intensity' "$STATE_FILE")
+  INTENSITY=$(jq --arg id "$ID" 'if (.activeConflicts[$id].intensity | type) == "number" then .activeConflicts[$id].intensity else empty end' "$STATE_FILE")
   TYPE=$(jq -r --arg id "$ID" '.activeConflicts[$id].type' "$STATE_FILE")
 
-  CURRENT_LOAD=$(jq -r '.conflictLoad' "$STATE_FILE")
-  BASELINE=$(jq -r '.baseline.conflictLoad' "$STATE_FILE")
+  CURRENT_LOAD=$(jq -r 'if (.conflictLoad | type) == "number" then .conflictLoad else empty end' "$STATE_FILE")
+  BASELINE=$(jq -r 'if (.baseline.conflictLoad | type) == "number" then .baseline.conflictLoad else empty end' "$STATE_FILE")
+  # Stored numerics reach bc below: validate, fail closed on corrupt state.
+  _is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+  if ! _is_bc_num "$INTENSITY" || ! _is_bc_num "$CURRENT_LOAD" || ! _is_bc_num "$BASELINE"; then
+    echo "resolve-conflict: non-numeric intensity/load/baseline in state; refusing" >&2
+    return 1
+  fi
   REDUCTION=$(echo "$INTENSITY * 0.10" | bc -l)
   NEW_LOAD=$(echo "if ($CURRENT_LOAD - $REDUCTION < $BASELINE) $BASELINE else ($CURRENT_LOAD - $REDUCTION)" | bc -l)
   NEW_LOAD=$(printf "%.4f" "$NEW_LOAD")

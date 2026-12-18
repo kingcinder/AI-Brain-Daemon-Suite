@@ -29,17 +29,30 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Stored-state numerics are data, never code: validate at read, pass via
+# argv; invalid ranking config falls back to the documented defaults.
+_is_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$ ]]; }
+_is_uint() { [[ ${1:-} =~ ^[0-9]{1,9}$ ]]; }
+_num_or() { if _is_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
 THRESH="$SELF_DIR/thresholds.json"
 if [ -z "$TOP_K" ]; then
   TOP_K=$(jq -r '.ranking.top_k // 3' "$THRESH" 2>/dev/null || echo 3)
 fi
+_is_uint "$TOP_K" || TOP_K=3
 MIN_U=$(jq -r '.ranking.min_pre_utility // -1' "$THRESH" 2>/dev/null || echo -1)
+MIN_U=$(_num_or "$MIN_U" -1)
 
 # Store-list ids become proposals/<id>.json paths; skip traversal spellings.
 valid_pid() {
   PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
     'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
 }
+# Rank flock (C11): ranking mutates proposal status/scores in place;
+# parallel ranks (or rank vs evaluate stamp) lost each other's writes.
+mkdir -p "$WORKSPACE/memory/self-mod"
+exec 9>>"$WORKSPACE/memory/self-mod/.rank.lock"
+flock -w 30 9 || { echo "rank-candidates: lock timeout" >&2; exit 1; }
 SCORE="$ROOT/core/utility/score-utility.sh"
 CHECK="$SELF_DIR/check-target.sh"
 STORE_SH="$SELF_DIR/proposal-store.sh"
@@ -75,11 +88,14 @@ for f in "${PATHS[@]:-}"; do
       WORKSPACE="$WORKSPACE" bash "$STORE_SH" set-status --id "$pid" --status rejected >/dev/null || true
       # annotate reason
       python3 - "$f" "$CK_FILE" <<'PY'
-import json,sys
+import json,sys,os,tempfile
 from pathlib import Path
 p=Path(sys.argv[1]); c=json.loads(Path(sys.argv[2]).read_text())
 d=json.loads(p.read_text()); d["status"]="rejected"; d["reject_reason"]=c.get("rejected")
-p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
+_fd,_tmp=tempfile.mkstemp(dir=str(p.parent),prefix=".rank.",suffix=".tmp")
+with os.fdopen(_fd,"w") as _f:
+    _f.write(json.dumps(d,indent=2,sort_keys=True)+"\n"); _f.flush(); os.fsync(_f.fileno())
+os.replace(_tmp,p)
 PY
     fi
     rm -f "$CK_FILE"
@@ -94,7 +110,10 @@ d=json.loads(open(sys.argv[1]).read())
 c=d.get("estimated_components") or d.get("components") or {}
 def g(k, default):
     v=c.get(k)
-    return float(v) if v is not None else default
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return default
+    import math
+    return float(v) if math.isfinite(v) else default
 # Defaults: mildly optimistic pre-rank so ranking differentiates on estimates
 print(g("task_success", 0.6), g("resource_cost", 0.25), g("error_rate", 0.15), g("regression_penalty", 0.05))
 PY
@@ -159,19 +178,26 @@ except Exception:
     print(0); sys.exit(0)
 per_skill = data.get("per_skill", {})
 prec = per_skill.get(mod, {}).get("precision", 0.5)
+if isinstance(prec, bool) or not isinstance(prec, (int, float)):
+    prec = 0.5
 # Low precision (< 0.3) → small boost to fix imprecise modules
 print(0.08 if prec < 0.3 else (0.04 if prec < 0.5 else 0))
 PYC
   )
   fi
 
-  # Apply boosts to U (clamped at 1.0)
-  BOOST=$(python3 -c "print(min(1.0, float('$U') + $VERIFY_BOOST + $ACC_BOOST + $CAL_BOOST))")
+  # Apply boosts to U (clamped at 1.0). Every operand is validated and
+  # passed via argv; a non-numeric score/boost contributes 0, never code.
+  U=$(_num_or "$U" 0)
+  VERIFY_BOOST=$(_num_or "$VERIFY_BOOST" 0)
+  ACC_BOOST=$(_num_or "$ACC_BOOST" 0)
+  CAL_BOOST=$(_num_or "$CAL_BOOST" 0)
+  BOOST=$(python3 -c 'import sys; print(min(1.0, sum(float(v) for v in sys.argv[1:5])))' "$U" "$VERIFY_BOOST" "$ACC_BOOST" "$CAL_BOOST")
   U="$BOOST"
 
   # Persist pre scores (silent — stdout must remain JSON-only for the ranker)
   python3 - "$f" "$SCORE_JSON" <<'PY'
-import json,sys
+import json,sys,os,tempfile
 from pathlib import Path
 p=Path(sys.argv[1]); s=json.loads(sys.argv[2])
 d=json.loads(p.read_text())
@@ -179,7 +205,10 @@ d.setdefault("scores",{})
 d["scores"]["pre_utility"]=s.get("U")
 d["scores"]["pre_components"]=s.get("components")
 d["status"]="ranked"
-p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
+_fd,_tmp=tempfile.mkstemp(dir=str(p.parent),prefix=".rank.",suffix=".tmp")
+with os.fdopen(_fd,"w") as _f:
+    _f.write(json.dumps(d,indent=2,sort_keys=True)+"\n"); _f.flush(); os.fsync(_f.fileno())
+os.replace(_tmp,p)
 PY
 
   # Compact score JSON for --argjson
@@ -193,15 +222,17 @@ PY
 done
 
 # Sort and top-k, filter min U
-RESULT=$(echo "$RANKED_JSON" | python3 -c "
-import json,sys
+RESULT=$(echo "$RANKED_JSON" | python3 -c '
+import json, math, sys
 rows=json.load(sys.stdin)
-min_u=float('$MIN_U')
-top_k=int('$TOP_K')
-import math
-rows=[r for r in rows if math.isfinite(float(r.get('pre_utility', -999))) and float(r.get('pre_utility', -999)) >= min_u]
-rows.sort(key=lambda r: float(r.get('pre_utility', -999)), reverse=True)
-print(json.dumps({'top_k': top_k, 'count': len(rows), 'ranked': rows[:top_k]}, indent=2))
-")
+min_u=float(sys.argv[1])
+top_k=int(sys.argv[2])
+def util(r):
+    v=r.get("pre_utility", -999)
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else -999.0
+rows=[r for r in rows if util(r) >= min_u]
+rows.sort(key=util, reverse=True)
+print(json.dumps({"top_k": top_k, "count": len(rows), "ranked": rows[:top_k]}, indent=2))
+' "$MIN_U" "$TOP_K")
 
 echo "$RESULT"

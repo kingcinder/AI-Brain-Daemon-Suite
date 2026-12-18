@@ -57,3 +57,29 @@ logs/
 .serpent-circle/
 HIPPOCAMPUS_CORE.md
 .pytest_cache/
+
+# Secret/state gaps (pen-test 2026-12-18, C8): runtime state and credential
+# shapes the code generates outside memory/ must never be swept into a
+# commit by `git add -A` on the live host. Tracked files are unaffected.
+.envrc
+credentials.json
+auth.json
+*.token
+*.keystore
+cookies.txt
+session.json
+verification-state.json
+*-state.json
+*-ledger.jsonl
+signals.jsonl
+brain-signals.jsonl
+dashboard.html
+*_STATE.md
+*.db
+*.sqlite
+*.ckpt
+node_modules/
+coverage.xml
+.hypothesis/
+*.orig
+*.rej

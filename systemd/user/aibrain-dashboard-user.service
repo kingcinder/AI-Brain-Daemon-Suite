@@ -1,7 +1,7 @@
-# aibrain-dashboard.service — optional systemd --user unit for the Brain
+# aibrain-dashboard-user.service — optional systemd --user unit for the Brain
 # Dashboard GUI serve mode (scripts/serve-dashboard.sh → scripts/dashboard-server.py).
 #
-# Unlike aibrain.service (the daemon), this unit is OPTIONAL: the suite's
+# Unlike aibrain-kernel.service (the daemon), this unit is OPTIONAL: the suite's
 # dashboard is also served on demand via:
 #     bash scripts/serve-dashboard.sh start
 #     bash scripts/serve-dashboard.sh stop
@@ -15,17 +15,17 @@
 #
 #   2. Copy this file into place:
 #        mkdir -p ~/.config/systemd/user
-#        cp aibrain-dashboard.service ~/.config/systemd/user/aibrain-dashboard.service
+#        cp aibrain-dashboard-user.service ~/.config/systemd/user/aibrain-dashboard-user.service
 #
 #   3. Edit the Environment=/ExecStart lines below if your workspace isn't
-#      the default (same gotcha as aibrain.service — systemd --user does NOT
+#      the default (same gotcha as aibrain-kernel.service — systemd --user does NOT
 #      inherit your shell's environment), then:
 #        systemctl --user daemon-reload
-#        systemctl --user enable --now aibrain-dashboard.service
+#        systemctl --user enable --now aibrain-dashboard-user.service
 #
 #   4. Verify:
-#        systemctl --user status aibrain-dashboard.service
-#        journalctl --user -u aibrain-dashboard.service -f
+#        systemctl --user status aibrain-dashboard-user.service
+#        journalctl --user -u aibrain-dashboard-user.service -f
 #        curl -s http://127.0.0.1:8123/brain-dashboard.html | head -5
 #
 # GOTCHAS:
@@ -42,20 +42,42 @@
 #       (ensure_dashboard), so a missing file self-heals on start.
 
 [Unit]
-Description=AI Brain Suite Brain Dashboard GUI (auto-refresh serve mode)
+Description=AI Brain dashboard GUI (--user, optional)
 Documentation=file:README.md
 After=network-online.target
 
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
 [Service]
 Type=simple
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=%h
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+CPUQuota=100%
+TasksMax=512
+LimitNOFILE=4096
+KillMode=control-group
+TimeoutStopSec=30
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=1000
+MemoryMax=1G
+MemorySwapMax=0
 
-# Same WORKSPACE gotcha as aibrain.service — systemd --user doesn't inherit
+# Same WORKSPACE gotcha as aibrain-kernel.service — systemd --user doesn't inherit
 # your shell env. Adjust if your workspace isn't the default.
 Environment=WORKSPACE=%h/.hermes/workspace
 Environment=DASHBOARD_PORT=8123
 Environment=DASHBOARD_HOST=127.0.0.1
 Environment=DASHBOARD_REFRESH_SECONDS=5
-Environment=PATH=/usr/bin:/bin:/usr/local/bin:%h/.local/bin
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:%h/.local/bin
 
 ExecStart=%h/.hermes/workspace/scripts/serve-dashboard.sh foreground
 

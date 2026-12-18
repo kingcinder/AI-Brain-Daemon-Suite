@@ -23,6 +23,11 @@ fi
 
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
+# Stored-state numerics are data, never bc program text: validate as
+# plain decimals at read; invalid values fall back to the neutral default.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+_num_or() { if _is_bc_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
 
 if [ ! -f "$STATE_FILE" ]; then
     echo "❌ No emotional state found"
@@ -45,6 +50,10 @@ anticipation=$(echo "$STATE" | jq -r '.dimensions.anticipation // 0')
 recent_label=$(echo "$STATE" | jq -r '.recentEmotions[-1].label // "none"')
 recent_intensity=$(echo "$STATE" | jq -r '.recentEmotions[-1].intensity // 0')
 recent_trigger=$(echo "$STATE" | jq -r '.recentEmotions[-1].trigger // ""')
+valence=$(_num_or "$valence" 0); arousal=$(_num_or "$arousal" 0.3)
+connection=$(_num_or "$connection" 0.4); curiosity=$(_num_or "$curiosity" 0.5)
+energy=$(_num_or "$energy" 0.5); trust=$(_num_or "$trust" 0.5)
+anticipation=$(_num_or "$anticipation" 0); recent_intensity=$(_num_or "$recent_intensity" 0)
 
 # Bar function
 bar() {
@@ -55,9 +64,12 @@ bar() {
     
     # Normalize to 0-1
     local normalized
+    value=$(_num_or "$value" 0); min=$(_num_or "$min" 0); max=$(_num_or "$max" 1)
     normalized=$(echo "scale=2; ($value - $min) / ($max - $min)" | bc)
+    normalized=$(_num_or "$normalized" 0)
     local filled
     filled=$(echo "scale=0; $normalized * $width / 1" | bc)
+    [[ "$filled" =~ ^-?[0-9]+$ ]] || filled=0
     
     # Ensure filled is within bounds
     [ "$filled" -lt 0 ] && filled=0
@@ -77,9 +89,12 @@ mood_emoji() {
     local a=$2
     
     local vi
+    v=$(_num_or "$v" 0); a=$(_num_or "$a" 0)
     vi=$(echo "$v * 100" | bc | cut -d. -f1)
     local ai
     ai=$(echo "$a * 100" | bc | cut -d. -f1)
+    [[ "$vi" =~ ^-?[0-9]+$ ]] || vi=0
+    [[ "$ai" =~ ^-?[0-9]+$ ]] || ai=0
     
     if [ "$vi" -gt 60 ] && [ "$ai" -gt 60 ]; then echo "😄"
     elif [ "$vi" -gt 60 ] && [ "$ai" -le 40 ]; then echo "😌"

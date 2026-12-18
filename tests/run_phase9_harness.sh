@@ -2,19 +2,22 @@
 # run_phase9_harness.sh — ROADMAP M8 regression harness, M9 contract (2026-11-13).
 #
 # M8 made the M7 autonomy contract a real control consumed by
-# run-pipeline.sh --autonomy-gate. M9 (Dither's order, 2026-11-13) moved the
-# approval gate from the human to Atlas: the autonomy mode and graduation
+# run-pipeline.sh --autonomy-gate. M9 (Dither's order, 2026-11-13) removed
+# the human approval gate: the autonomy mode and graduation
 # review_mode are still computed and recorded in the run summary as
 # evidence, but neither can block a deploy, defer a run, or queue a
-# proposal for human approval.
+# proposal for human approval. Trust-chain fix (C3): the pipeline must
+# not stamp an approver for its own deploy decision — provenance records
+# approver:null / approval:"none_recorded", never approver:"atlas".
 #
 # Covers:
 #   * auto_mode + full_review → deploys (as before).
 #   * --defer-gate NEVER defers under M9 — steward_mode + full_review runs
 #     and deploys; no deferred summary, no autonomy.gate.deferred event.
-#   * steward_mode + full_review → Atlas approves: deploys, with provenance
-#     autonomy.gate.deploy_allowed carrying approver:"atlas" /
-#     reason:"atlas_approval_gate"; no deploy_blocked event.
+#   * steward_mode + full_review → deploys on verification gates alone,
+#     with provenance autonomy.gate.deploy_allowed carrying
+#     approver:null / approval:"none_recorded" (no self-stamped
+#     approver); no deploy_blocked event.
 #   * steward_mode + relaxed_review → deploys (unchanged).
 #   * Missing autonomy-state.json → still reports steward_mode as the
 #     evidence default, but blocks nothing: the proposal deploys.
@@ -287,8 +290,8 @@ fi
 rm -f "$PROPA"
 case "$WA" in /tmp/*|/private/tmp/*) rm -rf -- "$WA";; *) echo "REFUSING rm -rf outside /tmp: $WA" >&2;; esac
 
-# ── M9: steward_mode + full_review → Atlas approves, deploy proceeds ────────
-section "M9-steward-full-review-atlas-approves"
+# ── M9: steward_mode + full_review → deploy proceeds, no approver stamped ───
+section "M9-steward-full-review-no-approver"
 # Fresh workspace slice to avoid deploy pollution from the auto_mode run
 W2=$(mktemp -d)
 mkdir -p "$W2/memory/self-mod"
@@ -321,9 +324,9 @@ PIPE2=$(WORKSPACE="$W2" bash "$SM/run-pipeline.sh" \
 }
 rm -f /tmp/p9_stew_err.$$
 if echo "$PIPE2" | jq -e '(.deploy.skipped != true) and .deploy.proposal_id=="prop_m9_steward"' >/dev/null; then
-  pass "steward_mode + full_review: Atlas approved — pipeline deployed"
+  pass "steward_mode + full_review: pipeline deployed on verification gates"
 else
-  fail "steward_mode + full_review: Atlas approved — pipeline deployed ($PIPE2)"
+  fail "steward_mode + full_review: pipeline deployed on verification gates ($PIPE2)"
 fi
 if echo "$PIPE2" | jq -e '.autonomy_mode=="steward_mode" and .review_mode=="full_review"' >/dev/null; then
   pass "summary reports autonomy_mode=steward_mode + review_mode=full_review"
@@ -335,11 +338,16 @@ if grep -q 'hello-v2-steward' "$SUITE/skills/demo-mod/scripts/hello.sh"; then
 else
   fail "steward full_review: proposal content not applied"
 fi
-# Atlas's gate decision is a provenance event, carrying her as approver.
-if grep -q 'autonomy.gate.deploy_allowed' "$W2/memory/provenance/events.jsonl" 2>/dev/null && grep -q 'atlas_approval_gate' "$W2/memory/provenance/events.jsonl" 2>/dev/null; then
-  pass "steward full_review: provenance autonomy.gate.deploy_allowed with atlas_approval_gate logged"
+# The gate decision is a provenance event, and it must NOT self-stamp
+# an approver (C3): approver:null + approval:"none_recorded", and no
+# atlas_approval_gate claim anywhere in the trail.
+if grep -q 'autonomy.gate.deploy_allowed' "$W2/memory/provenance/events.jsonl" 2>/dev/null \
+   && grep -q 'none_recorded' "$W2/memory/provenance/events.jsonl" 2>/dev/null \
+   && ! grep -q 'atlas_approval_gate' "$W2/memory/provenance/events.jsonl" 2>/dev/null \
+   && ! grep -q '"approver": *"atlas"' "$W2/memory/provenance/events.jsonl" 2>/dev/null; then
+  pass "steward full_review: provenance deploy_allowed with approver:null/none_recorded (no self-stamped approver)"
 else
-  fail "steward full_review: deploy_allowed/atlas provenance missing ($(cat "$W2/memory/provenance/events.jsonl" 2>/dev/null || echo 'no events file'))"
+  fail "steward full_review: deploy_allowed/no-approver provenance wrong ($(cat "$W2/memory/provenance/events.jsonl" 2>/dev/null || echo 'no events file'))"
 fi
 if [ -f "$W2/memory/provenance/events.jsonl" ] && grep -q 'autonomy.gate.deploy_blocked' "$W2/memory/provenance/events.jsonl" 2>/dev/null; then
   fail "steward full_review: deploy_blocked event written under M9"
@@ -475,6 +483,12 @@ echo ""
 echo "========================================="
 echo "Phase 9 harness: $PASSES passed, $FAILURES failed"
 echo "========================================="
+# Minimum-pass floor: FAILURES==0 with ~no assertions run (every section
+# short-circuited/skipped) must not read as green.
+if [ "$PASSES" -lt 16 ]; then
+  echo "FAIL: only $PASSES passes, floor is 16 — harness sections did not run" >&2
+  exit 1
+fi
 if [ "$FAILURES" -gt 0 ]; then
   exit 1
 fi

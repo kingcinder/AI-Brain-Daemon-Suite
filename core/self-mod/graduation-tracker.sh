@@ -29,6 +29,16 @@ CLEAN_STREAK_TARGET="${CLEAN_STREAK_TARGET:-20}"
 
 mkdir -p "$STATE_DIR"
 
+# Whole-command flock (C11): record-clean/record-failure are unlocked
+# read-modify-write; a racing clean overwrote a failure reset and the
+# streak incremented through a failure. Serialize every command on
+# fd 9 (status included — it may initialize the state file).
+case "$CLEAN_STREAK_TARGET" in
+  ''|*[!0-9]*) CLEAN_STREAK_TARGET=20 ;;
+esac
+exec 9>>"$STATE_DIR/.graduation.lock"
+flock -w 30 9 || { echo "graduation-tracker: lock timeout" >&2; exit 1; }
+
 _init_state() {
   if [ ! -f "$STATE_FILE" ]; then
     jq -nc \
@@ -43,7 +53,8 @@ _init_state() {
         last_updated: $ts,
         review_mode: "full_review",
         history: []
-      }' > "$STATE_FILE"
+      }' > "$STATE_FILE.tmp.$$"
+    mv -f "$STATE_FILE.tmp.$$" "$STATE_FILE"
   fi
 }
 
@@ -53,10 +64,12 @@ _load() {
 }
 
 _save_from_stdin() {
+  # Same-dir temp: mktemp in $TMPDIR + mv across filesystems is
+  # copy+unlink, not atomic — kill mid-mv truncated the streak file.
   local tmp
-  tmp=$(mktemp)
+  tmp=$(mktemp "$STATE_DIR/.graduation.XXXXXX")
   cat > "$tmp"
-  mv "$tmp" "$STATE_FILE"
+  mv -f "$tmp" "$STATE_FILE"
 }
 
 cmd_status() {

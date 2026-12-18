@@ -4,12 +4,44 @@ Documentation=file:///home/hatch/workspace/goals/atlas-at-the-helm-integration/h
 After=aibrain-shadow.service
 # Shadow only: pinned to ~/.atlas-brain/workspace-shadow via environment.
 
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
 [Service]
 Type=simple
+# C7/C13 hardening: never root on user-writable code; bounded resources.
+User=hatch
+Group=hatch
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=/home/hatch
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+MemoryMax=1G
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=256
+LimitNOFILE=4096
+KillMode=control-group
+TimeoutStopSec=30
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=1000
+# WatchdogSec omitted: deployed helm-keeper-shadow is an out-of-repo copy
+# without sd_notify; add WatchdogSec=90 after syncing bin/helm-keeper to it.
 WorkingDirectory=/home/hatch/.atlas-brain/workspace-shadow
 ExecStart=/usr/bin/python3 /home/hatch/.atlas-brain/bin/helm-keeper-shadow
 Environment=HOME=/home/hatch
-Environment=PATH=/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin
 Environment=WORKSPACE=/home/hatch/.atlas-brain/workspace-shadow
 Environment=BRAIN_WORKSPACE=/home/hatch/.atlas-brain/workspace-shadow
 Environment=OPENCLAW_WORKSPACE=/home/hatch/.atlas-brain/workspace-shadow

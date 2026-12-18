@@ -5,12 +5,44 @@ After=aibrain.service
 # Real instance: pinned to ~/workspace/harness via environment;
 # SHARE is ~/bigpipe-share, the original keeper's semantics.
 
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
 [Service]
 Type=simple
+# C7/C13 hardening: never root on user-writable code; bounded resources.
+User=hatch
+Group=hatch
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=/home/hatch
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+MemoryMax=1G
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=256
+LimitNOFILE=4096
+KillMode=control-group
+TimeoutStopSec=30
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=1000
+WatchdogSec=90
+NotifyAccess=main
 WorkingDirectory=/home/hatch/workspace/harness
 ExecStart=/usr/bin/python3 /home/hatch/.atlas-brain/bin/helm-keeper
 Environment=HOME=/home/hatch
-Environment=PATH=/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin
 Environment=WORKSPACE=/home/hatch/workspace/harness
 Environment=BRAIN_WORKSPACE=/home/hatch/workspace/harness
 Environment=OPENCLAW_WORKSPACE=/home/hatch/workspace/harness

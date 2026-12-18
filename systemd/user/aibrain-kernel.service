@@ -1,4 +1,4 @@
-# aibrain.service — systemd --user unit for deep-brain-kernel.py
+# aibrain-kernel.service — systemd --user unit for deep-brain-kernel.py
 #
 # INSTALLATION:
 #   1. Copy deep-brain-kernel.py to your workspace root:
@@ -7,18 +7,18 @@
 #
 #   2. Copy this file into place:
 #        mkdir -p ~/.config/systemd/user
-#        cp aibrain.service ~/.config/systemd/user/aibrain.service
+#        cp aibrain-kernel.service ~/.config/systemd/user/aibrain-kernel.service
 #
 #   3. install.sh patches Environment=PATH= automatically (it resolves the
 #      dirs of hermes/jq/curl/python3/vulkaninfo from your PATH and rewrites
 #      the deployed unit — Step 5.5). Only edit the Environment= lines below
 #      yourself if you customized the workspace or tool locations, then:
 #        systemctl --user daemon-reload
-#        systemctl --user enable --now aibrain.service
+#        systemctl --user enable --now aibrain-kernel.service
 #
 #   4. Verify:
-#        systemctl --user status aibrain.service
-#        journalctl --user -u aibrain.service -f
+#        systemctl --user status aibrain-kernel.service
+#        journalctl --user -u aibrain-kernel.service -f
 #        python3 ~/.hermes/workspace/deep-brain-kernel.py --check
 #
 # GOTCHAS (real, not hypothetical — same two as the prior bash iteration):
@@ -26,7 +26,7 @@
 #   (a) WORKSPACE / PATH: `systemctl --user` services do NOT inherit your
 #       interactive shell's environment. Environment= below sets WORKSPACE
 #       explicitly via systemd's %h specifier (your home directory). If
-#       `journalctl --user -u aibrain.service` shows "hermes not found in
+#       `journalctl --user -u aibrain-kernel.service` shows "hermes not found in
 #       PATH" even though it works fine in your terminal, add the real
 #       paths to the PATH= line — run `which hermes jq curl python3` in
 #       your normal terminal to find them.
@@ -43,12 +43,12 @@
 #       at runtime (see CgroupThrottle in deep-brain-kernel.py) and only
 #       ever writes inside that already-delegated subtree, never anywhere
 #       else. Confirm delegation is active for your user session with:
-#         systemctl --user show -p DelegateControllers aibrain.service
+#         systemctl --user show -p DelegateControllers aibrain-kernel.service
 #       (See the setup commands below for what to do if that comes back
 #       empty — usually nothing, `Delegate=yes` below handles it, but
 #       rootless cgroup v2 support does vary by distro/systemd version.)
 #
-#   (c) Nice=-5 is a real trade-off, not a free win: it gives this daemon's
+#   (c) Nice=0 is a real trade-off, not a free win: it gives this daemon's
 #       jobs higher CPU scheduling priority than normal (default 0)
 #       processes — including, potentially, whatever you're doing
 #       interactively at the same time. Requested as specified; if the
@@ -56,12 +56,32 @@
 #       the first thing to reconsider.
 
 [Unit]
-Description=AI Brain Suite unified async scheduler (deep-brain-kernel)
+Description=AI Brain kernel (deep-brain-kernel, --user, legacy/Hermes shape)
 Documentation=file:BRAIN_DAEMON_SCHEDULE.md
 After=network-online.target
 
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
 [Service]
 Type=simple
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=%h
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+CPUQuota=200%
+TasksMax=512
+LimitNOFILE=4096
+KillMode=control-group
+TimeoutStopSec=30
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=1000
 
 # See gotcha (a). Adjust if your workspace isn't the default, or if
 # hermes/jq/curl/python3/vulkaninfo (primary VRAM check — see
@@ -70,7 +90,7 @@ Type=simple
 # portability fallbacks but are not expected to exist on this hardware
 # (RX 5700 XT / RDNA1 has no ROCm support and there's no NVIDIA GPU).
 Environment=WORKSPACE=%h/.hermes/workspace
-Environment=PATH=/usr/bin:/bin:/usr/local/bin:%h/.local/bin
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:%h/.local/bin
 
 ExecStart=/usr/bin/python3 %h/.hermes/workspace/deep-brain-kernel.py
 
@@ -92,15 +112,17 @@ TimeoutStopSec=15
 # than failing loudly.
 Delegate=yes
 CPUWeight=100
-MemoryHigh=infinity
+MemoryHigh=2G
+MemoryMax=4G
+MemorySwapMax=0
 
 # See gotcha (c).
-Nice=-5
+Nice=0
 IOSchedulingClass=best-effort
 IOSchedulingPriority=4
 
 # journald captures stdout/stderr automatically for Type=simple — no
-# separate log file needed. `journalctl --user -u aibrain.service` is the log.
+# separate log file needed. `journalctl --user -u aibrain-kernel.service` is the log.
 StandardOutput=journal
 StandardError=journal
 

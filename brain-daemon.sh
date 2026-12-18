@@ -60,8 +60,49 @@ export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 # helm-drain cadence and by a live session. Set 2026-11-25, ACC install.
 export ATLAS_TIMEOUT="${ATLAS_TIMEOUT:-240}"
 SKILLS_DIR="$WORKSPACE/skills"
+# Operator kill-switch (scripts/kill-switch.sh, RECOVERY.md): while the
+# file exists every job firing is skipped. Outside the workspace so a
+# state restore cannot clear a freeze.
+KILL_SWITCH_FILE="${AIBRAIN_KILL_SWITCH_FILE:-$HOME/.atlas-brain/KILL_SWITCH}"
 PIDS_DIR="$WORKSPACE/memory/daemon-pids"
 TICK_SECONDS=30
+
+# -- Bounded execution (C13): every job gets a timeout, a global
+# concurrency cap, and a capped output append. Env overrides are
+# validated numerics; garbage falls back to defaults.
+MAX_CONCURRENT_JOBS="${MAX_CONCURRENT_JOBS:-4}"
+case "$MAX_CONCURRENT_JOBS" in ''|*[!0-9]*) MAX_CONCURRENT_JOBS=4 ;; esac
+[ "$MAX_CONCURRENT_JOBS" -ge 1 ] && [ "$MAX_CONCURRENT_JOBS" -le 16 ] || MAX_CONCURRENT_JOBS=4
+JOB_OUTPUT_MAX_BYTES="${JOB_OUTPUT_MAX_BYTES:-1048576}"
+case "$JOB_OUTPUT_MAX_BYTES" in ''|*[!0-9]*) JOB_OUTPUT_MAX_BYTES=1048576 ;; esac
+[ "$JOB_OUTPUT_MAX_BYTES" -ge 4096 ] || JOB_OUTPUT_MAX_BYTES=1048576
+job_timeout() { # job_timeout <name> <kind> -> seconds
+  if [ -n "${JOB_TIMEOUT_SECONDS:-}" ]; then
+    case "$JOB_TIMEOUT_SECONDS" in ''|*[!0-9]*) ;; *) echo "$JOB_TIMEOUT_SECONDS"; return ;; esac
+  fi
+  case "$1" in
+    verification_pass) echo 3600 ;;
+    dashboard_refresh|self_mod_proposal_cycle|self_mod_monitor) echo 1800 ;;
+    *) [ "$2" = spawn ] && echo 900 || echo 600 ;;
+  esac
+}
+running_job_count() {
+  local n=0 f pid
+  for f in "$PIDS_DIR"/*.pid; do
+    [ -e "$f" ] || continue
+    read -r pid _ < "$f" 2>/dev/null || continue
+    case "${pid:-}" in ''|*[!0-9]*) continue ;; esac
+    kill -0 "$pid" 2>/dev/null && n=$((n+1))
+  done
+  echo "$n"
+}
+watchdog_ping() {
+  # Type=simple + WatchdogSec: ping each tick (NotifyAccess=all in unit,
+  # systemd-notify is a child of the main process). No-op off-systemd.
+  [ -n "${NOTIFY_SOCKET:-}" ] || return 0
+  command -v systemd-notify >/dev/null 2>&1 || return 0
+  timeout 2 systemd-notify WATCHDOG=1 >/dev/null 2>&1 || true
+}
 
 # ── Backpressure (PSI) ───────────────────────────────────────────────────────
 # Ported from the PSI-Arbiter prototype: reads Linux Pressure Stall
@@ -144,6 +185,20 @@ resolve_openclaw() {
 }
 OPENCLAW_BIN="$(resolve_openclaw || true)"
 
+# Helm queue auth (docs/helm-queue-auth.md): load the 0600 token file into
+# HELM_QUEUE_TOKEN; bootstrap it via the exempt health verb if absent.
+if [ -z "${HELM_QUEUE_TOKEN:-}" ]; then
+  _helm_ws="$WORKSPACE"
+  if [ ! -f "$_helm_ws/memory/.helm-token" ]; then
+    WORKSPACE="$_helm_ws" BRAIN_WORKSPACE="$_helm_ws" "${OPENCLAW_BIN:-openclaw}" health >/dev/null 2>&1 || true
+  fi
+  if [ -f "$_helm_ws/memory/.helm-token" ]; then
+    HELM_QUEUE_TOKEN="$(cat "$_helm_ws/memory/.helm-token" 2>/dev/null || true)"
+    export HELM_QUEUE_TOKEN
+  fi
+  unset _helm_ws
+fi
+
 log() {
   echo "[$(TZ=America/Los_Angeles date +"%Y-%m-%dT%H:%M:%S %Z")] [INFO] $*"
 }
@@ -182,6 +237,11 @@ if [ "${1:-}" = "--check" ]; then
   echo "brain-daemon.sh --check"
   echo "WORKSPACE:   $WORKSPACE"
   echo "SKILLS_DIR:  $SKILLS_DIR"
+  if [ -e "$KILL_SWITCH_FILE" ] || [ -e "${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}" ]; then
+    echo "KILL-SWITCH: ENGAGED ($KILL_SWITCH_FILE and/or ${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}) — all job firings are frozen"
+  else
+    echo "KILL-SWITCH: not engaged"
+  fi
   echo ""
   if [ -r "$PSI_MEM" ] && [ -r "$PSI_CPU" ]; then
     CUR_MEM=$(get_psi_avg10 "$PSI_MEM")
@@ -338,6 +398,13 @@ immune_max_cells() {
 }
 run_job() {
   local name="$1" kind="$2" target="$3"
+  # Kill-switch, both locations honored (docs/helm-queue-auth.md):
+  # canonical $KILL_SWITCH_FILE (~/.atlas-brain) and legacy
+  # ${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}.
+  if [ -e "$KILL_SWITCH_FILE" ] || [ -e "${BRAIN_KILL_SWITCH_FILE:-$WORKSPACE/memory/KILL_SWITCH}" ]; then
+    err "🛑 KILL-SWITCH engaged — $name FROZEN (scripts/kill-switch.sh release clears both locations)"
+    return
+  fi
   # Immune escalation (Cody 2026-12-14): red (3+) pauses every job except
   # immune/dashboard (heartbeat_beat carries the patrol = immune senses);
   # orange (2) warns loudly on every firing; 1 yellow-green is visible.
@@ -354,10 +421,12 @@ run_job() {
     warn "🟡🟢 IMMUNE yellow-green: 1 cell stationed ($name)"
   fi
   local pid_file="$PIDS_DIR/${name}.pid"
+  local _timeout; _timeout=$(job_timeout "$name" "$kind")
 
   if [ -f "$pid_file" ]; then
-    local existing_pid
-    existing_pid=$(cat "$pid_file" 2>/dev/null || echo "")
+    local existing_pid existing_start
+    read -r existing_pid existing_start < "$pid_file" 2>/dev/null || true
+    existing_pid="${existing_pid:-}"; existing_start="${existing_start:-}"
     # Identity check (F7): a bare kill -0 trusts PID reuse — a recycled pid
     # would block this job forever. Only a live process whose cmdline names
     # this daemon or the job target counts as still running; anything else
@@ -368,20 +437,64 @@ run_job() {
         warn "$name: stale pidfile (pid $existing_pid is not this job — PID reuse?) — clearing"
         rm -f "$pid_file"
       else
-        warn "$name: still running from a previous tick (pid $existing_pid) — skipping this firing"
-        return
+        # Hung-job ceiling (C13): timeout wrapper should have killed it;
+        # if the pidfile is older than timeout+grace, kill and clear so
+        # the job is not skipped forever.
+        local _start="$existing_start" _now _age
+        case "$_start" in ''|*[!0-9]*) _start=$(stat -c %Y "$pid_file" 2>/dev/null || echo 0) ;; esac
+        _now=$(date +%s); _age=$((_now - _start))
+        if [ "$_age" -gt $((_timeout + 120)) ]; then
+          err "$name: HUNG pid $existing_pid age ${_age}s > timeout ${_timeout}s+grace — killing"
+          pkill -TERM -P "$existing_pid" 2>/dev/null || true
+          kill -TERM "$existing_pid" 2>/dev/null || true
+          sleep 2
+          pkill -KILL -P "$existing_pid" 2>/dev/null || true
+          kill -KILL "$existing_pid" 2>/dev/null || true
+          rm -f "$pid_file"
+        else
+          warn "$name: still running from a previous tick (pid $existing_pid) — skipping this firing"
+          return
+        fi
       fi
     fi
   fi
 
+  # Global concurrency cap (C13): skip, never queue a herd.
+  local _running; _running=$(running_job_count)
+  if [ "$_running" -ge "$MAX_CONCURRENT_JOBS" ]; then
+    warn "$name: concurrency cap $_running/$MAX_CONCURRENT_JOBS reached — skipping this firing"
+    return
+  fi
+
   (
-    echo $BASHPID > "$pid_file"
+    echo "$BASHPID $(date +%s)" > "$pid_file"
+    # Same-target single-flight (thalamus_gate/signal_dispatch share
+    # gate.sh): second holder exits instead of racing the same script.
+    _target_key=$(printf '%s' "$target" | tr -c 'A-Za-z0-9' '_')
+    exec 201>"$PIDS_DIR/target-${_target_key}.lock"
+    if ! flock -n 201; then
+      warn "$name: same-target job already running ($target) — skipping"
+      rm -f "$pid_file"; exit 0
+    fi
+    # File-size ceiling for job writes (16 MiB) + CPU ceiling.
+    ulimit -f 16384 2>/dev/null || true
+    ulimit -t $((_timeout + 60)) 2>/dev/null || true
+    _out_tmp=$(mktemp "$PIDS_DIR/.job-out.XXXXXX" 2>/dev/null || echo "$PIDS_DIR/.job-out.$$")
+    trap 'rm -f "$_out_tmp" "$pid_file"' EXIT
+    append_capped() { # append tail of $_out_tmp, capped, to job log
+      if [ -s "$_out_tmp" ]; then
+        tail -c "$JOB_OUTPUT_MAX_BYTES" "$_out_tmp" >> "$WORKSPACE/memory/daemon-job-output.log" 2>/dev/null || true
+      fi
+      : > "$_out_tmp" 2>/dev/null || true
+    }
     if [ "$kind" = "direct" ]; then
       SCRIPT_PATH="$SKILLS_DIR/$target"
       if [ -x "$SCRIPT_PATH" ]; then
-        log "$name: running $SCRIPT_PATH"
-        WORKSPACE="$WORKSPACE" "$SCRIPT_PATH" >> "$WORKSPACE/memory/daemon-job-output.log" 2>&1
+        log "$name: running $SCRIPT_PATH (timeout ${_timeout}s)"
+        WORKSPACE="$WORKSPACE" timeout --signal=TERM --kill-after=30s "${_timeout}s" "$SCRIPT_PATH" > "$_out_tmp" 2>&1
         STATUS=$?
+        append_capped
+        [ "$STATUS" -eq 124 ] && err "$name: TIMED OUT after ${_timeout}s — killed"
         if [ "$STATUS" -eq 0 ]; then
           log "$name: completed"
         else
@@ -406,8 +519,10 @@ run_job() {
         # reasoning concurrently would contend for the same queue seat.
         # Direct-kind jobs never touch this lock, so decay/heartbeat/etc.
         # keep running on schedule regardless.
-        flock "$WORKSPACE/memory/.spawn.lock" "$OPENCLAW_BIN" sessions:spawn --task "$target" >> "$WORKSPACE/memory/daemon-job-output.log" 2>&1
+        timeout --signal=TERM --kill-after=30s "${_timeout}s" flock "$WORKSPACE/memory/.spawn.lock" "$OPENCLAW_BIN" sessions:spawn --task "$target" > "$_out_tmp" 2>&1
         STATUS=$?
+        append_capped
+        [ "$STATUS" -eq 124 ] && err "$name: spawn TIMED OUT after ${_timeout}s — killed"
         if [ "$STATUS" -eq 0 ]; then
           log "$name: spawn completed"
         else
@@ -438,6 +553,7 @@ done <<< "$JOBS"
 log "initialized — will not fire for the current minute (${INIT_DATE} ${INIT_HOUR}:${INIT_MIN}), only from the next matching minute forward"
 
 while true; do
+  watchdog_ping
   read -r NOW_DATE NOW_HOUR NOW_MIN NOW_DOW NOW_OFF <<< "$(TZ=America/Los_Angeles date +"%Y-%m-%d %H %M %u %z")"
   NOW_HOUR=$(echo "$NOW_HOUR" | sed 's/^0//'); [ -z "$NOW_HOUR" ] && NOW_HOUR=0
   NOW_MIN=$(echo "$NOW_MIN" | sed 's/^0//'); [ -z "$NOW_MIN" ] && NOW_MIN=0

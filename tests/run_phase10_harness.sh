@@ -298,7 +298,8 @@ spec.loader.exec_module(dbk)
 ws = sys.argv[2]
 os.environ["WORKSPACE"] = ws
 dbk.SPAWN_PROVIDER = "atlas"
-dbk.SPAWN_PROVIDER_SHIM = dbk.Path(__file__).resolve().parent / "core" / "spawn" / "spawn-provider.sh"
+# __file__ is "<stdin>" here; anchor on the kernel path argv instead of cwd.
+dbk.SPAWN_PROVIDER_SHIM = dbk.Path(sys.argv[1]).resolve().parent / "core" / "spawn" / "spawn-provider.sh"
 state = dbk.DaemonState(dbk.DAEMON_STATE_FILE)
 job = dbk.Job("p10_atlas", "spawn", "*", "0", "Run the atlas integration task", days="*")
 asyncio.run(dbk.run_spawn(job, vram_limit=101.0, spawn_timeout=60,
@@ -362,6 +363,12 @@ echo ""
 echo "========================================="
 echo "Phase 10 harness: $PASSES passed, $FAILURES failed"
 echo "========================================="
+# Minimum-pass floor: FAILURES==0 with ~no assertions run (every section
+# short-circuited/skipped) must not read as green.
+if [ "$PASSES" -lt 19 ]; then
+  echo "FAIL: only $PASSES passes, floor is 19 — harness sections did not run" >&2
+  exit 1
+fi
 if [ "$FAILURES" -gt 0 ]; then
   exit 1
 fi

@@ -1,7 +1,16 @@
 #!/bin/bash
-# AI Brain Suite — Unified Installer
+# ⚠ DEPRECATED — LEGACY HERMES SHAPE ONLY (pen-test C12, 2026-12-18).
+# This installer builds the superseded September/Hermes deployment
+# (~/.hermes/workspace + deep-brain-kernel.py + root aibrain.service).
+# The LIVE deployment (brain-daemon.sh + helm-keeper + dashboard/tunnels
+# under systemd/) is rebuilt by the ordered runbook in RECOVERY.md —
+# start there. Running this script therefore requires the explicit
+# --legacy-hermes flag, so a tired operator cannot rebuild the dead
+# shape by reflex during an incident.
+#
+# AI Brain Suite — Unified Installer (legacy Hermes shape)
 # Deploys deep-brain-kernel.py (the async scheduler/pressure-supervisor
-# engine) + skill packages + V4 core/ (locks, executive, sandbox, …) + aibrain.service.
+# engine) + skill packages + V4 core/ (locks, executive, sandbox, …) + aibrain-kernel.service.
 #
 # Hardened installer:
 #   - set -euo pipefail; resolves its own directory so it runs from anywhere
@@ -25,19 +34,25 @@ set -Eeuo pipefail  # -E errtrace: ERR trap must fire inside functions (F7)
 # pause and still enables the service (use for CI / verification).
 NONINTERACTIVE=0
 REFRESH=0
+LEGACY_HERMES=0
 for arg in "$@"; do
   case "$arg" in
     --yes|-y|--noninteractive) NONINTERACTIVE=1 ;;
     --refresh) REFRESH=1 ;;
+    --legacy-hermes) LEGACY_HERMES=1 ;;
     --help|-h)
         cat <<'EOF'
 AI Brain Suite installer
 
-Usage: ./install.sh [--refresh] [--yes|-y|--noninteractive] [--help|-h]
+Usage: ./install.sh --legacy-hermes [--refresh] [--yes|-y|--noninteractive] [--help|-h]
+
+  --legacy-hermes
+      REQUIRED. Acknowledges this installer builds only the superseded
+      Hermes shape. The live deployment is rebuilt via RECOVERY.md.
 
   --refresh
       Re-deploy the suite from this repo into the existing
-      ~/.hermes/workspace and restart aibrain.service — without touching
+      ~/.hermes/workspace and restart aibrain-kernel.service — without touching
       the Hermes config, the unit file, or re-enabling. Use after pulling
       new repo code (e.g. a new daemon job like neuromod_update) so the
       live daemon picks it up in one command. Requires an existing install.
@@ -50,7 +65,7 @@ Usage: ./install.sh [--refresh] [--yes|-y|--noninteractive] [--help|-h]
       Show this help and exit.
 
 Deploys deep-brain-kernel.py, skills/, core/, tests/ and scripts/ into
-~/.hermes/workspace/, patches aibrain.service's Environment=PATH=, registers
+~/.hermes/workspace/, patches aibrain-kernel.service's Environment=PATH=, registers
 the skills with Hermes (Option B), and enables the systemd --user service.
 The previous install is preserved at ~/.hermes/workspace.bak-aibrain-install
 and restored automatically if the install fails.
@@ -67,33 +82,68 @@ done
 if [ "${AIBRAIN_NONINTERACTIVE:-0}" = "1" ]; then
   NONINTERACTIVE=1
 fi
+if [ "$LEGACY_HERMES" -ne 1 ]; then
+    echo "install.sh is DEPRECATED: it builds the superseded Hermes shape only." >&2
+    echo "Rebuild the live deployment with the ordered runbook in RECOVERY.md." >&2
+    echo "To build the legacy shape anyway, re-run with --legacy-hermes." >&2
+    exit 2
+fi
 
 # Run from the suite directory regardless of how/where we were invoked.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 # Validate the suite layout up front — fail before we touch anything.
-if [ ! -f "deep-brain-kernel.py" ] || [ ! -f "aibrain.service" ] || [ ! -d "skills" ]; then
-    echo "Error: deep-brain-kernel.py, aibrain.service, or skills/ not found in current directory."
+if [ ! -f "deep-brain-kernel.py" ] || [ ! -f "systemd/user/aibrain-kernel.service" ] || [ ! -d "skills" ]; then
+    echo "Error: deep-brain-kernel.py, aibrain-kernel.service, or skills/ not found in current directory."
     echo "Run this script from inside the extracted suite directory."
     exit 1
 fi
 
-# jq is required by the dashboard builder, manifest validation, and daemon
-# job dispatch.  Fail fast here so the user gets one clear message instead of
-# scattered mid-test failures.
-if ! command -v jq >/dev/null 2>&1; then
-    echo "Error: jq is required but not found on PATH."
-    echo "Install it via:  sudo apt install jq   OR   brew install jq"
-    exit 1
-fi
+# Prerequisites (pen-test C18): fail fast with one clear message instead of
+# scattered mid-run failures. Floors: bash >= 4 (associative arrays in
+# brain-daemon.sh), python3 >= 3.11 (hashlib.file_digest, zoneinfo),
+# jq >= 1.6. bc is required by dozens of skill scripts and was previously
+# not checked at all — it arrived via an unverified cached .deb. flock
+# (util-linux) guards concurrent installs. See DEPENDENCIES.md.
+check_prerequisites() {
+    local missing=0
+    if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
+        echo "Error: bash >= 4 required (found ${BASH_VERSION:-unknown})." >&2
+        missing=1
+    fi
+    for tool in jq bc flock python3 sha256sum; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            echo "Error: $tool is required but not found on PATH." >&2
+            echo "Install it via:  sudo apt install $tool   OR   brew install $tool" >&2
+            missing=1
+        fi
+    done
+    [ "$missing" -eq 0 ] || exit 1
+    if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
+        echo "Error: python3 >= 3.11 required (found $(python3 --version 2>&1))." >&2
+        exit 1
+    fi
+    local jq_ver jq_major jq_minor
+    jq_ver="$(jq --version 2>/dev/null | sed 's/^jq-//')"
+    jq_major="${jq_ver%%.*}"; jq_minor="${jq_ver#*.}"; jq_minor="${jq_minor%%.*}"
+    case "$jq_major$jq_minor" in *[!0-9]*|'')
+        echo "Error: cannot parse jq version '$jq_ver' (need >= 1.6)." >&2; exit 1 ;;
+    esac
+    if [ "$jq_major" -lt 1 ] || { [ "$jq_major" -eq 1 ] && [ "$jq_minor" -lt 6 ]; }; then
+        echo "Error: jq >= 1.6 required (found $jq_ver)." >&2
+        exit 1
+    fi
+    echo "Prerequisites OK: bash $BASH_VERSION, $(python3 --version 2>&1), jq $jq_ver, bc present."
+}
+check_prerequisites
 
 [ -n "${HOME:-}" ] || { echo "Error: HOME is not set." >&2; exit 1; }
 
 # ── Paths / rollback state ──────────────────────────────────────────────────
 WS="$HOME/.hermes/workspace"
 BK="$HOME/.hermes/workspace.bak-aibrain-install"
-UNIT_FILE="$HOME/.config/systemd/user/aibrain.service"
+UNIT_FILE="$HOME/.config/systemd/user/aibrain-kernel.service"
 UNIT_BK="$UNIT_FILE.bak-aibrain-install"
 
 ROLLED_BACK=0
@@ -112,7 +162,7 @@ rollback() {
     ROLLED_BACK=1
     echo ""
     echo "--- Rolling back to the previous install ---"
-    if [ "$BK_CREATED" -eq 1 ] && [ -d "$BK" ]; then
+    if [ "$BK_CREATED" -eq 1 ] && [ -d "$BK" ] && [ ! -L "$BK" ] && [ ! -L "$WS" ]; then
         rm -rf "$WS"
         mv "$BK" "$WS"
         echo "  restored workspace from $BK"
@@ -124,7 +174,7 @@ rollback() {
     fi
     if [ "$UNIT_BK_CREATED" -eq 1 ] && [ -f "$UNIT_BK" ]; then
         cp "$UNIT_BK" "$UNIT_FILE"
-        echo "  restored aibrain.service from $UNIT_BK"
+        echo "  restored aibrain-kernel.service from $UNIT_BK"
     fi
     echo "Rollback complete."
 }
@@ -136,34 +186,130 @@ trap rollback ERR
 # versions. Everything the daemon writes at runtime (e.g. $WS/memory/,
 # $WS/state/) is never touched. Shared by the install path (Step 2+3) and
 # --refresh so the shipped-target list can't drift between the two.
+# Reject symlinks in anything we are about to copy (pen-test C18): cp -r
+# preserves links as links and chmod follows them, so a link planted in
+# the checkout would deploy into the workspace and be executed/written
+# through by the daemon. There are no legitimate symlinks in the shipped
+# targets; abort listing the first offender.
+reject_symlinks() {
+    local link
+    for target in "$@"; do
+        [ -e "$target" ] || continue
+        if [ -L "$target" ]; then
+            echo "Error: refusing to deploy symlinked target: $target" >&2
+            exit 1
+        fi
+        link="$(find "$target" -type l -print -quit 2>/dev/null)"
+        if [ -n "$link" ]; then
+            echo "Error: refusing to deploy tree containing a symlink: $link" >&2
+            exit 1
+        fi
+    done
+}
+
+# Multi-generation workspace backup (pen-test C12): the previous backup is
+# rotated to a timestamped generation instead of rm -rf'd, so a --refresh
+# no longer destroys the original pre-install restore point. $BK always
+# holds the newest backup (rollback/uninstall semantics unchanged); older
+# generations are kept, newest 3 rotated generations retained.
+backup_workspace() {
+    if [ -L "$WS" ] || [ -L "$BK" ]; then
+        echo "Error: refusing to back up through a symlink ($WS / $BK)." >&2
+        exit 1
+    fi
+    if [ -d "$BK" ]; then
+        local gen
+        gen="$BK.$(date -u +%Y%m%dT%H%M%SZ)-$$"
+        mv "$BK" "$gen"
+        echo "  rotated previous backup -> $gen"
+        # Prune rotated generations beyond the newest 3.
+        local -a gens=()
+        local d
+        for d in "$BK".20*; do
+            [ -d "$d" ] && [ ! -L "$d" ] && gens+=("$d")
+        done
+        if [ "${#gens[@]}" -gt 3 ]; then
+            local i prune=$((${#gens[@]} - 3))
+            # gens are in glob (lexicographic = chronological) order.
+            for ((i = 0; i < prune; i++)); do
+                rm -rf "${gens[$i]}"
+                echo "  pruned old backup generation ${gens[$i]}"
+            done
+        fi
+    fi
+    cp -a --no-preserve=ownership "$WS" "$BK"
+    BK_CREATED=1
+    echo "  backed up existing workspace -> $BK"
+}
+
+# Record exactly what was deployed (pen-test C18 update integrity): the
+# checkout commit, or an honest "unknown". AIBRAIN_EXPECTED_COMMIT, when
+# set by the operator, is verified before deploy in check_expected_commit.
+check_expected_commit() {
+    [ -n "${AIBRAIN_EXPECTED_COMMIT:-}" ] || return 0
+    local head=""
+    head="$(git rev-parse HEAD 2>/dev/null || true)"
+    if [ "$head" != "$AIBRAIN_EXPECTED_COMMIT" ]; then
+        echo "Error: checkout HEAD (${head:-not a git checkout}) != AIBRAIN_EXPECTED_COMMIT ($AIBRAIN_EXPECTED_COMMIT)." >&2
+        echo "Refusing to deploy an unverified checkout." >&2
+        exit 1
+    fi
+    echo "  verified checkout commit $head"
+}
+
 deploy_workspace() {
+    reject_symlinks deep-brain-kernel.py skills core tests scripts
+    check_expected_commit
+    if [ -L "$WS" ]; then
+        echo "Error: refusing to deploy into symlinked workspace: $WS" >&2
+        exit 1
+    fi
     rm -rf "$WS/deep-brain-kernel.py" "$WS/skills" "$WS/core" "$WS/tests" "$WS/scripts"
     cp deep-brain-kernel.py "$WS/deep-brain-kernel.py"
-    cp -r skills "$WS/skills"
+    cp -R skills "$WS/skills"
     # V4.0: foundation + executive function live under core/ (Phase 1–2)
     if [ -d core ]; then
-        cp -r core "$WS/core"
+        cp -R core "$WS/core"
     fi
     # Verification region: the declared-test harnesses ship with the suite so
     # verification-memory can run them in a deployed workspace, not just the repo.
     if [ -d tests ]; then
-        cp -r tests "$WS/tests"
+        cp -R tests "$WS/tests"
     fi
     # Dashboard + verification scripts (serve-dashboard.sh, dashboard-server.py,
     # ci-gate.sh, deep-verify.sh): the deployed tests reference $ROOT/scripts/*,
     # so shipping scripts/ keeps the deployed tree self-consistent (the dashboard
     # tests resolve ROOT relative to the test file and call serve-dashboard.sh).
     if [ -d scripts ]; then
-        cp -r scripts "$WS/scripts"
+        cp -R scripts "$WS/scripts"
         # Python bytecode cache is runtime-generated, not source — keep the
         # deployed tree pristine.
         rm -rf "$WS/scripts/__pycache__"
     fi
-    chmod +x "$WS/deep-brain-kernel.py"
-    find "$WS/skills" -name "*.sh" -exec chmod +x {} \;
-    find "$WS/core" -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
-    find "$WS/tests" -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
-    find "$WS/scripts" -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
+    # chmod regular files only (-type f): chmod follows symlinks, and a
+    # link that slipped past reject_symlinks must not chmod its target.
+    [ ! -L "$WS/deep-brain-kernel.py" ] && chmod +x "$WS/deep-brain-kernel.py"
+    find "$WS/skills" -type f -name "*.sh" -exec chmod +x {} \;
+    find "$WS/core" -type f -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
+    find "$WS/tests" -type f -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
+    find "$WS/scripts" -type f -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
+    # Deployed-commit stamp: ties the deployed tree to a checkout revision.
+    local stamp_head stamp_dirty="unknown"
+    stamp_head="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+    if [ "$stamp_head" != "unknown" ]; then
+        if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+            stamp_dirty="dirty"
+        else
+            stamp_dirty="clean"
+        fi
+    fi
+    {
+        echo "commit=$stamp_head"
+        echo "checkout=$stamp_dirty"
+        echo "deployed_utc=$(date -u +%Y%m%dT%H%M%SZ)"
+        echo "shape=legacy-hermes (install.sh; live shape: RECOVERY.md)"
+    } > "$WS/.aibrain-deployed-commit"
+    echo "  stamped deployed commit: $stamp_head ($stamp_dirty checkout)"
 }
 
 # ── systemd --user availability ─────────────────────────────────────────────
@@ -196,11 +342,11 @@ if [ "${REFRESH:-0}" = "1" ]; then
         echo "Error: another install/refresh is already running (lock held)." >&2
         exit 1
     fi
-    # Back up the current workspace so a mid-deploy failure can roll back.
-    rm -rf "$BK"
-    cp -a "$WS" "$BK"
-    BK_CREATED=1
-    echo "  backed up existing workspace -> $BK"
+    # Reject a symlinked checkout before touching the existing install.
+    reject_symlinks deep-brain-kernel.py skills core tests scripts
+    # Back up the current workspace so a mid-deploy failure can roll back
+    # (multi-generation: the prior backup is rotated, never destroyed).
+    backup_workspace
     # Replace-style deploy of the five shipped targets only (shared helper —
     # the unit file and the Hermes config are deliberately untouched).
     deploy_workspace
@@ -223,22 +369,22 @@ if [ "${REFRESH:-0}" = "1" ]; then
     fi
     # Restart the running daemon onto the new code (no enable, no unit edit).
     if systemd_available; then
-        echo "--- Refresh: Restarting aibrain.service ---"
-        systemctl --user restart aibrain.service
+        echo "--- Refresh: Restarting aibrain-kernel.service ---"
+        systemctl --user restart aibrain-kernel.service
         sleep 1
-        if systemctl --user is-active --quiet aibrain.service; then
+        if systemctl --user is-active --quiet aibrain-kernel.service; then
             echo "Refresh complete: workspace re-deployed and daemon restarted."
-            systemctl --user status aibrain.service --no-pager | head -n 5 || true
-            echo "Tail logs with: journalctl --user -u aibrain.service -f"
+            systemctl --user status aibrain-kernel.service --no-pager | head -n 5 || true
+            echo "Tail logs with: journalctl --user -u aibrain-kernel.service -f"
         else
-            echo "Refresh error: aibrain.service failed to restart." >&2
-            echo "Check: journalctl --user -u aibrain.service -e" >&2
+            echo "Refresh error: aibrain-kernel.service failed to restart." >&2
+            echo "Check: journalctl --user -u aibrain-kernel.service -e" >&2
             exit 1
         fi
     else
         echo "--- Refresh: no systemd --user session detected (container/WSL) ---"
         echo "  Workspace re-deployed. Restart the daemon manually once a user session exists:"
-        echo "    systemctl --user restart aibrain.service"
+        echo "    systemctl --user restart aibrain-kernel.service"
     fi
     if [ -d "$BK" ]; then
         echo "Note: previous workspace preserved at $BK — remove it with: rm -rf $BK"
@@ -265,13 +411,15 @@ fi
 # or the "previous workspace preserved" note would be a lie and uninstall
 # would later "restore" that skeleton (or a --refresh overwrite of it) as if
 # it were pre-existing state.
+reject_symlinks deep-brain-kernel.py skills core tests scripts
 if [ "$WS_PREEXISTED" -eq 1 ]; then
-    rm -rf "$BK"
-    cp -a "$WS" "$BK"
-    BK_CREATED=1
-    echo "  backed up existing workspace -> $BK"
+    backup_workspace
 fi
-if [ -f "$UNIT_FILE" ]; then
+if [ -f "$UNIT_FILE" ] && [ ! -L "$UNIT_FILE" ]; then
+    # Rotate a previous unit backup instead of overwriting it.
+    if [ -f "$UNIT_BK" ]; then
+        mv "$UNIT_BK" "$UNIT_BK.$(date -u +%Y%m%dT%H%M%SZ)-$$"
+    fi
     cp "$UNIT_FILE" "$UNIT_BK"
     UNIT_BK_CREATED=1
     echo "  backed up existing unit -> $UNIT_BK"
@@ -283,7 +431,7 @@ echo "--- Step 2: Deploying Artifacts ---"
 # plus the unit file. Wiping only the shipped targets means no stale files
 # survive from older versions; everything the daemon writes at runtime
 # (e.g. $WS/memory/, $WS/state/) is never touched.
-cp aibrain.service "$UNIT_FILE"
+cp systemd/user/aibrain-kernel.service "$UNIT_FILE"
 deploy_workspace
 
 echo "--- Step 3: Configuring Permissions ---"
@@ -330,7 +478,7 @@ echo "Checking Python runtime..."
 if [ -x /usr/bin/python3 ]; then
     echo "  OK: /usr/bin/python3 is available."
 else
-    echo "  ERROR: /usr/bin/python3 is missing, but aibrain.service ExecStart is hardcoded"
+    echo "  ERROR: /usr/bin/python3 is missing, but aibrain-kernel.service ExecStart is hardcoded"
     echo "         to use that interpreter."
     echo "         Either install python3 there or update the service file before enabling."
     exit 1
@@ -354,7 +502,7 @@ else
 fi
 
 echo ""
-# ── resolve_tool_path: build the Environment=PATH= value for aibrain.service ─
+# ── resolve_tool_path: build the Environment=PATH= value for aibrain-kernel.service ─
 # systemd --user services do NOT inherit your interactive shell's PATH
 # (unit-file gotcha (a)), so the deployed unit's PATH must list every tool the
 # daemon shells out to. This dedupe-preserving join of the base PATH onto the
@@ -362,11 +510,17 @@ echo ""
 # install step. nvidia-smi/rocm-smi are portability fallbacks only (not
 # expected on this box's RX 5700 XT / RDNA1 hardware) — included if present.
 resolve_tool_path() {
-    local base="/usr/bin:/bin:/usr/local/bin:%h/.local/bin"
+    # Safe PATH (C7): system dirs first; user-writable %h/.local/bin LAST.
+    local base="/usr/local/bin:/usr/bin:/bin"
     local extra=""
-    for tool in hermes jq curl python3 vulkaninfo nvidia-smi rocm-smi; do
+    for tool in hermes jq bc curl python3 vulkaninfo nvidia-smi rocm-smi; do
         if p=$(command -v "$tool" 2>/dev/null); then
-            extra="$extra:$(dirname "$p")"
+            # Only absolute tool paths may be baked into the unit PATH;
+            # a relative PATH hit is exactly the poisoned-PATH case.
+            case "$p" in
+                /*) extra="$extra:$(dirname "$p")" ;;
+                *) echo "  WARN: ignoring non-absolute $tool resolution: $p" >&2 ;;
+            esac
         fi
     done
     python3 - "$base" "$extra" <<'PY'
@@ -376,11 +530,12 @@ seen = []
 for p in (base + ":" + extra).split(":"):
     if p and p not in seen:
         seen.append(p)
+seen.append("%h/.local/bin")
 print(":".join(seen))
 PY
 }
 
-echo "--- Step 5.5: Auto-configuring aibrain.service PATH ---"
+echo "--- Step 5.5: Auto-configuring aibrain-kernel.service PATH ---"
 # Resolve every tool the daemon shells out to and patch the DEPLOYED unit's
 # Environment=PATH= line, so no manual service-file edit is needed. The repo
 # template keeps %h/.local/bin; the resolved tool dirs are appended after it.
@@ -389,7 +544,15 @@ echo "--- Step 5.5: Auto-configuring aibrain.service PATH ---"
 # checks the absolute /usr/bin/python3; MISSING_TOOLS below lists python3) —
 # without the fallback a missing PATH entry would abort and spuriously roll
 # back a fully valid deploy.
-AUTO_PATH=$(resolve_tool_path) || AUTO_PATH="/usr/bin:/bin:/usr/local/bin:%h/.local/bin"
+AUTO_PATH=$(resolve_tool_path) || AUTO_PATH="/usr/local/bin:/usr/bin:/bin:%h/.local/bin"
+# The PATH is written into the unit via sed; a resolved dir containing the
+# sed delimiter, replacement metacharacter, or a newline would corrupt or
+# inject into the unit. Fall back to the safe base instead.
+case "$AUTO_PATH" in
+    *'|'*|*'&'*|*$'\n'*)
+        echo "  WARN: resolved PATH contains unsafe characters — using base PATH."
+        AUTO_PATH="/usr/local/bin:/usr/bin:/bin:%h/.local/bin" ;;
+esac
 if [ -f "$UNIT_FILE" ]; then
     if grep -q '^Environment=PATH=' "$UNIT_FILE"; then
         sed -i "s|^Environment=PATH=.*|Environment=PATH=$AUTO_PATH|" "$UNIT_FILE"
@@ -407,7 +570,7 @@ else
 fi
 
 # Convenience note (informational only — no pause for these):
-#   cgroup delegation check: systemctl --user show -p DelegateControllers aibrain.service
+#   cgroup delegation check: systemctl --user show -p DelegateControllers aibrain-kernel.service
 #   Nice=-5 trade-off: reconsider that unit line if the machine feels laggy during spawn jobs
 
 echo ""
@@ -543,22 +706,22 @@ if systemd_available; then
     echo "--- Step 6: Systemd Integration ---"
     systemctl --user daemon-reload
     echo "--- Step 7: Activation ---"
-    systemctl --user enable --now aibrain.service
+    systemctl --user enable --now aibrain-kernel.service
     echo "--- Step 8: Verification & Status ---"
     sleep 1
-    if systemctl --user is-active --quiet aibrain.service; then
+    if systemctl --user is-active --quiet aibrain-kernel.service; then
         echo "Installation Successful: Suite is active."
-        systemctl --user status aibrain.service --no-pager | head -n 5 || true
+        systemctl --user status aibrain-kernel.service --no-pager | head -n 5 || true
         echo ""
-        echo "Tail logs with: journalctl --user -u aibrain.service -f"
-        systemctl --user show -p DelegateControllers aibrain.service || true
-        echo "Confirm cgroup delegation: systemctl --user show -p DelegateControllers aibrain.service"
+        echo "Tail logs with: journalctl --user -u aibrain-kernel.service -f"
+        systemctl --user show -p DelegateControllers aibrain-kernel.service || true
+        echo "Confirm cgroup delegation: systemctl --user show -p DelegateControllers aibrain-kernel.service"
         echo "Let it run at least a full day before removing old cron entries, so every"
         echo "once-daily job gets a chance to fire and be observed succeeding — see"
         echo "BRAIN_DAEMON_SCHEDULE.md for the old-cron -> new-daemon mapping."
     else
         echo "Installation Error: Suite failed to activate."
-        echo "Check: journalctl --user -u aibrain.service -e"
+        echo "Check: journalctl --user -u aibrain-kernel.service -e"
         exit 1
     fi
 else
@@ -567,7 +730,7 @@ else
     echo "  WARN: no systemd --user session detected (container/WSL, or not logged in)."
     echo "        The deploy is complete. Enable the service once a user session exists:"
     echo "          systemctl --user daemon-reload"
-    echo "          systemctl --user enable --now aibrain.service"
+    echo "          systemctl --user enable --now aibrain-kernel.service"
     echo "--- Step 8: Deploy Complete (service not activated) ---"
     echo "  Workspace: $WS"
     echo "  Unit:      $UNIT_FILE (PATH already patched)"

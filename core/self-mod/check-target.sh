@@ -200,7 +200,7 @@ for _entry in MANIFESTS:
     for _t in (_entry["data"] or {}).get("tests") or []:
         _p = (_t or {}).get("path", "") if isinstance(_t, dict) else ""
         if _p:
-            DECLARED_TESTS.add(pathguard.lexical_rel(str(_p)))
+            DECLARED_TESTS.add(pathguard.lexical_rel(str(_p)).casefold())
 
 
 def owning_manifest(rel: str):
@@ -239,6 +239,13 @@ def check_rel(raw: str, source: str):
     # matter: lexical-canonical ('..' collapsed, what patch/content writes
     # name) and fully resolved (symlinks followed). The raw spelling is
     # never checked — aliases must not change the verdict.
+    # Windows-unsafe spellings (ADS colon, trailing dot/space, reserved
+    # device stem) alias or vanish on NTFS — reject on the raw spelling
+    # before any canonicalization can hide them (C10).
+    unsafe = pathguard.windows_unsafe_reason(raw)
+    if unsafe is not None:
+        rejected.append({"target": raw, "reason": unsafe, "source": source})
+        return
     lex = pathguard.lexical_rel(raw)
     canon = pathguard.canonical_rel(suite, raw)
     if canon is None or lex.startswith("/") or lex == ".." or lex.startswith("../"):
@@ -340,8 +347,19 @@ if isinstance(files_map, dict):
     for k in files_map:
         add_check(str(k), "files_map")
 if prop and prop.get("patch_unified"):
-    for pt in patch_unified_targets(str(prop["patch_unified"])):
-        add_check(pt, "patch_unified")
+    if not isinstance(prop["patch_unified"], str):
+        rejected.append({"target": None, "reason": "patch_unified_not_string",
+                         "source": "patch_unified"})
+    else:
+        try:
+            _pts = patch_unified_targets(prop["patch_unified"])
+        except ValueError as e:
+            # C-quoted/escaped header: gate/patch parser differential.
+            rejected.append({"target": None, "reason": str(e),
+                             "source": "patch_unified"})
+            _pts = []
+        for pt in _pts:
+            add_check(pt, "patch_unified")
 
 for rel, source in check_list:
     check_rel(rel, source)

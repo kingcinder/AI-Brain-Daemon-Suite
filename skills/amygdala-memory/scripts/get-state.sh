@@ -22,6 +22,11 @@ fi
 
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
+# Stored-state numerics are data, never bc program text: validate as
+# plain decimals at read; invalid values fall back to the neutral default.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+_num_or() { if _is_bc_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
 
 # Check if state file exists
 if [ ! -f "$STATE_FILE" ]; then
@@ -82,14 +87,18 @@ else
   CONNECTION=$(jq -r '.dimensions.connection // 0' "$STATE_FILE")
   CURIOSITY=$(jq -r '.dimensions.curiosity // 0' "$STATE_FILE")
   ENERGY=$(jq -r '.dimensions.energy // 0' "$STATE_FILE")
+  VALENCE=$(_num_or "$VALENCE" 0); AROUSAL=$(_num_or "$AROUSAL" 0)
+  CONNECTION=$(_num_or "$CONNECTION" 0); CURIOSITY=$(_num_or "$CURIOSITY" 0)
+  ENERGY=$(_num_or "$ENERGY" 0)
   
   # Format as bars
   bar() {
     local val=$1
     local width=20
     local filled
+    val=$(_num_or "$val" 0)
     filled=$(echo "$val * $width" | bc | cut -d. -f1)
-    [ -z "$filled" ] && filled=0
+    [[ "$filled" =~ ^-?[0-9]+$ ]] || filled=0
     [ "$filled" -lt 0 ] && filled=0
     [ "$filled" -gt "$width" ] && filled=$width
     local empty=$((width - filled))

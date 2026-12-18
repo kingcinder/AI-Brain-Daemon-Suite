@@ -30,6 +30,9 @@
 #   DASHBOARD_REFRESH_SECONDS    Auto-refresh poll interval. Default 5.
 #   DASHBOARD_PID_FILE           PID file override (default $WORKSPACE/.dashboard-server.pid).
 #   DASHBOARD_LOG                Server log override (default $WORKSPACE/.dashboard-server.log).
+#   DASHBOARD_READ_TOKEN         Optional read credential (see dashboard-server.py).
+#   DASHBOARD_REGEN_TOKEN        Regenerate credential; unset disables regenerate.
+#                                Both pass through the environment to the server.
 #
 # systemd (user) path — optional, for a boot-started always-on GUI:
 #   cp aibrain-dashboard.service ~/.config/systemd/user/
@@ -51,6 +54,12 @@ REFRESH_SECONDS="${DASHBOARD_REFRESH_SECONDS:-5}"
 PID_FILE="${DASHBOARD_PID_FILE:-$WORKSPACE/.dashboard-server.pid}"
 LOG_FILE="${DASHBOARD_LOG:-$WORKSPACE/.dashboard-server.log}"
 SERVER="$SUITE_ROOT/scripts/dashboard-server.py"
+# Health probes authenticate when a read token is configured (C6 split);
+# without one the loopback/Host boundary is the read boundary.
+AUTH_CURL=()
+if [ -n "${DASHBOARD_READ_TOKEN:-}" ]; then
+    AUTH_CURL=(-H "X-Dashboard-Token: $DASHBOARD_READ_TOKEN")
+fi
 
 usage() {
     sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
@@ -100,7 +109,7 @@ start() {
     # If something else already answers on this port (e.g. a leftover ad-hoc
     # `python3 -m http.server`, or another instance we can't track), say so
     # instead of silently failing to bind and timing out below.
-    if curl -sf --max-time 2 -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
+    if curl -sf --max-time 2 "${AUTH_CURL[@]}" -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
         echo "serve-dashboard: port $PORT already serves a dashboard (untracked) — stop that server or pick another DASHBOARD_PORT" >&2
         return 1
     fi
@@ -120,7 +129,7 @@ start() {
 
     # Wait up to ~10s for the PID file and an HTTP 200.
     for _ in $(seq 1 40); do
-        if running_pid && curl -sf --max-time 2 -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
+        if running_pid && curl -sf --max-time 2 "${AUTH_CURL[@]}" -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
             echo "serve-dashboard: 🧠 Brain Dashboard live at http://$HOST:$PORT/brain-dashboard.html (pid $(cat "$PID_FILE"), auto-refresh ${REFRESH_SECONDS}s)"
             echo "serve-dashboard: log: $LOG_FILE"
             return 0
@@ -173,7 +182,7 @@ launch_detached() {
 }
 
 status() {
-    if running_pid && curl -sf --max-time 2 -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
+    if running_pid && curl -sf --max-time 2 "${AUTH_CURL[@]}" -o /dev/null "http://$HOST:$PORT/brain-dashboard.html" 2>/dev/null; then
         echo "serve-dashboard: RUNNING — http://$HOST:$PORT/brain-dashboard.html (pid $(cat "$PID_FILE"))"
         return 0
     fi

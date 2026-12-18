@@ -37,11 +37,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 PROVIDER="$(printf '%s' "${SPAWN_PROVIDER:-atlas}" | tr '[:upper:]' '[:lower:]')"
-# Dual-read: the pre-rename provider value in an old config still routes
-# to Atlas's loop (legacy token assembled at runtime; scrubbed source
-# carries no legacy literal). New configs use atlas|agentloop only.
-_LEGACY='ju''no'
-[ "$PROVIDER" = "$_LEGACY" ] && PROVIDER="atlas"
+# Juno was the predecessor agent, not an earlier name for Atlas: a
+# provider value of "juno" is unknown here and fails honestly (exit 5)
+# instead of being aliased into Atlas's loop.
 TASK=""
 
 while [[ $# -gt 0 ]]; do

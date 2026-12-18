@@ -51,9 +51,12 @@ if [ "$FORCE" -eq 0 ] && [ -f "$COOLDOWN_FILE" ]; then
     # Anchored match: cooldown lines are "<module> <epoch>"; use the exact
     # module token, not a substring (avoids cross-matching prefix modules).
     last=$(awk -v m="$MODULE" '$1 == m { print $2 }' "$COOLDOWN_FILE" 2>/dev/null | tail -1 || true)
-    if [ -n "$last" ]; then
+    # Cooldown epoch is stored state: bounded uint before arithmetic;
+    # anything else is ignored (no cooldown credit for corrupt rows).
+    [[ "$COOLDOWN" =~ ^[0-9]{1,9}$ ]] || COOLDOWN=900
+    if [[ "$last" =~ ^[0-9]{1,18}$ ]]; then
         now=$(date +%s)
-        elapsed=$((now - last))
+        elapsed=$((10#$now - 10#$last))
         if [ "$elapsed" -ge 0 ] && [ "$elapsed" -lt "$COOLDOWN" ]; then
             if [[ -n "${THALAMUS_RECEIPT_ID:-}" ]]; then
                 python3 "${THALAMUS_RECEIPT_HELPER:?}" ack "${THALAMUS_RECEIPT_DIR:?}" "$THALAMUS_RECEIPT_ID" verification-memory \

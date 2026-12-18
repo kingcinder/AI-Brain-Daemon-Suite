@@ -48,6 +48,18 @@ sha256_of() {
   fi
 }
 
+# Provenance flock (C11): appends were unlocked cat >> — concurrent
+# writers interleaved/tore JSONL lines. Serialize append+event on fd 9
+# and write each line with a single fsynced append under the lock.
+acquire_prov_lock() {
+  mkdir -p "$PROV_DIR"
+  exec 9>>"$PROV_DIR/.provenance.lock"
+  flock -w 30 9 || { echo "log-provenance: lock timeout" >&2; exit 1; }
+}
+append_line_locked() {  # append_line_locked FILE LINE
+  python3 -c 'import os,sys; f=open(sys.argv[1],"a"); f.write(sys.argv[2]+"\n"); f.flush(); os.fsync(f.fileno()); f.close()' "$1" "$2"
+}
+
 cmd_hash() {
   sha256_of "${1:?content or path required}"
 }
@@ -105,12 +117,8 @@ cmd_append() {
       rollback_status: $rs
     }')
 
-  # Append atomically-ish: write line then fsync via temp+cat for crash safety
-  local tmp
-  tmp=$(mktemp)
-  printf '%s\n' "$entry" > "$tmp"
-  cat "$tmp" >> "$PROV_LOG"
-  rm -f "$tmp"
+  acquire_prov_lock
+  append_line_locked "$PROV_LOG" "$entry"
   echo "$entry"
 }
 
@@ -133,7 +141,7 @@ cmd_event() {
     exit 2
   fi
   mkdir -p "$PROV_DIR"
-  local ts entry tmp
+  local ts entry
   ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
   # Build JSON entry; --detail must already be a JSON object string. If it is
   # malformed, fall back to {} so the audit line is never lost to a typo.
@@ -141,10 +149,8 @@ cmd_event() {
     '{ts:$ts, event:$ev, actor:$ac, detail:$dt}' 2>/dev/null || \
     jq -nc --arg ts "$ts" --arg ev "$event" --arg ac "$actor" \
     '{ts:$ts, event:$ev, actor:$ac, detail:{}}')
-  tmp=$(mktemp)
-  printf '%s\n' "$entry" > "$tmp"
-  cat "$tmp" >> "$PROV_DIR/events.jsonl"
-  rm -f "$tmp"
+  acquire_prov_lock
+  append_line_locked "$PROV_DIR/events.jsonl" "$entry"
   echo "$entry"
 }
 

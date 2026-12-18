@@ -12,6 +12,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WS=$(mktemp -d)
 trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 mkdir -p "$WS/memory/self-mod"
+# Isolate both kill-switch locations from the operator's real files.
+export AIBRAIN_KILL_SWITCH_FILE="$WS/.atlas-brain/KILL_SWITCH" BRAIN_KILL_SWITCH_FILE="$WS/memory/KILL_SWITCH"
 
 PASS=0; FAIL=0
 pass() { echo "  ✅ $1"; PASS=$((PASS+1)); }
@@ -54,6 +56,7 @@ cat > "$WS/memory/self-mod/autonomy-tiers-state.json" << 'TSTATE'
   "graduation_evaluated_at": null
 }
 TSTATE
+WORKSPACE="$WS" bash "$ROOT/core/self-mod/check-tier.sh" --workspace "$WS" --sign-state >/dev/null
 RESULT3=$(WORKSPACE="$WS" bash "$ROOT/core/self-mod/check-tier.sh" --workspace "$WS" 2>/dev/null)
 PROMO3=$(echo "$RESULT3" | python3 -c "import json,sys; print(json.load(sys.stdin)['promotion_eligible'])" 2>/dev/null || echo "unknown")
 echo "  promotion_eligible=$PROMO3 (clean=15, pass_rate=0.96, days=35)"
@@ -89,6 +92,16 @@ for reason in reasons:
 NUM_REASONS=$(echo "$REASONS" | head -1)
 echo "  missing criteria: $NUM_REASONS"
 [ "$NUM_REASONS" -gt 0 ] && pass "promotion reasons actionable ($NUM_REASONS missing criteria)" || fail "expected missing criteria, got 0"
+
+# ── Test 6: unsigned forged tier state clamps to tier 0 ───────────────────
+echo "Test 6: forged unsigned tier=3 clamps to 0"
+cat > "$WS/memory/self-mod/autonomy-tiers-state.json" << 'FORGED'
+{"current_tier": 3, "consecutive_clean": 99, "rollbacks_in_window": 0,
+ "verification_pass_rate": 1.0, "daemon_healthy_days": 365}
+FORGED
+RESULT6=$(WORKSPACE="$WS" bash "$ROOT/core/self-mod/check-tier.sh" --workspace "$WS" 2>/dev/null)
+TIER6=$(echo "$RESULT6" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['current_tier'], d['state_signed'])")
+[ "$TIER6" = "0 False" ] && pass "unsigned tier clamped ($TIER6)" || fail "expected '0 False', got $TIER6"
 
 # ── Summary ─────────────────────────────────────────────────────────────────
 echo

@@ -334,6 +334,10 @@ class Fixture(unittest.TestCase):
 
     def test_term_stops_wrapper_and_stalled_shim_group(self):
         self.stub_openclaw('case "$1" in\n  atlas:enqueue) sleep 10;;\n  *) exit 4;;\nesac')
+        # Pre-seed the helm token so atlas-ask skips its `health` bootstrap
+        # probe; otherwise that probe publishes the first pgid marker and
+        # exits, and markers[0] is a dead group, not the stalled enqueue.
+        (self.ws / "memory/.helm-token").write_text("fixture-token\n")
         env = dict(self.env, PATH=str(self.ws / "bin") + ":/usr/bin:/bin")
         proc = subprocess.Popen(
             ["/bin/bash", str(ATLAS_ASK), "--user", "synthetic", "--timeout", "10"],
@@ -341,7 +345,7 @@ class Fixture(unittest.TestCase):
             start_new_session=True)
         shim_group = None
         try:
-            deadline = time.monotonic() + 1
+            deadline = time.monotonic() + 5
             markers = []
             while time.monotonic() < deadline:
                 markers = list(self.ws.glob("openclaw.*.pgid"))

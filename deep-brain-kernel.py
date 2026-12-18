@@ -130,12 +130,13 @@ SKILLS_DIR = WORKSPACE / "skills"
 # SPAWN_PROVIDER value is unknown: warn and use atlas — never fail to
 # launch.
 SPAWN_PROVIDER = os.environ.get("SPAWN_PROVIDER", "atlas").strip().lower()
-# Dual-read: pre-rename provider value in an old config maps to atlas
-# (legacy token assembled at runtime; scrubbed source has no legacy
-# literal). agentloop is the shim's alias for the same loop.
-if SPAWN_PROVIDER in ("ju" + "no", "agentloop"):
+# agentloop is the shim's alias for the same loop. Juno is the
+# predecessor agent, never an alias for Atlas: SPAWN_PROVIDER=juno is
+# passed through so spawn-provider.sh refuses it honestly (exit 5)
+# instead of silently running Atlas under Juno's name.
+if SPAWN_PROVIDER == "agentloop":
     SPAWN_PROVIDER = "atlas"
-if SPAWN_PROVIDER not in ("atlas",):
+if SPAWN_PROVIDER not in ("atlas", "juno"):
     log.warning("unknown SPAWN_PROVIDER '%s' — expected atlas; using atlas", SPAWN_PROVIDER)
     SPAWN_PROVIDER = "atlas"
 SPAWN_PROVIDER_SHIM = Path(__file__).resolve().parent / "core" / "spawn" / "spawn-provider.sh"
@@ -1036,7 +1037,7 @@ def update_executive_load_file() -> dict:
     return payload
 
 
-def _minute_range(start: datetime, end: datetime, max_minutes: int = 24 * 60):
+def _minute_range(start: datetime, end: datetime, max_minutes: int = 120):  # bounded (C13); scheduler no longer replays missed ticks
     current = start.replace(second=0, microsecond=0)
     end = end.replace(second=0, microsecond=0)
     count = 0
@@ -1343,6 +1344,15 @@ class SingleInstanceLock:
 
 # ── Job execution ────────────────────────────────────────────────────────────
 _spawn_lock = asyncio.Lock()  # one Atlas agent-turn at a time
+# Global concurrency cap (C13): at most N jobs in flight; excess firings
+# wait on the semaphore inside their task rather than spawning unbounded
+# subprocesses. Same-job overlap is refused in circadian_scheduler.
+try:
+    _MAX_CONCURRENT = max(1, min(16, int(os.environ.get("KERNEL_MAX_CONCURRENT_JOBS", "4"))))
+except ValueError:
+    _MAX_CONCURRENT = 4
+_job_semaphore = asyncio.Semaphore(_MAX_CONCURRENT)
+_running_job_names: set = set()
 _running_procs: dict[str, TrackedProcess] = {}
 
 
@@ -1358,8 +1368,21 @@ async def _await_with_timeout(proc: "asyncio.subprocess.Process", tracked: Track
     nothing logged, the daemon just stopped doing all 8 spawn-type jobs until a
     manual restart. Confirmed with an isolated asyncio.Lock repro before
     this fix. Returns (output_bytes, timed_out)."""
+    async def _drain_capped() -> bytes:
+        # Bounded reader (C13): keep at most 1 MiB, drain-and-discard the
+        # rest so a chatty job cannot OOM the daemon or block on a full pipe.
+        buf = bytearray()
+        assert proc.stdout is not None
+        while True:
+            chunk = await proc.stdout.read(65536)
+            if not chunk:
+                break
+            if len(buf) < 1048576:
+                buf += chunk[: 1048576 - len(buf)]
+        await proc.wait()
+        return bytes(buf)
     try:
-        out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        out = await asyncio.wait_for(_drain_capped(), timeout=timeout)
         return out, False
     except asyncio.TimeoutError:
         log.error("%s: timed out after %.0fs — killing via pidfd", job_name, timeout)
@@ -1460,6 +1483,11 @@ def _audit_spawn(job: Job, yolo_enabled: bool) -> None:
     }
     try:
         audit_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            if audit_path.stat().st_size > 5242880:
+                audit_path.replace(audit_path.with_suffix(".jsonl.1"))
+        except OSError:
+            pass
         with open(audit_path, "a") as f:
             f.write(json.dumps(entry) + "\n")
     except OSError as e:
@@ -1594,10 +1622,11 @@ async def dispatch(job: Job, vram_limit: float, cgroup: CgroupThrottle, pressure
         log.warning("%s: due now but executive load reduction is active — deferring spawn",
                     job.name)
         return
-    if job.kind == "direct":
-        await run_direct(job, direct_timeout, daemon_state)
-    else:
-        await run_spawn(job, vram_limit, spawn_timeout, psi_threshold, enable_yolo, daemon_state)
+    async with _job_semaphore:
+        if job.kind == "direct":
+            await run_direct(job, direct_timeout, daemon_state)
+        else:
+            await run_spawn(job, vram_limit, spawn_timeout, psi_threshold, enable_yolo, daemon_state)
 
 
 # ── Circadian scheduler (Pillar 5): the part that must NEVER go dark ────────
@@ -1615,26 +1644,18 @@ async def circadian_scheduler(cgroup: CgroupThrottle, pressure_state: dict, vram
     for job in JOBS:
         job.last_fired_key = daemon_state.job_fired_key(job.name)
 
-    # Catch up missed windows since the last recorded tick, bounded to prevent
-    # an accidental thundering herd after long downtime.
-    missed_minutes = list(_minute_range(last_tick, now))
-    if len(missed_minutes) > 1:
-        log.info("replaying up to %d missed scheduler minute(s) since %s",
-                 len(missed_minutes) - 1, last_tick.isoformat().replace("+00:00", "Z"))
-    for moment in missed_minutes:
-        key = _job_key(moment)
-        for job in JOBS:
-            if due_now(job, moment):
-                job.last_fired_key = key
-                daemon_state.set_job_fired(job.name, key)
-                asyncio.create_task(
-                    dispatch(job, vram_limit, cgroup, pressure_state["active"],
-                             direct_timeout, spawn_timeout, psi_threshold, enable_yolo, daemon_state)
-                )
-        daemon_state.set_tick(moment)
-        daemon_state.save()
-        update_executive_load_file()
-        await asyncio.sleep(0)
+    # Missed-tick policy (C13): NEVER replay a backlog. Downtime/clock
+    # jumps skip missed windows (bash daemon parity); only the current
+    # minute may fire, via the live loop below. A 24h replay herd of
+    # encoding/spawn jobs is exactly what this prevents.
+    _skipped = int((now - last_tick).total_seconds() // 60)
+    if _skipped > 1:
+        log.warning("skipping %d missed scheduler minute(s) since %s "
+                    "(no catch-up replay)", _skipped,
+                    last_tick.isoformat().replace("+00:00", "Z"))
+    daemon_state.set_tick(now)
+    daemon_state.save()
+    update_executive_load_file()
 
     log.info("circadian scheduler initialized — resuming from the next live minute forward")
 
@@ -1646,10 +1667,15 @@ async def circadian_scheduler(cgroup: CgroupThrottle, pressure_state: dict, vram
             if due_now(job, now):
                 job.last_fired_key = key
                 daemon_state.set_job_fired(job.name, key)
-                asyncio.create_task(
+                if job.name in _running_job_names:
+                    log.warning("%s: previous run still in flight - skipping firing", job.name)
+                    continue
+                _running_job_names.add(job.name)
+                _task = asyncio.create_task(
                     dispatch(job, vram_limit, cgroup, pressure_state["active"],
                              direct_timeout, spawn_timeout, psi_threshold, enable_yolo, daemon_state)
                 )
+                _task.add_done_callback(lambda _t, n=job.name: _running_job_names.discard(n))
 
         daemon_state.set_tick(now)
         daemon_state.save()

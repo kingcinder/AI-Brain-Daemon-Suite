@@ -72,6 +72,7 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.verification;
   document.getElementById('vTotal').textContent = s.total;
   document.getElementById('vPassed').textContent = s.passed;
@@ -81,7 +82,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const el = document.getElementById('vFailureList');
   if (s.failures && s.failures.length) {
     s.failures.forEach(f => {
-      el.innerHTML += `<div class="list-item"><div class="list-text">${f}</div></div>`;
+      el.innerHTML += `<div class="list-item"><div class="list-text">${esc(f)}</div></div>`;
     });
   } else {
     el.innerHTML = '<div class="empty">Failures recorded: 0 of ' + (s.total || 0) + ' declared tests.</div>';
@@ -108,8 +109,8 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const hs = document.getElementById('vHealthSummary');
   if (s.healthiest && s.healthiest.module && s.unhealthiest && s.unhealthiest.module) {
     hs.innerHTML =
-      `<div>🏆 Healthiest: <span class="health-best">${s.healthiest.module}</span> · ${Math.round(s.healthiest.pass_rate * 100)}% (${s.healthiest.runs} run${s.healthiest.runs === 1 ? '' : 's'})</div>` +
-      `<div>🚨 Unhealthiest: <span class="health-worst">${s.unhealthiest.module}</span> · ${Math.round(s.unhealthiest.pass_rate * 100)}% (${s.unhealthiest.runs} run${s.unhealthiest.runs === 1 ? '' : 's'})</div>`;
+      `<div>🏆 Healthiest: <span class="health-best">${esc(s.healthiest.module)}</span> · ${Math.round(s.healthiest.pass_rate * 100)}% (${s.healthiest.runs} run${s.healthiest.runs === 1 ? '' : 's'})</div>` +
+      `<div>🚨 Unhealthiest: <span class="health-worst">${esc(s.unhealthiest.module)}</span> · ${Math.round(s.unhealthiest.pass_rate * 100)}% (${s.unhealthiest.runs} run${s.unhealthiest.runs === 1 ? '' : 's'})</div>`;
   } else {
     hs.innerHTML = '<div class="empty">Runs recorded: ' + ((s.history || []).length) + ' · modules measured: ' + ((s.modules || []).length) + ' (ranking needs 2+ runs per module).</div>';
   }
@@ -126,7 +127,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
         return b.outerHTML;
       }).join('');
       const rate = Math.round(m.pass_rate * 100);
-      row.innerHTML = `<span class="region-name" title="${m.module}: ${rate}% over ${m.runs} run${m.runs === 1 ? '' : 's'}">${m.module}</span><div class="spark-row" style="flex:0 0 auto;gap:2px;height:18px">${spark}</div><span class="region-rate">${rate}%</span>`;
+      row.innerHTML = `<span class="region-name" title="${esc(m.module)}: ${rate}% over ${m.runs} run${m.runs === 1 ? '' : 's'}">${esc(m.module)}</span><div class="spark-row" style="flex:0 0 auto;gap:2px;height:18px">${spark}</div><span class="region-rate">${rate}%</span>`;
       rows.appendChild(row);
     });
   } else {
@@ -158,7 +159,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
         + ' · unhealthy ' + (ev.unhealthy_jobs ?? '—')
         + ' · rollbacks ' + (ev.auto_rollbacks_in_window ?? '—') + '/' + (ev.max_auto_rollbacks ?? '—');
       const ts = e.ts ? String(e.ts).slice(5, 16).replace('T', ' ') : '';
-      return `<div class="auto-hist-row"><span class="autonomy-pill ${cls}">${pill}</span>${trans}<span class="auto-hist-ev" title="${evTxt}">${evTxt}</span><span class="auto-hist-ts">${ts}</span></div>`;
+      return `<div class="auto-hist-row"><span class="autonomy-pill ${cls}">${pill}</span>${trans}<span class="auto-hist-ev" title="${esc(evTxt)}">${esc(evTxt)}</span><span class="auto-hist-ts">${esc(ts)}</span></div>`;
     }).join('');
     wrap.innerHTML = rowsHtml;
   };

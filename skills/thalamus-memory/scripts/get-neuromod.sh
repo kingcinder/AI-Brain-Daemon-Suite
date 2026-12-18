@@ -71,14 +71,15 @@ fi
 
 if [[ "$MODE" = "--get" ]]; then
     if [[ -f "$STATE_FILE" ]]; then
-        jq -r --arg m "$ARG" '.modulators[$m].value // '"$BASELINE" \
+        jq -r --arg m "$ARG" --argjson base "$BASELINE" \
+          'if (.modulators[$m].value | type) == "number" then .modulators[$m].value else $base end' \
           "$STATE_FILE" 2>/dev/null || echo "$BASELINE"
     else
         echo "$BASELINE"
     fi
 else
     if [[ -f "$STATE_FILE" ]]; then
-        jq -r --arg n "$ARG" '.composites[$n] // 0.5' "$STATE_FILE" 2>/dev/null || echo "0.5"
+        jq -r --arg n "$ARG" 'if (.composites[$n] | type) == "number" then .composites[$n] else 0.5 end' "$STATE_FILE" 2>/dev/null || echo "0.5"
     else
         echo "0.5"
     fi

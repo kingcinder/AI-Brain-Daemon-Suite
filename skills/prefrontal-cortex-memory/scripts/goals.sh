@@ -27,6 +27,7 @@ NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 case "$CMD" in
   add)
     [ -z "$DESC" ] && { echo "Usage: goals.sh add --description \"...\" [--priority 0.0-1.0]"; exit 1; }
+    [[ "$PRIORITY" =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?$ ]] || { echo "goals.sh: --priority must be numeric" >&2; exit 1; }
     ID="goal_$(date +%s)_$$"
     jq --arg id "$ID" --arg d "$DESC" --argjson p "$PRIORITY" --arg dl "$DEADLINE" --arg now "$NOW" \
       '.goals += [{id:$id, description:$d, priority:$p, status:"active", deadline:$dl, createdAt:$now}] | .lastUpdated = $now' \
@@ -34,11 +35,10 @@ case "$CMD" in
     echo "✅ Added goal [$ID]: $DESC (priority $PRIORITY)"
     ;;
   list)
-    FILTER='.goals[]'
-    [ -n "$STATUS_FILTER" ] && FILTER="$FILTER | select(.status == \"$STATUS_FILTER\")"
-    COUNT=$(jq "[$FILTER] | length" "$STATE_FILE")
+    # Status filter is data via --arg, never spliced into the jq program.
+    COUNT=$(jq --arg sf "$STATUS_FILTER" '[.goals[] | select($sf == "" or .status == $sf)] | length' "$STATE_FILE")
     [ "$COUNT" -eq 0 ] && { echo "No goals match."; exit 0; }
-    jq -r "$FILTER | \"[\\(.status)] \\(.id): \\(.description) (priority \\(.priority))\"" "$STATE_FILE"
+    jq -r --arg sf "$STATUS_FILTER" '.goals[] | select($sf == "" or .status == $sf) | "[\(.status)] \(.id): \(.description) (priority \(.priority))"' "$STATE_FILE"
     ;;
   complete)
     [ -z "$ID" ] && { echo "Usage: goals.sh complete --id <id>"; exit 1; }

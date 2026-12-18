@@ -133,38 +133,66 @@ step() { # name command...
   "$@" || fail "$name" "$?"
 }
 
-step "1/5 validate manifests" bash core/schema/validate-manifest.sh --all
-step "2/5 daemon job table (deep-brain-kernel.py --check)" env \
+step "1/7 validate manifests" bash core/schema/validate-manifest.sh --all
+step "2/7 daemon job table (deep-brain-kernel.py --check)" env \
   WORKSPACE="$SUITE_ROOT" \
   DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1 \
   "$PYTHON3_BIN" deep-brain-kernel.py --check
-step "3/5 skill unit tests" bash tests/run_skill_unit_tests.sh
-step "4/5 verification sweep" env \
+step "3/7 skill unit tests" bash tests/run_skill_unit_tests.sh
+step "4/7 core runtime tests (min-pass floor)" bash scripts/run-runtime-tests.sh
+step "5/7 verification sweep" env \
   WORKSPACE="$SWEEP_WS" \
   bash skills/verification-memory/scripts/run-declared-tests.sh --quiet
-# 5/5 static analysis: shellcheck on the core surface when the binary is
-# present (installed in CI via apt). Graceful when absent locally — a missing
-# lint binary must never red the gate on a machine that simply didn't install
-# it, but a present shellcheck with findings MUST red it.
-step "5/5 shellcheck (core surface, when available)" bash -c '
-  if ! command -v shellcheck >/dev/null 2>&1; then
-    echo "shellcheck not installed — skipping static analysis step (CI installs it)"
-    exit 0
-  fi
-  failures=0
-  while IFS= read -r -d "" f; do
-    out=$(shellcheck -S warning "$f" 2>/dev/null || true)
-    if [ -n "$out" ]; then
-      echo "$out"
-      failures=$((failures + 1))
+# 6/7 secret scan + 7/7 static analysis. Both are hard gates in CI
+# (pinned binaries); locally a missing binary must NOT silently read as
+# green — it reds the gate unless explicitly opted out with
+# CI_GATE_ALLOW_MISSING_TOOLS=1 (loud, never set in CI).
+step "6/7 secret scan (gitleaks, HEAD tree)" bash -c '
+  if ! command -v gitleaks >/dev/null 2>&1; then
+    if [ "${CI_GATE_ALLOW_MISSING_TOOLS:-0}" = "1" ]; then
+      echo "WARNING: gitleaks not installed — secret scan NOT run (CI_GATE_ALLOW_MISSING_TOOLS=1)" >&2
+      exit 0
     fi
-  done < <(find core scripts -name "*.sh" -print0; find skills -path "*/scripts/*.sh" -print0; printf "%s\0" install.sh uninstall.sh)
+    echo "ci-gate: gitleaks not installed; CI runs it as a hard gate. Install gitleaks or set CI_GATE_ALLOW_MISSING_TOOLS=1 to opt out locally." >&2
+    exit 1
+  fi
+  gitleaks detect --no-git --source . --redact --no-banner
+'
+step "7/7 shellcheck (core surface)" bash -c '
+  if ! command -v shellcheck >/dev/null 2>&1; then
+    if [ "${CI_GATE_ALLOW_MISSING_TOOLS:-0}" = "1" ]; then
+      echo "WARNING: shellcheck not installed — static analysis NOT run (CI_GATE_ALLOW_MISSING_TOOLS=1)" >&2
+      exit 0
+    fi
+    echo "ci-gate: shellcheck not installed; CI pins 0.11.0 as a hard gate. Install shellcheck or set CI_GATE_ALLOW_MISSING_TOOLS=1 to opt out locally." >&2
+    exit 1
+  fi
+  shellcheck --version | head -2
+  failures=0
+  check() {
+    out=$(shellcheck -S warning "$@" 2>&1); rc=$?
+    if [ "$rc" -gt 1 ]; then
+      echo "shellcheck crashed (rc=$rc) on: $*" >&2; echo "$out" >&2
+      failures=$((failures + 1))
+    elif [ "$rc" -eq 1 ]; then
+      echo "$out"; failures=$((failures + 1))
+    fi
+  }
+  while IFS= read -r -d "" f; do check "$f"; done < <(
+    find core scripts bin -name "*.sh" -print0
+    find skills -path "*/scripts/*.sh" -print0
+    printf "%s\0" install.sh uninstall.sh
+  )
+  # brain-daemon.sh: SC2097/SC2098 excluded for the intentional
+  # WORKSPACE="$WORKSPACE" env-prefix idiom (mirrors verification.yml).
+  out=$(shellcheck -S warning -e SC2097,SC2098 brain-daemon.sh 2>&1); rc=$?
+  if [ "$rc" -ne 0 ]; then echo "$out" >&2; failures=$((failures + 1)); fi
   if [ "$failures" -gt 0 ]; then
-    echo "shellcheck: $failures file(s) with findings" >&2
+    echo "shellcheck: $failures file(s) with findings or crashes" >&2
     exit 1
   fi
   echo "shellcheck: core surface clean"
 '
 
 echo
-echo "✅ ci-gate: all five steps green — this is a green CI run."
+echo "✅ ci-gate: all seven steps green — this is a green CI run."

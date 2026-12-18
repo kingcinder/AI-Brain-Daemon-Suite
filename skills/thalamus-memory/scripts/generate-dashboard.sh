@@ -52,6 +52,7 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.thalamus || {};
   const t = document.getElementById('thTotal'); if (t) t.textContent = s.total || 0;
   const a = document.getElementById('thAmp'); if (a) a.textContent = s.amplified || 0;
@@ -68,7 +69,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const f = document.getElementById('thFocus');
   if (f) {
     if (s.focus && s.focus.length) {
-      f.innerHTML = s.focus.map(x => '<span class="tag">' + x + '</span>').join('');
+      f.innerHTML = s.focus.map(x => '<span class="tag">' + esc(x) + '</span>').join('');
     } else {
       f.innerHTML = '<div class="empty">Attention focus items: 0 · gate processed ' + (s.total || 0) + ' signal(s).</div>';
     }

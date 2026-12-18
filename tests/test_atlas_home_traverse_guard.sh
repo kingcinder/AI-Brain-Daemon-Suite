@@ -46,7 +46,10 @@ acl_log="$TMP/setfacl.log"
 touch "$allow_file"
 
 run_guard() {
-    env PATH="$fake_bin:$PATH" ALLOW_FILE="$allow_file" ACL_LOG="$acl_log" \
+    # The guard pins a safe PATH (C7), so fakes are injected via its
+    # test-only bin-dir override, not the caller's PATH.
+    env ATLAS_TRAVERSE_GUARD_BIN_DIR="$fake_bin" \
+        ALLOW_FILE="$allow_file" ACL_LOG="$acl_log" \
         HATCH_HOME_ROOT="$home" ATLAS_USER_NAME=atlas \
         ATLAS_STATE_FILE="$state" JB_ROOT="$brain" bash "$GUARD"
 }

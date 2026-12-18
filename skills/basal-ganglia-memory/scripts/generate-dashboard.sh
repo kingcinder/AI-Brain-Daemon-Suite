@@ -54,6 +54,7 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.basal;
   document.getElementById('chunkedCount').textContent = s.chunkedCount;
   document.getElementById('habitCount').textContent = s.habitCount;
@@ -62,15 +63,15 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const hb = document.getElementById('habitBars');
   if (s.habitBars && s.habitBars.length) {
     s.habitBars.forEach(h => {
-      hb.innerHTML += `<div class="dim"><span class="dim-name">${h.cue}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(h.strength*100)}%"></div></div><span class="dim-val">${h.strength.toFixed(2)}</span></div>`;
+      hb.innerHTML += `<div class="dim"><span class="dim-name">${esc(h.cue)}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(h.strength*100)}%"></div></div><span class="dim-val">${h.strength.toFixed(2)}</span></div>`;
     });
   } else { hb.innerHTML = '<div class="empty">No habits tracked yet.</div>'; }
   const pl = document.getElementById('procList');
   if (s.procedures && s.procedures.length) {
-    s.procedures.forEach(p => pl.innerHTML += `<div class="list-item"><div class="list-text">${p.name}</div><div class="list-sub">${(p.steps||[]).join(' → ')}</div></div>`);
+    s.procedures.forEach(p => pl.innerHTML += `<div class="list-item"><div class="list-text">${esc(p.name)}</div><div class="list-sub">${esc((p.steps||[]).join(' → '))}</div></div>`);
   } else { pl.innerHTML = '<div class="empty">No procedures yet.</div>'; }
   const sl = document.getElementById('suppList');
-  (s.suppressions || []).forEach(x => sl.innerHTML += `<span class="tag">${x}</span>`);
+  (s.suppressions || []).forEach(x => sl.innerHTML += `<span class="tag">${esc(x)}</span>`);
   if (!(s.suppressions || []).length) sl.innerHTML = '<div class="empty">Nothing suppressed.</div>';
   const gl = document.getElementById('gatedList');
   if (s.gatedSelections && s.gatedSelections.length) {

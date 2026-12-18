@@ -27,6 +27,14 @@ fi
 # The scoring semantics mirror gate.sh's _score_signal() (the canonical
 # implementation) — re-implemented here to keep this script standalone
 # while maintaining identical semantics to gate.sh)
+# Stored-state numerics are data, never bc program text: validate as
+# plain decimals at read; invalid values fall back to the neutral default.
+_is_bc_num() { [[ ${1:-} =~ ^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$ ]]; }
+_num_or() { if _is_bc_num "${1:-}"; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+_clamp01() {
+    local _v; _v=$(_num_or "${1:-}" "${2:-0.5}")
+    echo "scale=4; if ($_v > 1.0) 1.0 else if ($_v < 0) 0 else $_v" | bc 2>/dev/null || printf '%s' "${2:-0.5}"
+}
 PFC_STATE="$WORKSPACE/memory/pfc-state.json"
 EXEC_LOAD="$WORKSPACE/memory/executive-load.json"
 STATE_FILE="$WORKSPACE/memory/thalamus-state.json"
@@ -34,7 +42,8 @@ STATE_FILE="$WORKSPACE/memory/thalamus-state.json"
 raw=$(cat)
 source=$(echo "$raw" | jq -r '.source // ""' 2>/dev/null)
 signal_name=$(echo "$raw" | jq -r '.signal // ""' 2>/dev/null)
-intensity=$(echo "$raw" | jq -r '.intensity // "0.5"' 2>/dev/null)
+intensity=$(echo "$raw" | jq -r 'if (.intensity | type) == "number" then .intensity else 0.5 end' 2>/dev/null || echo "0.5")
+intensity=$(_clamp01 "$intensity" 0.5)
 
 # ── Helper: compute simple word overlap with active goals ─────────────
 goal_relevance=0.0
@@ -60,6 +69,7 @@ if [[ -f "$STATE_FILE" ]]; then
     recent_count=$(jq --arg src "$source" --arg sig "$signal_name" \
         '[.suppressedQueue[]? | select(.signal.source == $src and .signal.signal == $sig)] | length' \
         "$STATE_FILE" 2>/dev/null || echo "0")
+    [[ "$recent_count" =~ ^[0-9]{1,9}$ ]] || recent_count=0
     # Less suppressed = more novel
     if [[ "$recent_count" -gt 5 ]]; then novelty=0.1
     elif [[ "$recent_count" -gt 2 ]]; then novelty=0.3
@@ -80,8 +90,9 @@ urgency=$(echo "scale=4; $intensity * $src_pri" | bc 2>/dev/null || echo "0.5")
 # ── Load headroom ──────────────────────────────────────────────────────
 exec_load=0.5
 if [[ -f "$EXEC_LOAD" ]]; then
-    exec_load=$(jq -r '.E // 0.5' "$EXEC_LOAD" 2>/dev/null || echo "0.5")
+    exec_load=$(jq -r 'if (.E | type) == "number" then .E else 0.5 end' "$EXEC_LOAD" 2>/dev/null || echo "0.5")
 fi
+exec_load=$(_num_or "$exec_load" 0.5)
 headroom=$(echo "scale=4; 1.0 - $exec_load" | bc 2>/dev/null || echo "0.5")
 if (( $(echo "$headroom < 0" | bc -l 2>/dev/null) )); then headroom=0.0; fi
 
