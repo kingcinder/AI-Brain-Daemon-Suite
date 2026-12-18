@@ -60,6 +60,10 @@ export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 # helm-drain cadence and by a live session. Set 2026-11-25, ACC install.
 export ATLAS_TIMEOUT="${ATLAS_TIMEOUT:-240}"
 SKILLS_DIR="$WORKSPACE/skills"
+# Operator kill-switch (scripts/kill-switch.sh, RECOVERY.md): while the
+# file exists every job firing is skipped. Outside the workspace so a
+# state restore cannot clear a freeze.
+KILL_SWITCH_FILE="${AIBRAIN_KILL_SWITCH_FILE:-$HOME/.atlas-brain/KILL_SWITCH}"
 PIDS_DIR="$WORKSPACE/memory/daemon-pids"
 TICK_SECONDS=30
 
@@ -182,6 +186,11 @@ if [ "${1:-}" = "--check" ]; then
   echo "brain-daemon.sh --check"
   echo "WORKSPACE:   $WORKSPACE"
   echo "SKILLS_DIR:  $SKILLS_DIR"
+  if [ -e "$KILL_SWITCH_FILE" ]; then
+    echo "KILL-SWITCH: ENGAGED ($KILL_SWITCH_FILE) — all job firings are frozen"
+  else
+    echo "KILL-SWITCH: not engaged"
+  fi
   echo ""
   if [ -r "$PSI_MEM" ] && [ -r "$PSI_CPU" ]; then
     CUR_MEM=$(get_psi_avg10 "$PSI_MEM")
@@ -338,6 +347,10 @@ immune_max_cells() {
 }
 run_job() {
   local name="$1" kind="$2" target="$3"
+  if [ -e "$KILL_SWITCH_FILE" ]; then
+    err "🛑 KILL-SWITCH engaged ($KILL_SWITCH_FILE) — $name FROZEN (scripts/kill-switch.sh release to clear)"
+    return
+  fi
   # Immune escalation (Cody 2026-12-14): red (3+) pauses every job except
   # immune/dashboard (heartbeat_beat carries the patrol = immune senses);
   # orange (2) warns loudly on every firing; 1 yellow-green is visible.

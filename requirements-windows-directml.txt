@@ -1,0 +1,12 @@
+# Windows DirectML stack for womb-memory GPU work on the RX 5700 XT
+# (skills/womb-memory/scripts/womb_stability.py imports torch_directml).
+#
+# VERSION PAIRING IS LOAD-BEARING: torch-directml DLL-fails against any
+# torch other than its paired 2.4.1 (proven in
+# docs_dev/womb/toolchain/toolchain-install.md). This stack therefore
+# CANNOT share an environment with requirements.txt (torch==2.15.0);
+# install it in its own venv (the "dml-venv" in the toolchain doc):
+#   py -3.11 -m venv dml-venv
+#   dml-venv\Scripts\pip install -r requirements-windows-directml.txt
+torch==2.4.1; sys_platform == "win32"
+torch-directml==0.2.5.dev240914; sys_platform == "win32"

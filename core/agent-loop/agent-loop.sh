@@ -50,6 +50,13 @@ done
 
 [ -n "$TASK" ] || { echo "agent-loop: --task is required" >&2; exit 2; }
 
+# Operator kill-switch (scripts/kill-switch.sh, RECOVERY.md).
+KILL_SWITCH_FILE="${AIBRAIN_KILL_SWITCH_FILE:-$HOME/.atlas-brain/KILL_SWITCH}"
+if [ -e "$KILL_SWITCH_FILE" ]; then
+  echo "agent-loop: KILL-SWITCH engaged ($KILL_SWITCH_FILE) — refusing to run" >&2
+  exit 3
+fi
+
 # ── Resolve atlas-ask.sh, the Atlas caller (same search pattern as spawn-provider) ──
 ATLAS_ASK=""
 for c in \

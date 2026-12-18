@@ -1,5 +1,12 @@
 #!/bin/bash
-# AI Brain Suite — Unified Uninstaller
+# ⚠ LEGACY HERMES SHAPE ONLY (pen-test C12, 2026-12-18): this removes the
+# superseded ~/.hermes/workspace deployment. It does NOT stop or remove
+# the live deployment (brain-daemon.sh/helm-keeper/dashboard/tunnels
+# under systemd/) — for that, see the break-glass procedure in
+# RECOVERY.md. Kept working, ungated, so the legacy shape can always be
+# cleaned up.
+#
+# AI Brain Suite — Unified Uninstaller (legacy Hermes shape)
 # Inverse of install.sh: stops and disables aibrain.service, removes the
 # deployed workspace + systemd unit + Hermes skills.external_dirs entry, and
 # restores the pre-install state from the .bak-aibrain-install backups the
@@ -38,6 +45,7 @@ Usage: ./uninstall.sh [--yes|-y|--noninteractive] [--help|-h]
   --help | -h
       Show this help and exit.
 
+LEGACY HERMES SHAPE ONLY — does not touch the live deployment (RECOVERY.md).
 Stops and disables aibrain.service, removes ~/.hermes/workspace, the systemd
 unit, and the Hermes skills.external_dirs entry, and restores the pre-install
 .bak-aibrain-install backups where the installer created them. Shares
@@ -88,7 +96,7 @@ rollback() {
     ROLLED_BACK=1
     echo ""
     echo "--- Rolling back uninstall ---"
-    if [ -d "$UN_BK" ]; then
+    if [ -d "$UN_BK" ] && [ ! -L "$UN_BK" ] && [ ! -L "$WS" ]; then
         rm -rf "$WS" 2>/dev/null || true
         mv "$UN_BK" "$WS" 2>/dev/null || true
         echo "  restored workspace from $UN_BK"
@@ -195,6 +203,10 @@ else
 fi
 
 echo "--- Step 3: Removing Workspace ---"
+if [ -L "$WS" ] || [ -L "$BK" ] || [ -L "$UN_BK" ]; then
+    echo "Error: refusing to remove/restore through a symlink ($WS / $BK / $UN_BK)." >&2
+    exit 1
+fi
 if [ -d "$WS" ]; then
     if [ -f "$WS/deep-brain-kernel.py" ]; then
         mv "$WS" "$UN_BK"

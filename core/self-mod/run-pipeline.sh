@@ -43,6 +43,19 @@ SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+# Operator kill-switch (scripts/kill-switch.sh, RECOVERY.md): a frozen
+# deployment runs no self-mod pipeline, deploy or otherwise.
+KILL_SWITCH_FILE="${AIBRAIN_KILL_SWITCH_FILE:-$HOME/.atlas-brain/KILL_SWITCH}"
+case " $* " in
+  *" --help "*|*" -h "*) ;;
+  *)
+    if [ -e "$KILL_SWITCH_FILE" ]; then
+      echo "run-pipeline: KILL-SWITCH engaged ($KILL_SWITCH_FILE) — refusing to run" >&2
+      echo "  Release with: scripts/kill-switch.sh release" >&2
+      exit 3
+    fi
+    ;;
+esac
 TOP_K=""
 PROPOSAL=""
 PROP_DIR=""

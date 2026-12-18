@@ -41,6 +41,8 @@ code and audit trail for it are retained in the tree (see
 | [`REFACTOR_SURVEY.md`](REFACTOR_SURVEY.md) | The substrate-binding survey that preceded the runtime-contract work. |
 | [`SETUP_COMMANDS.md`](SETUP_COMMANDS.md) | Host-level setup and verification steps for the daemon engines. |
 | [`AGENTS.md`](AGENTS.md) | Project rules: immutable core, layout, and standing verification discipline. |
+| [`RECOVERY.md`](RECOVERY.md) | Ordered rebuild of the live deployment, state backup/restore, break-glass freeze/kill-switch. **Start here in an incident.** |
+| [`DEPENDENCIES.md`](DEPENDENCIES.md) | Declared Python/system dependencies, version floors, hash-locking. |
 
 ## The 22 organs
 
