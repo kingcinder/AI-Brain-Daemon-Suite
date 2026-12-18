@@ -60,7 +60,7 @@ cat > "$WS/bin/openclaw" <<'EOF'
 #!/bin/bash
 set -euo pipefail
 WS="${WORKSPACE:-${BRAIN_WORKSPACE:?BRAIN_WORKSPACE required}}"
-[[ "$WS" == "${PHASE6_ROOT:?}" && "$WS" == "$WORKSPACE" && "$0" == "$WS/bin/openclaw" ]] || exit 2
+[[ "$WS" == "${PHASE6_ROOT:?}" && "${WORKSPACE:-}" == "$PHASE6_ROOT" && "${BRAIN_WORKSPACE:-}" == "$PHASE6_ROOT" && "$0" == "$WS/bin/openclaw" ]] || exit 2
 MEM="$WS/memory"
 mkdir -p "$MEM/atlas-results"
 case "${1:-}" in
