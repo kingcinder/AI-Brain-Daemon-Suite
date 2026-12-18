@@ -84,6 +84,11 @@ ln -s "$ROOT/core/signaling/publish.sh" "$SUITE/core/signaling/publish.sh"
 
 export SUITE_ROOT="$SUITE"
 export WORKSPACE="$WS"
+# The fake suite declares exactly 3 tests; the runner's full-sweep plan
+# floor (default 50, sized for the real suite) would exit before running
+# or recording anything. Lower it to the fixture size — Test 8b proves
+# the default floor still trips and malformed overrides fail closed.
+export DECLARED_TEST_MIN=3
 
 # ── Test 1: --list prints the declared test table ────────────────────────
 echo "Test 1: --list discovers declared tests from manifests"
@@ -198,6 +203,27 @@ if [ "$RC" -eq 1 ]; then
     pass "no-manifest suite exits 1 (never a green empty sweep)"
 else
     fail "no-manifest suite should exit 1 (rc=$RC)"
+fi
+
+# ── Test 8b: plan floor trips by default; malformed override fails closed ─
+echo "Test 8b: default plan floor trips on the 3-test fixture; bad override rejected"
+set +e
+FLOOR_OUT=$(env -u DECLARED_TEST_MIN WORKSPACE="$TMP/ws-floor" "$VM/run-declared-tests.sh" --quiet 2>&1)
+FLOOR_RC=$?
+DECLARED_TEST_MIN=abc WORKSPACE="$TMP/ws-floor" "$VM/run-declared-tests.sh" --quiet >/dev/null 2>&1
+BAD_RC=$?
+DECLARED_TEST_MIN=0 WORKSPACE="$TMP/ws-floor" "$VM/run-declared-tests.sh" --quiet >/dev/null 2>&1
+ZERO_RC=$?
+set -e
+if [ "$FLOOR_RC" -eq 1 ] && echo "$FLOOR_OUT" | grep -q "floor is 50"; then
+    pass "default floor (50) reds a shrunken full-sweep plan"
+else
+    fail "default floor should trip rc=1 (rc=$FLOOR_RC): $FLOOR_OUT"
+fi
+if [ "$BAD_RC" -eq 2 ] && [ "$ZERO_RC" -eq 2 ]; then
+    pass "malformed/zero DECLARED_TEST_MIN fails closed (no floor bypass)"
+else
+    fail "malformed DECLARED_TEST_MIN should exit 2 (abc rc=$BAD_RC, 0 rc=$ZERO_RC)"
 fi
 
 # ── Test 9: report ledger carries per-module breakdown ─────────────────

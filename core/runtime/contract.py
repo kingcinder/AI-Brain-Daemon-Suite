@@ -209,10 +209,13 @@ IMMUTABLE_CORE_PATTERNS = (
     "core/executive/*",
     "core/schema/*",
     "core/capability-registry.schema.json",
-    "skills/self-mod-runner/scripts/*",
-    "skills/verification-memory/scripts/*",
-    "skills/prefrontal-cortex-memory/scripts/*",
-    "skills/cerebellum-memory/scripts/*",
+    # Entry points only, not skills/<module>/scripts/*: those modules are
+    # mutable (immutable:false; PFC decide.sh is listed above) and their
+    # non-grader scripts are legal self-mod targets.
+    "skills/self-mod-runner/scripts/proposal-cycle-tick.sh",
+    "skills/self-mod-runner/scripts/monitor-tick.sh",
+    "skills/verification-memory/scripts/run-declared-tests.sh",
+    "skills/verification-memory/scripts/run-module-tests.sh",
 )
 
 # S2: autonomy evidence thresholds (mirror deep-brain-kernel.compute_autonomy_mode).

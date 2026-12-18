@@ -37,7 +37,9 @@ if [ -e "$MARKER" ]; then
   echo "ci-gate invoked the Microsoft Store Python alias" >&2
   exit 1
 fi
-grep -q "all five steps green" <<< "$OUTPUT"
+# Assert the gate's success line without coupling to its step count
+# (five -> seven in the C8 gate expansion broke this grep silently).
+grep -Eq "all [a-z]+ steps green" <<< "$OUTPUT"
 
 if OUTPUT="$(WINDOWS_STORE_ALIAS_MARKER="$MARKER" \
   PYTHON3_BIN="$ALIAS_DIR/python3" PATH="$ALIAS_DIR:$FAKE_BIN:$PATH" \

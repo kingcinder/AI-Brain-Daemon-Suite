@@ -35,7 +35,12 @@ core/utility/*
 core/executive/*
 core/schema/*
 core/capability-registry.schema.json
-skills/self-mod-runner/scripts/*
-skills/verification-memory/scripts/*
-skills/prefrontal-cortex-memory/scripts/*
-skills/cerebellum-memory/scripts/*
+# Entry points only, NOT skills/<module>/scripts/*: verification-memory,
+# self-mod-runner, prefrontal-cortex-memory (decide.sh above) and
+# cerebellum-memory are mutable modules (immutable:false) whose non-grader
+# scripts are legal self-mod targets; a blanket glob made the preference
+# fallback and verification-memory's own log-event.sh un-targetable.
+skills/self-mod-runner/scripts/proposal-cycle-tick.sh
+skills/self-mod-runner/scripts/monitor-tick.sh
+skills/verification-memory/scripts/run-declared-tests.sh
+skills/verification-memory/scripts/run-module-tests.sh

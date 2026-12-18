@@ -139,9 +139,19 @@ done
 # Minimum-plan floor for full sweeps: 56 declared tests at the 2026-12-18
 # pen-test. A manifest-discovery break that shrinks the plan must red the
 # gate, not pass a smaller sweep. Module-filtered runs are exempt.
-if [ -z "$MODULE_FILTER" ] && [ "${#ORDER[@]}" -lt "${DECLARED_TEST_MIN:-50}" ]; then
-    echo "verification: declared plan has ${#ORDER[@]} test(s), floor is ${DECLARED_TEST_MIN:-50} — discovery shrank" >&2
-    exit 1
+# DECLARED_TEST_MIN lowers the floor for fixture/small suites only; it is
+# validated fail-closed — a malformed value (abc, 0, -5, overflow-length)
+# previously made the -lt test error/false and silently bypassed the floor.
+if [ -z "$MODULE_FILTER" ]; then
+    PLAN_MIN="${DECLARED_TEST_MIN:-50}"
+    if ! [[ "$PLAN_MIN" =~ ^[0-9]{1,9}$ ]] || [ "$PLAN_MIN" -eq 0 ]; then
+        echo "run-declared-tests: DECLARED_TEST_MIN must be a positive integer (got '$PLAN_MIN')" >&2
+        exit 2
+    fi
+    if [ "${#ORDER[@]}" -lt "$PLAN_MIN" ]; then
+        echo "verification: declared plan has ${#ORDER[@]} test(s), floor is $PLAN_MIN — discovery shrank" >&2
+        exit 1
+    fi
 fi
 if [ "${#ORDER[@]}" -eq 0 ]; then
     # Fail closed: a typo'd --module, corrupt manifests, or a wrong
