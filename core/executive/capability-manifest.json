@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "module": "executive-function",
+  "module": "core-executive",
   "version": "0.1.0",
   "capabilities": [
     "isolated_reflection",
@@ -68,5 +68,5 @@
       "kind": "regression"
     }
   ],
-  "immutable": false
+  "immutable": true
 }

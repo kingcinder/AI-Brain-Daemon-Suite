@@ -1,0 +1,25 @@
+# Gitleaks config for the CI secret-scan step (both workflows).
+# Default rules, plus narrow allowlists for verified-benign shapes found
+# at HEAD on 2026-12-18 (hashes / fixture identifiers, no credentials):
+#   - bare 40-hex (git SHAs) and 64-hex (SHA-256 digests) values are public
+#     identifiers, not secrets;
+#   - two exact files whose generic-api-key hits are a tokenizer-hash
+#     evidence line and a test run_key fixture identifier.
+# Anything else matching a default rule fails CI. Do not widen these
+# allowlists to silence a real finding -- rotate and scrub instead
+# (see SECURITY.md).
+title = "AI-Brain-Daemon-Suite"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public digests and two verified-benign fixture/evidence files"
+regexes = [
+  '''^[a-f0-9]{40}$''',
+  '''^[a-f0-9]{64}$''',
+]
+paths = [
+  '''^docs_dev/womb/evidence/t1-t21-acceptance-map\.md$''',
+  '''^tests/memory-well/test_rev6_cohesion_matrix\.py$''',
+]

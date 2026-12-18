@@ -196,6 +196,23 @@ IMMUTABLE_CORE_PATTERNS = (
     "core/signaling/*",
     "core/provenance/*",
     "core/snapshot/*",
+    # CI/validator/secrets-gate hardening (pen-test 2026-12-18, C14/C16):
+    # mirror of the immutable-paths.list additions; keep all three in sync.
+    "brain-daemon.sh",
+    "deep-brain-kernel.py",
+    "install.sh",
+    "uninstall.sh",
+    ".github/*",
+    "bin/*",
+    "scripts/*",
+    "core/utility/*",
+    "core/executive/*",
+    "core/schema/*",
+    "core/capability-registry.schema.json",
+    "skills/self-mod-runner/scripts/*",
+    "skills/verification-memory/scripts/*",
+    "skills/prefrontal-cortex-memory/scripts/*",
+    "skills/cerebellum-memory/scripts/*",
 )
 
 # S2: autonomy evidence thresholds (mirror deep-brain-kernel.compute_autonomy_mode).
@@ -253,10 +270,20 @@ class Runtime(abc.ABC):
             literal = pat_cf.replace("*", "")
             if literal and (norm == literal.rstrip("/")
                             or norm.endswith("/" + literal.rstrip("/"))):
-                return True
+                # ...but not for root-anchored single-component globs:
+                # a bare .../scripts directory is not the root scripts/.
+                if not (pat_cf.endswith("/*")
+                        and "/" not in pat_cf[:-2]):
+                    return True
             if pat_cf.endswith("/*"):
                 parts = norm.split("/")
                 dir_parts = pat_cf[:-2].split("/")
+                # Single-component globs (scripts/*, bin/*, .github/*) are
+                # root-anchored: suffix-matching them would make every
+                # skills/*/scripts/* immutable. The anchored fnmatch above
+                # already covers the root spelling.
+                if len(dir_parts) < 2:
+                    continue
                 if any(parts[i:i + len(dir_parts)] == dir_parts
                        for i in range(len(parts) - len(dir_parts) + 1)):
                     return True

@@ -203,6 +203,12 @@ echo ""
 echo "========================================="
 echo "Phase 5 harness: $PASSES passed, $FAILURES failed"
 echo "========================================="
+# Minimum-pass floor: FAILURES==0 with ~no assertions run (every section
+# short-circuited/skipped) must not read as green.
+if [ "$PASSES" -lt 12 ]; then
+  echo "FAIL: only $PASSES passes, floor is 12 — harness sections did not run" >&2
+  exit 1
+fi
 if [ "$FAILURES" -gt 0 ]; then
   exit 1
 fi

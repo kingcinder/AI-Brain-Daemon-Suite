@@ -1,1 +1,58 @@
-{"capabilities": ["interpreted_recall", "attenuated_recall_gains", "dream_evidence_review", "drift_planning"], "dependencies": ["hippocampus-memory", "memory-well"], "immutable": false, "inputs": [{"name": "hippocampus_index", "required": false, "source": "memory/hippocampus-state.json", "type": "state_file"}, {"name": "enable_marker", "required": false, "source": ".mnemonic-membrane-enabled", "type": "state_file"}], "module": "mnemonic-membrane", "outputs": [{"name": "recall_envelope", "target": "memory/mnemonic-recall.json", "type": "state_write"}, {"name": "dashboard_fragment", "target": "memory/dashboard-fragments/mnemonic.json", "type": "state_write"}], "schema": 1, "side_effects": ["writes_shared_state", "filesystem_write"], "tests": [{"kind": "regression", "path": "tests/test_organ_roster.sh"}], "version": "1.0.0"}
+{
+  "capabilities": [
+    "interpreted_recall",
+    "attenuated_recall_gains",
+    "dream_evidence_review",
+    "drift_planning"
+  ],
+  "dependencies": [
+    {
+      "module": "hippocampus-memory",
+      "version_constraint": ">=3.0.0"
+    },
+    {
+      "module": "memory-well",
+      "version_constraint": ">=0.1.0"
+    }
+  ],
+  "immutable": false,
+  "inputs": [
+    {
+      "name": "hippocampus_index",
+      "required": false,
+      "source": "memory/hippocampus-state.json",
+      "type": "state_file"
+    },
+    {
+      "name": "enable_marker",
+      "required": false,
+      "source": ".mnemonic-membrane-enabled",
+      "type": "state_file"
+    }
+  ],
+  "module": "mnemonic-membrane",
+  "outputs": [
+    {
+      "name": "recall_envelope",
+      "target": "memory/mnemonic-recall.json",
+      "type": "state_write"
+    },
+    {
+      "name": "dashboard_fragment",
+      "target": "memory/dashboard-fragments/mnemonic.json",
+      "type": "state_write"
+    }
+  ],
+  "schema": 1,
+  "side_effects": [
+    "writes_shared_state",
+    "filesystem_write"
+  ],
+  "tests": [
+    {
+      "kind": "regression",
+      "path": "tests/test_organ_roster.sh"
+    }
+  ],
+  "version": "1.0.0"
+}

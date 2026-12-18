@@ -67,6 +67,23 @@ SUITE_IMMUTABLE_PATTERNS = (
     "core/signaling/*",
     "core/provenance/*",
     "core/snapshot/*",
+    # CI/validator/secrets-gate hardening (pen-test 2026-12-18, C14/C16):
+    # mirror of the immutable-paths.list additions; keep all three in sync.
+    "brain-daemon.sh",
+    "deep-brain-kernel.py",
+    "install.sh",
+    "uninstall.sh",
+    ".github/*",
+    "bin/*",
+    "scripts/*",
+    "core/utility/*",
+    "core/executive/*",
+    "core/schema/*",
+    "core/capability-registry.schema.json",
+    "skills/self-mod-runner/scripts/*",
+    "skills/verification-memory/scripts/*",
+    "skills/prefrontal-cortex-memory/scripts/*",
+    "skills/cerebellum-memory/scripts/*",
 )
 
 IMMUTABLE_PATTERNS = TRUST_ANCHOR_PATTERNS + SUITE_IMMUTABLE_PATTERNS
@@ -114,9 +131,16 @@ def is_immutable_target(target: str) -> str | None:
         literal = pat_cf.replace("*", "")
         if literal and (norm == literal.rstrip("/")
                         or norm.endswith("/" + literal.rstrip("/"))):
-            return pat
+            # Root-anchored single-component globs (scripts/*, bin/*,
+            # .github/*): a bare .../scripts directory elsewhere is not
+            # the root scripts/; anchored fnmatch above covers the root.
+            if not (pat_cf.endswith("/*") and "/" not in pat_cf[:-2]):
+                return pat
         # Glob-directory suffix: .../core/gate/envelope.py under any root.
-        if pat_cf.endswith("/*"):
+        if pat_cf.endswith("/*") and "/" in pat_cf[:-2]:
+            # Multi-component glob dirs suffix-match under any root;
+            # single-component ones (scripts/*) are root-anchored only,
+            # else every skills/*/scripts/* would be immutable.
             prefix = pat_cf[:-1]  # core/gate/
             if ("/" + prefix) in ("/" + norm) and \
                     (norm == prefix.rstrip("/")

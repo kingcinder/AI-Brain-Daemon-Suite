@@ -81,4 +81,11 @@ for t in "${TESTS_PY[@]}"; do
 done
 run_one "memory-well/run-tests.sh" bash "$ROOT/tests/memory-well/run-tests.sh"
 echo "Skill unit tests: $PASS passed, $FAIL failed"
+# Minimum-pass floor: a discovery break that runs ~nothing must not read
+# as green (70 suites at the 2026-12-18 pen-test).
+MIN_PASS="${UNIT_TEST_MIN_PASS:-60}"
+if [ "$PASS" -lt "$MIN_PASS" ]; then
+  echo "FAIL: only $PASS unit suites passed, floor is $MIN_PASS — discovery shrank" >&2
+  exit 1
+fi
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

@@ -2,46 +2,118 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Brain Suite Capability Registry Manifest",
   "type": "object",
-  "required": ["schema", "module", "version", "capabilities", "inputs", "outputs", "side_effects", "dependencies", "tests", "immutable"],
+  "required": [
+    "schema",
+    "module",
+    "version",
+    "capabilities",
+    "inputs",
+    "outputs",
+    "side_effects",
+    "dependencies",
+    "tests",
+    "immutable"
+  ],
   "properties": {
-    "schema": { "type": "integer", "const": 1 },
-    "module": { "type": "string", "description": "Module identifier, e.g. 'hippocampus-memory'" },
-    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "module": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Module identifier, e.g. 'hippocampus-memory'. Must be unique across all manifests (enforced by validate-manifest.sh --all)."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
     "capabilities": {
       "type": "array",
-      "items": { "type": "string" },
-      "description": "Declared functional capabilities this module provides, e.g. ['episodic_retrieval', 'goal_scoring']"
+      "items": {
+        "type": "string"
+      },
+      "description": "Declared functional capabilities this module provides, e.g. ['episodic_retrieval', 'goal_scoring']",
+      "minItems": 1,
+      "uniqueItems": true
     },
     "inputs": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "type", "source"],
+        "required": [
+          "name",
+          "type",
+          "source"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "type": { "type": "string", "enum": ["state_file", "inference_call", "scalar", "event", "queue"] },
-          "source": { "type": "string", "description": "Path or identifier of the input origin, e.g. 'pfc-state.json'" },
-          "required": { "type": "boolean", "default": true }
-        }
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "state_file",
+              "inference_call",
+              "scalar",
+              "event",
+              "queue"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "description": "Path or identifier of the input origin, e.g. 'pfc-state.json'"
+          },
+          "required": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
       }
     },
     "outputs": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "type", "target"],
+        "required": [
+          "name",
+          "type",
+          "target"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "type": { "type": "string", "enum": ["state_write", "log_entry", "scalar", "event", "queue_entry"] },
-          "target": { "type": "string" }
-        }
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "state_write",
+              "log_entry",
+              "scalar",
+              "event",
+              "queue_entry"
+            ]
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "side_effects": {
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["writes_shared_state", "spawns_inference", "modifies_locks", "network_io", "filesystem_write", "none"]
+        "enum": [
+          "writes_shared_state",
+          "spawns_inference",
+          "modifies_locks",
+          "network_io",
+          "filesystem_write",
+          "none"
+        ]
       },
       "description": "Explicit declaration of anything beyond pure computation. 'none' must be present if the list is otherwise empty."
     },
@@ -49,22 +121,48 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["module", "version_constraint"],
+        "required": [
+          "module",
+          "version_constraint"
+        ],
         "properties": {
-          "module": { "type": "string" },
-          "version_constraint": { "type": "string", "description": "e.g. '>=1.2.0'" }
-        }
+          "module": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "version_constraint": {
+            "type": "string",
+            "pattern": "^(>=|<=|>|<|==|=|~=)?[0-9]+\\.[0-9]+\\.[0-9]+$",
+            "description": "e.g. '>=1.2.0'. Resolution + satisfaction checked by validate-manifest.sh --all."
+          }
+        },
+        "additionalProperties": false
       }
     },
     "tests": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["path", "kind"],
+        "required": [
+          "path",
+          "kind"
+        ],
         "properties": {
-          "path": { "type": "string", "description": "Path to the test file/function" },
-          "kind": { "type": "string", "enum": ["unit", "regression", "sandbox_replay"] }
-        }
+          "path": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$",
+            "description": "Suite-relative path to the test file; must exist (checked by validate-manifest.sh)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unit",
+              "regression",
+              "sandbox_replay"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "minItems": 1,
       "description": "Every mutable module must declare at least one test; Phase 3 sandbox execution runs these before ranking."
@@ -73,5 +171,6 @@
       "type": "boolean",
       "description": "Must agree with core/self-mod/immutable-paths.list (enforced by validate-manifest.sh): true only for a manifest in a wholly-immutable directory (e.g. core/gate), which declares capabilities/tests for the verification sweep and is still rejected as a self-mod target; false everywhere else."
     }
-  }
+  },
+  "additionalProperties": false
 }

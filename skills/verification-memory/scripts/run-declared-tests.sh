@@ -123,11 +123,11 @@ for f in "${MANIFESTS[@]}"; do
     fi
     while IFS=$'\t' read -r path kind; do
         [ -z "$path" ] && continue
-        # Dedupe by path in BOTH modes: executive-function has two manifests
-        # (skills/executive-function AND core/executive) that declare the same
-        # phase2/5/6 harnesses — without this, a targeted run would execute
-        # them twice. Targeted mode only processes the filtered module's
-        # manifests anyway, so dedupe loses nothing.
+        # Dedupe by path in BOTH modes: skills/executive-function and
+        # core/executive (module core-executive) declare the same phase2/5/6
+        # harnesses — without this, a targeted run would execute them twice.
+        # Targeted mode only processes the filtered module's manifests
+        # anyway, so dedupe loses nothing.
         if [ -z "${PLAN[$path]+_}" ]; then
             ORDER+=("$path")
             PLAN["$path"]="${kind:-unit}"
@@ -136,6 +136,13 @@ for f in "${MANIFESTS[@]}"; do
     done < <(jq -r '.tests[]? | [.path, (.kind // "unit")] | @tsv' "$f" 2>/dev/null)
 done
 
+# Minimum-plan floor for full sweeps: 56 declared tests at the 2026-12-18
+# pen-test. A manifest-discovery break that shrinks the plan must red the
+# gate, not pass a smaller sweep. Module-filtered runs are exempt.
+if [ -z "$MODULE_FILTER" ] && [ "${#ORDER[@]}" -lt "${DECLARED_TEST_MIN:-50}" ]; then
+    echo "verification: declared plan has ${#ORDER[@]} test(s), floor is ${DECLARED_TEST_MIN:-50} — discovery shrank" >&2
+    exit 1
+fi
 if [ "${#ORDER[@]}" -eq 0 ]; then
     # Fail closed: a typo'd --module, corrupt manifests, or a wrong
     # SUITE_ROOT must never read as a green sweep (P5-17).
