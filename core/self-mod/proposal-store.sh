@@ -45,6 +45,19 @@ INDEX="$STORE/index.jsonl"
 
 mkdir -p "$STORE"
 
+# Store flock (C11): add/set-status are read-modify-write + index append;
+# unlocked, concurrent adds tore JSON, silently overwrote accepted
+# proposals, and the ingress hook read another process's index tail.
+# Mutations serialize on fd 9; writes themselves are temp+rename.
+acquire_store_lock() {
+  exec 9>>"$STORE/.store.lock"
+  flock -w 30 9 || { echo "proposal-store: lock timeout" >&2; exit 1; }
+}
+release_store_lock() {
+  flock -u 9 || true
+  exec 9>&-
+}
+
 cmd_add() {
   local file="" use_stdin=0
   while [[ $# -gt 0 ]]; do
@@ -69,8 +82,14 @@ cmd_add() {
   local raw_file
   raw_file=$(mktemp)
   printf '%s' "$raw" > "$raw_file"
-  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$STORE" "$INDEX" "$raw_file" <<'PY' || { rm -f "$raw_file"; exit 1; }
-import json, re, sys, hashlib
+  # Hold the store lock across the exists-check / idempotent-or-collision
+  # decision, the proposal publish, and the index append (C11), and
+  # capture stdout so the stored id is known exactly (for the ingress
+  # hook below) instead of being guessed from the index tail.
+  acquire_store_lock
+  local _add_out="$raw_file.out" _added_pid=""
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$STORE" "$INDEX" "$raw_file" <<'PY' > "$_add_out" || { cat "$_add_out"; rm -f "$raw_file" "$_add_out"; release_store_lock; exit 1; }
+import json, re, sys, hashlib, os, tempfile
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -78,6 +97,30 @@ import pathguard
 
 store = Path(sys.argv[1])
 index = Path(sys.argv[2])
+
+def _atomic_write(_path, _obj):
+    # Temp + fsync + rename in the same directory: readers never see a
+    # torn proposal, and a crash cannot leave a truncated record (C11).
+    _fd, _tmp = tempfile.mkstemp(dir=str(_path.parent),
+                                 prefix=".proposal.", suffix=".tmp")
+    try:
+        with os.fdopen(_fd, "w") as _f:
+            _f.write(json.dumps(_obj, indent=2, sort_keys=True) + "\n")
+            _f.flush()
+            os.fsync(_f.fileno())
+        os.replace(_tmp, _path)
+    except BaseException:
+        try:
+            os.unlink(_tmp)
+        except OSError:
+            pass
+        raise
+
+def _append_index(_entry):
+    with open(index, "a") as f:
+        f.write(json.dumps(_entry, sort_keys=True) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
 prop = json.loads(Path(sys.argv[3]).read_text())
 if not isinstance(prop, dict):
     print(json.dumps({"ok": False, "error": "proposal_not_an_object"}))
@@ -141,13 +184,11 @@ if path.is_file():
             existing["origin"] = "organ"
             existing["class"] = prop["class"]
             existing["proposal_class"] = prop["class"]
-            path.write_text(json.dumps(existing, indent=2, sort_keys=True) + "\n")
-            with open(index, "a") as f:
-                f.write(json.dumps({"proposal_id": pid, "status": "queued", "ts": now}, sort_keys=True) + "\n")
+            _atomic_write(path, existing)
+            _append_index({"proposal_id": pid, "status": "queued", "ts": now})
             print(json.dumps({"stored": str(path), "proposal_id": pid, "status": "queued", "requeued": True}, indent=2))
         else:
-            with open(index, "a") as f:
-                f.write(json.dumps({"proposal_id": pid, "status": existing.get("status"), "ts": now}, sort_keys=True) + "\n")
+            _append_index({"proposal_id": pid, "status": existing.get("status"), "ts": now})
             print(json.dumps({"stored": str(path), "proposal_id": pid,
                               "status": existing.get("status"),
                               "already_stored": True}, indent=2))
@@ -155,12 +196,16 @@ if path.is_file():
     print(json.dumps({"ok": False, "error": "proposal_id_collision",
                       "proposal_id": pid}))
     sys.exit(1)
-path.write_text(json.dumps(prop, indent=2, sort_keys=True) + "\n")
-with open(index, "a") as f:
-    f.write(json.dumps({"proposal_id": pid, "status": prop["status"], "ts": now}, sort_keys=True) + "\n")
+_atomic_write(path, prop)
+_append_index({"proposal_id": pid, "status": prop["status"], "ts": now})
 print(json.dumps({"stored": str(path), "proposal_id": pid, "status": prop["status"]}, indent=2))
 PY
-  rm -f "$raw_file"
+  cat "$_add_out"
+  _added_pid=$(jq -r '.proposal_id // empty' "$_add_out" 2>/dev/null || true)
+  rm -f "$raw_file" "$_add_out"
+  # Release before the ingress hook: the gate call (timeout 60) must not
+  # hold the store lock, and must not inherit fd 9.
+  release_store_lock
 
   # ── Gated ingress (Phase C, Gated-Ingress Refactor 2026-11-20) ──────
   # Every proposal enters the substrate as an envelope through the
@@ -173,7 +218,10 @@ PY
   # memory/self-mod/gate-ingress.log, stdout stays byte-identical.
   {
     local _pid _pfile _class _urgency _dest _gate _root _env_tmp _src _origin
-    _pid=$(tail -n 1 "$INDEX" 2>/dev/null | jq -r '.proposal_id // empty' 2>/dev/null || true)
+    # The id THIS add stored (captured under the store lock) — never
+    # the index tail, which under concurrency is another process's
+    # proposal (duplicate ingress for one, none for the other).
+    _pid="$_added_pid"
     _pfile="$STORE/${_pid}.json"
     _root="$(cd "$(dirname "$0")/../.." && pwd)"
     # Route through the gate LIBRARY directly (core/gate/envelope.py):
@@ -283,8 +331,9 @@ cmd_set_status() {
     queued|ranked|rejected|deployed|rolled_back) ;;
     *) echo "set-status: status not settable via store: $status" >&2; exit 2 ;;
   esac
-  python3 - "$STORE/$id.json" "$status" "$INDEX" <<'PY'
-import json, sys
+  acquire_store_lock
+  python3 - "$STORE/$id.json" "$status" "$INDEX" <<'PY' || { release_store_lock; exit 1; }
+import json, sys, os, tempfile
 from pathlib import Path
 from datetime import datetime, timezone
 path = Path(sys.argv[1])
@@ -299,11 +348,19 @@ if status in ("queued", "ranked", "rejected", "rolled_back"):
     if isinstance(d.get("evaluation"), dict):
         d["evaluation"] = {**d["evaluation"], "accepted": False}
 d["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-path.write_text(json.dumps(d, indent=2, sort_keys=True) + "\n")
+_fd, _tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".proposal.", suffix=".tmp")
+with os.fdopen(_fd, "w") as _f:
+    _f.write(json.dumps(d, indent=2, sort_keys=True) + "\n")
+    _f.flush()
+    os.fsync(_f.fileno())
+os.replace(_tmp, path)
 with open(index, "a") as f:
     f.write(json.dumps({"proposal_id": d["proposal_id"], "status": status, "ts": d["updated_at"]}, sort_keys=True) + "\n")
+    f.flush()
+    os.fsync(f.fileno())
 print(json.dumps({"proposal_id": d["proposal_id"], "status": status}))
 PY
+  release_store_lock
 }
 
 case "${1:-}" in

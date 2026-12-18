@@ -26,6 +26,38 @@ import re
 from pathlib import Path
 
 
+# Windows/NTFS-unsafe component discipline (C10, stream 10c): a path the
+# Linux gate accepts must mean the same file on codypc. ADS colons
+# (file.json:hidden), trailing dot/space (Win32 strips them, aliasing the
+# real file), reserved device stems (con/prn/aux/nul/com1-9/lpt1-9, with
+# any extension), and Win32-illegal characters are rejected outright at
+# the gate/writer choke points (check-target / apply-patch), never
+# silently reinterpreted by the filesystem that eventually writes them.
+_WINDOWS_RESERVED = frozenset(
+    {"con", "prn", "aux", "nul"}
+    | {f"com{i}" for i in range(1, 10)}
+    | {f"lpt{i}" for i in range(1, 10)})
+_WINDOWS_ILLEGAL = frozenset('<>:"|?*')
+
+
+def windows_unsafe_reason(rel: str) -> str | None:
+    """Reason string if any component of rel is Windows-unsafe, else None.
+    Checked on the RAW spelling (before lexical collapsing can hide a
+    trailing dot/space) with backslashes treated as separators."""
+    if not isinstance(rel, str) or not rel:
+        return "empty_path"
+    for comp in rel.replace("\\", "/").split("/"):
+        if comp in ("", ".", ".."):
+            continue
+        if any(c in _WINDOWS_ILLEGAL or ord(c) < 0x20 for c in comp):
+            return f"windows_illegal_component:{comp}"
+        if comp.endswith(".") or comp.endswith(" "):
+            return f"windows_trailing_dot_or_space:{comp}"
+        if comp.split(".", 1)[0].casefold() in _WINDOWS_RESERVED:
+            return f"windows_reserved_name:{comp}"
+    return None
+
+
 def norm(p: str) -> str:
     """Normalize a proposal target to a suite-relative POSIX path.
 
@@ -180,7 +212,11 @@ def declared_test_paths(suite: Path) -> set[str]:
             for t in data.get("tests") or []:
                 p = (t or {}).get("path", "") if isinstance(t, dict) else ""
                 if p:
-                    out.add(lexical_rel(str(p)))
+                    # Casefolded: membership must be host-independent —
+                    # on NTFS a case-variant spelling IS the declared
+                    # test, so the gate verdict cannot depend on which
+                    # filesystem spelled it (C10, stream 10c finding 1).
+                    out.add(lexical_rel(str(p)).casefold())
     return out
 
 
@@ -203,14 +239,21 @@ def is_grader_path(rel: str, declared_tests: set[str] | None = None,
     apply-patch's accepted new_module set): a brand-new module's own
     tests are not yet any live grader.
     """
-    rel = lexical_rel(rel)
+    # Casefold everything, exactly as is_immutable does: Pytest.ini /
+    # Conftest.py / TESTS/ / Capability-Manifest.json alias grader
+    # machinery on a case-insensitive filesystem, and a Linux-side gate
+    # verdict must not change when the write lands on NTFS (C10).
+    rel = lexical_rel(rel).casefold()
     if not rel:
         return False
     if rel == "tests" or rel.startswith(GRADER_PREFIXES):
         return True
     if rel in GRADER_EXACT:
         return True
-    if declared_tests and rel in declared_tests:
+    if posixpath.basename(rel) in ("run-declared-tests.sh",
+                                   "run-module-tests.sh"):
+        return True
+    if declared_tests and rel in {d.casefold() for d in declared_tests}:
         return True
     if manifest_is_grader and posixpath.basename(rel) == "capability-manifest.json":
         return True
@@ -235,15 +278,19 @@ _MODULE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
 
 def valid_proposal_id(pid) -> bool:
+    # Reserved device stems (con, aux.json, nul...) cannot be created on
+    # Windows; reject at validation instead of vanishing on codypc.
     return (isinstance(pid, str) and 0 < len(pid) <= 128
-            and _PROPOSAL_ID_RE.match(pid) is not None)
+            and _PROPOSAL_ID_RE.match(pid) is not None
+            and pid.split(".", 1)[0].casefold() not in _WINDOWS_RESERVED)
 
 
 def valid_module_name(name) -> bool:
     """Module names become path components (skills/<module>/...); same
     single-component discipline as proposal_id, minus dots."""
     return (isinstance(name, str) and 0 < len(name) <= 128
-            and _MODULE_RE.match(name) is not None)
+            and _MODULE_RE.match(name) is not None
+            and name.casefold() not in _WINDOWS_RESERVED)
 
 
 def patch_targets(diff: str) -> list[str]:
@@ -263,10 +310,24 @@ def patch_targets(diff: str) -> list[str]:
 
     out = []
     for line in diff.splitlines():
+        # Parser-differential defense (C10): GNU patch C-unquotes quoted
+        # filenames ("b/skills/x/\143apability-manifest.json"), so a
+        # header the gate reads as one benign token can be decoded by
+        # patch onto a different (grader/immutable) file. There is no
+        # legitimate need for quoted/escaped headers in a proposal diff:
+        # reject them outright instead of trying to unquote identically
+        # to every patch implementation. Callers turn ValueError into a
+        # gate rejection.
+        if re.match(r"^[+-]{3}\s+\"", line) or \
+                re.match(r"^diff --git\s+\"", line) or \
+                re.match(r"^(rename|copy) (from|to)\s+\"", line):
+            raise ValueError(f"quoted_patch_header: {line[:120]}")
         m = re.match(r"^[+-]{3}\s+(\S+)", line)
         if not m:
             continue
         p = m.group(1)
+        if '"' in p or "\\" in p:
+            raise ValueError(f"quoted_or_escaped_patch_header: {p[:120]}")
         if p in ("/dev/null",):
             continue
         # `patch -p1`: strip one leading component (git a/ b/ included).

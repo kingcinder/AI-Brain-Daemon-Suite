@@ -105,6 +105,43 @@ cleanup_deploy() {
 }
 trap cleanup_deploy EXIT
 
+# Atomic record write (C11): same-dir temp + rename, never truncate-in-
+# place — a concurrent reader / kill mid-write must not see or leave a
+# torn deploy record or LATEST pointer.
+atomic_write() {  # atomic_write DEST  (content on stdin)
+  local dest="$1" dir tmp
+  dir="$(dirname "$dest")"
+  mkdir -p "$dir"
+  tmp=$(mktemp "$dir/.atomic.XXXXXX")
+  cat > "$tmp"
+  mv -f "$tmp" "$dest"
+}
+
+# Replay check (C11), under the write lock so two deploys cannot both
+# pass it: a proposal id that already deployed (record present, not
+# rolled back) must not deploy again — re-deploy re-backed-up the
+# patched files and poisoned rollback. A leftover intent record means
+# a previous deploy died mid-apply: fail closed for recovery instead
+# of silently re-applying over a possibly partial tree.
+DEPLOY_RECORD="$WORKSPACE/memory/self-mod/deploys/${PID}.json"
+DEPLOY_INTENT="$WORKSPACE/memory/self-mod/deploys/${PID}.intent.json"
+if [ -f "$DEPLOY_INTENT" ]; then
+  echo '{"error":"deploy_intent_exists_recovery_required"}' >&2
+  exit 1
+fi
+if [ -f "$DEPLOY_RECORD" ]; then
+  PREV_HASH=$(jq -r '.content_hash // ""' "$DEPLOY_RECORD" 2>/dev/null || echo "")
+  PREV_RB=$(jq -r '.rolled_back // false' "$DEPLOY_RECORD" 2>/dev/null || echo "false")
+  if [ "$PREV_RB" != "true" ]; then
+    if [ "$PREV_HASH" = "$CONTENT_HASH" ]; then
+      echo '{"error":"already_deployed_replay_refused"}' >&2
+    else
+      echo '{"error":"proposal_id_already_deployed_different_content"}' >&2
+    fi
+    exit 1
+  fi
+fi
+
 # accepted[].target is the gate's canonical form of every write path
 # (target_paths + files map + patch headers). Backing up the proposal's
 # raw spellings instead would let traversal aliases write backup files
@@ -115,25 +152,52 @@ run_check() {
 }
 BACKUP_DIR="$WORKSPACE/memory/self-mod/backups/$PID"
 run_backup() {
-  # Fresh backup each time: stale files from an earlier deploy of the
-  # same id must not survive into this deploy's rollback set. BACKUP_DIR
-  # is built from the validated PID; refuse a symlinked backup dir.
+  # Generational backup (C11): build the new rollback set in a sibling
+  # temp dir, then rotate it into place, retaining prior generations
+  # (backups/<id>.gen-*) instead of rm -rf-ing the only rollback set
+  # before its replacement exists. Kill/disk-full during backup leaves
+  # the previous generation intact. BACKUP_DIR is built from the
+  # validated PID; refuse symlinked backup dirs.
   if [ -L "$BACKUP_DIR" ]; then
     echo "deploy: backup dir is a symlink; refusing" >&2; exit 1
   fi
-  rm -rf "$BACKUP_DIR"
-  mkdir -p "$BACKUP_DIR"
-  local t src
+  mkdir -p "$(dirname "$BACKUP_DIR")"
+  local new_dir t src gen
+  new_dir=$(mktemp -d "$(dirname "$BACKUP_DIR")/.${PID}.new.XXXXXX")
   while IFS= read -r t; do
     [ -z "$t" ] && continue
     src="$SUITE_ROOT/$t"
-    mkdir -p "$BACKUP_DIR/$(dirname "$t")"
+    mkdir -p "$new_dir/$(dirname "$t")"
     if [ -f "$src" ]; then
-      cp -a "$src" "$BACKUP_DIR/$t"
+      cp -a "$src" "$new_dir/$t"
+    elif [ -e "$src" ] || [ -L "$src" ]; then
+      # FIFO/device/dir target: apply-patch will reject it; do not
+      # record it as "missing" (rollback would then delete it).
+      echo "deploy: backup target is not a regular file: $t" >&2
+      rm -rf "$new_dir"
+      exit 1
     else
-      echo "__MISSING__" > "$BACKUP_DIR/$t.missing"
+      echo "__MISSING__" > "$new_dir/$t.missing"
     fi
   done < <(jq -r '[.accepted[].target] | unique[]' "$DEPLOY_CHECK")
+  if [ -d "$BACKUP_DIR" ]; then
+    # Unique generation name (run_backup runs twice per deploy; a
+    # timestamp+pid name would collide and mv would nest the dirs).
+    gen=$(mktemp -d "${BACKUP_DIR}.gen-XXXXXX")
+    rmdir "$gen"
+    mv "$BACKUP_DIR" "$gen"
+  fi
+  mv "$new_dir" "$BACKUP_DIR"
+  # Prune to the newest 3 generations (only after the new set is live).
+  local gens=()
+  while IFS= read -r gen; do gens+=("$gen"); done < <(
+    ls -dt "${BACKUP_DIR}".gen-* 2>/dev/null || true)
+  local i
+  for ((i = 3; i < ${#gens[@]}; i++)); do
+    case "${gens[i]}" in
+      "${BACKUP_DIR}".gen-*) rm -rf -- "${gens[i]}" ;;
+    esac
+  done
 }
 
 run_check
@@ -192,10 +256,24 @@ if [ "$(proposal_hash "$PROPOSAL")" != "$CONTENT_HASH" ]; then
   exit 1
 fi
 
+# Intent record BEFORE apply (atomic): if the process dies mid-apply,
+# the tree change is visible/recoverable and replay fails closed on
+# the leftover intent instead of re-deploying blind (C11, stream 6 F3).
+jq -nc --arg pid "$PID" --arg chash "$CONTENT_HASH" \
+  --arg backup "$BACKUP_DIR" --arg suite "$SUITE_ROOT" \
+  --arg ts "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
+  '{proposal_id:$pid, content_hash:$chash, backup_dir:$backup,
+    suite_root:$suite, intent_at:$ts, state:"applying"}' \
+  | atomic_write "$DEPLOY_INTENT"
+
 # Apply to live suite
-APPLY=$(bash "$SELF_DIR/apply-patch.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL")
+APPLY=$(bash "$SELF_DIR/apply-patch.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL") || APPLY='{"ok":false,"error":"apply_patch_failed"}'
 OK=$(echo "$APPLY" | jq -r .ok)
 if [ "$OK" != "true" ]; then
+  # apply-patch is transactional (rolled back); clear the intent so a
+  # corrected retry is possible. A kill mid-apply never reaches here,
+  # leaving the intent for recovery — the distinction is the point.
+  rm -f "$DEPLOY_INTENT"
   echo "$APPLY" | jq -c --arg pid "$PID" '{proposal_id:$pid, deployed:false, apply:.}'
   exit 1
 fi
@@ -214,7 +292,7 @@ TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 # prop_f8123e6a5856f7bc on 2026-11-16 (live 0.7 was measured BEFORE its deploy).
 BASELINE_JSON="null"
 if [ -f "$WORKSPACE/memory/self-mod/baseline-metrics.json" ]; then
-  BASELINE_JSON=$(cat "$WORKSPACE/memory/self-mod/baseline-metrics.json")
+  BASELINE_JSON=$(jq -c . "$WORKSPACE/memory/self-mod/baseline-metrics.json" 2>/dev/null || echo "null")
 fi
 RECORD=$(jq -nc \
   --arg pid "$PID" \
@@ -245,8 +323,9 @@ RECORD=$(jq -nc \
     monitor: {status: "active", breaches: []},
     rolled_back: false
   }')
-echo "$RECORD" > "$WORKSPACE/memory/self-mod/deploys/${PID}.json"
-echo "$PID" > "$WORKSPACE/memory/self-mod/deploys/LATEST"
+printf '%s\n' "$RECORD" | atomic_write "$DEPLOY_RECORD"
+printf '%s\n' "$PID" | atomic_write "$WORKSPACE/memory/self-mod/deploys/LATEST"
+rm -f "$DEPLOY_INTENT"
 
 # Update proposal status
 if [ -f "$WORKSPACE/memory/self-mod/proposals/${PID}.json" ]; then

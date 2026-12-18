@@ -48,6 +48,11 @@ valid_pid() {
   PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
     'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
 }
+# Rank flock (C11): ranking mutates proposal status/scores in place;
+# parallel ranks (or rank vs evaluate stamp) lost each other's writes.
+mkdir -p "$WORKSPACE/memory/self-mod"
+exec 9>>"$WORKSPACE/memory/self-mod/.rank.lock"
+flock -w 30 9 || { echo "rank-candidates: lock timeout" >&2; exit 1; }
 SCORE="$ROOT/core/utility/score-utility.sh"
 CHECK="$SELF_DIR/check-target.sh"
 STORE_SH="$SELF_DIR/proposal-store.sh"
@@ -83,11 +88,14 @@ for f in "${PATHS[@]:-}"; do
       WORKSPACE="$WORKSPACE" bash "$STORE_SH" set-status --id "$pid" --status rejected >/dev/null || true
       # annotate reason
       python3 - "$f" "$CK_FILE" <<'PY'
-import json,sys
+import json,sys,os,tempfile
 from pathlib import Path
 p=Path(sys.argv[1]); c=json.loads(Path(sys.argv[2]).read_text())
 d=json.loads(p.read_text()); d["status"]="rejected"; d["reject_reason"]=c.get("rejected")
-p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
+_fd,_tmp=tempfile.mkstemp(dir=str(p.parent),prefix=".rank.",suffix=".tmp")
+with os.fdopen(_fd,"w") as _f:
+    _f.write(json.dumps(d,indent=2,sort_keys=True)+"\n"); _f.flush(); os.fsync(_f.fileno())
+os.replace(_tmp,p)
 PY
     fi
     rm -f "$CK_FILE"
@@ -189,7 +197,7 @@ PYC
 
   # Persist pre scores (silent — stdout must remain JSON-only for the ranker)
   python3 - "$f" "$SCORE_JSON" <<'PY'
-import json,sys
+import json,sys,os,tempfile
 from pathlib import Path
 p=Path(sys.argv[1]); s=json.loads(sys.argv[2])
 d=json.loads(p.read_text())
@@ -197,7 +205,10 @@ d.setdefault("scores",{})
 d["scores"]["pre_utility"]=s.get("U")
 d["scores"]["pre_components"]=s.get("components")
 d["status"]="ranked"
-p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
+_fd,_tmp=tempfile.mkstemp(dir=str(p.parent),prefix=".rank.",suffix=".tmp")
+with os.fdopen(_fd,"w") as _f:
+    _f.write(json.dumps(d,indent=2,sort_keys=True)+"\n"); _f.flush(); os.fsync(_f.fileno())
+os.replace(_tmp,p)
 PY
 
   # Compact score JSON for --argjson

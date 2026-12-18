@@ -211,6 +211,21 @@ if [ "$(jq -r '.new_module == true' "$PROPOSAL" 2>/dev/null)" = "true" ] \
   exit 0
 fi
 
+# Per-proposal evaluate flock (C11): parallel evaluations of the same
+# proposal raced on status/scores/graduation/baseline (torn JSON,
+# accepted<->rejected flips, evaluate mutating state during a locked
+# deploy). Serialize same-proposal evaluations on fd 9 for the whole
+# run; distinct proposals still evaluate concurrently, and the shared
+# state files below take a short state lock around each write.
+# (Not the deploy rwlock read side: deploy holds the write lock while
+# calling evaluate, so taking the read side here would self-deadlock.)
+mkdir -p "$WORKSPACE/memory/self-mod/locks"
+exec 9>>"$WORKSPACE/memory/self-mod/locks/evaluate-${PID}.lock"
+if ! flock -w 900 9; then
+  echo '{"accepted":false,"stage":"evaluate-lock","reason":"evaluate_lock_timeout"}'
+  exit 1
+fi
+
 CHECK_JSON=$(bash "$SELF_DIR/check-target.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL" 2>/dev/null) || {
   # Checklist / target gate failure resets review-frequency clean streak
   WORKSPACE="$WORKSPACE" bash "$SELF_DIR/graduation-tracker.sh" record-failure \
@@ -317,11 +332,18 @@ if [ -z "$BASE_LAT_SEC" ] || [ "$BASE_LAT_SEC" = "null" ] || [ "$BASELINE_METHOD
   BASE_LAT_SEC=$(python3 -c 'import sys; print(round((int(sys.argv[2])-int(sys.argv[1]))/1e9, 4))' "$B0" "$B1")
   # Never store zero
   python3 -c 'import sys; sys.exit(0 if float(sys.argv[1])>0.01 else 1)' "$BASE_LAT_SEC" || BASE_LAT_SEC=0.05
+  # Transactional baseline publish (C11): write a same-dir temp, then
+  # rename under the shared state lock so parallel evaluations cannot
+  # tear baseline-metrics.json. Numerics were _is_num-validated at read
+  # (or are defaults / clock-derived) and reach python via argv only.
+  _BASE_TMP=$(mktemp "$WORKSPACE/memory/self-mod/.baseline.XXXXXX")
   jq -nc --argjson ts "$BASE_TS" --argjson lat "$BASE_LAT_SEC" --argjson mem "$BASE_MEM" --arg m "$GATE_METHOD" \
     '{task_success:$ts, latency_sec:$lat, memory_kv_norm:$mem, method:$m, source:"evaluate-proposal-measured", measured_at:(now|todateiso8601)}' \
-    > "$BASELINE_METRICS" 2>/dev/null || \
+    > "$_BASE_TMP" 2>/dev/null || \
   python3 -c 'import json,sys,time; json.dump({"task_success":float(sys.argv[1]),"latency_sec":float(sys.argv[2]),"memory_kv_norm":float(sys.argv[3]),"method":sys.argv[4],"source":"evaluate-proposal-measured","measured_at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}, open(sys.argv[5],"w"), indent=2)' \
-    "$BASE_TS" "$BASE_LAT_SEC" "$BASE_MEM" "$GATE_METHOD" "$BASELINE_METRICS"
+    "$BASE_TS" "$BASE_LAT_SEC" "$BASE_MEM" "$GATE_METHOD" "$_BASE_TMP"
+  ( flock -w 30 8 || exit 1; mv -f "$_BASE_TMP" "$BASELINE_METRICS" ) \
+    8>>"$WORKSPACE/memory/self-mod/.state.lock"
   echo "evaluate-proposal: baseline latency_sec=$BASE_LAT_SEC (method=$GATE_METHOD)" >&2
 fi
 BASE_U=$(bash "$ROOT/core/utility/score-utility.sh" \
@@ -647,13 +669,28 @@ elif [ -f "$STORE_PROPOSAL" ] && [ "$(proposal_hash "$STORE_PROPOSAL")" != "$EVA
   ACCEPTED=false
   REASON="${REASON:+$REASON;}store_content_mismatch_not_stamped"
 elif [ -f "$STORE_PROPOSAL" ]; then
-  python3 - "$STORE_PROPOSAL" "$UTIL" "$THR" "$ACCEPTED" "$REASON" "$GATE_RC" "$EVALUATED_HASH" "$ISOLATION_MODE" <<'PY'
-import json,sys
+  _stamp_rc=0
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$STORE_PROPOSAL" "$UTIL" "$THR" "$ACCEPTED" "$REASON" "$GATE_RC" "$EVALUATED_HASH" "$ISOLATION_MODE" <<'PY' || _stamp_rc=$?
+import json,sys,os,tempfile,fcntl
 from pathlib import Path
+import pathguard
 p=Path(sys.argv[1]); util=json.loads(sys.argv[2]); thr=json.loads(sys.argv[3])
 accepted=sys.argv[4]=="true"; reason=sys.argv[5]; rc=int(sys.argv[6])
 chash=sys.argv[7]; isolation=sys.argv[8]
+# State lock across the stamp read-modify-write + temp/rename publish:
+# truncate-in-place write_text let deploy read torn JSON and parallel
+# stamps lose each other (C11). Same .state.lock as the baseline
+# publish above (p is proposals/<id>.json, so parents[1] is self-mod/).
+_lock_f=open(p.parents[1] / ".state.lock", "a+")
+fcntl.flock(_lock_f, fcntl.LOCK_EX)
 d=json.loads(p.read_text())
+# Re-verify under the lock: the shell-side hash check above is outside
+# it, so content swapped in between must not receive the stamp bound
+# to the evaluated bytes (C4). Exit 3 = mismatch; nothing is written.
+if pathguard.proposal_content_hash(d) != chash:
+    fcntl.flock(_lock_f, fcntl.LOCK_UN)
+    _lock_f.close()
+    sys.exit(3)
 # Bind acceptance to the evaluated content: deploy --skip-eval requires
 # this stamp (status + content_hash + evaluation.content_hash) to match
 # the deployed bytes, so post-evaluation mutation cannot ride it.
@@ -665,8 +702,28 @@ d["evaluation"]={"accepted":accepted,"reason":reason,"regression_exit":rc,
                  "content_hash":chash,"isolation":isolation}
 d["content_hash"]=chash if accepted else None
 d["status"]="accepted" if accepted else "rejected"
-p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
+_fd,_tmp=tempfile.mkstemp(dir=str(p.parent),prefix=".stamp.",suffix=".tmp")
+try:
+    with os.fdopen(_fd,"w") as _f:
+        _f.write(json.dumps(d,indent=2,sort_keys=True)+"\n")
+        _f.flush(); os.fsync(_f.fileno())
+    os.replace(_tmp,p)
+except BaseException:
+    try: os.unlink(_tmp)
+    except OSError: pass
+    raise
+fcntl.flock(_lock_f, fcntl.LOCK_UN)
+_lock_f.close()
 PY
+  if [ "$_stamp_rc" -ne 0 ]; then
+    # Fail closed: an unstamped proposal must not report acceptance.
+    ACCEPTED=false
+    if [ "$_stamp_rc" -eq 3 ]; then
+      REASON="${REASON:+$REASON;}store_content_mismatch_not_stamped"
+    else
+      REASON="${REASON:+$REASON;}stamp_failed"
+    fi
+  fi
 fi
 
 # Review-frequency graduation streak (v3.9/v4.0) — separate from U-vs-baseline acceptance.
