@@ -90,7 +90,8 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const grid = document.getElementById('claustrumMetrics');
   if (grid) grid.innerHTML = (s.metrics || []).map(function (m) {
     const label = String(m.label).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
-    return '<div class="stat"><div class="stat-val-sm">' + m.value + '</div><div class="stat-label">' + label + '</div></div>';
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    return '<div class="stat"><div class="stat-val-sm">' + esc(m.value) + '</div><div class="stat-label">' + esc(label) + '</div></div>';
   }).join('') || '<div class="list-sub">No metrics in state yet.</div>';
   const d = document.getElementById('claustrumDetail');
   if (d) d.textContent = s.hasState

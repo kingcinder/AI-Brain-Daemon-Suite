@@ -47,6 +47,24 @@ done
 
 mkdir -p "$FRAGMENTS_DIR"
 
+# C6: fragment/identity fields are state-derived, never trusted markup.
+# html_escape for every builder-interpolated text/attribute value;
+# valid_frag_id gates ids before they reach HTML attributes, JS object
+# keys, or filesystem paths (../ traversal via a crafted fragment id).
+html_escape() {
+    printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g' -e "s/'/\&#39;/g"
+}
+valid_frag_id() {
+    [[ "$1" =~ ^[A-Za-z][A-Za-z0-9_-]{0,63}$ ]]
+}
+# Script-safe JSON: jq -c does not escape <, >, & — a state string holding
+# </script> would break out of the inline <script>. \uXXXX forms are
+# inert inside JSON strings and never appear in JSON structure.
+script_safe_json() {
+    sed -e 's/</\\u003c/g' -e 's/>/\\u003e/g' -e 's/&/\\u0026/g'
+}
+valid_frag_id "$FOCUS_ID" || FOCUS_ID=""
+
 # Prevent this builder from racing the monolithic generate-dashboard.sh
 # copies (hippocampus/amygdala/vta/basal-ganglia/acc-error/anterior-
 # cingulate/insula), which write the same $OUTPUT_FILE directly. Both
@@ -133,11 +151,11 @@ if [ -d "$FRAGMENTS_DIR" ]; then
     for f in "$FRAGMENTS_DIR"/*.json; do
         [ -e "$f" ] || continue
         fid=$(jq -r '.id // empty' "$f" 2>/dev/null) || continue
-        [ -z "$fid" ] && continue
+        valid_frag_id "$fid" || continue
         KNOWN=false
         for existing in "${TAB_IDS[@]}"; do [ "$existing" = "$fid" ] && KNOWN=true && break; done
         if [ "$KNOWN" = false ]; then
-            forder=$(jq -r '.order // 999' "$f" 2>/dev/null)
+            forder=$(jq -r 'if (.order|type)=="number" then .order else 999 end' "$f" 2>/dev/null)
             flabel=$(jq -r '.label // .id' "$f" 2>/dev/null)
             ficon=$(jq -r '.icon // "🔹"' "$f" 2>/dev/null)
             TAB_IDS+=("$fid"); TAB_ORDERS+=("$forder"); TAB_LABELS+=("$flabel"); TAB_ICONS+=("$ficon"); TAB_SLUGS+=("$fid")
@@ -159,7 +177,6 @@ cat > "$OUTPUT_FILE" << 'HTMLHEAD'
     <meta http-equiv="refresh" content="300">
     <title>Brain Dashboard</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         :root {
             --bg-dark: #09090b;
             --bg-card: rgba(24, 24, 27, 0.8);
@@ -331,12 +348,15 @@ case "$LINK_STATE" in
   down) LINK_TEXT="🔗 Atlas link DOWN · probe $LINK_TIME" ;;
   *)    LINK_TEXT="🔗 Atlas link unknown — last probe $LINK_TIME" ;;
 esac
+case "$LINK_DOT" in alive|stale|down) ;; *) LINK_DOT="stale" ;; esac
+AGENT_NAME_ESC=$(html_escape "$AGENT_NAME")
+LINK_TEXT_ESC=$(html_escape "$LINK_TEXT")
 
 cat >> "$OUTPUT_FILE" << HEADER
             <div class="status-dot" style="background: var(--accent);"></div>
         </div>
         <div class="header-info">
-            <h1>$AGENT_NAME</h1>
+            <h1>$AGENT_NAME_ESC</h1>
             <div class="subtitle">Brain Dashboard</div>
         </div>
     </div>
@@ -349,7 +369,7 @@ cat >> "$OUTPUT_FILE" << HEADER
         <div class="statusbar-item"><span id="statusHealth">✅ —</span></div>
         <div class="statusbar-item" id="statusAutoWrap" title="autonomy contract mode (deep-brain-kernel.py --autonomy)"><span id="statusAuto"><span class="autonomy-pill steward">🛡 steward</span></span></div>
         <div class="statusbar-item" id="statusDeferWrap" title="weekly self-mod cycle deferral"><span id="statusDefer">⏸ cycle —</span></div>
-        <div class="statusbar-item" id="statusLinkWrap" title="Atlas link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT</span></div>
+        <div class="statusbar-item" id="statusLinkWrap" title="Atlas link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT_ESC</span></div>
         <button class="regen-btn" id="regenBtn" title="Run every skill's sync-state.sh, then rebuild the dashboard">🔄 Regenerate</button>
     </div>
 
@@ -359,7 +379,8 @@ HEADER
 # ── Tab buttons ───────────────────────────────────────────────────────────────
 for i in $SORTED_IDX; do
     id="${TAB_IDS[$i]}"; label="${TAB_LABELS[$i]}"; icon="${TAB_ICONS[$i]}"
-    echo "        <button class=\"tab\" data-tab=\"$id\"><span class=\"tab-icon\">$icon</span> $label</button>" >> "$OUTPUT_FILE"
+    valid_frag_id "$id" || continue
+    echo "        <button class=\"tab\" data-tab=\"$(html_escape "$id")\"><span class=\"tab-icon\">$(html_escape "$icon")</span> $(html_escape "$label")</button>" >> "$OUTPUT_FILE"
 done
 echo "    </div>" >> "$OUTPUT_FILE"
 echo "" >> "$OUTPUT_FILE"
@@ -370,10 +391,12 @@ JS_SCRIPTS=""
 
 for i in $SORTED_IDX; do
     id="${TAB_IDS[$i]}"; label="${TAB_LABELS[$i]}"; icon="${TAB_ICONS[$i]}"; slug="${TAB_SLUGS[$i]}"
+    valid_frag_id "$id" || continue
+    valid_frag_id "$slug" || slug="$id"
     FRAG_FILE="$FRAGMENTS_DIR/$id.json"
 
-    echo "    <!-- $label tab -->" >> "$OUTPUT_FILE"
-    echo "    <div class=\"tab-content\" id=\"tab-$id\">" >> "$OUTPUT_FILE"
+    echo "    <!-- $(html_escape "$label") tab -->" >> "$OUTPUT_FILE"
+    echo "    <div class=\"tab-content\" id=\"tab-$(html_escape "$id")\">" >> "$OUTPUT_FILE"
 
     if [ -f "$FRAG_FILE" ]; then
         # Data-age stamp (fix-all F-05, 2026-11-28; fix-run-#3 F-1): surface
@@ -395,13 +418,16 @@ for i in $SORTED_IDX; do
         [ "$FRAG_CONSULTED" = "null" ] && FRAG_CONSULTED=""
         if [ -n "$FRAG_ASOF" ]; then
             if [ -n "$FRAG_CONSULTED" ] && [ "$FRAG_CONSULTED" != "$FRAG_ASOF" ]; then
-                echo "        <div class=\"frag-stamp\">data as of $FRAG_ASOF &middot; consulted $FRAG_CONSULTED</div>" >> "$OUTPUT_FILE"
+                echo "        <div class=\"frag-stamp\">data as of $(html_escape "$FRAG_ASOF") &middot; consulted $(html_escape "$FRAG_CONSULTED")</div>" >> "$OUTPUT_FILE"
             else
-                echo "        <div class=\"frag-stamp\">data as of $FRAG_ASOF</div>" >> "$OUTPUT_FILE"
+                echo "        <div class=\"frag-stamp\">data as of $(html_escape "$FRAG_ASOF")</div>" >> "$OUTPUT_FILE"
             fi
         fi
+        # .html/.script are inlined verbatim BY DESIGN: a fragment writer
+        # is trusted code (same trust as a skill script). State DATA is
+        # not — it is script-safe-encoded below and escaped at render.
         jq -r '.html // ""' "$FRAG_FILE" >> "$OUTPUT_FILE"
-        FRAG_DATA=$(jq -c '.data // {}' "$FRAG_FILE")
+        FRAG_DATA=$(jq -c '.data // {}' "$FRAG_FILE" | script_safe_json)
         FRAG_SCRIPT=$(jq -r '.script // ""' "$FRAG_FILE")
         JS_STATE_ENTRIES="${JS_STATE_ENTRIES}    \"$id\": $FRAG_DATA,
 "
@@ -412,13 +438,14 @@ $FRAG_SCRIPT
 })(); } catch (e) { console.error('[brain-dashboard] $id tab script failed:', e); }
 "
     else
+        ICON_ESC=$(html_escape "$icon"); LABEL_ESC=$(html_escape "$label"); SLUG_ESC=$(html_escape "$slug")
         cat >> "$OUTPUT_FILE" << INSTALLPROMPT
         <div class="card">
             <div class="install-prompt">
-                <div class="icon">$icon</div>
-                <p><strong>${label}</strong> hasn't published a dashboard fragment yet</p>
+                <div class="icon">$ICON_ESC</div>
+                <p><strong>${LABEL_ESC}</strong> hasn't published a dashboard fragment yet</p>
                 <p style="font-size:0.85em;opacity:0.7">(installed skills not yet migrated to the fragment format run their own generate-dashboard.sh instead)</p>
-                <code>clawdhub install $slug</code>
+                <code>clawdhub install $SLUG_ESC</code>
             </div>
         </div>
 INSTALLPROMPT
@@ -444,8 +471,8 @@ for i in $SORTED_IDX; do FIRST_ID="${TAB_IDS[$i]}"; break; done
 cat << JSDATA
 const state = {
 $JS_STATE_ENTRIES};
-const FOCUS_HINT = $(jq -Rn --arg v "$FOCUS_ID" '$v');
-const FIRST_TAB = $(jq -Rn --arg v "$FIRST_ID" '$v');
+const FOCUS_HINT = $(jq -Rn --arg v "$FOCUS_ID" '$v' | script_safe_json);
+const FIRST_TAB = $(jq -Rn --arg v "$FIRST_ID" '$v' | script_safe_json);
 JSDATA
 
 cat << 'JSCORE'
@@ -479,6 +506,7 @@ activateTab(savedTab) || activateTab(FOCUS_HINT) || activateTab(FIRST_TAB);
 // Works when served by scripts/serve-dashboard.sh; degrades to static text
 // when the file is opened directly (fetch fails are swallowed).
 const STATUS_POLL_MS = 10000;
+const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtAgo = (iso) => {
   if (!iso) return '—';
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -513,7 +541,7 @@ function renderJobSparkline(d) {
     const pct = Math.round((h.success_rate || 0) * 100);
     const cls = pct >= 90 ? 'ok' : pct >= 50 ? 'warn' : 'bad';
     const height = Math.max(2, Math.round((h.success_rate || 0) * 12));
-    return '<span class="spark-bar ' + cls + '" style="height:' + height + 'px" title="' + j + ': ' + pct + '% (' + h.runs + ' runs)"></span>';
+    return '<span class="spark-bar ' + cls + '" style="height:' + height + 'px" title="' + escHtml(j) + ': ' + pct + '% (' + h.runs + ' runs)"></span>';
   }).join('');
   label.textContent = '📈 ' + shown.length + ' job' + (shown.length === 1 ? '' : 's');
   spark.innerHTML = bars;
@@ -582,18 +610,33 @@ function pollStatus() {
 const regenBtn = document.getElementById('regenBtn');
 if (regenBtn) {
   regenBtn.addEventListener('click', () => {
-    if (!window.__DASH_TOKEN) { console.warn('regen requires the served dashboard (serve-dashboard.sh start)'); return; }
+    // Regenerate is a mutation with its OWN credential
+    // (DASHBOARD_REGEN_TOKEN on the server), distinct from any read
+    // token and never injected into the page or set as a cookie.
+    // The operator supplies it once per browser session; the custom
+    // headers also serve as the CSRF defense (cross-origin forms and
+    // simple requests cannot set them).
+    let regenToken = null;
+    try { regenToken = sessionStorage.getItem('brainDashRegenToken'); } catch (e) {}
+    if (!regenToken) {
+      regenToken = window.prompt('Regenerate token (DASHBOARD_REGEN_TOKEN):');
+      if (!regenToken) return;
+      try { sessionStorage.setItem('brainDashRegenToken', regenToken); } catch (e) {}
+    }
     regenBtn.disabled = true;
     regenBtn.textContent = '♻️ Regenerating…';
     fetch('/__regenerate', {
       method: 'POST',
-      headers: { 'X-Dashboard-Token': window.__DASH_TOKEN },
+      headers: { 'X-Dashboard-Regen-Token': regenToken, 'X-Dashboard-CSRF': '1' },
     })
       .then(r => {
-        // Token is per-server-session and injected into the page; after a
-        // server restart the page holds a stale token. Reload to pick up
-        // the fresh injected token instead of leaving the button dead.
-        if (r.status === 401 || r.status === 403) { location.reload(); return; }
+        if (r.status === 401 || r.status === 403) {
+          try { sessionStorage.removeItem('brainDashRegenToken'); } catch (e) {}
+          regenBtn.disabled = false;
+          regenBtn.textContent = '🔄 Regenerate';
+          console.warn('regenerate rejected — check DASHBOARD_REGEN_TOKEN');
+          return;
+        }
         return r.json();
       })
       .then(d => { if (d) location.reload(); })

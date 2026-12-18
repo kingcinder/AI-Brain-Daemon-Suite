@@ -152,7 +152,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
  const col={ok:'#10b981',stale:'#f59e0b',stationed:'#f59e0b',missing:'#ef4444',yellowgreen:'#a3e635',orange:'#f97316',red:'#ef4444'};
  const escState=s.escalation||{};
  const eb=document.getElementById('immuneEscalation');
- if(escState.level>=3) eb.innerHTML='<div class="card" style="border:2px solid #ef4444;background:rgba(239,68,68,0.15)"><div class="card-title" style="color:#ef4444">🔴 IMMUNE RED — '+escState.maxCells+' CELLS — ATLAS BLOCKED</div><div class="list-sub">Non-immune-fix work is hard-blocked at the gate; daemon jobs paused except immune/dashboard. Fix the immune stations to proceed. 🔴🔴🔴</div></div>';
+ if(escState.level>=3) eb.innerHTML='<div class="card" style="border:2px solid #ef4444;background:rgba(239,68,68,0.15)"><div class="card-title" style="color:#ef4444">🔴 IMMUNE RED — '+esc(escState.maxCells)+' CELLS — ATLAS BLOCKED</div><div class="list-sub">Non-immune-fix work is hard-blocked at the gate; daemon jobs paused except immune/dashboard. Fix the immune stations to proceed. 🔴🔴🔴</div></div>';
  else if(escState.level===2) eb.innerHTML='<div class="card" style="border:2px solid #f97316;background:rgba(249,115,22,0.15)"><div class="card-title" style="color:#f97316">🟠 IMMUNE ORANGE — 2 CELLS — FIX IT BEFORE RED 🟠🟠🟠</div><div class="list-sub">Gate penalizes non-immune work; warnings repeat on every signal and job until cells drop. Ignoring this is meant to hurt.</div></div>';
  else if(escState.level===1) eb.innerHTML='<div class="card" style="border:1px solid #a3e635"><div class="card-title" style="color:#a3e635">🟡🟢 Immune yellow-green — 1 cell stationed</div></div>';
  const organs=s.organs||[];

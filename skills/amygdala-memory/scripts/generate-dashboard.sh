@@ -50,13 +50,14 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.amygdala;
   const el = document.getElementById('dimensions');
   const dims = s.dimensions || {};
   Object.keys(dims).forEach(k => {
     const v = dims[k];
     const base = (s.atBaseline || []).includes(k) ? ' (baseline)' : '';
-    el.innerHTML += `<div class="dim"><span class="dim-name">${k}${base}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(v*100)}%"></div></div><span class="dim-val">${v.toFixed(2)}</span></div>`;
+    el.innerHTML += `<div class="dim"><span class="dim-name">${esc(k)}${base}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(v*100)}%"></div></div><span class="dim-val">${v.toFixed(2)}</span></div>`;
   });
   const valence = dims.valence || 0, arousal = dims.arousal || 0;
   const quad = arousal >= 0.5 ? (valence >= 0 ? 'q-energized' : 'q-stressed') : (valence >= 0 ? 'q-content' : 'q-depleted');
@@ -65,7 +66,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const re = document.getElementById('recentEmotions');
   if (s.recentEmotions && s.recentEmotions.length) {
     s.recentEmotions.forEach(e => {
-      re.innerHTML += `<div class="list-item"><div class="list-text">${e.label}</div><div class="list-sub">intensity ${e.intensity.toFixed(2)}</div></div>`;
+      re.innerHTML += `<div class="list-item"><div class="list-text">${esc(e.label)}</div><div class="list-sub">intensity ${e.intensity.toFixed(2)}</div></div>`;
     });
   } else {
     re.innerHTML = '<div class="empty">No recent emotions logged.</div>';
@@ -73,7 +74,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const sl = document.getElementById('salienceList');
   if (s.salienceTags && s.salienceTags.length) {
     s.salienceTags.slice().reverse().forEach(t => {
-      sl.innerHTML += `<div class="list-item"><div class="badge badge-critical">${t.salience.toFixed(2)}</div><div class="list-text">${t.emotion}</div><div class="list-sub">${t.trigger || 'salience-tagged event'}</div></div>`;
+      sl.innerHTML += `<div class="list-item"><div class="badge badge-critical">${t.salience.toFixed(2)}</div><div class="list-text">${esc(t.emotion)}</div><div class="list-sub">${esc(t.trigger || 'salience-tagged event')}</div></div>`;
     });
   } else {
     sl.innerHTML = '<div class="empty">No high-salience events tagged yet.</div>';

@@ -37,20 +37,21 @@ HTMLEOF
 
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s = state.vta;
   const pct = Math.round((typeof s.drive === 'number' ? s.drive : 0) * 100);
   document.getElementById('driveVal').textContent = typeof s.drive === 'number' ? pct + '%' : 'unmeasured · 0 samples';
   document.getElementById('driveFill').style.width = pct + '%';
   const sk = document.getElementById('vtaSeeking');
-  (s.seeking || []).forEach(x => sk.innerHTML += `<span class="tag">${x}</span>`);
+  (s.seeking || []).forEach(x => sk.innerHTML += `<span class="tag">${esc(x)}</span>`);
   if (!(s.seeking || []).length) sk.innerHTML = '<div class="empty">Seeking items: 0.</div>';
   const an = document.getElementById('vtaAnticipating');
-  (s.anticipating || []).forEach(x => an.innerHTML += `<span class="tag">${x}</span>`);
+  (s.anticipating || []).forEach(x => an.innerHTML += `<span class="tag">${esc(x)}</span>`);
   if (!(s.anticipating || []).length) an.innerHTML = '<div class="empty">Anticipating items: 0.</div>';
   const rw = document.getElementById('recentRewards');
   if (s.recentRewards && s.recentRewards.length) {
     s.recentRewards.slice().reverse().forEach(r => {
-      rw.innerHTML += `<div class="list-item"><div class="list-text">${r.type}</div><div class="list-sub">${r.source || '—'}</div></div>`;
+      rw.innerHTML += `<div class="list-item"><div class="list-text">${esc(r.type)}</div><div class="list-sub">${esc(r.source || '—')}</div></div>`;
     });
   } else {
     rw.innerHTML = '<div class="empty">Recent rewards: 0 of ' + ((s.counts || {}).rewardsTotal || 0) + ' total.</div>';
@@ -60,7 +61,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     s.recentRPE.slice().reverse().forEach(e => {
       const cls = e.rpe >= 0 ? 'badge-chunked' : 'badge-critical';
       const sign = e.rpe >= 0 ? '+' : '';
-      rp.innerHTML += `<div class="list-item"><div class="badge ${cls}">RPE ${sign}${e.rpe.toFixed(2)}</div><div class="list-text">${e.type}</div><div class="list-sub">expected ${e.expectedBefore.toFixed(2)} → ${e.expectedAfter.toFixed(2)}</div></div>`;
+      rp.innerHTML += `<div class="list-item"><div class="badge ${cls}">RPE ${sign}${e.rpe.toFixed(2)}</div><div class="list-text">${esc(e.type)}</div><div class="list-sub">expected ${e.expectedBefore.toFixed(2)} → ${e.expectedAfter.toFixed(2)}</div></div>`;
     });
   } else {
     rp.innerHTML = '<div class="empty">RPE records: 0.</div>';

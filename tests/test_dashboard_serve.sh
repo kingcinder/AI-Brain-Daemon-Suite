@@ -29,6 +29,11 @@ export DASHBOARD_PORT="$PORT"
 export DASHBOARD_PID_FILE="$TEST_WORKSPACE/.dashboard-server.pid"
 export DASHBOARD_LOG="$TEST_WORKSPACE/.dashboard-server.log"
 export DASHBOARD_REFRESH_SECONDS="1"  # fast poll so tests don't wait
+# C6 split auth: distinct read vs regenerate credentials.
+export DASHBOARD_READ_TOKEN="test-read-token-0123456789"
+export DASHBOARD_REGEN_TOKEN="test-regen-token-9876543210"
+AUTH=(-H "X-Dashboard-Token: $DASHBOARD_READ_TOKEN")
+REGEN_AUTH=(-H "X-Dashboard-Regen-Token: $DASHBOARD_REGEN_TOKEN" -H "X-Dashboard-CSRF: 1")
 
 # A minimal dashboard fixture with a </body> so the injection has a target.
 cat > "$TEST_WORKSPACE/brain-dashboard.html" << 'EOF'
@@ -64,7 +69,14 @@ START_OUT=$("$ROOT/scripts/serve-dashboard.sh" start 2>&1) || {
 if [ -f "$DASHBOARD_PID_FILE" ]; then
     SERVER_PID=$(cat "$DASHBOARD_PID_FILE")
 fi
-HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:$PORT/brain-dashboard.html")
+UNAUTH_HEADERS=$(curl -s -D - -o /dev/null --max-time 5 "http://127.0.0.1:$PORT/brain-dashboard.html")
+UNAUTH_CODE=$(echo "$UNAUTH_HEADERS" | head -1 | awk '{print $2}')
+if [ "$UNAUTH_CODE" = "403" ] && ! echo "$UNAUTH_HEADERS" | grep -qi '^Set-Cookie:'; then
+    pass "unauthenticated page is 403 with NO auth cookie issued"
+else
+    fail "unauthenticated page must 403 without Set-Cookie (got $UNAUTH_CODE)"
+fi
+HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/brain-dashboard.html")
 if [ "$HTTP_CODE" = "200" ]; then
     pass "server serves brain-dashboard.html (HTTP $HTTP_CODE, pid ${SERVER_PID:-unknown})"
 else
@@ -74,7 +86,7 @@ fi
 # ── Test 2: auto-refresh script injected into served HTML ───────────────
 echo "Test 2: auto-refresh script is injected"
 
-BODY=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/brain-dashboard.html")
+BODY=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/brain-dashboard.html")
 # Bash-native substring match (NOT `echo "$BODY" | grep -q`): under
 # `set -o pipefail`, grep -q exits on first match and echo dies with SIGPIPE
 # mid-write of the full body, flipping the pipeline to a false failure.
@@ -90,16 +102,18 @@ else
     pass "on-disk dashboard file is pristine (injection is serve-time only)"
 fi
 
-# API GETs (/__dashboard_mtime, /__fragments, /__daemon) require the session
-# token (403 "token required" unauthenticated). The page load above is the
-# login-equivalent boundary: it injects window.__DASH_TOKEN and sets the
-# auth cookie. Present the token header on every API GET from here on
-# (same channel the cookie-auth section below exercises via -b).
-TOKEN=$(echo "$BODY" | sed -n 's/.*window.__DASH_TOKEN = "\([a-f0-9]*\)".*/\1/p' | head -1)
-if [ -z "$TOKEN" ]; then
-    fail "token not injected into served page (needed for authenticated API GETs)"
+# API GETs require the READ token; the authenticated page load injects
+# it (read-only) as window.__DASH_TOKEN. It cannot authorize regenerate.
+if [[ "$BODY" == *"window.__DASH_TOKEN = \"$DASHBOARD_READ_TOKEN\""* ]]; then
+    pass "read token injected only into the authenticated page"
+else
+    fail "read token not injected into authenticated page"
 fi
-AUTH=(-H "X-Dashboard-Token: $TOKEN")
+if [[ "$BODY" == *"$DASHBOARD_REGEN_TOKEN"* ]]; then
+    fail "regen token must NEVER be injected into the page"
+else
+    pass "regen token absent from served page"
+fi
 
 # ── Test 3: /__dashboard_mtime returns JSON mtime ───────────────────────
 echo "Test 3: /__dashboard_mtime returns the file's mtime"
@@ -127,8 +141,8 @@ fi
 echo "Test 5: static serving, traversal guard, and asset whitelist"
 
 echo 'body { color: black; }' > "$TEST_WORKSPACE/probe.css"
-STATIC_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:$PORT/probe.css")
-TRAV_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:$PORT/../../../../etc/passwd")
+STATIC_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/probe.css")
+TRAV_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/../../../../etc/passwd")
 if [ "$STATIC_CODE" = "200" ]; then
     pass "browser asset served (probe.css HTTP $STATIC_CODE)"
 else
@@ -141,8 +155,8 @@ else
 fi
 # Non-GUI workspace internals (brain state, scripts, keys-adjacent) must 404.
 echo '{"probe": true}' > "$TEST_WORKSPACE/memory-probe.json"
-JSON_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:$PORT/memory-probe.json")
-PY_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:$PORT/probe.py")
+JSON_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/memory-probe.json")
+PY_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/probe.py")
 if [ "$JSON_CODE" = "404" ] && [ "$PY_CODE" = "404" ]; then
     pass "non-GUI workspace files blocked (.json HTTP $JSON_CODE, .py HTTP $PY_CODE)"
 else
@@ -191,28 +205,40 @@ else
     fail "expected 403 for tokenless regenerate, got $REGEN_NO_TOKEN"
 fi
 
-# Auth hardening: the token is ALSO set as an HttpOnly + SameSite=Strict cookie
-# on every response — an XSS reading document.cookie can't steal it, and a
-# cross-site request can't carry it. Assert the cookie flags, then prove the
-# cookie channel alone (no header) authorizes regenerate.
+# Auth hardening (C6): cookie is set ONLY after successful credential
+# auth (asserted absent on the unauthenticated 403 in Test 1), with
+# HttpOnly + SameSite=Strict. Cookies NEVER authorize the mutation:
+# cookie-only and read-token regenerate must both 403, as must a
+# cross-port Origin (SameSite is port-blind).
 SET_COOKIE=$(curl -s -D - -o /dev/null --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/__dashboard_mtime" | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: //p' | head -1)
 if [[ "$SET_COOKIE" == aibrain_dash_token=* ]] && [[ "$SET_COOKIE" == *HttpOnly* ]] && [[ "$SET_COOKIE" == *SameSite=Strict* ]]; then
-    pass "auth cookie set with HttpOnly + SameSite=Strict"
+    pass "auth cookie set after credential auth with HttpOnly + SameSite=Strict"
 else
     fail "auth cookie missing or missing flags: $SET_COOKIE"
 fi
-
-BODY=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/brain-dashboard.html")
-TOKEN=$(echo "$BODY" | sed -n 's/.*window.__DASH_TOKEN = "\([a-f0-9]*\)".*/\1/p' | head -1)
-if [ -n "$TOKEN" ]; then
-    REGEN_COOKIE=$(curl -s --max-time 60 -X POST "http://127.0.0.1:$PORT/__regenerate" -b "aibrain_dash_token=$TOKEN")
-    if echo "$REGEN_COOKIE" | jq -e '(.ran | type) == "array"' >/dev/null 2>&1; then
-        pass "POST /__regenerate with cookie (no header) succeeds"
-    else
-        fail "regenerate via cookie failed: $REGEN_COOKIE"
-    fi
+REGEN_COOKIE_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 -X POST "http://127.0.0.1:$PORT/__regenerate" -b "aibrain_dash_token=$DASHBOARD_READ_TOKEN")
+if [ "$REGEN_COOKIE_CODE" = "403" ]; then
+    pass "POST /__regenerate with cookie only is rejected (HTTP 403)"
 else
-    fail "token not injected into served page (needed for cookie-auth test)"
+    fail "cookie-only regenerate must 403, got $REGEN_COOKIE_CODE"
+fi
+REGEN_READ_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 -X POST "${AUTH[@]}" -H "X-Dashboard-CSRF: 1" "http://127.0.0.1:$PORT/__regenerate")
+if [ "$REGEN_READ_CODE" = "403" ]; then
+    pass "POST /__regenerate with read token is rejected (split authz)"
+else
+    fail "read-token regenerate must 403, got $REGEN_READ_CODE"
+fi
+REGEN_XPORT_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 -X POST "${REGEN_AUTH[@]}" -H "Origin: http://127.0.0.1:9999" "http://127.0.0.1:$PORT/__regenerate")
+if [ "$REGEN_XPORT_CODE" = "403" ]; then
+    pass "POST /__regenerate with cross-port Origin is rejected"
+else
+    fail "cross-port Origin regenerate must 403, got $REGEN_XPORT_CODE"
+fi
+REGEN_NOCSRF_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 -X POST -H "X-Dashboard-Regen-Token: $DASHBOARD_REGEN_TOKEN" "http://127.0.0.1:$PORT/__regenerate")
+if [ "$REGEN_NOCSRF_CODE" = "403" ]; then
+    pass "POST /__regenerate without CSRF header is rejected"
+else
+    fail "regen without CSRF header must 403, got $REGEN_NOCSRF_CODE"
 fi
 
 # The regenerate endpoint rebuilds the dashboard from each skill's
@@ -225,19 +251,12 @@ cat > "$TEST_WORKSPACE/memory/verification-state.json" << 'EOF'
 {"lastRun": "2026-08-08T07:00:00Z", "totals": {"tests": 21, "passed": 21, "failed": 0}, "lastFailure": []}
 EOF
 
-# With the token injected into the served page, regenerate must succeed and
-# report which skills ran.
-BODY=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/brain-dashboard.html")
-TOKEN=$(echo "$BODY" | sed -n 's/.*window.__DASH_TOKEN = "\([a-f0-9]*\)".*/\1/p' | head -1)
-if [ -n "$TOKEN" ]; then
-    REGEN_OK=$(curl -s --max-time 60 -X POST "http://127.0.0.1:$PORT/__regenerate" -H "X-Dashboard-Token: $TOKEN")
-    if echo "$REGEN_OK" | jq -e '(.ran | type) == "array"' >/dev/null 2>&1; then
-        pass "POST /__regenerate with token succeeds ($(echo "$REGEN_OK" | jq -c '.ran') ran)"
-    else
-        fail "regenerate with token failed: $REGEN_OK"
-    fi
+# With the regen credential in headers (+ CSRF header), regenerate succeeds.
+REGEN_OK=$(curl -s --max-time 60 -X POST "${REGEN_AUTH[@]}" "http://127.0.0.1:$PORT/__regenerate")
+if echo "$REGEN_OK" | jq -e '(.ran | type) == "array"' >/dev/null 2>&1; then
+    pass "POST /__regenerate with regen headers succeeds ($(echo "$REGEN_OK" | jq -c '.ran') ran)"
 else
-    fail "token not injected into served page"
+    fail "regenerate with regen headers failed: $REGEN_OK"
 fi
 
 # M7/M8: seed an autonomy contract, then /__daemon must surface mode + evidence
@@ -300,7 +319,7 @@ rm -f "$TEST_WORKSPACE/memory/self-mod/last-deferral.json"
 # (regenerate rebuilds via the shared builder — the minimal fixture page had
 # no status bar, so this must be checked after the rebuild, not on the first
 # fixture response).
-BODY2=$(curl -s --max-time 5 "http://127.0.0.1:$PORT/brain-dashboard.html")
+BODY2=$(curl -s --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/brain-dashboard.html")
 if [[ "$BODY2" == *'id="statusDot"'* ]] && [[ "$BODY2" == *'id="regenBtn"'* ]]; then
     pass "rebuilt dashboard carries live status bar + regenerate button"
 else
@@ -356,7 +375,7 @@ if "$ROOT/scripts/serve-dashboard.sh" status >/dev/null 2>&1; then
 else
     pass "status reports stopped after stop"
 fi
-if curl -sf --max-time 2 "http://127.0.0.1:$PORT/brain-dashboard.html" >/dev/null; then
+if curl -sf --max-time 2 "${AUTH[@]}" "http://127.0.0.1:$PORT/brain-dashboard.html" >/dev/null; then
     fail "server still answers after stop"
 else
     pass "server no longer answers after stop"
@@ -373,7 +392,7 @@ HEAL_OUT=$("$ROOT/scripts/serve-dashboard.sh" start 2>&1) || {
 if [ -f "$DASHBOARD_PID_FILE" ]; then
     SERVER_PID=$(cat "$DASHBOARD_PID_FILE")
 fi
-HEAL_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:$PORT/brain-dashboard.html")
+HEAL_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "${AUTH[@]}" "http://127.0.0.1:$PORT/brain-dashboard.html")
 if [ "$HEAL_CODE" = "200" ] && [ -s "$TEST_WORKSPACE/brain-dashboard.html" ]; then
     pass "missing dashboard rebuilt and served (HTTP $HEAL_CODE)"
 else
