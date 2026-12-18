@@ -45,7 +45,7 @@ cleanup() {
         wait "$SERVER_PID" 2>/dev/null || true
     fi
     "$ROOT/scripts/serve-dashboard.sh" stop >/dev/null 2>&1 || true
-    rm -rf "$TEST_WORKSPACE"
+    case "$TEST_WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$TEST_WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $TEST_WORKSPACE" >&2;; esac
 }
 trap cleanup EXIT
 
@@ -139,8 +139,8 @@ else
     fail "self-mod fragment renderer missing"
 fi
 
-# ── Test 3: builder assembles all 15 tabs ───────────────────────────────
-echo "Test 3: dashboard-builder assembles all 15 tabs"
+# ── Test 3: builder assembles all 21 tabs ───────────────────────────────
+echo "Test 3: dashboard-builder assembles all 21 tabs"
 
 # verification is NOT in the builder's REGISTRY — its tab appears only when
 # verification.json exists. Generate it from a fixture so all 15 skill
@@ -171,12 +171,12 @@ fi
 
 TABS=$(grep -o 'data-tab="[a-z_]*"' "$TEST_WORKSPACE/brain-dashboard.html" | sed 's/data-tab="//;s/"//' | sort -u)
 TAB_COUNT=$(echo "$TABS" | wc -l)
-EXPECTED="acc_conflict acc_error amygdala basal cerebellum executive heartbeat hippocampus insula prefrontal self_mod social thalamus verification vta"
+EXPECTED="acc_conflict acc_error amygdala basal cerebellum claustrum executive glymphatic heartbeat hippocampus hypothalamus insula memory_well mnemonic prefrontal self_mod social thalamus verification vta womb"
 # Compare as sorted line-sets (avoids trailing-space/echo pitfalls).
 GOT_SET=$(echo "$TABS" | sort)
 WANT_SET=$(printf '%s\n' $EXPECTED | sort)
 if [ "$GOT_SET" = "$WANT_SET" ]; then
-    pass "all 15 tabs present in dashboard ($TAB_COUNT)"
+    pass "all 21 tabs present in dashboard ($TAB_COUNT)"
 else
     fail "tab set mismatch — got [$TABS], want [$EXPECTED]"
 fi

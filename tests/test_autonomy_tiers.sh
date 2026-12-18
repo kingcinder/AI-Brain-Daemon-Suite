@@ -10,7 +10,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WS=$(mktemp -d)
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 mkdir -p "$WS/memory/self-mod"
 
 PASS=0; FAIL=0
@@ -95,4 +95,4 @@ echo
 echo "─────────────────────────────────────────"
 echo "Autonomy Tier Tests: $PASS passed, $FAIL failed"
 echo "─────────────────────────────────────────"
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

@@ -192,7 +192,7 @@ fixing it means instrumenting the sandbox, which is Phase-3 core work.
 
 **"Organism" (Stage 2) is currently a single-node daemon.** The runtime
 contract is the first real step toward multi-substrate — but a contract
-with one production adapter is a proposal, not a port. The Juno adapter
+with one production adapter is a proposal, not a port. The Atlas adapter
 is honest about being agent-mediated (schedule writes are request docs,
 not cron mutations). Do not let the contract's existence imply the
 migration happened.
@@ -226,7 +226,7 @@ a substrate-independent runtime contract have to abstract — has since
 been answered in practice, if not by the contract branch it scoped:
 
 - **The suite now runs on a second substrate.** Since the Stage 3
-  cutover (2026-11-10), the live instance runs in the agent Juno's own
+  cutover (2026-11-10), the live instance runs in the agent Atlas's own
   workspace, supervised by systemd units whose sources ship in
   `systemd/`. The live scheduler there is `brain-daemon.sh` (25-job
   table, all `direct`), not the kernel; seam 1 (the `WORKSPACE` root)
@@ -235,7 +235,7 @@ been answered in practice, if not by the contract branch it scoped:
   two unit files.
 - **Seam 2 (mind invocation) resolved by replacement.** The live
   deployment's judgment work is not dispatched to a subprocess provider
-  at all: organs enqueue *juno-ask* entries, the keeper
+  at all: organs enqueue *atlas-ask* entries, the keeper
   (`bin/helm-keeper`) ferries them, and the agent answers in scheduled
   drain rounds. Transcripts arrive via the conversation wire
   (`core/gate/envelope.py` + transcript bridge), closing the survey's
@@ -245,7 +245,7 @@ been answered in practice, if not by the contract branch it scoped:
   steward_mode, and 10 unhealthy jobs." As of the 2026-11-25
   verification: the self-mod ledger shows 17 proposals (9 deployed,
   5 rejected, 2 rolled back, 1 ranked) with the approval gate held by
-  Juno since 2026-11-13, and the heartbeat card passes 11/11 with the
+  Atlas since 2026-11-13, and the heartbeat card passes 11/11 with the
   regression suite at 58/58. "LANDED = implemented + harness-tested"
   remains the right reading of the Aug milestone language; the
   production-exercise gap the survey named has, for the self-mod

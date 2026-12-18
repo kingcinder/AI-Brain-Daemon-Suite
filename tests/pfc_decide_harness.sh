@@ -2,7 +2,7 @@
 # pfc_decide_harness.sh — closed-loop verification for prefrontal-cortex-memory's
 # decide.sh: proves the arbitration score actually moves in response to each
 # sibling signal it claims to read, using synthetic sibling state files
-# (no real siblings, no live Juno turn required — PFC_SEMANTIC_MATCHING=off forces
+# (no real siblings, no live Atlas turn required — PFC_SEMANTIC_MATCHING=off forces
 # the deterministic heuristic path). Exits non-zero if any assertion fails.
 #
 # Usage: WORKSPACE is created fresh under a temp dir; nothing outside it is
@@ -24,7 +24,7 @@ fi
 
 WS=$(mktemp -d)
 mkdir -p "$WS/memory"
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 
 cat > "$WS/memory/pfc-state.json" << 'EOF'
 {"version":"1.0","lastUpdated":"","executiveLoad":0.3,

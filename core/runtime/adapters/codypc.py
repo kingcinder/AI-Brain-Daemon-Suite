@@ -43,10 +43,15 @@ def _suite_root() -> Path:
     return Path(__file__).resolve().parent.parent.parent
 
 
+def _workspace_env() -> str:
+    """Canonical chain BRAIN_WORKSPACE > WORKSPACE > default (split-brain fix)."""
+    return (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
+            or str(Path.home() / "workspace" / "harness"))
+
+
 class CodypcMemoryStore(MemoryStore):
     def __init__(self, workspace: Path | str | None = None):
-        ws = workspace or os.environ.get("WORKSPACE",
-                                         str(Path.home() / ".juno-brain" / "workspace"))
+        ws = workspace or _workspace_env()
         self.root = Path(ws).resolve()
 
     def _resolve(self, relpath: str) -> Path:
@@ -153,8 +158,7 @@ class CodypcMind(Mind):
                  workspace: Path | str | None = None,
                  provider: str | None = None):
         self.suite_root = Path(suite_root or _suite_root()).resolve()
-        self.workspace = str(workspace or os.environ.get(
-            "WORKSPACE", str(Path.home() / ".juno-brain" / "workspace")))
+        self.workspace = str(workspace or _workspace_env())
         self.provider = (provider or os.environ.get("SPAWN_PROVIDER",
                                                     "agentloop")).strip().lower()
         self.shim = self.suite_root / "core" / "spawn" / "spawn-provider.sh"
@@ -165,8 +169,15 @@ class CodypcMind(Mind):
             raise MindUnavailable(f"spawn-provider shim missing at {self.shim}")
         env = os.environ.copy()
         env["WORKSPACE"] = self.workspace
+        env["BRAIN_WORKSPACE"] = self.workspace
         env["SPAWN_PROVIDER"] = self.provider
         env["AGENT_MAX_STEPS"] = str(max_steps)
+        # Contract doc claims AGENT_SESSION_ID is set: preserve a
+        # caller-supplied job id, else mint a per-invoke session id so
+        # the loop never falls back to a shared/reused session.
+        if not env.get("AGENT_SESSION_ID"):
+            import uuid
+            env["AGENT_SESSION_ID"] = f"codypc-{uuid.uuid4().hex[:16]}"
         # NOTE: system prompt is folded into the task text — the shim's
         # agentloop/local paths take a single task string.
         task = f"{system}\n\n{prompt}" if system else prompt
@@ -245,6 +256,7 @@ class CodypcRuntime(Runtime):
                 f"script not found or not executable: {script}")
         env = os.environ.copy()
         env["WORKSPACE"] = str(self._workspace)
+        env["BRAIN_WORKSPACE"] = str(self._workspace)
         try:
             proc = subprocess.run(
                 ["bash", str(script), *(args or [])],

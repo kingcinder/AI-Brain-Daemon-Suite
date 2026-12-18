@@ -63,7 +63,7 @@ Track seven interoceptive channels that persist and decay:
 | `update-state.sh` | Log a gut signal or update a channel directly |
 | `load-sense.sh` | Human-readable state for session context |
 | `decay-sense.sh` | Return to baseline over time (run via cron) |
-| `encode-pipeline.sh` | Rule-based interoceptive encoding from transcripts, Juno-reviewed |
+| `encode-pipeline.sh` | Rule-based interoceptive encoding from transcripts, Atlas-reviewed |
 | `preprocess-sense.sh` | Extract interoceptive signals from session history |
 | `update-watermark.sh` | Track processed transcript position |
 | `sync-state.sh` | Generate INSULA_STATE.md for auto-injection |

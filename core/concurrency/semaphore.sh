@@ -13,20 +13,24 @@
 #   semaphore_status [lock-dir]
 #
 # Defaults:
-#   SEM_DIR=$WORKSPACE/memory/locks/inference-semaphore
+#   SEM_DIR=$_SEM_WS/memory/locks/inference-semaphore
 #   MAX_BACKGROUND_INFERENCE=1
 #   MAX_TOTAL_CONTEXTS=2
 #   KV_CACHE_TOKEN_CAP=2048
 
-set -euo pipefail
+# Only set shell options when executed, never when sourced into a caller.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then set -euo pipefail; fi
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+# Namespaced: sourcing must never reassign the caller's WORKSPACE
+# (a test EXIT trap rm -rf "$WORKSPACE" deleted the live tree when
+# BRAIN_WORKSPACE pointed at it). Explicit WORKSPACE wins over BRAIN_*.
+_SEM_WS="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 MAX_BACKGROUND_INFERENCE="${MAX_BACKGROUND_INFERENCE:-1}"
 MAX_TOTAL_CONTEXTS="${MAX_TOTAL_CONTEXTS:-2}"
 KV_CACHE_TOKEN_CAP="${KV_CACHE_TOKEN_CAP:-2048}"
 
 _sem_dir() {
-  echo "${1:-${SEM_DIR:-$WORKSPACE/memory/locks/inference-semaphore}}"
+  echo "${1:-${SEM_DIR:-$_SEM_WS/memory/locks/inference-semaphore}}"
 }
 
 semaphore_acquire_inference() {

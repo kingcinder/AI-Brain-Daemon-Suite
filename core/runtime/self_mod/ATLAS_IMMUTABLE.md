@@ -1,4 +1,4 @@
-# Juno Immutable Rules
+# Atlas Immutable Rules
 
 Dyther's hard rules, in one place, in a form both humans and the
 self-modification pipeline can read. The `````rules`` block below is

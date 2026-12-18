@@ -39,17 +39,17 @@ Track error patterns with:
 
 ## Configuration
 
-### Juno screening (no external models)
+### Atlas screening (no external models)
 
-The screening and calibration scripts ask Juno herself — there are no
+The screening and calibration scripts ask Atlas herself — there are no
 external model CLIs and no model configuration. Both scripts resolve
-`juno-ask.sh` (override with `JUNO_ASK`) and Juno answers through the helm
+`atlas-ask.sh` (override with `ATLAS_ASK`) and Atlas answers through the helm
 queue:
 
-- `juno-screen.sh` — Juno's confirmation of regex-filtered error candidates
-- `calibrate-patterns.sh` — Pattern calibration via Juno's classification
+- `atlas-screen.sh` — Atlas's confirmation of regex-filtered error candidates
+- `calibrate-patterns.sh` — Pattern calibration via Atlas's classification
 
-If Juno cannot answer within the wait, screening keeps the exchange as a
+If Atlas cannot answer within the wait, screening keeps the exchange as a
 safety fallback rather than dropping it.
 
 ## Quick Start
@@ -98,8 +98,8 @@ This will:
 |--------|---------|
 | `preprocess-errors.sh` | Extract user+assistant exchanges since watermark |
 | `encode-pipeline.sh` | Run full preprocessing pipeline |
-| `juno-screen.sh` | Juno's screen of regex-flagged exchange candidates |
-| `calibrate-patterns.sh` | Juno-based pattern calibration |
+| `atlas-screen.sh` | Atlas's screen of regex-flagged exchange candidates |
+| `calibrate-patterns.sh` | Atlas-based pattern calibration |
 | `log-error.sh` | Log an error with pattern, context, mitigation |
 | `load-state.sh` | Human-readable state for session context |
 | `resolve-check.sh` | Check for patterns ready to resolve (30+ days) |
@@ -108,7 +108,7 @@ This will:
 | `log-event.sh` | Log events to brain-events.jsonl (type: `acc-error`) |
 | `analyze-day.sh` | Daily summary of error activity |
 | `quick-check.sh` | Fast pattern scan without full pipeline |
-| `prefilter-exchanges.sh` | Pre-filter before Juno screening |
+| `prefilter-exchanges.sh` | Pre-filter before Atlas screening |
 | `get-lessons.sh` | Retrieve active mitigations for session context |
 
 ## How It Works
@@ -137,7 +137,7 @@ Output: `pending-errors.json` with user+assistant pairs:
 
 ### 2. Error Analysis (via Cron Agent)
 
-Juno analyzes each exchange for:
+Atlas analyzes each exchange for:
 - Direct corrections ("no", "wrong", "that's not right")
 - Implicit corrections ("actually...", "I meant...")
 - Frustration signals ("you're not understanding")

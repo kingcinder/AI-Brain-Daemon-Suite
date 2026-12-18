@@ -6,7 +6,7 @@ All four replicas now match the freshly measured live ledger at 741 records. Liv
 
 ## Live source and chain
 
-Read-only source: `/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl` via `ssh juno`.
+Read-only source: `/home/hatch/.atlas-brain/workspace/memory/womb-ledger.jsonl` via `ssh atlas`.
 
 | Records | Bytes | SHA-256 | mtime |
 | ---: | ---: | --- | --- |
@@ -27,12 +27,12 @@ Initial preflight measured all four replicas at 737 records / 241,382 bytes / SH
 
 | Replica | Before | Action | After and re-verification |
 | --- | --- | --- | --- |
-| Juno off-machine `/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 737 / 241,382 / `a0c6a357a9c3a317a233bdcd0430eb77808a7a7440a63ddbd32d38a4401be479` | Replaced from live bytes via `ssh juno`. | 741 / 242,730 / `1c4d8fa4824a55366def31f37d65dc5b3911ee0421538577837ee31373b07705`; exact count, bytes, and SHA-256 match. |
-| Juno versioned-remote `/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 737 / 241,382 / `a0c6a357a9c3a317a233bdcd0430eb77808a7a7440a63ddbd32d38a4401be479` | Replaced from live bytes via `ssh juno`. | 741 / 242,730 / `1c4d8fa4824a55366def31f37d65dc5b3911ee0421538577837ee31373b07705`; exact count, bytes, and SHA-256 match. |
-| VPS `/home/ubuntu/womb-ledger/womb-ledger.jsonl` | 737 / 241,382 / `a0c6a357a9c3a317a233bdcd0430eb77808a7a7440a63ddbd32d38a4401be479` | Replaced from live stream via `ssh juno` to `ssh vps`. | 741 / 242,730 / `1c4d8fa4824a55366def31f37d65dc5b3911ee0421538577837ee31373b07705`; exact count, bytes, and SHA-256 match. |
+| Atlas off-machine `/home/hatch/.atlas-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 737 / 241,382 / `a0c6a357a9c3a317a233bdcd0430eb77808a7a7440a63ddbd32d38a4401be479` | Replaced from live bytes via `ssh atlas`. | 741 / 242,730 / `1c4d8fa4824a55366def31f37d65dc5b3911ee0421538577837ee31373b07705`; exact count, bytes, and SHA-256 match. |
+| Atlas versioned-remote `/home/hatch/.atlas-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 737 / 241,382 / `a0c6a357a9c3a317a233bdcd0430eb77808a7a7440a63ddbd32d38a4401be479` | Replaced from live bytes via `ssh atlas`. | 741 / 242,730 / `1c4d8fa4824a55366def31f37d65dc5b3911ee0421538577837ee31373b07705`; exact count, bytes, and SHA-256 match. |
+| VPS `/home/ubuntu/womb-ledger/womb-ledger.jsonl` | 737 / 241,382 / `a0c6a357a9c3a317a233bdcd0430eb77808a7a7440a63ddbd32d38a4401be479` | Replaced from live stream via `ssh atlas` to `ssh vps`. | 741 / 242,730 / `1c4d8fa4824a55366def31f37d65dc5b3911ee0421538577837ee31373b07705`; exact count, bytes, and SHA-256 match. |
 | GitHub private `kingcinder/womb-ledger:main/womb-ledger.jsonl` | 737 LF records / 241,382 bytes; SHA-256 `a0c6a357a9c3a317a233bdcd0430eb77808a7a7440a63ddbd32d38a4401be479`; blob `a3fb405886190ab506fd1edf39d302796836e0e9` | Appended the four verified live records through GitHub MCP blob/tree/commit calls. Branch moved with expected head `266d03d49faacb229ef2e6bd4e2c041ce5bb8df6`, `force=false`. | Fresh `main` branch-ref fetch returned commit `b8a694f9fd46bdc349ac39b0aa0037f24b90a9b7`; file fetch returned blob `9360c79b714a050c98a29a7bead503a60dbe5d1b`. Fetched content is 741 LF records / 242,730 bytes and equals expected LF-normalized bytes; SHA-256 matches live. |
 
-The four before measurements were independently obtained through `ssh juno`, `ssh vps`, and GitHub MCP branch-ref/file fetch. The Juno and VPS after measurements used successful remote commands that returned real count/hash output. GitHub published content was fetched back by `main` ref and compared directly with the expected normalized content; the Git blob SHA is recorded separately from the content SHA-256.
+The four before measurements were independently obtained through `ssh atlas`, `ssh vps`, and GitHub MCP branch-ref/file fetch. The Atlas and VPS after measurements used successful remote commands that returned real count/hash output. GitHub published content was fetched back by `main` ref and compared directly with the expected normalized content; the Git blob SHA is recorded separately from the content SHA-256.
 
 ## S65 stopped attempt
 

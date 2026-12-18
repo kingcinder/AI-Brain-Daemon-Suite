@@ -21,7 +21,7 @@ valid_pid() {
     'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
 }
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STORE="$WORKSPACE/memory/self-mod/proposals"
 INDEX="$STORE/index.jsonl"
 
@@ -89,7 +89,7 @@ PY
   # rejecting gate must never break the store; all hook output goes to
   # memory/self-mod/gate-ingress.log, stdout stays byte-identical.
   {
-    local _pid _pfile _class _urgency _dest _gate _root _env_tmp
+    local _pid _pfile _class _urgency _dest _gate _root _env_tmp _src _origin
     _pid=$(tail -n 1 "$INDEX" 2>/dev/null | jq -r '.proposal_id // empty' 2>/dev/null || true)
     _pfile="$STORE/${_pid}.json"
     _root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -114,13 +114,28 @@ PY
         defect-fix|defect_fix|critical-fix) _urgency="critical"; _dest="helm-queue" ;;
         *) _urgency="routine"; _dest="self-mod-proposals" ;;
       esac
+      # Origin/source preserve the proposer: .origin if it is a valid
+      # envelope origin, else derived from .source ("atlas"/
+      # "organ" pass through; any other named source is an organ-side
+      # producer, kept verbatim as source_id). Never hardcode atlas.
+      _src=$(jq -r '.source // "proposal-store"' "$_pfile")
+      _origin=$(jq -r '.origin // ""' "$_pfile")
+      case "$_origin" in
+        external|organ|atlas|job|supra) ;;
+        *)
+          case "$_src" in
+            atlas|external|job|supra) _origin="$_src" ;;
+            *) _origin="organ" ;;
+          esac
+          ;;
+      esac
       _env_tmp=$(mktemp)
       jq -nc --arg sid "env_${_pid#prop_}" --arg cls "$_class" \
          --arg urg "$_urgency" --arg dst "$_dest" \
-         --arg src "$(jq -r '.source // "proposal-store"' "$_pfile")" \
+         --arg src "$_src" --arg origin "$_origin" \
          --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
          --arg ref "$_pfile" --arg pid "$_pid" \
-         '{signal_id:$sid, origin:"juno", source_id:"proposal-store",
+         '{signal_id:$sid, origin:$origin, source_id:$src,
            ts:$ts, type:("proposal." + $cls), urgency:$urg,
            destination:$dst,
            provenance:{parents:[$pid], evidence:[$src]},

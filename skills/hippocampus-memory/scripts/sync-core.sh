@@ -3,12 +3,13 @@
 # This file gets loaded by OpenClaw as workspace context
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 #   THRESHOLD - Minimum importance score (default: 0.75)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 INDEX="$WORKSPACE/memory/index.json"
 OUTPUT="$WORKSPACE/HIPPOCAMPUS_CORE.md"
 THRESHOLD="${THRESHOLD:-0.75}"
@@ -18,26 +19,37 @@ if [ ! -f "$INDEX" ]; then
     exit 0
 fi
 
-python3 << PYTHON
+python3 - "$INDEX" "$OUTPUT" "$THRESHOLD" << 'PYTHON'
 import json
 import os
+import sys
 from datetime import datetime
 
-INDEX_PATH = "$INDEX"
-OUTPUT_PATH = "$OUTPUT"
-THRESHOLD = $THRESHOLD
+INDEX_PATH, OUTPUT_PATH = sys.argv[1], sys.argv[2]
+try:
+    THRESHOLD = float(sys.argv[3])
+except ValueError:
+    print(f"Invalid THRESHOLD: {sys.argv[3]!r}", file=sys.stderr); sys.exit(1)
 
 with open(INDEX_PATH, 'r') as f:
     data = json.load(f)
 
-memories = data.get('memories', [])
-core = [m for m in memories if m['importance'] >= THRESHOLD]
+memories = data.get('memories', []) if isinstance(data, dict) else []
+# Skip malformed entries instead of crashing (missing/non-string content)
+# or counting them (bool is an int subclass, so exclude it explicitly).
+core = [m for m in memories if isinstance(m, dict)
+        and isinstance(m.get('importance'), (int, float))
+        and not isinstance(m.get('importance'), bool)
+        and m['importance'] >= THRESHOLD
+        and isinstance(m.get('content'), str) and m['content'].strip()]
 core.sort(key=lambda x: x['importance'], reverse=True)
 
 # Group by domain
 by_domain = {}
 for m in core:
     domain = m.get('domain', 'other')
+    if not isinstance(domain, str) or not domain:
+        domain = 'other'
     if domain not in by_domain:
         by_domain[domain] = []
     by_domain[domain].append(m)
@@ -61,7 +73,9 @@ domain_titles = {
     'world': '## World Knowledge'
 }
 
-for domain in domain_order:
+# Known domains first, then any others present — unknown domains were
+# previously counted in the header but silently dropped from the body.
+for domain in domain_order + sorted(d for d in by_domain if d not in domain_order):
     if domain in by_domain:
         lines.append(domain_titles.get(domain, f'## {domain.title()}'))
         lines.append("")

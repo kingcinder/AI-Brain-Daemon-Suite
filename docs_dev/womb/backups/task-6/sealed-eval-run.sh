@@ -13,7 +13,7 @@
 # Usage: sealed-eval-run.sh <gestation-id>
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-$HOME/.atlas-brain/workspace}"
 export WORKSPACE WOMB_SCRIPT_DIR="$SCRIPT_DIR"
 exec python3 - "$@" <<'PYEOF'
 import json, os, subprocess, sys
@@ -131,7 +131,7 @@ def main():
                     break
                 v = row.get("validator")
                 if v:
-                    caveat = AUTHOR_CAVEAT if v == "juno" else \
+                    caveat = AUTHOR_CAVEAT if v == "atlas" else \
                         f"validator {v} — independent of the authoring agent"
                     break
     eval_rec = {"gestation_id": gid,

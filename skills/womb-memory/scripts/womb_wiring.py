@@ -7,6 +7,7 @@ from pathlib import Path
 
 from womb_stability import _trainer
 import womb_bars
+import womb_identity
 
 REVISION = "61519ca6bdd09eb7e436407af68f9bd87b1d2080"
 REWARD_PATH = {
@@ -74,7 +75,7 @@ def require_frozen_alphabet(root, memory, expected_hash=None):
     freeze = registry.get("founding_alphabet_freeze") or {}
     if not freeze:
         raise ValueError("founding_full_alphabet_verification_required")
-    if freeze.get("signed_by") != "juno-gate" or not freeze.get("signed_at"):
+    if not womb_identity.is_gate_signer(freeze.get("signed_by")) or not freeze.get("signed_at"):
         raise ValueError("founding_alphabet_freeze_signature_required")
     report = inventory(root)
     alphabet = freeze.get("alphabet_hash")

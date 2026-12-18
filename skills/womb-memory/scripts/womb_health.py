@@ -5,6 +5,7 @@ import math
 import womb_bars
 import womb_conservation
 import womb_development
+import womb_ledger
 
 GATES = ("S0", "S1", "S2", "S3", "S4")
 
@@ -115,18 +116,18 @@ def compute(state, lineage, *, policy_ok, events, now=None):
     recent = []
     late = []
     acknowledgments = {event.get("run_id") for event in events
-                       if event.get("action") == "training_run_death_acknowledged"}
+                       if womb_ledger.event_name(event) == "training_run_death_acknowledged"}
     for event in events:
         if lineage.get("member_ids") and event.get("child") not in lineage["member_ids"]:
             continue
         age = _age(now, event.get("ts"))
         if age is not None and age <= horizon:
             recent.append(event)
-        if (event.get("action") == "training_run_died" and event.get("run_id") not in acknowledgments
+        if (womb_ledger.event_name(event) == "training_run_died" and event.get("run_id") not in acknowledgments
                 and (age is None or age > health["maximum_unacknowledged_death_hours"] * 3600)):
             late.append(event.get("run_id"))
-    completed = sum(event.get("action") == "training_block_verified" for event in recent)
-    aborted = sum(event.get("action") in ("training_block_aborted", "training_run_died") for event in recent)
+    completed = sum(womb_ledger.event_name(event) == "training_block_verified" for event in recent)
+    aborted = sum(womb_ledger.event_name(event) in ("training_block_aborted", "training_run_died") for event in recent)
     ratio = aborted / (completed + aborted) if completed + aborted else 0.0
     put("H10", not late and ratio < health["maximum_abort_fraction_exclusive"],
         {"abort_fraction": ratio, "overdue_run_ids": late}, "run-death acknowledgment and block abort rate")

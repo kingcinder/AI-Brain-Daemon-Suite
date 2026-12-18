@@ -313,14 +313,14 @@ original host. Since then the deployment itself has moved, in ways the
 stage language anticipated but the milestone list predates:
 
 - **Stage 3 cutover (2026-11-10).** The suite's live instance moved
-  into the agent Juno's own workspace, supervised by the `systemd/`
+  into the agent Atlas's own workspace, supervised by the `systemd/`
   units (`aibrain.service` → `brain-daemon.sh`, `helm-keeper.service` →
   `bin/helm-keeper`). Exactly one instance runs on real state. The
   running scheduler is the bash daemon's 25-job table; the Python
   kernel remains in the tree.
 - **Approval gate transferred (2026-11-13).** The self-mod pipeline's
   approval gate — the human seat in the M2/M8 ladder — was transferred
-  to Juno by the operator's order. The gate did not disappear; its
+  to Atlas by the operator's order. The gate did not disappear; its
   holder changed. Ledger at 2026-11-25: 17 proposals, 9 deployed,
   5 rejected, 2 rolled back, 1 ranked; `steward_mode`, auto-deploy off.
 - **Roster completed (2026-11-24).** The immune-system organ was built

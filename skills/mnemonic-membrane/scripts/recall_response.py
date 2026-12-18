@@ -8,8 +8,11 @@ import argparse
 import datetime as dt
 import json
 import pathlib
+import contextlib
+import os
 import re
 import sys
+import threading
 
 from membrane import atomic, digest, gains, memories, unit
 
@@ -60,7 +63,75 @@ WINDOW = 3600
 WINDOW_BUDGET = .35
 
 
+# MM-01: apply() itself serializes the read-modify-write per organ.
+# The lock file is the one each organ's entrypoint/writers already use
+# (run/mnemonic-<organ>-recall.lock, except social/cerebellum whose
+# state writers lock memory/<state>.json.lock), so direct callers,
+# entrypoint callers, and ordinary writers all exclude each other.
+_LOCK_FILES = {"social": "memory/social-state.json.lock",
+               "cerebellum": "memory/cerebellum-state.json.lock"}
+_thread_locks: dict[str, threading.Lock] = {}
+_thread_locks_guard = threading.Lock()
+
+
+def _inherited_lock_held(lock_path):
+    """True if an ancestor already holds this flock and exec'd us with it.
+
+    Entrypoint scripts flock fd 201 then `exec python3 recall_response.py`;
+    the lock survives exec on the inherited fd. Opening the same file and
+    flocking again would self-deadlock, so detect the inherited fd (its
+    /proc/self/fd target is the lock path) and proceed under the
+    ancestor's lock. In-process callers are serialized by the threading
+    lock first, so an fd found here is not another thread of ours.
+    """
+    try:
+        target = os.path.realpath(lock_path)
+        for name in os.listdir("/proc/self/fd"):
+            try:
+                if os.path.realpath(os.path.join("/proc/self/fd", name)) == target:
+                    return True
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return False
+
+
+@contextlib.contextmanager
+def _organ_lock(workspace, organ):
+    rel = _LOCK_FILES.get(organ, f"run/mnemonic-{organ}-recall.lock")
+    lock_path = workspace / rel
+    key = str(lock_path)
+    with _thread_locks_guard:
+        thread_lock = _thread_locks.setdefault(key, threading.Lock())
+    with thread_lock:
+        if _inherited_lock_held(lock_path):
+            yield
+            return
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        import fcntl
+        with lock_path.open("a+b") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 def apply(workspace, organ, key, label, intensity, salience, relevance, arousal, now,
+          *, cycle_id=None, interpretation_hash=None):
+    if organ not in ("amygdala", "vta", "basal_ganglia", "hippocampus", "acc",
+                     "pfc", "insula", "thalamus", "social", "cerebellum",
+                     "claustrum"):
+        raise ValueError("unknown organ")
+    with _organ_lock(workspace, organ):
+        return _apply_locked(workspace, organ, key, label, intensity,
+                             salience, relevance, arousal, now,
+                             cycle_id=cycle_id,
+                             interpretation_hash=interpretation_hash)
+
+
+def _apply_locked(workspace, organ, key, label, intensity, salience, relevance, arousal, now,
           *, cycle_id=None, interpretation_hash=None):
     if not (workspace / ".mnemonic-membrane-enabled").is_file():
         raise ValueError("not enabled")

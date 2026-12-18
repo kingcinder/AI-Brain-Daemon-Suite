@@ -32,7 +32,7 @@ trap cleanup EXIT
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 PROPOSAL=""
 TIMEOUT="${SANDBOX_TIMEOUT:-180}"
 THRESH="${EVALUATE_THRESHOLDS_PATH:-$SELF_DIR/thresholds.json}"
@@ -305,14 +305,14 @@ fi
 # rule), but this guards that path too. Runs AFTER the elapsed measurement so
 # the gate's ~1s overhead never skews the latency rule (candidate vs
 # sweep-only baseline). --check is read-only; WORKSPACE=$SB/suite makes
-# SKILLS_DIR resolve the patched scripts. Juno-shim presence is a host concern
+# SKILLS_DIR resolve the patched scripts. Atlas-shim presence is a host concern
 # proposal can't fix, so skip it — same semantics as the CI gate.
 CK_RC=0
 CK_OUT=""
 if [ -f "$SB/suite/deep-brain-kernel.py" ]; then
   echo "evaluate-proposal: job-table gate: deep-brain-kernel.py --check" >&2
   set +e
-  CK_OUT=$(cd "$SB/suite" && WORKSPACE="$SB/suite" DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK=1 python3 deep-brain-kernel.py --check 2>&1)
+  CK_OUT=$(cd "$SB/suite" && WORKSPACE="$SB/suite" DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1 python3 deep-brain-kernel.py --check 2>&1)
   CK_RC=$?
   set -e
 else
@@ -347,7 +347,7 @@ fi
 # error_rate: 1 if fail else 0
 # regression_penalty: 1 if fail else 0
 TS=$( [ "$REG_FAIL" -eq 0 ] && echo 1.0 || echo 0.0 )
-# Resource cost, like-for-like (fix 2026-11-19, Juno): the old absolute
+# Resource cost, like-for-like (fix 2026-11-19, Atlas): the old absolute
 # elapsed/60s cap predated the full verification-sweep gate (~160s), so every
 # sweep-gated candidate scored RC=1.0 while baseline U was computed with a
 # flat RC=0.2 — no candidate could ever beat baseline U and the graduation
@@ -466,17 +466,23 @@ fi
 
 # Persist scores onto proposal if in store
 if [ -f "$WORKSPACE/memory/self-mod/proposals/${PID}.json" ]; then
-  python3 - "$WORKSPACE/memory/self-mod/proposals/${PID}.json" "$UTIL" "$THR" "$ACCEPTED" "$REASON" "$GATE_RC" <<'PY'
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 - "$WORKSPACE/memory/self-mod/proposals/${PID}.json" "$UTIL" "$THR" "$ACCEPTED" "$REASON" "$GATE_RC" <<'PY'
 import json,sys
 from pathlib import Path
+import pathguard
 p=Path(sys.argv[1]); util=json.loads(sys.argv[2]); thr=json.loads(sys.argv[3])
 accepted=sys.argv[4]=="true"; reason=sys.argv[5]; rc=int(sys.argv[6])
 d=json.loads(p.read_text())
+# Bind acceptance to content: deploy --skip-eval requires this hash to
+# still match, so post-evaluation mutation cannot ride the acceptance.
+chash=pathguard.proposal_content_hash(d)
 d.setdefault("scores",{})
 d["scores"]["post_utility"]=util.get("U")
 d["scores"]["post_components"]=util.get("components")
 d["scores"]["threshold_check"]=thr
-d["evaluation"]={"accepted":accepted,"reason":reason,"regression_exit":rc}
+d["evaluation"]={"accepted":accepted,"reason":reason,"regression_exit":rc,
+                 "content_hash":chash}
+d["content_hash"]=chash if accepted else None
 d["status"]="accepted" if accepted else "rejected"
 p.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n")
 PY

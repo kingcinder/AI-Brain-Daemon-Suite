@@ -6,9 +6,9 @@
   "code_commit": "b78c6b6672d6939c5d4ff2c40df961a167fd1b68",
   "audit_identity": {
     "host": "htch-runtime",
-    "username": "juno",
+    "username": "atlas",
     "uid": 1000,
-    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace": "/home/hatch/.atlas-brain/workspace",
     "workspace_write_check": "read-only; no write attempted"
   },
   "deployed_sources": {
@@ -20,8 +20,8 @@
     "sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127"
   },
   "configured_locations": {
-    "off_machine": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
-    "versioned_remote": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote"
+    "off_machine": "/home/hatch/.atlas-brain/workspace/memory/womb-replicas/off-machine",
+    "versioned_remote": "/home/hatch/.atlas-brain/workspace/memory/womb-replicas/versioned-remote"
   },
   "live_ledger": {
     "records": 399,
@@ -31,7 +31,7 @@
   },
   "configured_replicas": {
     "off_machine": {
-      "location_type": "Juno-local mirror; not the Oracle VPS path",
+      "location_type": "Atlas-local mirror; not the Oracle VPS path",
       "records": 349,
       "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
       "bytes": 71112,
@@ -39,7 +39,7 @@
       "registry_sha256": "2881c11af476f725a4036a2084d154929a040a76c260ad04110c7db70bc7a4de"
     },
     "versioned_remote": {
-      "location_type": "Juno-local mirror of private GitHub repo root",
+      "location_type": "Atlas-local mirror of private GitHub repo root",
       "records": 349,
       "head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
       "bytes": 71112,
@@ -76,10 +76,10 @@
     "registry_readable": false,
     "reason": "Permission denied"
   },
-  "alternate_juno_route_probe": {
+  "alternate_atlas_route_probe": {
     "observed_at_utc": "2026-12-06T04:25:42Z",
-    "ssh_alias": "juno-direct",
-    "remote_identity": "uid=1000(juno)",
+    "ssh_alias": "atlas-direct",
+    "remote_identity": "uid=1000(atlas)",
     "remote_host": "htch-runtime",
     "target": "/home/ubuntu/womb-ledger",
     "ledger_readable": false,
@@ -89,14 +89,14 @@
   },
   "vps_helper_search": {
     "observed_at_utc": "2026-12-06T04:16:14Z",
-    "command_available_to_juno": false,
+    "command_available_to_atlas": false,
     "searched_paths": [
-      "/home/juno/.local/bin",
+      "/home/atlas/.local/bin",
       "/home/hatch/.local/bin",
-      "/home/hatch/.juno-brain/workspace/bin",
+      "/home/hatch/.atlas-brain/workspace/bin",
       "/usr/local/bin"
     ],
-    "owner_host_key_path_readable_to_juno": false
+    "owner_host_key_path_readable_to_atlas": false
   },
   "divergence_control": {
     "observed_at_utc": "2026-12-06T04:12:46.874136Z",

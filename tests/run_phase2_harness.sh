@@ -13,13 +13,13 @@ FAILURES=0
 PASSES=0
 
 pass() { echo "  PASS: $1"; PASSES=$((PASSES + 1)); }
-fail() { echo "  FAIL: $1"; FAILURES=$((FAILURES + 1)); }
+fail() { echo "  FAIL: $1"; echo "::error title=harness failed::run_phase2_harness.sh $1"; FAILURES=$((FAILURES + 1)); }
 section() { echo ""; echo "=== $1 ==="; }
 
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
 mkdir -p "$WORKSPACE/memory"
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 
 chmod +x "$CORE"/executive/*.sh "$ROOT"/skills/executive-function/scripts/*.sh 2>/dev/null || true
 

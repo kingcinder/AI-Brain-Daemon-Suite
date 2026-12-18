@@ -95,7 +95,7 @@ This will:
 | `resolve-anticipation.sh` | Mark anticipation as fulfilled |
 | `update-watermark.sh` | Update processing watermark |
 | `preprocess-rewards.sh` | Extract reward signals from transcript |
-| `encode-pipeline.sh` | Juno-based reward encoding from transcripts |
+| `encode-pipeline.sh` | Atlas-based reward encoding from transcripts |
 | `log-event.sh` | Log events to brain-events.jsonl (type: `vta`) |
 | `generate-dashboard.sh` | Generate unified brain dashboard HTML |
 

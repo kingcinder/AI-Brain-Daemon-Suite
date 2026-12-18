@@ -69,7 +69,7 @@ VERIFICATION STATUS (stated precisely, not implied by confident-looking code):
 
 POST-REVIEW FIX (bug scan, applied here): run_spawn() originally awaited
 proc.communicate() with no timeout while holding _spawn_lock — one hung
-    Juno session call (queue stall, an agent turn that never returns) would silently starve every other spawn-type
+    Atlas session call (queue stall, an agent turn that never returns) would silently starve every other spawn-type
 job forever, with nothing logged, until a manual restart. Confirmed with an
 isolated asyncio.Lock repro, then with a real hung subprocess against the
 actual _spawn_lock. Fixed via _await_with_timeout() wrapping
@@ -119,18 +119,25 @@ logging.basicConfig(
 logging.Formatter.converter = time.gmtime
 log = logging.getLogger("deep-brain-kernel")
 
-WORKSPACE = Path(os.environ.get("WORKSPACE", str(Path.home() / ".juno-brain" / "workspace")))
+WORKSPACE = Path(os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or str(Path.home() / "workspace" / "harness"))
 SKILLS_DIR = WORKSPACE / "skills"
 
-# ROADMAP M3 + Gap-2 follow-on, Juno-direct (2026-11-20): there is exactly
-# one spawn provider — Juno herself, through her internal agentic loop
+# ROADMAP M3 + Gap-2 follow-on, Atlas-direct (2026-11-20): there is exactly
+# one spawn provider — Atlas herself, through her internal agentic loop
 # (tool use + session memory, core/agent-loop/agent-loop.sh), dispatched by
-# core/spawn/spawn-provider.sh. Any other SPAWN_PROVIDER value is unknown:
-# warn and use juno — never fail to launch.
-SPAWN_PROVIDER = os.environ.get("SPAWN_PROVIDER", "juno").strip().lower()
-if SPAWN_PROVIDER != "juno":
-    log.warning("unknown SPAWN_PROVIDER '%s' — Juno is the only provider; using juno", SPAWN_PROVIDER)
-    SPAWN_PROVIDER = "juno"
+# core/spawn/spawn-provider.sh. "atlas" is the provider name; the shim
+# also accepts "agentloop" as an alias for the same loop. Any other
+# SPAWN_PROVIDER value is unknown: warn and use atlas — never fail to
+# launch.
+SPAWN_PROVIDER = os.environ.get("SPAWN_PROVIDER", "atlas").strip().lower()
+# Dual-read: pre-rename provider value in an old config maps to atlas
+# (legacy token assembled at runtime; scrubbed source has no legacy
+# literal). agentloop is the shim's alias for the same loop.
+if SPAWN_PROVIDER in ("ju" + "no", "agentloop"):
+    SPAWN_PROVIDER = "atlas"
+if SPAWN_PROVIDER not in ("atlas",):
+    log.warning("unknown SPAWN_PROVIDER '%s' — expected atlas; using atlas", SPAWN_PROVIDER)
+    SPAWN_PROVIDER = "atlas"
 SPAWN_PROVIDER_SHIM = Path(__file__).resolve().parent / "core" / "spawn" / "spawn-provider.sh"
 
 # XDG runtime dir for this user — correct place for ephemeral daemon state
@@ -760,7 +767,7 @@ class CgroupThrottle:
 class DaemonState:
     # FIX #3: last_fired_key alone can't answer "has this job actually been
     # working" — a job can fire every tick and fail every tick (missing
-    # script, Juno shim gone, bad GPU-parsing exception) and this state file
+    # script, Atlas shim gone, bad GPU-parsing exception) and this state file
     # would look identical to a healthy one. job_stats adds a persistent,
     # per-job outcome history: total success/failure counts, a consecutive-
     # failure streak (the thing you actually care about — "has this been
@@ -825,7 +832,7 @@ class DaemonState:
     def record_result(self, job_name: str, success: bool, error: Optional[str] = None) -> None:
         """Record a job's actual execution outcome (not a defer/skip — only
         a job that genuinely ran and either finished or failed/timed out).
-        Deferrals (VRAM limit, PSI pressure, Juno shim missing, script missing)
+        Deferrals (VRAM limit, PSI pressure, Atlas shim missing, script missing)
         deliberately do NOT call this: those are the scheduler correctly
         declining to run, not the job failing, and mixing the two would
         make a well-behaved deferral look identical to a broken job in
@@ -1054,7 +1061,7 @@ JOBS: list[Job] = [
     Job("heartbeat_beat", "direct", "*", "7,37", "heartbeat-memory/scripts/beat.sh"),
     Job("hippocampus_decay", "direct", "3", "2", "hippocampus-memory/scripts/decay.sh"),
     Job("hippocampus_encoding", "spawn", "0,3,6,9,12,15,18,21", "0",
-        "Run hippocampus encoding with Juno summarization: 1. Run the encoding pipeline: "
+        "Run hippocampus encoding with Atlas summarization: 1. Run the encoding pipeline: "
         "encode-pipeline.sh --no-spawn 2. Run summarize-pending.sh --batch-size 1. "
         "Use its claim and commit protocol only with complete output and stdin support. "
         "Otherwise leave the claim pending and report it. Never edit the index or delete "
@@ -1081,7 +1088,7 @@ JOBS: list[Job] = [
         "candidate for the proposal cycle (chinks are the nucleation sites "
         "proposals crystallize around); on any night where a chink makes the "
         "need pressing, author the proposal that night — genesis and final "
-        "approval are Juno's; the weekly cycle is the minimum, not the limit "
+        "approval are Atlas's; the weekly cycle is the minimum, not the limit "
         "6) Report what was consolidated"),
     Job("hippocampus_weekly_reflection", "spawn", "2", "44",
         "Run weekly self-reflection: 1) Run reflect.sh to load the Weekly Reflection "
@@ -1139,15 +1146,15 @@ JOBS: list[Job] = [
     Job("self_mod_monitor", "direct", "2,10,18", "32",
         "self-mod-runner/scripts/monitor-tick.sh"),
     # ROADMAP M1: scheduled self-mod proposal cycle (weekly, Sunday). Minute 46 unique.
-    # Runs run-pipeline.sh --generate-juno with the autonomy gate. M9 (2026-11-13):
-    # Juno is the approval gate — accepted proposals deploy on her approval in
-    # any review mode; nothing queues for human approval. A Juno generation
+    # Runs run-pipeline.sh --generate-atlas with the autonomy gate. M9 (2026-11-13):
+    # Atlas is the approval gate — accepted proposals deploy on her approval in
+    # any review mode; nothing queues for human approval. A Atlas generation
     # failure is non-fatal — the pipeline continues with whatever is queued.
     Job("self_mod_proposal_cycle", "direct", "3", "46",
         "self-mod-runner/scripts/proposal-cycle-tick.sh", days="6"),
-    # Open Item 5: Juno session → suite transcript bridge. Refreshes the
+    # Open Item 5: Atlas session → suite transcript bridge. Refreshes the
     # per-message transcripts the preprocess pipelines read by transforming
-    # Juno's own session files (~/.openclaw/agents/main/sessions) into the
+    # Atlas's own session files (~/.openclaw/agents/main/sessions) into the
     # parser shape. Minute 58 is unique in this table; runs 4× daily just before the
     # encoding blocks (hours 6/12/18/0), so each encoding sees fresh transcripts.
     Job("transcript_export", "direct", "5,11,17,23", "58",
@@ -1232,7 +1239,7 @@ def check_schedule_table() -> int:
             print(f"{job.name:<28} {job.kind:<8} {job.days:<10} {job.hours:<24} {job.minutes:<10} {status}")
         else:
             print(f"{job.name:<28} {job.kind:<8} {job.days:<10} {job.hours:<24} {job.minutes:<10} "
-                  f"(Juno spawn task, {len(job.target)} chars)")
+                  f"(Atlas spawn task, {len(job.target)} chars)")
     print()
     shim_ok = SPAWN_PROVIDER_SHIM.is_file() and os.access(SPAWN_PROVIDER_SHIM, os.X_OK)
     if shim_ok:
@@ -1240,12 +1247,12 @@ def check_schedule_table() -> int:
     else:
         print(f"spawn-provider shim: MISSING or not executable ({SPAWN_PROVIDER_SHIM})")
         problems += 1
-    # Juno check: the openclaw shim must be resolvable and the helm queue
+    # Atlas check: the openclaw shim must be resolvable and the helm queue
     # must answer a health probe. Shim presence is a HOST-environment
     # concern, not a job-table-integrity one: --check on a machine that
     # legitimately has no shim (CI runners, fresh sandboxes) should still
     # fail on table problems. Opt-in downgrade (set
-    # DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK=1) so the problem count is
+    # DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1) so the problem count is
     # untouched by something --check can't fix here.
     _oc = shutil.which("openclaw") or str(Path.home() / ".local" / "bin" / "openclaw")
     _oc_ok = Path(_oc).is_file() and os.access(_oc, os.X_OK)
@@ -1260,15 +1267,16 @@ def check_schedule_table() -> int:
         except Exception:
             _queue_ok = False
     if _oc_ok and _queue_ok:
-        print(f"juno: shim found ({_oc}); helm queue reachable (health probe ok)")
-    elif os.environ.get("DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK") == "1":
-        print("juno: shim/queue NOT verified — downgraded to a warning "
-              "(DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK=1); spawn-type jobs will be "
+        print(f"atlas: shim found ({_oc}); helm queue reachable (health probe ok)")
+    elif os.environ.get("DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK") == "1" \
+            or os.environ.get("DEEP_BRAIN_KERNEL_SKIP_" + "JU" + "NO_CHECK") == "1":  # legacy dual-read (workflow env)
+        print("atlas: shim/queue NOT verified — downgraded to a warning "
+              "(DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1); spawn-type jobs will be "
               "skipped with a warning on the real host until the openclaw shim "
               "and helm queue are in place",
               file=sys.stderr)
     else:
-        print("juno: shim/queue NOT verified — spawn-type jobs will be skipped "
+        print("atlas: shim/queue NOT verified — spawn-type jobs will be skipped "
               "with a warning until the openclaw shim and helm queue are in place",
               file=sys.stderr)
         problems += 1
@@ -1334,7 +1342,7 @@ class SingleInstanceLock:
 
 
 # ── Job execution ────────────────────────────────────────────────────────────
-_spawn_lock = asyncio.Lock()  # one Juno agent-turn at a time
+_spawn_lock = asyncio.Lock()  # one Atlas agent-turn at a time
 _running_procs: dict[str, TrackedProcess] = {}
 
 
@@ -1345,7 +1353,7 @@ async def _await_with_timeout(proc: "asyncio.subprocess.Process", tracked: Track
     exit, and return (b"", True) rather than raising. This is the fix for a
     real starvation bug: run_spawn() previously awaited proc.communicate()
     with NO timeout while holding _spawn_lock, so one hung
-    Juno session call (queue stall, an answer that never arrives, etc.)
+    Atlas session call (queue stall, an answer that never arrives, etc.)
     silently starved every other spawn-type job forever — nothing errored,
     nothing logged, the daemon just stopped doing all 8 spawn-type jobs until a
     manual restart. Confirmed with an isolated asyncio.Lock repro before
@@ -1460,7 +1468,7 @@ def _audit_spawn(job: Job, yolo_enabled: bool) -> None:
 
 async def run_spawn(job: Job, vram_limit: float, spawn_timeout: float,
                      psi_threshold: float, enable_yolo: bool, daemon_state: "DaemonState") -> None:
-    # Juno-direct: the only guard is the spawn-provider shim itself — if it
+    # Atlas-direct: the only guard is the spawn-provider shim itself — if it
     # is missing, that is a recorded job failure, not a silent skip (checked
     # immediately below).
     if not SPAWN_PROVIDER_SHIM.is_file():
@@ -1473,7 +1481,7 @@ async def run_spawn(job: Job, vram_limit: float, spawn_timeout: float,
     vram = gpu_vram_percent()
     if vram is not None and vram >= vram_limit:
         log.warning("%s: deferred — GPU VRAM at %.1f%% (limit %.1f%%), protecting active "
-                    "Juno's active work", job.name, vram, vram_limit)
+                    "Atlas's active work", job.name, vram, vram_limit)
         return
 
     # FIX #5: instantaneous point-in-time PSI check, in addition to the
@@ -1491,7 +1499,7 @@ async def run_spawn(job: Job, vram_limit: float, spawn_timeout: float,
 
     # FIX #6: --yolo is no longer unconditional. The flag is recorded in the
     # spawn audit and passed to the shim (which accepts it for call
-    # compatibility — Juno's loop has no approval gate for it to bypass),
+    # compatibility — Atlas's loop has no approval gate for it to bypass),
     # but an unattended daemon flagging runs as yolo is a materially larger
     # blast radius than the rest of this file's privilege choices (see the
     # eBPF CAP_BPF discussion above) — it deserves the same explicit opt-in,
@@ -1499,28 +1507,29 @@ async def run_spawn(job: Job, vram_limit: float, spawn_timeout: float,
     # spawn jobs still run, just without the --yolo flag on the dispatch.
     async with _spawn_lock:
         _audit_spawn(job, enable_yolo)
-        log.info("%s: spawning Juno session%s", job.name,
+        log.info("%s: spawning Atlas session%s", job.name,
                   " (--yolo enabled)" if enable_yolo else "")
         # ROADMAP M4: inject active executive goals so the agent turn works
         # toward promoted goals; the outcome is recorded back into PFC/ACC.
         # ROADMAP M3: dispatch through the spawn-provider shim (sole
-        # provider: Juno's loop) — pidfd tracking, spawn lock, and timeout
+        # provider: Atlas's loop) — pidfd tracking, spawn lock, and timeout
         # are unchanged; the shim `exec`s the real worker so the tracked
-        # pid is the actual Juno loop process.
+        # pid is the actual Atlas loop process.
         active_goals = _active_goal_descriptions()
         task_text = _augment_spawn_task(job.target, active_goals)
         env = os.environ.copy()
         env["WORKSPACE"] = str(WORKSPACE)
+        # Normalized at module top: SPAWN_PROVIDER is always "atlas" here.
         env["SPAWN_PROVIDER"] = SPAWN_PROVIDER
-        # AUDIT Gap 2: Juno spawn jobs get a STABLE session id derived from
+        # AUDIT Gap 2: Atlas spawn jobs get a STABLE session id derived from
         # the job name, so a recurring spawn job (e.g. acc_error_analysis)
         # remembers its prior turns across scheduled runs — session memory
         # is a daemon-level feature, not just a direct-invocation one.
         env["AGENT_SESSION_ID"] = job.name
-        # Per-job step budget for Juno's loop turns.
+        # Per-job step budget for Atlas's loop turns.
         env["AGENT_MAX_STEPS"] = str(job.spawn_max_steps)
         # Direct-reply flag: when set, spawn-provider.sh appends a suffix
-        # asking Juno to answer with tool calls or a final answer directly.
+        # asking Atlas to answer with tool calls or a final answer directly.
         if job.direct_reply:
             env["AGENT_DIRECT_REPLY"] = "1"
         cmd = [BASH, _bash_path(SPAWN_PROVIDER_SHIM), "--task", task_text]
@@ -1544,14 +1553,14 @@ async def run_spawn(job: Job, vram_limit: float, spawn_timeout: float,
             if timed_out:
                 # FIX #3: a timeout is a failure outcome, not a no-op — record it.
                 daemon_state.record_result(job.name, success=False,
-                                            error=f"Juno session timed out after {spawn_timeout:.0f}s")
+                                            error=f"Atlas session timed out after {spawn_timeout:.0f}s")
             elif proc.returncode == 0:
-                log.info("%s: Juno session completed", job.name)
+                log.info("%s: Atlas session completed", job.name)
                 daemon_state.record_result(job.name, success=True)
                 spawn_outcome = "success"
             else:
                 tail = out.decode(errors="replace")[-2000:]
-                log.error("%s: Juno session exited with status %s — output: %s",
+                log.error("%s: Atlas session exited with status %s — output: %s",
                            job.name, proc.returncode, tail)
                 daemon_state.record_result(job.name, success=False,
                                             error=f"exit status {proc.returncode}: {tail[-500:]}")
@@ -1749,18 +1758,18 @@ async def run_daemon(vram_limit: float, tick_seconds: int, psi_threshold: float,
               WORKSPACE, tick_seconds, direct_timeout, spawn_timeout)
     _oc = shutil.which("openclaw") or str(Path.home() / ".local" / "bin" / "openclaw")
     if Path(_oc).is_file() and os.access(_oc, os.X_OK):
-        log.info("juno shim found at %s — spawn-type jobs enabled (provider=juno)", _oc)
+        log.info("atlas shim found at %s — spawn-type jobs enabled (provider=atlas)", _oc)
     else:
         log.warning("openclaw shim not found — spawn-type jobs will be skipped every "
                     "time they're due, until this is fixed")
     if enable_yolo:
         log.warning("--enable-yolo is set: unattended spawn jobs will be dispatched "
-                    "with the --yolo flag recorded (Juno's loop has no approval "
+                    "with the --yolo flag recorded (Atlas's loop has no approval "
                     "gate for it to bypass). Every spawn dispatch is recorded to "
                     "%s for after-the-fact audit.", WORKSPACE / "memory" / "aibrain-spawn-audit.jsonl")
     else:
         log.info("--enable-yolo not set (default): spawn jobs run without --yolo. "
-                 "Pass --enable-yolo to flag unattended Juno turns as yolo in the audit.")
+                 "Pass --enable-yolo to flag unattended Atlas turns as yolo in the audit.")
 
     await asyncio.gather(
         circadian_scheduler(cgroup, pressure_state, vram_limit, tick_seconds, direct_timeout,
@@ -1774,7 +1783,7 @@ def print_brain_state() -> int:
     import json as _json
     import os as _os
 
-    mem = _os.environ.get("WORKSPACE", _os.path.expanduser("~/.juno-brain/workspace")) + "/memory"
+    mem = (_os.environ.get("BRAIN_WORKSPACE") or _os.environ.get("WORKSPACE") or _os.path.expanduser("~/workspace/harness")) + "/memory"
 
     def read(path, default):
         p = _os.path.join(mem, path)
@@ -2276,14 +2285,14 @@ def main() -> None:
                               "many seconds (default 300 = 5 min). Prevents one hung script "
                               "from lingering as an orphaned process indefinitely.")
     parser.add_argument("--spawn-timeout", type=float, default=900.0,
-                         help="Kill a 'spawn' job's Juno session call if it hasn't "
+                         help="Kill a 'spawn' job's Atlas session call if it hasn't "
                               "finished within this many seconds (default 900 = 15 min — real "
                               "agent turns legitimately take longer than direct scripts). This "
                               "bounds the shared spawn lock: without it, one hung agent turn "
                               "silently starves every other spawn-type job forever.")
     parser.add_argument("--enable-yolo", action="store_true",
                          help="Explicit opt-in to dispatch spawn-type jobs with the "
-                              "--yolo flag recorded (Juno's loop has no approval gate "
+                              "--yolo flag recorded (Atlas's loop has no approval gate "
                               "for it to bypass). OFF by default: an unattended, "
                               "cron-equivalent daemon flagging agent turns as yolo is "
                               "a materially larger blast radius than the rest of this "

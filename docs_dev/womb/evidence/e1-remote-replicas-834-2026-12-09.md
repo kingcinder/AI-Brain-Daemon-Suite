@@ -2,7 +2,7 @@
 
 ## Live measurement
 
-Identity guard: `ssh juno-admin hostname` returned exactly `htch-runtime` before Juno reads and mirror writes. Read-only source: `/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl`. The live head was exactly 834; the S71 stop threshold was not crossed. No live-ledger write occurred.
+Identity guard: `ssh atlas-admin hostname` returned exactly `htch-runtime` before Atlas reads and mirror writes. Read-only source: `/home/hatch/.atlas-brain/workspace/memory/womb-ledger.jsonl`. The live head was exactly 834; the S71 stop threshold was not crossed. No live-ledger write occurred.
 
 | Records | Bytes | SHA-256 | Git blob hash | Chain head |
 | ---: | ---: | --- | --- | --- |
@@ -14,9 +14,9 @@ The four records after 830 chain from head `f75ec22d8d4fc02de4755fc1e555ee4818c1
 
 | Replica | Records | Bytes | SHA-256 | Git blob hash | Verification source / state |
 | --- | ---: | ---: | --- | --- | --- |
-| Live `/home/hatch/.juno-brain/workspace/memory/womb-ledger.jsonl` | 834 | 279,536 | `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253` | `c9c61d30936f79d4c5b41811dec71c39ab085f89` | Read-only SSH measurement after exact hostname guard. |
-| Juno off-machine mirror `/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 834 | 279,536 | `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253` | `c9c61d30936f79d4c5b41811dec71c39ab085f89` | Re-copied from live ledger bytes; independently measured over guarded SSH. |
-| Juno versioned-remote mirror `/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 834 | 279,536 | `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253` | `c9c61d30936f79d4c5b41811dec71c39ab085f89` | Re-copied from live ledger bytes; independently measured over guarded SSH. |
+| Live `/home/hatch/.atlas-brain/workspace/memory/womb-ledger.jsonl` | 834 | 279,536 | `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253` | `c9c61d30936f79d4c5b41811dec71c39ab085f89` | Read-only SSH measurement after exact hostname guard. |
+| Atlas off-machine mirror `/home/hatch/.atlas-brain/workspace/memory/womb-replicas/off-machine/womb-ledger.jsonl` | 834 | 279,536 | `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253` | `c9c61d30936f79d4c5b41811dec71c39ab085f89` | Re-copied from live ledger bytes; independently measured over guarded SSH. |
+| Atlas versioned-remote mirror `/home/hatch/.atlas-brain/workspace/memory/womb-replicas/versioned-remote/womb-ledger.jsonl` | 834 | 279,536 | `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253` | `c9c61d30936f79d4c5b41811dec71c39ab085f89` | Re-copied from live ledger bytes; independently measured over guarded SSH. |
 | VPS `/home/ubuntu/womb-ledger/womb-ledger.jsonl` | 822 | 275,492 | `6ecffed988c57543ba35bfa436543069859084c5d1d2b23447385d5fd04ecbf2` | Not measured | One read-only `ssh vps` read-back; `wc -lc` and `sha256sum` returned these values. VM-side VPS re-sync to 834 is owed to main chat. No codypc-side VPS write attempted. |
 | GitHub `kingcinder/womb-ledger:main/womb-ledger.jsonl` | 834 | 279,536 | `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253` | `c9c61d30936f79d4c5b41811dec71c39ab085f89` | Fetched back from `main` as base64. Decoded fetched bytes measured 279,536 bytes, SHA-256 above, and 834 LF records. |
 
@@ -38,7 +38,7 @@ Method: `skills/womb-memory/scripts/womb_ledger.py::reconcile`; registry v2 SHA-
 ## Task summary
 
 - Live head: 834 records / 279,536 bytes / SHA-256 `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253`; blob `c9c61d30936f79d4c5b41811dec71c39ab085f89`; chain head `ebb63b28b83d74de39d012dd0a0fae1d6a900b09a29701e9292941d01a0febce`.
-- Live ledger, Juno off-machine mirror, and Juno versioned-remote mirror verify byte-identical at 834.
+- Live ledger, Atlas off-machine mirror, and Atlas versioned-remote mirror verify byte-identical at 834.
 - VPS source: one read-only `ssh vps` read-back. Result: 822 records / 275,492 bytes / SHA-256 `6ecffed988c57543ba35bfa436543069859084c5d1d2b23447385d5fd04ecbf2`; VM-side sync to 834 is owed to main chat. No codypc-side VPS write attempted.
 - GitHub blob returned first `8845c7d6a90b10011870bdc3e3b0b40ae591c489` (mismatch, not committed), alternate raw-byte base64 call returned expected `c9c61d30936f79d4c5b41811dec71c39ab085f89`. `main` before `a091edb38ac2602d5516bfcc678212600d1ec132`; after `dc054ebb232e4dc4c0cfadbb35cf7b124b722d95`. Fetch-back SHA-256 `4f104b71ee274a099ef822f57c070cc1ff347bf5ee30663521f5e3ffaedf5253`, 834 records.
 - T10 passed: matching copies accepted; valid 830 prefix and one-entry fork refused with `ledger_head_diverged`; regression passed 1/1.

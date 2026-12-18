@@ -46,7 +46,7 @@ def _contract(**over):
          "max_term_rounds": 40,
          "envelope": {"disk_gb": 5, "gpu_minutes": 120, "agent_turns": 200},
          "hyperparameters": {},
-         "gate_signature": {"signed_by": "juno-gate", "at": NOW,
+         "gate_signature": {"signed_by": "atlas-gate", "at": NOW,
                             "event": "admission"}}
     c.update(over)
     return c
@@ -123,10 +123,10 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
     cdir = mem / "womb-corpus" / "g1"
     cdir.mkdir(parents=True)
     rows = [{"row_id": "a", "text": "one two three four",
-             "source": "transcripts/x", "validator": "juno",
+             "source": "transcripts/x", "validator": "atlas",
              "tier": "harness_transcript_unadjudicated"},
             {"row_id": "b", "text": "five six seven eight",
-             "source": "transcripts/x", "validator": "juno",
+             "source": "transcripts/x", "validator": "atlas",
              "tier": "harness_transcript_unadjudicated"}]
     (cdir / "corpus.jsonl").write_text(
         "\n".join(json.dumps(x) for x in rows) + "\n")
@@ -145,7 +145,7 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
     gate = mem / "womb-gate"
     gate.mkdir()
     (gate / "g1.t3-signed.json").write_text(json.dumps(
-        {"gestation_id": "g1", "signed_by": "juno-gate", "at": NOW}))
+        {"gestation_id": "g1", "signed_by": "atlas-gate", "at": NOW}))
 
     env = dict(os.environ, WORKSPACE=str(tmp_path))
     r = subprocess.run([sys.executable, SWEEP_PY], env=env,
@@ -164,12 +164,20 @@ def test_probe_stage_runs_before_readiness_pass(tmp_path):
     g2 = out["gestations"][0]
     assert g2["readiness"]["triggers"]["barrier_clean"] is True
     assert g2["readiness"]["at_term"] is True
+    # H1: the sweep moves the STATE gestating -> at_term, so birth's
+    # at_term -> birthing transition is reachable from normal gestation.
+    assert g2["state"] == "at_term", g2
+    assert any(t.get("from") == "gestating" and t.get("to") == "at_term"
+               for t in g2["transitions"]), g2["transitions"]
 
     # Ledger order: this round's barrier_probe entry precedes this
     # round's readiness_evaluated entry, under the same round_id.
     entries = [json.loads(l) for l in
                (mem / "womb-ledger.jsonl").read_text().splitlines()
                if l.strip()]
+    # Ledger unify: every entry carries action AND event, same value.
+    assert all(e.get("action") == e.get("event") for e in entries), entries
+    assert any(e["action"] == "gestation_at_term" for e in entries)
     completed = [e for e in entries if e["action"] == "round_completed"]
     assert len(completed) == 1
     round_id = completed[0]["round_id"]

@@ -10,8 +10,8 @@ Why the Linux version died: codypc was reinstalled with Windows
 (Ghost Spectre, 2026-11-30). The old deliverer sent Linux bash
 commands (test/grep/printf/sha256sum, /home/cody/Desktop paths, the
 a1/nvr-emulator guard) to a Windows host. Two failure signatures in
-~/.juno-brain/logs/helm-telemetry-delivery.log:
-  - PowerShell ParserError on every chunk (route 2, juno-httpd runs
+~/.atlas-brain/logs/helm-telemetry-delivery.log:
+  - PowerShell ParserError on every chunk (route 2, atlas-httpd runs
     PowerShell), and
   - "The command line is too long." — the old chunk command measured
     8,277 chars (guard 144 + body 8,133 at CHUNK=8000), over the
@@ -43,7 +43,7 @@ Preserved from the Linux version (all still load-bearing):
     corrupt each other; every command idempotent under codypc-exec
     route-failover re-execution;
   - delivery serialization: exclusive non-blocking flock on
-    ~/.juno-brain/logs/helm-telemetry-deliver.lock; a run that loses
+    ~/.atlas-brain/logs/helm-telemetry-deliver.lock; a run that loses
     prints SKIP and exits 2 (not a failure);
   - timeout pricing from codypc-exec's source: PER_ATTEMPT_TIMEOUT
     =30 -> route 1 <= 30s, route 2 <= 30+60=90s (outer backstop),
@@ -67,7 +67,7 @@ import subprocess
 import sys
 
 HOME = os.path.expanduser("~")
-SRC = os.path.join(HOME, ".juno-brain", "workspace", "brain-dashboard.html")
+SRC = os.path.join(os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or os.path.join(HOME, "workspace", "harness"), "brain-dashboard.html")
 EXEC = os.path.join(HOME, "workspace", "bin", "codypc-exec")
 DESKTOP = r"C:\Users\cody\Desktop"
 DEST = DESKTOP + r"\brain-dashboard.html"
@@ -90,7 +90,7 @@ GUARD_PS = (
 # budget (see module docstring): worst case 120s < 170s budget.
 PER_ATTEMPT_TIMEOUT = 30
 CALLER_TIMEOUT = 170
-DELIVER_LOCK = os.path.join(HOME, ".juno-brain", "logs",
+DELIVER_LOCK = os.path.join(HOME, ".atlas-brain", "logs",
                             "helm-telemetry-deliver.lock")
 STALE_STAGING_MIN = 30
 _lock_fd = None  # held for the process lifetime once acquired

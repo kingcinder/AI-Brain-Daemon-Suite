@@ -16,15 +16,15 @@
 #
 # TWO JOB KINDS — this distinction is load-bearing, not cosmetic:
 #   direct — the script is fully self-contained (decay/refine math, or a
-#            script that already does its own Juno ask and degrades
+#            script that already does its own Atlas ask and degrades
 #            gracefully, like insula's rule-based encoder, ACC-conflict's
-#            Juno ask via juno-ask.sh, or heartbeat's beat.sh). The
+#            Atlas ask via atlas-ask.sh, or heartbeat's beat.sh). The
 #            daemon just runs it.
 #   spawn  — the job's real work needs an actual reasoning agent turn over
 #            free text (deciding what's memory-worthy, what's an emotion,
 #            what's a conflict). These skills' encode-pipeline.sh scripts
 #            only do mechanical phase-1 staging and then hand the rest to
-#            Juno — there is no phase 2 without her. This
+#            Atlas — there is no phase 2 without her. This
 #            daemon does NOT invent that reasoning step in bash. It shells
 #            out to `openclaw sessions:spawn --task "..."`, reusing the
 #            exact task text each skill's own install.sh already used for
@@ -37,7 +37,7 @@
 # down. On startup, every job's "last fired" marker is initialized to now, so
 # scheduling resumes cleanly from the next real match going forward. This
 # avoids a thundering herd of encoding jobs (several of them waiting on
-# Juno queue turns) all firing at once right after a restart.
+# Atlas queue turns) all firing at once right after a restart.
 #
 # USAGE:
 #   brain-daemon.sh              # run the daemon (systemd calls this)
@@ -49,15 +49,15 @@
 
 set -u
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-$HOME/.atlas-brain/workspace}"
 # Suite scripts split across both env names (WORKSPACE / OPENCLAW_WORKSPACE).
 # The daemon is the single launcher: unify them here so every job sees one workspace.
 export OPENCLAW_WORKSPACE="$WORKSPACE"
-# Queue asks (juno-ask.sh) default to a 30s wait, which the keeper's ~20s
+# Queue asks (atlas-ask.sh) default to a 30s wait, which the keeper's ~20s
 # merge cycle plus any drainer latency cannot reliably meet; 240s makes
 # daemon-driven encoders (ACC conflicts/errors) servable by the 15-min
 # helm-drain cadence and by a live session. Set 2026-11-25, ACC install.
-export JUNO_TIMEOUT="${JUNO_TIMEOUT:-240}"
+export ATLAS_TIMEOUT="${ATLAS_TIMEOUT:-240}"
 SKILLS_DIR="$WORKSPACE/skills"
 PIDS_DIR="$WORKSPACE/memory/daemon-pids"
 TICK_SECONDS=30
@@ -237,7 +237,7 @@ log "brain-daemon.sh starting. WORKSPACE=$WORKSPACE, tick=${TICK_SECONDS}s boot=
 # below, so an unsupervised duplicate can never again appear with no
 # trace (the 2026-11-28 duplicate left no record anywhere, and this log
 # had been silent since 2026-11-20 when the daemon's stdout moved).
-LAUNCH_LOG="$HOME/.juno-brain/logs/brain-daemon-launch.log"
+LAUNCH_LOG="$HOME/.atlas-brain/logs/brain-daemon-launch.log"
 LAUNCH_SRC="$(tr '\0' ' ' < "/proc/$PPID/cmdline" 2>/dev/null | sed 's/ *$//')"
 [ -n "${INVOCATION_ID:-}" ] && LAUNCH_SRC="systemd invocation=$INVOCATION_ID ppid-cmd: $LAUNCH_SRC"
 printf '[%s] [INFO] brain-daemon.sh LAUNCH pid=%s ppid=%s boot=%s src=%s\n' \
@@ -331,16 +331,16 @@ run_job() {
     else
       # The jam (Dither-ordered 2026-11-27): while any organ holds >= 3
       # accumulated immune cells, the organs' reasoning work (spawn jobs)
-      # is deferred — loudly, at every firing — until Juno repairs the
+      # is deferred — loudly, at every firing — until Atlas repairs the
       # underlying aspect and a patrol stands the cells down. Direct jobs
       # never seize: the heartbeat is the alarm, the patrol is the senses,
       # and the repair path stays open. Same seam as PSI backpressure.
       if [ -f "$WORKSPACE/memory/immune-jam.json" ] && grep -q '"jammed": true' "$WORKSPACE/memory/immune-jam.json"; then
         JAM_ORGANS=$(python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print("; ".join("%s %s cells" % (o.get("organ"), o.get("cells")) for o in j.get("organs", [])))' "$WORKSPACE/memory/immune-jam.json" 2>/dev/null || echo "jammed organ unreadable")
-        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Juno repairs it"
+        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Atlas repairs it"
       elif command -v openclaw > /dev/null 2>&1; then
         log "$name: spawning agent session (waiting on shared spawn lock if another spawn job is mid-run)"
-        # Single shared lock across all spawn-kind jobs: two Juno turns
+        # Single shared lock across all spawn-kind jobs: two Atlas turns
         # reasoning concurrently would contend for the same queue seat.
         # Direct-kind jobs never touch this lock, so decay/heartbeat/etc.
         # keep running on schedule regardless.

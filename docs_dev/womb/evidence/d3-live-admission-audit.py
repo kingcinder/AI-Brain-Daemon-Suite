@@ -3,7 +3,7 @@
 
 This check reads the live Womb state, ledger, and immutable lot store. It
 never writes, copies, syncs, trains, or promotes row tiers. The workspace can
-be selected with WOMB_WORKSPACE_ROOT; default is ~/.juno-brain/workspace.
+be selected with WOMB_WORKSPACE_ROOT; default is ~/.atlas-brain/workspace.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 
 
 WORKSPACE = Path(os.environ.get(
-    "WOMB_WORKSPACE_ROOT", str(Path.home() / ".juno-brain" / "workspace")
+    "WOMB_WORKSPACE_ROOT", str(Path.home() / ".atlas-brain" / "workspace")
 ))
 MEMORY = WORKSPACE / "memory"
 SCRIPTS = WORKSPACE / "skills" / "womb-memory" / "scripts"

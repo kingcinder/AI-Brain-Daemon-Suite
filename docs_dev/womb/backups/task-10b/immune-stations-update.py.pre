@@ -6,13 +6,13 @@
 #     and the aspect is placed on the fix queue (memory/immune-fix-queue.json)
 #   - a stationed aspect that now passes: station cleared (pass-through)
 #   - a failing aspect with no station: new station, cellsAccumulated = 1
-# Repairs themselves stay Juno's gated, checklist-bound work — this script
+# Repairs themselves stay Atlas's gated, checklist-bound work — this script
 # detects, accumulates, and escalates. It never treats.
-# Juno Moneta, 2026-11-24.
+# Atlas, 2026-11-24.
 import json, os, re, sys
 from datetime import datetime
 
-WS = os.path.expanduser("~/.juno-brain/workspace")
+WS = os.path.expanduser("~/.atlas-brain/workspace")
 MEM = os.path.join(WS, "memory")
 LOG = os.path.join(MEM, "immune-patrol.log")
 STATIONS = os.path.join(MEM, "immune-stations.json")

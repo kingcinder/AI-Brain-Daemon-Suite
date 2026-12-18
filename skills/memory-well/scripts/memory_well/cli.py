@@ -174,6 +174,7 @@ def _gaps(root: pathlib.Path) -> list[dict]:
 
 def _hit(row: sqlite3.Row, full: bool, score: float | None = None) -> dict:
     value = dict(row)
+    value["speaker"] = value.get("speaker")
     value["sources"] = json.loads(value.pop("source_json"))
     value["cite"] = f"W{value['seq']}·{value['hash'][:10]}"
     value["sensitive"] = bool(value["sensitive"])
@@ -351,6 +352,9 @@ def main(argv: list[str] | None = None) -> int:
             result = _search(root, args.terms, args)
             envelope = {"command": "quote", "query": " ".join(args.terms), **result}
         else:
+            if set((args.speaker or "").split(",")) - SPEAKERS - {""}:
+                parser.error("--speaker values must be atlas, cody, worker, or system "
+                             "(legacy speaker labels also accepted)")
             if not _fts_query(args.terms):
                 parser.error("query must contain a searchable word or phrase")
             if set((args.speaker or "").split(",")) - {""} - SPEAKERS:
@@ -401,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
             # Exact sequence retrieval uses the authoritative record, not a
             # possibly stale or altered derived-index row.
             hit = dict(target)
+            hit["speaker"] = hit.get("speaker")
             hit["cite"] = f"W{hit['seq']}·{hit['hash'][:10]}"
             hit["sensitive"] = bool(hit.get("sensitive"))
             if hit["sensitive"]:

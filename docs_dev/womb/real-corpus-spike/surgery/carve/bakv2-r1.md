@@ -52,7 +52,7 @@
 
 ## Artifacts
 
-- Hits JSONL (this VM): `~/.juno-brain/workspace/docs_dev/womb/real-corpus-spike/surgery/carve/bakv2-r1.hits.jsonl`
+- Hits JSONL (this VM): `~/.atlas-brain/workspace/docs_dev/womb/real-corpus-spike/surgery/carve/bakv2-r1.hits.jsonl`
   - 249,612 lines, 792,079,290 B, SHA-256 `6f3de95d7ef3d511895a4ebda29a65392355a02f6549792eabb73464329f35b7` — identical to the codypc-side hash of `C:\data-pour\carve-bakv2-r1.hits.jsonl` (transfer verified byte-for-byte).
   - Record shape: `{page (1-based), page_index0, file_offset, page_offset, pattern, page_type, strings[≤24], excerpt (≤2 KB window)}`.
 - Scan script + summary also on codypc: `C:\data-pour\carve_b1.py`, `C:\data-pour\carve-bakv2-r1.summary.json`.

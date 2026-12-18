@@ -7,9 +7,9 @@
 #     no recorded lookup; a recorded lookup clears CHECK_FIRST.
 #   - SENTINEL: a unique nonsense string planted in the turns must not
 #     appear in ANY output (derived features + digests only).
-set -u
+set -euo pipefail
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 mkdir -p "$TMP/memory"
 SUITE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT="$SUITE_ROOT/skills/insula-memory/scripts/echo-loop-check.py"
@@ -82,7 +82,7 @@ python3 - "$TMP" <<'PY'
 import json, sys
 tmp = sys.argv[1]
 turns = [json.loads(l) for l in open(tmp + "/case1.jsonl")]
-with open(tmp + "/transcripts/corpus/juno-conversation.jsonl", "w") as fh:
+with open(tmp + "/transcripts/corpus/atlas-conversation.jsonl", "w") as fh:
     for t in turns:
         fh.write(json.dumps({"type": "message", "message": t,
                              "timestamp": "2026-11-27T23:00:00Z"}) + "\n")
@@ -101,7 +101,7 @@ print('case4 PASS: feed mode flags the planted failure modes live')
 ECHO_LOOP_OUT_DIR="$TMP/memory" WORKSPACE="$TMP" \
   python3 "$SCRIPT" record-lookup "transcript search tuesday dispute" >/dev/null
 printf '%s\n' '{"type": "message", "message": {"role": "assistant", "content": "i checked the record and corrected my account of tuesday accordingly"}, "timestamp": "2026-11-27T23:05:00Z"}' \
-  >> "$TMP/transcripts/corpus/juno-conversation.jsonl"
+  >> "$TMP/transcripts/corpus/atlas-conversation.jsonl"
 ECHO_LOOP_OUT_DIR="$TMP/memory" WORKSPACE="$TMP" \
   python3 "$SCRIPT" feed > "$TMP/feed-out2.json"
 python3 -c "
@@ -115,8 +115,15 @@ print('case4b PASS: lookup recorded between feeds clears the carried flag')
 "
 
 # --- sentinel: no raw text anywhere under the output dir ---
-if grep -rqi "zqxjkvb" "$TMP/memory" "$TMP/feed-out.json" "$TMP/feed-out2.json"; then
+set +e
+grep -rqi "zqxjkvb" "$TMP/memory" "$TMP/feed-out.json" "$TMP/feed-out2.json"
+grep_rc=$?
+set -e
+if [ "$grep_rc" -eq 0 ]; then
   echo "FAIL: sentinel raw text leaked into an output file"
+  exit 1
+elif [ "$grep_rc" -ne 1 ]; then
+  echo "FAIL: sentinel grep errored (rc=$grep_rc); absence not proven"
   exit 1
 fi
 echo "sentinel PASS: no raw transcript text in any output"

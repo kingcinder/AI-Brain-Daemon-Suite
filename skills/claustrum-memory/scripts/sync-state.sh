@@ -1,7 +1,7 @@
 #!/bin/bash
 # Claustrum: render CORTICAL_STATE.md from claustrum-state.json
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/claustrum-state.json"
 OUTPUT_FILE="$WORKSPACE/CORTICAL_STATE.md"
 [ ! -f "$STATE_FILE" ] && { echo "❌ No claustrum state found"; exit 1; }

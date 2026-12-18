@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export WORKSPACE; WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory"
 cat > "$WORKSPACE/memory/emotional-state.json" << 'EOF'
 {"dimensions":{"valence":0.72,"arousal":0.31,"connection":0.55,"curiosity":0.8,"energy":0.4}}

@@ -2,11 +2,11 @@
 # Unit: health-context.sh (ROADMAP M5) surfaces daemon failure streaks,
 # verification failures, ACC lessons, graduation state, and proposal-store
 # counts as ONE valid JSON block — the outcome-driven input to the self-mod
-# Juno proposal generator.
+# Atlas proposal generator.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export WORKSPACE; WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory/self-mod/proposals"
 
 HC="$ROOT/core/self-mod/health-context.sh"

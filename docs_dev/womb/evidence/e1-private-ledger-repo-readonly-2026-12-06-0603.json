@@ -24,13 +24,13 @@
     }
   },
   "comparison": {
-    "matches_last_reconciled_Juno_local_mirror": true,
+    "matches_last_reconciled_Atlas_local_mirror": true,
     "last_reconciled_mirror_records": 349,
     "last_reconciled_mirror_head": "3aedac67335772024100a3bac8e62fb501dcef96023c36c3d4fcdd8ffa45d9e8",
     "diverges_from_last_readable_live_ledger": true,
     "last_readable_live_records": 405,
     "last_readable_live_head": "e6c12ba466d1acb409550197647ed90838688ae99d8ed63d257b4da98cf1299"
   },
-  "disposition": "Private repository root files are directly verified, but they match the stale 349-record snapshot. E1 remains open: the approved Oracle VPS path was not read, the Juno route is currently denied at /home/hatch, and no sync or reconcile against current live bytes occurred.",
+  "disposition": "Private repository root files are directly verified, but they match the stale 349-record snapshot. E1 remains open: the approved Oracle VPS path was not read, the Atlas route is currently denied at /home/hatch, and no sync or reconcile against current live bytes occurred.",
   "writes": "none"
 }

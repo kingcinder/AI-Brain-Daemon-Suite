@@ -9,40 +9,50 @@
 # Neutral-by-default: an absent file or field returns the baseline (0.5;
 # sleepPressure 0), never an error — readers can call this unconditionally.
 #
-# Read-only: takes the shared lock only to avoid reading mid-replace.
+# --get/--composite are read-only: shared lock (only if the lock file
+# already exists — a read never creates dirs/files), bounded wait, and a
+# lock timeout falls back to the baseline instead of wedging the caller
+# (gate scoring calls this 5x per signal). --json stamps lastConsultedAt,
+# so it takes the exclusive lock, also bounded; on timeout it returns the
+# current file unstamped rather than blocking.
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/neuromod-state.json"
+LOCK_TIMEOUT="${THALAMUS_LOCK_TIMEOUT:-10}"
+[[ "$LOCK_TIMEOUT" =~ ^[0-9]+(\.[0-9]+)?$ ]] || LOCK_TIMEOUT=10
 
-exec 200>"$STATE_FILE.lock"
-flock 200
+# Parse strictly before any lock.
+MODE=""; ARG=""
+case "${1:-}" in
+    --get|--composite)
+        [[ $# -eq 2 && -n "$2" ]] || { echo "Usage: get-neuromod.sh --json | --get <modulator> | --composite <name>" >&2; exit 2; }
+        MODE="$1"; ARG="$2" ;;
+    --json)
+        [[ $# -eq 1 ]] || { echo "Usage: get-neuromod.sh --json | --get <modulator> | --composite <name>" >&2; exit 2; }
+        MODE="$1" ;;
+    *)
+        echo "Usage: get-neuromod.sh --json | --get <modulator> | --composite <name>" >&2
+        exit 2 ;;
+esac
 
 BASELINE="0.5"
-if [[ "$1" = "--get" ]]; then
-    MOD="$2"
-    [[ "$MOD" = "sleepPressure" ]] && BASELINE="0"
-    if [[ -f "$STATE_FILE" ]]; then
-        jq -r --arg m "$MOD" '.modulators[$m].value // '"$BASELINE" \
-          "$STATE_FILE" 2>/dev/null || echo "$BASELINE"
-    else
-        echo "$BASELINE"
-    fi
-    exit 0
-elif [[ "$1" = "--composite" ]]; then
-    NAME="$2"
-    if [[ -f "$STATE_FILE" ]]; then
-        jq -r --arg n "$NAME" '.composites[$n] // 0.5' "$STATE_FILE" 2>/dev/null || echo "0.5"
-    else
-        echo "0.5"
-    fi
-    exit 0
-elif [[ "$1" = "--json" ]]; then
+[[ "$ARG" = "sleepPressure" ]] && BASELINE="0"
+
+if [[ "$MODE" = "--json" ]]; then
     if [[ -f "$STATE_FILE" ]]; then
         # Full-state read = consultation: stamp lastConsultedAt (best-effort,
         # never blocks the read). Added 2026-11-13, full-integration order.
-        { jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$STATE_FILE" > "$STATE_FILE.tmp.$$" && mv "$STATE_FILE.tmp.$$" "$STATE_FILE"; } 2>/dev/null || true
+        if [[ -d "$(dirname "$STATE_FILE")" ]]; then
+            exec 200>"$STATE_FILE.lock"
+            if flock -w "$LOCK_TIMEOUT" 200; then
+                { jq --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.lastConsultedAt = $now' "$STATE_FILE" > "$STATE_FILE.tmp.$$" && mv "$STATE_FILE.tmp.$$" "$STATE_FILE"; } 2>/dev/null || true
+                flock -u 200
+            fi
+            exec 200>&-
+        fi
         cat "$STATE_FILE"
     else
         printf '%s' '{"version":1,"modulators":{},"composites":{"arousal":0.5,"valence":0.5,"stressIndex":0.5},"missingSources":[]}'
@@ -50,5 +60,27 @@ elif [[ "$1" = "--json" ]]; then
     exit 0
 fi
 
-echo "Usage: get-neuromod.sh --json | --get <modulator> | --composite <name>" >&2
-exit 1
+# Read-only modes: shared lock if it exists; timeout -> baseline.
+if [[ -f "$STATE_FILE.lock" ]]; then
+    exec 200<"$STATE_FILE.lock"
+    if ! flock -s -w "$LOCK_TIMEOUT" 200; then
+        if [[ "$MODE" = "--get" ]]; then echo "$BASELINE"; else echo "0.5"; fi
+        exit 0
+    fi
+fi
+
+if [[ "$MODE" = "--get" ]]; then
+    if [[ -f "$STATE_FILE" ]]; then
+        jq -r --arg m "$ARG" '.modulators[$m].value // '"$BASELINE" \
+          "$STATE_FILE" 2>/dev/null || echo "$BASELINE"
+    else
+        echo "$BASELINE"
+    fi
+else
+    if [[ -f "$STATE_FILE" ]]; then
+        jq -r --arg n "$ARG" '.composites[$n] // 0.5' "$STATE_FILE" 2>/dev/null || echo "0.5"
+    else
+        echo "0.5"
+    fi
+fi
+exit 0

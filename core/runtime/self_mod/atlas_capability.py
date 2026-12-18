@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Juno self-mod capability — the pipeline's hands on the agent runtime.
+"""Atlas self-mod capability — the pipeline's hands on the agent runtime.
 
 Real targets, honestly scoped:
 
@@ -10,7 +10,7 @@ Real targets, honestly scoped:
     history and never rewrite targets).
   * scope "cron"    -> virtual. The adapter cannot call the agent's cron
     tool, so apply() emits an executable plan document (the same honest
-    pattern as JunoScheduler's schedule-request docs). The agent executes
+    pattern as AtlasScheduler's schedule-request docs). The agent executes
     it, then records completion via pipeline.attest_plan_executed().
 
 Nothing here reaches the agent's tools. Where the adapter cannot act, it
@@ -25,8 +25,8 @@ from pathlib import Path
 from ..contract import ContractError
 
 
-class JunoSelfMod:
-    """Target resolution + plan emission for the Juno runtime."""
+class AtlasSelfMod:
+    """Target resolution + plan emission for the Atlas runtime."""
 
     SCOPES = ("skills", "memory", "cron")
 
@@ -59,9 +59,23 @@ class JunoSelfMod:
             raise ContractError(f"unknown self-mod scope {scope!r}")
         if scope == "cron":
             return None
-        norm = target.replace("\\", "/").lstrip("/")
-        if not norm or norm.startswith("/") or ".." in norm.split("/"):
+        raw = target.replace("\\", "/")
+        # Absolute targets are rejected, never silently stripped/rewritten.
+        if raw.startswith("/"):
+            raise ContractError(f"target rejected (absolute): {target!r}")
+        norm = raw
+        if not norm or ".." in norm.split("/"):
             raise ContractError(f"target rejected: {target!r}")
+        if scope == "memory":
+            # Daily logs / journal history are append-only (module
+            # docstring): never rewrite targets, at any depth.
+            import re as _re
+            parts = [p.casefold() for p in norm.split("/") if p not in ("", ".")]
+            if "journal" in parts or (
+                    parts and _re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md",
+                                            parts[-1])):
+                raise ContractError(
+                    f"memory target is append-only history: {target!r}")
         root = self._scoped_root(scope)
         resolved = (root / norm).resolve()
         try:

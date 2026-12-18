@@ -10,8 +10,8 @@ import unittest
 
 HARNESS = Path(__file__).with_name("run_phase6_harness.sh").read_text(encoding="utf8")
 REPO = Path(__file__).resolve().parents[1]
-JUNO_ASK = REPO / "skills/prefrontal-cortex-memory/scripts/juno-ask.sh"
-ANSWER = b'{"answer":"FAKE_JUNO_OK"}'
+ATLAS_ASK = REPO / "skills/prefrontal-cortex-memory/scripts/atlas-ask.sh"
+ANSWER = b'{"answer":"FAKE_ATLAS_OK"}'
 ASK_DEADLINE = 2.0  # Outer guard leaves bounded signal/scheduling margin past --timeout 1.
 
 
@@ -32,7 +32,7 @@ class Fixture(unittest.TestCase):
         self.env = dict(PATH="/usr/bin:/bin", HOME=temp.name, WORKSPACE=temp.name,
                         BRAIN_WORKSPACE=temp.name, PHASE6_ROOT=temp.name,
                         OPENCLAW_WORKSPACE=temp.name, LC_ALL="C")
-        self.results = self.ws / "memory/juno-results"
+        self.results = self.ws / "memory/atlas-results"
         self.results.mkdir(parents=True)
         (self.ws / "bin").mkdir()
         for name in ("openclaw", "fake-drainer.sh"):
@@ -41,7 +41,7 @@ class Fixture(unittest.TestCase):
             script.write_text(body + "\n")
             script.chmod(0o700)
         self.shim = self.ws / "bin/openclaw"
-        self.id = self.call("juno:enqueue", data=b'{}').stdout.decode().strip()
+        self.id = self.call("atlas:enqueue", data=b'{}').stdout.decode().strip()
         self.assertRegex(self.id, r"^fixture-[0-9]+-[0-9]+$")
         self.target = self.results / (self.id + ".txt")
 
@@ -102,7 +102,7 @@ class Fixture(unittest.TestCase):
             fake_date.write_text("#!/bin/bash\n" + date_stub + "\n")
             fake_date.chmod(0o700)
         proc = subprocess.Popen(
-            ["/bin/bash", str(JUNO_ASK), "--user", "synthetic", "--timeout", str(timeout),
+            ["/bin/bash", str(ATLAS_ASK), "--user", "synthetic", "--timeout", str(timeout),
              "--retries", str(retries)],
             cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             start_new_session=True)
@@ -132,12 +132,12 @@ class Fixture(unittest.TestCase):
                 writer.stdin.write(part)
                 writer.stdin.flush()
                 until(lambda: any(p.stat().st_size == len(part) for p in self.results.iterdir()))
-                read = self.call("juno:result", self.id)
+                read = self.call("atlas:result", self.id)
                 self.assertEqual((read.returncode, read.stdout), (0, old) if old else (1, b""))
             writer.stdin.write(ANSWER[8:])
             writer.stdin.close()
             self.assertEqual(writer.wait(timeout=5), 0)
-            self.assertEqual(self.call("juno:result", self.id).stdout, ANSWER)
+            self.assertEqual(self.call("atlas:result", self.id).stdout, ANSWER)
             self.assertEqual(list(self.results.iterdir()), [self.target])
 
     def test_killed_partial_writer_never_publishes_and_root_cleanup_follows_worker_exit(self):
@@ -152,7 +152,7 @@ class Fixture(unittest.TestCase):
         until(lambda: not self.group_is_alive(writer.pid))
         self.assertFalse(self.group_is_alive(writer.pid), "writer descendants survived SIGKILL")
         self.assertFalse(self.target.exists(), "partial response became visible")
-        result = self.call("juno:result", self.id)
+        result = self.call("atlas:result", self.id)
         self.assertEqual((result.returncode, result.stdout), (1, b""),
                          "incomplete response was accepted as a valid result")
 
@@ -202,13 +202,13 @@ class Fixture(unittest.TestCase):
 
     def test_wrong_workspace(self):
         other = self.ws / "other"
-        result = self.call("juno:enqueue", data=b"{}", BRAIN_WORKSPACE=str(other))
+        result = self.call("atlas:enqueue", data=b"{}", BRAIN_WORKSPACE=str(other))
         self.assertEqual(result.returncode, 2)
         self.assertFalse(other.exists())
 
     def test_terminal_skip(self):
         self.target.write_bytes(b'{"answer":"previous"}')
-        new = self.call("juno:enqueue", data=b'{}').stdout.decode().strip()
+        new = self.call("atlas:enqueue", data=b'{}').stdout.decode().strip()
         flag = self.ws / "drainer.on"
         flag.touch()
         proc = self.worker(self.ws / "bin/fake-drainer.sh", self.ws)
@@ -216,12 +216,12 @@ class Fixture(unittest.TestCase):
         flag.unlink()
         self.assertEqual(proc.wait(timeout=5), 0)
         self.assertEqual(self.target.read_bytes(), b'{"answer":"previous"}')
-        self.assertEqual(self.call("juno:result", new).stdout, ANSWER)
+        self.assertEqual(self.call("atlas:result", new).stdout, ANSWER)
 
     def test_request_validation(self):
         function = HARNESS.split("check_request() {", 1)[1].split("\n}", 1)[0]
         for payload, identifier, valid in [
-            (b"", self.id, False), (b"FAKE_JUNO_OK", self.id, False),
+            (b"", self.id, False), (b"FAKE_ATLAS_OK", self.id, False),
             (ANSWER + ANSWER, self.id, False), (ANSWER, "fixture-1-1", False),
             (ANSWER, self.id, True),
         ]:
@@ -233,9 +233,9 @@ class Fixture(unittest.TestCase):
             self.assertEqual(result.returncode == 0, valid, result.stderr)
 
     def test_stalled_enqueue_is_bounded(self):
-        self.stub_openclaw('case "$1" in\n  juno:enqueue) sleep 10;;\n  *) exit 4;;\nesac')
+        self.stub_openclaw('case "$1" in\n  atlas:enqueue) sleep 10;;\n  *) exit 4;;\nesac')
         result = self.run_ask(1)
-        self.assertFalse(result["timed_out"], "juno:enqueue outlived the --timeout bound")
+        self.assertFalse(result["timed_out"], "atlas:enqueue outlived the --timeout bound")
         self.assertEqual(result["leaked_groups"], [], "stalled enqueue left a process group alive")
         self.assertNotEqual(result["returncode"], 0)
 
@@ -243,7 +243,7 @@ class Fixture(unittest.TestCase):
         calls = self.ws / "enqueue.calls"
         self.stub_openclaw(
             f'case "$1" in\n'
-            f'  juno:enqueue) echo accepted >> "{calls}"; sleep 10;;\n'
+            f'  atlas:enqueue) echo accepted >> "{calls}"; sleep 10;;\n'
             '  *) exit 4;;\n'
             'esac')
         result = self.run_ask(1, retries=2)
@@ -258,7 +258,7 @@ class Fixture(unittest.TestCase):
         calls = self.ws / "enqueue.calls"
         self.stub_openclaw(
             f'case "$1" in\n'
-            f'  juno:enqueue) echo accepted >> "{calls}"; exit 7;;\n'
+            f'  atlas:enqueue) echo accepted >> "{calls}"; exit 7;;\n'
             '  *) exit 4;;\n'
             'esac')
         result = self.run_ask(1, retries=2)
@@ -271,9 +271,9 @@ class Fixture(unittest.TestCase):
                       "caller diagnostic did not report ambiguous enqueue acceptance")
 
     def test_stalled_result_is_bounded(self):
-        self.stub_openclaw('case "$1" in\n  juno:enqueue) printf fixture-1-1;;\n  juno:result) sleep 10;;\n  *) exit 4;;\nesac')
+        self.stub_openclaw('case "$1" in\n  atlas:enqueue) printf fixture-1-1;;\n  atlas:result) sleep 10;;\n  *) exit 4;;\nesac')
         result = self.run_ask(1)
-        self.assertFalse(result["timed_out"], "juno:result outlived the --timeout bound")
+        self.assertFalse(result["timed_out"], "atlas:result outlived the --timeout bound")
         self.assertEqual(result["leaked_groups"], [], "stalled result left a process group alive")
         self.assertNotEqual(result["returncode"], 0)
 
@@ -281,11 +281,11 @@ class Fixture(unittest.TestCase):
         calls = self.ws / "enqueue.calls"
         self.stub_openclaw(
             f'case "$1" in\n'
-            f'  juno:enqueue) n=0; [ ! -f "{calls}" ] || n=$(tail -n 1 "{calls}"); '
+            f'  atlas:enqueue) n=0; [ ! -f "{calls}" ] || n=$(tail -n 1 "{calls}"); '
             f'n=$((n+1)); printf "%s\\n" "$n" >> "{calls}"; '
             'if [ "$n" -eq 1 ]; then sleep 1.0; else sleep 2.0; fi; '
             'printf "fixture-1-%s" "$n";;\n'
-            '  juno:result) if [ "$2" = fixture-1-1 ]; then exit 4; fi; printf READY;;\n'
+            '  atlas:result) if [ "$2" = fixture-1-1 ]; then exit 4; fi; printf READY;;\n'
             '  *) exit 4;;\n'
             'esac')
         # The second enqueue lasts longer than the first attempt's remaining
@@ -304,9 +304,9 @@ class Fixture(unittest.TestCase):
         results = self.ws / "result.ids"
         self.stub_openclaw(
             f'case "$1" in\n'
-            f'  juno:enqueue) n=0; [ ! -f "{calls}" ] || n=$(tail -n 1 "{calls}"); '
+            f'  atlas:enqueue) n=0; [ ! -f "{calls}" ] || n=$(tail -n 1 "{calls}"); '
             f'n=$((n+1)); printf "%s\\n" "$n" >> "{calls}"; printf "fixture-1-%s" "$n";;\n'
-            f'  juno:result) echo "$2" >> "{results}"; exit 4;;\n'
+            f'  atlas:result) echo "$2" >> "{results}"; exit 4;;\n'
             '  *) exit 4;;\n'
             'esac')
         result = self.run_ask(1, retries=1)
@@ -320,8 +320,8 @@ class Fixture(unittest.TestCase):
         calls = self.ws / "result.calls"
         self.stub_openclaw(
             f'case "$1" in\n'
-            '  juno:enqueue) printf fixture-1-1;;\n'
-            f'  juno:result) n=0; [ ! -f "{calls}" ] || n=$(cat "{calls}"); '
+            '  atlas:enqueue) printf fixture-1-1;;\n'
+            f'  atlas:result) n=0; [ ! -f "{calls}" ] || n=$(cat "{calls}"); '
             f'n=$((n+1)); printf "%s" "$n" > "{calls}"; '
             'if [ "$n" -eq 1 ]; then exit 0; else printf READY; exit 0; fi;;\n'
             '  *) exit 4;;\n'
@@ -333,10 +333,10 @@ class Fixture(unittest.TestCase):
                          "empty successful read was reported instead of polling for answer")
 
     def test_term_stops_wrapper_and_stalled_shim_group(self):
-        self.stub_openclaw('case "$1" in\n  juno:enqueue) sleep 10;;\n  *) exit 4;;\nesac')
+        self.stub_openclaw('case "$1" in\n  atlas:enqueue) sleep 10;;\n  *) exit 4;;\nesac')
         env = dict(self.env, PATH=str(self.ws / "bin") + ":/usr/bin:/bin")
         proc = subprocess.Popen(
-            ["/bin/bash", str(JUNO_ASK), "--user", "synthetic", "--timeout", "10"],
+            ["/bin/bash", str(ATLAS_ASK), "--user", "synthetic", "--timeout", "10"],
             cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             start_new_session=True)
         shim_group = None
@@ -356,7 +356,7 @@ class Fixture(unittest.TestCase):
             os.killpg(proc.pid, signal.SIGTERM)
             proc.communicate(timeout=1)
             self.assertLess(time.monotonic() - signaled_at, 1,
-                            "juno-ask did not stop promptly after TERM")
+                            "atlas-ask did not stop promptly after TERM")
             self.assertNotEqual(proc.returncode, 0, "TERM was reported as successful")
             group_deadline = time.monotonic() + .25
             while self.group_is_alive(shim_group) and time.monotonic() < group_deadline:
@@ -374,7 +374,7 @@ class Fixture(unittest.TestCase):
                 proc.communicate(timeout=5)
 
     def test_backward_clock_does_not_defeat_timeout(self):
-        self.stub_openclaw('case "$1" in\n  juno:enqueue) printf fixture-1-1;;\n  juno:result) exit 4;;\n  *) exit 4;;\nesac')
+        self.stub_openclaw('case "$1" in\n  atlas:enqueue) printf fixture-1-1;;\n  atlas:result) exit 4;;\n  *) exit 4;;\nesac')
         clock_file = self.ws / "clock-count"
         date_stub = (f"n=0; [ ! -f '{clock_file}' ] || n=$(cat '{clock_file}'); "
                      f"n=$((n+1)); printf '%s' \"$n\" > '{clock_file}'; "
@@ -387,12 +387,12 @@ class Fixture(unittest.TestCase):
         marker = self.ws / "enqueue-called"
         self.stub_openclaw(f'touch "{marker}"; exit 4')
         result = self.run_ask("not-a-number")
-        self.assertFalse(result["timed_out"], "invalid timeout left juno-ask polling indefinitely")
+        self.assertFalse(result["timed_out"], "invalid timeout left atlas-ask polling indefinitely")
         self.assertNotEqual(result["returncode"], 0)
         self.assertFalse(marker.exists(), "invalid timeout reached the queue shim")
 
     def test_zero_timeout_fails_without_waiting(self):
-        self.stub_openclaw('case "$1" in\n  juno:enqueue) printf fixture-1-1;;\n  juno:result) exit 4;;\n  *) exit 4;;\nesac')
+        self.stub_openclaw('case "$1" in\n  atlas:enqueue) printf fixture-1-1;;\n  atlas:result) exit 4;;\n  *) exit 4;;\nesac')
         result = self.run_ask(0)
         self.assertFalse(result["timed_out"], "expired timeout exceeded outer deadline")
         self.assertNotEqual(result["returncode"], 0)

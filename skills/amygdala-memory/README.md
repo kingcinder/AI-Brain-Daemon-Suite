@@ -59,7 +59,7 @@ Track five emotional dimensions that persist and decay over time:
 | `update-state.sh` | Log emotion or update dimension directly |
 | `load-emotion.sh` | Human-readable state for session context |
 | `decay-emotion.sh` | Return to baseline over time (run via cron) |
-| `encode-pipeline.sh` | Juno-based emotional encoding from transcripts |
+| `encode-pipeline.sh` | Atlas-based emotional encoding from transcripts |
 | `preprocess-emotions.sh` | Extract emotional signals from session history |
 | `update-watermark.sh` | Track processed transcript position |
 | `generate-dashboard.sh` | Generate HTML dashboard |

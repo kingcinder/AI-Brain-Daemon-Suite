@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""juno adapter — the AI-assistant agent runtime, behind the contract.
+"""Atlas adapter — the AI-assistant agent runtime, behind the contract.
 
 HONEST CAPABILITY MAPPING. The agent runtime exposes: file read/write,
 shell exec, cron-job management (via the agent's cron tool — NOT callable
 from adapter code), and markdown memory files (``~/memory/YYYY-MM-DD.md``
 daily logs). The adapter maps onto exactly those, and nothing else:
 
-  * :class:`JunoMemoryStore` — file-backed, rooted at a configurable dir,
+  * :class:`AtlasMemoryStore` — file-backed, rooted at a configurable dir,
     1:1 suite-relative mapping with atomic tmp+rename writes and the same
     traversal rejection as the codypc store. Content stays markdown with
     dated ``##`` sections (the job logic already formats entries that way),
@@ -14,7 +14,7 @@ daily logs). The adapter maps onto exactly those, and nothing else:
     Production wiring (the agent's real ``~/memory`` tree) is performed by
     the agent's scheduled-task body; the adapter never pretends to reach
     the agent's tools.
-  * :class:`JunoScheduler` — ``schedule()`` writes a **schedule-request
+  * :class:`AtlasScheduler` — ``schedule()`` writes a **schedule-request
     document** (``{action, id, schedule{kind,dow,time,timezone}, title,
     body}``) under ``{root}/schedule-requests/``. Installing it is
     agent-mediated (the cron tool); adapter code cannot call agent tools, so
@@ -41,11 +41,11 @@ from ..contract import (
     ContractError, JobSpec, MemoryStore, MemoryViolation, Runtime,
     ScheduleError, Scheduler, ScriptResult, utc_now_iso,
 )
-from ..self_mod.juno_capability import JunoSelfMod
+from ..self_mod.atlas_capability import AtlasSelfMod
 
-log = logging.getLogger("runtime.juno")
+log = logging.getLogger("runtime.atlas")
 
-class JunoMemoryStore(MemoryStore):
+class AtlasMemoryStore(MemoryStore):
     """Markdown-native memory. ``root`` is the adapter's workspace dir
     (use a sandbox for demos; production wiring targets the agent's real
     memory tree via the scheduled-task body). Suite-relative paths map 1:1
@@ -54,7 +54,7 @@ class JunoMemoryStore(MemoryStore):
 
     def __init__(self, root: Path | str | None = None,
                  journal_root: Path | str | None = None):
-        self.root = Path(root or Path.home() / ".juno-brain").resolve()
+        self.root = Path(root or Path.home() / ".atlas-brain").resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         # Stage 4 unification (helm integration): when journal_root is
         # set, suite-relative paths under "journal/" resolve against it
@@ -77,8 +77,11 @@ class JunoMemoryStore(MemoryStore):
     # -- path resolution --------------------------------------------------
     def _resolve(self, relpath: str) -> Path:
         # Traversal safety (contract §1): reject, never rewrite.
-        norm = relpath.replace(os.sep, "/").lstrip("/")
-        if not norm or norm.startswith(("/", "~")) or ".." in norm.split("/"):
+        raw = relpath.replace(os.sep, "/")
+        if raw.startswith("/"):
+            raise MemoryViolation(f"path rejected (absolute): {relpath!r}")
+        norm = raw
+        if not norm or norm.startswith("~") or ".." in norm.split("/"):
             raise MemoryViolation(f"path rejected: {relpath!r}")
         base = self._base_for(norm)
         target = (base / norm).resolve()
@@ -115,13 +118,13 @@ class JunoMemoryStore(MemoryStore):
         base = self._resolve(prefix)
         if not base.is_dir():
             return []
-        norm = prefix.replace(os.sep, "/").lstrip("/")
+        norm = prefix.replace(os.sep, "/")
         root_for = self._base_for(norm)
         return sorted(str(p.relative_to(root_for))
                       for p in base.rglob("*") if p.is_file())
 
 
-class JunoScheduler(Scheduler):
+class AtlasScheduler(Scheduler):
     """Emits schedule-request documents. Installation is agent-mediated via
     the agent's cron tool — this class documents the request; it does not
     (and cannot) install it."""
@@ -156,13 +159,13 @@ class JunoScheduler(Scheduler):
             "body": (
                 "Recursive self improvement — weekly honest self-reflection.\n\n"
                 "1. Build the prompt: instantiate WeeklyReflectionJob from "
-                "core/runtime/jobs/weekly_reflection.py against the Juno "
+                "core/runtime/jobs/weekly_reflection.py against the Atlas "
                 "runtime adapter and call build_prompt().\n"
                 "2. Reflect: answer honestly (how you changed this week, "
                 "opinion shifts, relationship evolution, patterns, pride, "
                 "what to work on). Be honest, not performative.\n"
                 "3. Persist: call complete(reflection_text). The adapter "
-                "writes the Juno-runtime memory log and provenance.\n"
+                "writes the Atlas-runtime memory log and provenance.\n"
                 "4. Surface to the user ONLY what is genuinely worth their "
                 "attention; otherwise stay silent."
             ),
@@ -206,18 +209,18 @@ class JunoScheduler(Scheduler):
         return specs
 
 
-class JunoRuntime(Runtime):
-    name = "juno"
+class AtlasRuntime(Runtime):
+    name = "atlas"
 
     def __init__(self, root: Path | str | None = None,
                  suite_root: Path | str | None = None,
                  skills_root: Path | str | None = None,
                  memory_root: Path | str | None = None,
                  journal_root: Path | str | None = None):
-        self._root = Path(root or Path.home() / ".juno-brain").resolve()
-        self.memory = JunoMemoryStore(self._root,
+        self._root = Path(root or Path.home() / ".atlas-brain").resolve()
+        self.memory = AtlasMemoryStore(self._root,
                                       journal_root=journal_root)
-        self.scheduler = JunoScheduler(self._root)
+        self.scheduler = AtlasScheduler(self._root)
         self.mind = None  # embedded-mind pattern: the agent IS the mind
         self._suite_root = Path(
             suite_root or Path(__file__).resolve().parent.parent.parent
@@ -225,7 +228,7 @@ class JunoRuntime(Runtime):
         # Self-mod capability: the pipeline's hands. Operates on real
         # targets (skills dir, memory dir); cron targets become executable
         # plan documents — the adapter never pretends to call agent tools.
-        self.self_mod = JunoSelfMod(
+        self.self_mod = AtlasSelfMod(
             self,
             skills_root=skills_root,
             memory_root=(memory_root if memory_root is not None
@@ -259,7 +262,7 @@ class JunoRuntime(Runtime):
 
     def run_script(self, relpath: str, args: list[str] | None = None,
                    timeout_s: float = 300) -> ScriptResult:
-        """Direct-kind job execution on the Juno runtime.
+        """Direct-kind job execution on the Atlas runtime.
 
         HONESTY NOTE: this works only where the agent runtime actually has a
         POSIX shell — this environment does (exec/bash), so the adapter

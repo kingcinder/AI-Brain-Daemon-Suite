@@ -10,10 +10,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WS=$(mktemp -d)
-trap 'rm -rf "$WS"' EXIT
+trap 'case "$WS" in /tmp/*|/private/tmp/*) rm -rf -- "$WS";; *) echo "REFUSING rm -rf outside /tmp: $WS" >&2;; esac' EXIT
 mkdir -p "$WS/memory/self-mod/proposals"
 
 PASS=0; FAIL=0
+gt() { python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) > float(sys.argv[2]) else 1)' "$1" "$2"; }
 pass() { echo "  ✅ $1"; PASS=$((PASS+1)); }
 fail() { echo "  ❌ $1"; FAIL=$((FAIL+1)); }
 
@@ -78,7 +79,7 @@ NEUROMOD
 RESULT3=$(WORKSPACE="$WS" bash "$ROOT/core/executive/arbitrate-proposals.sh" --workspace "$WS" --top-k 1 2>/dev/null)
 DA_BOOST=$(echo "$RESULT3" | python3 -c "import json,sys; r=json.load(sys.stdin); print(r['ranked'][0]['da_boost'])" 2>/dev/null || echo "0")
 echo "  da_boost=$DA_BOOST (DA=0.8)"
-[ "$(echo "$DA_BOOST > 0" | bc -l 2>/dev/null || echo 0)" = "1" ] && pass "DA amplification active ($DA_BOOST > 0)" || fail "DA boost not applied: $DA_BOOST"
+gt "$DA_BOOST" 0 && pass "DA amplification active ($DA_BOOST > 0)" || fail "DA boost not applied: $DA_BOOST"
 
 # ── Test 4: Cortisol dampening ──────────────────────────────────────────────
 echo "Test 4: High cortisol dampens risky proposals"
@@ -90,7 +91,7 @@ NEUROMOD2
 RESULT4=$(WORKSPACE="$WS" bash "$ROOT/core/executive/arbitrate-proposals.sh" --workspace "$WS" --top-k 1 2>/dev/null)
 STRESS=$(echo "$RESULT4" | python3 -c "import json,sys; r=json.load(sys.stdin); print(r['ranked'][0]['stress_penalty'])" 2>/dev/null || echo "0")
 echo "  stress_penalty=$STRESS (cortisol=0.8, error_rate=0.5)"
-[ "$(echo "$STRESS > 0" | bc -l 2>/dev/null || echo 0)" = "1" ] && pass "stress penalty applied ($STRESS > 0)" || fail "stress penalty not applied: $STRESS"
+gt "$STRESS" 0 && pass "stress penalty applied ($STRESS > 0)" || fail "stress penalty not applied: $STRESS"
 
 # ── Test 5: Combined ranking ────────────────────────────────────────────────
 echo "Test 5: Combined ranking — aligned + low-risk ranks #1"
@@ -109,4 +110,4 @@ echo
 echo "─────────────────────────────────────────"
 echo "Proposal Arbitration Tests: $PASS passed, $FAIL failed"
 echo "─────────────────────────────────────────"
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

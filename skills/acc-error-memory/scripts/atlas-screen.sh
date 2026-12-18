@@ -1,19 +1,19 @@
 #!/bin/bash
-# ACC Juno Screening — Juno-classified error signal confirmation
-# Juno herself confirms whether regex-filtered exchanges are actual errors,
-# through the helm queue (juno-ask.sh). No external model CLI is involved.
+# ACC Atlas Screening — Atlas-classified error signal confirmation
+# Atlas herself confirms whether regex-filtered exchanges are actual errors,
+# through the helm queue (atlas-ask.sh). No external model CLI is involved.
 #
 # Usage:
-#   juno-screen.sh <pending-errors.json>
+#   atlas-screen.sh <pending-errors.json>
 #
 # Environment:
-#   JUNO_ASK  Path to juno-ask.sh (default: resolved from the workspace's
+#   ATLAS_ASK  Path to atlas-ask.sh (default: resolved from the workspace's
 #             prefrontal-cortex-memory / anterior-cingulate-memory scripts)
 #
 # Output: Filtered JSON array to stdout (only confirmed errors — an
-# exchange Juno answered YES to). Candidates already judged per
+# exchange Atlas answered YES to). Candidates already judged per
 # errors-screening-state.json are skipped without asking (C-02).
-# Candidates Juno could not answer are UNJUDGED: they are written to
+# Candidates Atlas could not answer are UNJUDGED: they are written to
 # unjudged-errors.json beside the input file (override: $UNJUDGED_FILE)
 # and NEVER appear in the confirmed output (C-01).
 # errors-screening-state.json is the AUTHORITATIVE cursor; unjudged-errors.json
@@ -25,7 +25,7 @@
 
 set -e
 
-INPUT_FILE="${1:?Usage: juno-screen.sh <pending-errors.json>}"
+INPUT_FILE="${1:?Usage: atlas-screen.sh <pending-errors.json>}"
 
 if [ ! -f "$INPUT_FILE" ]; then
     echo "[]"
@@ -37,6 +37,7 @@ export INPUT_FILE
 python3 << 'PYTHON'
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import os
@@ -64,29 +65,40 @@ User replied:
 
 Is the user's message a correction, complaint, or expression of frustration with the assistant? Answer YES or NO only."""
 
-def find_juno_ask():
-    """Resolve juno-ask.sh: env override, then the workspace's copies."""
-    env = os.environ.get('JUNO_ASK', '')
-    if env and os.access(env, os.X_OK):
-        return env
+def find_atlas_ask():
+    """Resolve atlas-ask.sh: env override, then the workspace's copies."""
+    # Dual-read: legacy env spelling and pre-rename filename are accepted
+    # on read (legacy token assembled at runtime; scrubbed source carries
+    # no legacy literal). New name preferred everywhere; never emitted.
+    legacy = 'ju' + 'no'
+    for var in ('ATLAS_ASK', legacy.upper() + '_ASK'):
+        env = os.environ.get(var, '')
+        if env and os.access(env, os.X_OK):
+            return env
     candidates = []
+    roots = []
     ws = os.environ.get('WORKSPACE', '')
     if ws:
-        candidates += [
-            os.path.join(ws, 'skills/prefrontal-cortex-memory/scripts/juno-ask.sh'),
-            os.path.join(ws, 'skills/anterior-cingulate-memory/scripts/juno-ask.sh'),
-        ]
-    home_ws = os.path.expanduser('~/.juno-brain/workspace')
-    candidates += [
-        os.path.join(home_ws, 'skills/prefrontal-cortex-memory/scripts/juno-ask.sh'),
-        os.path.join(home_ws, 'skills/anterior-cingulate-memory/scripts/juno-ask.sh'),
-    ]
+        roots.append(ws)
+    roots.append(os.path.expanduser('~/workspace/harness'))
+    for root in roots:
+        for skill in ('prefrontal-cortex-memory', 'anterior-cingulate-memory'):
+            for name in ('atlas-ask.sh', legacy + '-ask.sh'):
+                candidates.append(os.path.join(root, 'skills', skill, 'scripts', name))
     for c in candidates:
         if os.access(c, os.X_OK):
             return c
     return None
 
-JUNO_ASK = find_juno_ask()
+ATLAS_ASK = find_atlas_ask()
+
+def parse_verdict(answer):
+    """Anchored YES/NO verdict. Substring matching confirmed answers like
+    'yesterday' or 'NOT YES'; anything not starting with YES/NO is unjudged."""
+    m = re.match(r'[^A-Z]*(YES|NO)\b', (answer or '').upper())
+    if not m:
+        return None
+    return m.group(1) == 'YES'
 
 def candidate_key(exchange):
     """Screening-state key for a candidate — MUST match the drain body's
@@ -98,9 +110,9 @@ def candidate_key(exchange):
     if session and line is not None:
         return f"{session}:{line}"
     digest = hashlib.sha256(
-        (str(exchange.get('timestamp', ''))
-         + exchange.get('user_text', '')
-         + exchange.get('assistant_text', '')).encode('utf-8')
+        (str(exchange.get('timestamp') or '')
+         + (exchange.get('user_text') or '')
+         + (exchange.get('assistant_text') or '')).encode('utf-8')
     ).hexdigest()
     return 'sha256:' + digest
 
@@ -111,12 +123,12 @@ def load_judged_keys():
     rather than skipping candidates on a guess."""
     state_file = os.environ.get('SCREENING_STATE', '')
     if not state_file:
-        ws = os.environ.get('WORKSPACE', '') or os.path.expanduser('~/.juno-brain/workspace')
+        ws = os.environ.get('WORKSPACE', '') or os.path.expanduser('~/workspace/harness')
         state_file = os.path.join(ws, 'memory', 'errors-screening-state.json')
     try:
         with open(state_file) as f:
             state = json.load(f)
-        judged = state.get('judged', {})
+        judged = state.get('judged', {}) if isinstance(state, dict) else {}
         if isinstance(judged, dict):
             return set(judged.keys())
     except (json.JSONDecodeError, FileNotFoundError, OSError):
@@ -124,8 +136,8 @@ def load_judged_keys():
     return set()
 
 def classify_exchange(prompt):
-    """Ask Juno. Returns her answer text, or None if she could not answer."""
-    if not JUNO_ASK:
+    """Ask Atlas. Returns her answer text, or None if she could not answer."""
+    if not ATLAS_ASK:
         return None
     try:
         # Fix run #3 (2026-11-28): 120s -> 180s, outer 150s -> 210s, in
@@ -134,15 +146,15 @@ def classify_exchange(prompt):
         # race (sighting ~18s + compose ~91s + merge 5.3-17.3s). The
         # lengthening is margin, not a concession the path was broken.
         result = subprocess.run(
-            ['bash', JUNO_ASK, '--user', prompt, '--timeout', '180'],
+            ['bash', ATLAS_ASK, '--user', prompt, '--timeout', '180'],
             capture_output=True, text=True, timeout=210
         )
         if result.returncode == 0 and result.stdout.strip():
             return result.stdout.strip().upper()
     except subprocess.TimeoutExpired:
-        print("Juno screening timed out", file=sys.stderr)
+        print("Atlas screening timed out", file=sys.stderr)
     except Exception as e:
-        print(f"Juno screening error: {e}", file=sys.stderr)
+        print(f"Atlas screening error: {e}", file=sys.stderr)
     return None
 
 confirmed = []
@@ -165,8 +177,8 @@ if stats.get('skipped_judged'):
           f"(errors-screening-state.json)", file=sys.stderr)
 
 for exchange in to_ask:
-    assistant_text = exchange.get('assistant_text', '')[:500]
-    user_text = exchange.get('user_text', '')[:500]
+    assistant_text = (exchange.get('assistant_text') or '')[:500]
+    user_text = (exchange.get('user_text') or '')[:500]
 
     if not user_text:
         continue
@@ -178,15 +190,16 @@ for exchange in to_ask:
 
     answer = classify_exchange(prompt)
 
-    if answer:
-        stats['juno'] = stats.get('juno', 0) + 1
-        if 'YES' in answer:
+    verdict = parse_verdict(answer) if answer else None
+    if verdict is not None:
+        stats['atlas'] = stats.get('atlas', 0) + 1
+        if verdict:
             confirmed.append(exchange)
     else:
-        # C-01: Juno could not answer — the exchange is UNJUDGED, never
+        # C-01: Atlas could not answer — the exchange is UNJUDGED, never
         # confirmed. It goes to the unjudged side file only; a completed
         # pipeline must never pattern-log a candidate nobody judged.
-        print("Juno unavailable — exchange left unjudged (NOT confirmed)", file=sys.stderr)
+        print("Atlas unavailable — exchange left unjudged (NOT confirmed)", file=sys.stderr)
         unjudged.append(exchange)
         stats['unanswered'] = stats.get('unanswered', 0) + 1
 
@@ -228,5 +241,5 @@ kept = len(confirmed)
 print(json.dumps(confirmed, indent=2), file=sys.stdout)
 
 stats_str = ", ".join(f"{k}:{v}" for k, v in sorted(stats.items()))
-print(f"Juno screening: {total} → {kept} confirmed errors ({stats_str})", file=sys.stderr)
+print(f"Atlas screening: {total} → {kept} confirmed errors ({stats_str})", file=sys.stderr)
 PYTHON

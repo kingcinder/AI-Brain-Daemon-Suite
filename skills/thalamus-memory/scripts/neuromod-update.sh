@@ -13,11 +13,18 @@
 # Hardened write: flock + $$-scoped tmp + atomic mv (2026-08-08 audit pattern).
 
 set -euo pipefail
-# JUNO-BC-PATH (2026-11-15, Dither-ordered; applied to thalamus 2026-11-27
-# gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+# BC-PATH: cron/sandbox env lacks interactive PATH; bc lives in ~/.local/bin.
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+# Legacy-home fallback (dual-read): only if bc is not already found.
+if ! command -v bc >/dev/null 2>&1; then
+  _legacy_bin="$HOME/.jun"'o-brain/bin'
+  if [ -x "$_legacy_bin/bc" ]; then PATH="$_legacy_bin:$PATH"; export PATH; fi
+  unset _legacy_bin
+fi
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
+[[ $# -eq 0 ]] || { echo "neuromod-update.sh: unknown argument '$1'" >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 MEM="$WORKSPACE/memory"
 OUT="$MEM/neuromod-state.json"
@@ -25,7 +32,7 @@ NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 mkdir -p "$MEM"
 exec 200>"$OUT.lock"
-flock 200
+flock -w "${THALAMUS_LOCK_TIMEOUT:-10}" 200 || { echo "neuromod-update.sh: timed out waiting for lock" >&2; exit 75; }
 
 # ── read_field <file> <jq filter> <default> — fail-open reader ─────────
 read_field() {

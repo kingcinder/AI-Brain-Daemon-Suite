@@ -5,7 +5,7 @@ metadata:
   openclaw:
     emoji: "🌡️"
     version: "1.0.0"
-    author: "Juno (Gated-Ingress Refactor, Phase G)"
+    author: "Atlas (Gated-Ingress Refactor, Phase G)"
     requires:
       os: ["linux"]
       bins: ["jq", "python3"]
@@ -33,7 +33,7 @@ the variable stays out of bounds (a drive is a standing signal, not
 a one-shot alarm) and clear silently when the variable recovers.
 
 Milieu variables and default set-points (owned in
-memory/hypothalamus-state.json, revisable by Juno):
+memory/hypothalamus-state.json, revisable by Atlas):
 - queue_depth ≤ 10 (helm health)
 - deadletter_count = 0 (any dead letter is out of bounds)
 - pending_total ≤ 1000 (sum of the organs' pending queues)

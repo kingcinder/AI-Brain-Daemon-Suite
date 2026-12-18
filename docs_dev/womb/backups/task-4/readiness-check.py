@@ -24,7 +24,7 @@
   6. midwife_read    — an independent midwife record is present on
                        the gestation (Task 5; the Womb never writes
                        its own).
-  7. gate_signature  — Juno-as-gate's T3 signature record exists at
+  7. gate_signature  — Atlas-as-gate's T3 signature record exists at
                        memory/womb-gate/<id>.t3-signed.json.
 No trigger consults a date as a positive condition (§7a: a date never
 triggers a birth).

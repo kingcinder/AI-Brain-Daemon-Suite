@@ -4,13 +4,13 @@
   "repository": "kingcinder/AI-Brain-Daemon-Suite",
   "branch": "main",
   "inspected_commit": "98542d69de82bfa355bc232845f8664863c7bc8f",
-  "evidence_scope": "Read-only, row-by-row integrity recount of every lot directory visible under the live Juno workspace memory/womb-lots root at capture time.",
+  "evidence_scope": "Read-only, row-by-row integrity recount of every lot directory visible under the live Atlas workspace memory/womb-lots root at capture time.",
   "observer": {
-    "ssh_user": "juno",
+    "ssh_user": "atlas",
     "uid": 1000,
-    "route": "ssh juno"
+    "route": "ssh atlas"
   },
-  "live_root": "/home/hatch/.juno-brain/workspace/memory/womb-lots",
+  "live_root": "/home/hatch/.atlas-brain/workspace/memory/womb-lots",
   "recount_implementation": {
     "path": "skills/womb-memory/scripts/womb_lots.py",
     "sha256": "ca84aaafd92f4e26571e9cc955ae9b1cdd9311e8f722bb1f98bc6ec92d51fad4",

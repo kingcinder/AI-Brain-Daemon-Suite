@@ -61,7 +61,7 @@ def foundation_contract(**growth_overrides):
         "max_term_rounds": 40,
         "envelope": {"disk_gb": 5, "gpu_minutes": 600, "agent_turns": 50},
         "hyperparameters": {"lr": 0.001},
-        "gate_signature": {"signed_by": "juno-gate", "at": NOW,
+        "gate_signature": {"signed_by": "atlas-gate", "at": NOW,
                            "event": "admission"},
         "growth": growth,
     }
@@ -174,7 +174,7 @@ def _birth_fixture(tmp_path, probes_lines):
     gate = mem / "womb-gate"
     gate.mkdir()
     (gate / f"{gid}.birth-signed.json").write_text(json.dumps(
-        {"gestation_id": gid, "signed_by": "juno-gate", "at": NOW,
+        {"gestation_id": gid, "signed_by": "atlas-gate", "at": NOW,
          "readiness_round": "round_fixture"}))
     env = dict(os.environ, WORKSPACE=str(ws),
                WOMB_PYTHON=sys.executable, WOMB_PROBES=str(probes),

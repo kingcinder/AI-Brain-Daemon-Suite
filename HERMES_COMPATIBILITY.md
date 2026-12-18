@@ -2,7 +2,7 @@
 
 > **Status update (2026-11-25) — read this first.** The live deployment
 > no longer runs under Hermes Agent. Since the Stage 3 cutover
-> (2026-11-10), the suite's live instance runs as the agent Juno's own
+> (2026-11-10), the suite's live instance runs as the agent Atlas's own
 > harness in her workspace: the running scheduler is `brain-daemon.sh`
 > (25-job table) with `bin/helm-keeper`, agent judgment work flows
 > through the suite's ask queue and helm-drain rounds, and transcripts

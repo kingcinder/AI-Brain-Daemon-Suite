@@ -71,8 +71,7 @@
     },
     "immutable": {
       "type": "boolean",
-      "const": false,
-      "description": "Hardcoded false for any module carrying this manifest — modules in the Immutable Core list do not receive manifests at all."
+      "description": "Must agree with core/self-mod/immutable-paths.list (enforced by validate-manifest.sh): true only for a manifest in a wholly-immutable directory (e.g. core/gate), which declares capabilities/tests for the verification sweep and is still rejected as a self-mod target; false everywhere else."
     }
   }
 }

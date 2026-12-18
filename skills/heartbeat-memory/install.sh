@@ -4,7 +4,8 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SKILL_DIR="$(cd "$(dirname "$0")" && pwd)"
 WAKE_HOUR=7
 SLEEP_HOUR=23
@@ -19,6 +20,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+for _h in "$WAKE_HOUR" "$SLEEP_HOUR"; do
+  case "$_h" in ''|*[!0-9]*) echo "❌ wake/sleep hour must be an integer 0-23: $_h" >&2; exit 1 ;; esac
+  [ "$_h" -le 23 ] || { echo "❌ wake/sleep hour must be 0-23: $_h" >&2; exit 1; }
+done
+
 echo "💓 Installing heartbeat-memory..."
 echo ""
 
@@ -27,8 +33,9 @@ mkdir -p "$WORKSPACE/memory"
 STATE_FILE="$WORKSPACE/memory/heartbeat-state.json"
 if [ ! -f "$STATE_FILE" ]; then
   echo "Creating initial heartbeat state..."
-  python3 -c "
-import json
+  python3 - "$STATE_FILE" "$WAKE_HOUR" "$SLEEP_HOUR" <<'PYEOF'
+import json, sys
+state_file, wake_hour, sleep_hour = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 state = {
     'version': '1.0',
     'lastUpdated': '',
@@ -37,7 +44,7 @@ state = {
     'lastChosenAction': None,
     'lastChosenAt': None,
     'actionHistory': [],
-    'circadian': {'wakeHour': $WAKE_HOUR, 'sleepHour': $SLEEP_HOUR},
+    'circadian': {'wakeHour': wake_hour, 'sleepHour': sleep_hour},
     'options': {
         'project_work':       {'weight': 1.0, 'lastDone': None, 'cooldownMinutes': 0,   'label': 'Work on an unfinished project you asked for'},
         'own_projects':       {'weight': 0.8, 'lastDone': None, 'cooldownMinutes': 0,   'label': 'Work on a self-directed project'},
@@ -48,9 +55,9 @@ state = {
     },
     'projects': []
 }
-with open('$STATE_FILE', 'w') as f:
+with open(state_file, 'w') as f:
     json.dump(state, f, indent=2)
-"
+PYEOF
   echo "✅ Created $STATE_FILE"
 else
   echo "✅ State file already exists"

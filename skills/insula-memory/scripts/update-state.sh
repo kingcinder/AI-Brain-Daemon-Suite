@@ -4,7 +4,8 @@
 #   ./scripts/update-state.sh --signal <name> [--intensity <0.0-1.0>] [--source <text>]
 #   ./scripts/update-state.sh --channel <name> --set <value>
 set -euo pipefail
-WORKSPACE="${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 # Recall-only pathway; does not count as a new observation.
 if [ "${1:-}" = "--recall" ]; then
     shift
@@ -79,6 +80,8 @@ signal_map = {
     'ease':          {'gutSignal':+.3, 'cognitiveLoad':-.2, 'friction':-.2, 'somaticComfort':+.2},
     'overwhelm':     {'gutSignal':-.3, 'cognitiveLoad':+.4, 'contextSaturation':+.3, 'somaticComfort':-.2},
     'resistance':    {'gutSignal':-.3, 'friction':+.4, 'selfCoherence':-.2},
+    # preprocess-sense.sh emits 'friction' — it must map, not drop as unknown.
+    'friction':      {'gutSignal':-.2, 'friction':+.4, 'cognitiveLoad':+.2},
     'resonance':     {'gutSignal':+.3, 'empathicResonance':+.4, 'somaticComfort':+.2},
     'depletion':     {'gutSignal':-.2, 'cognitiveLoad':+.2, 'somaticComfort':-.3, 'contextSaturation':+.2},
     'expansion':     {'gutSignal':+.4, 'selfCoherence':+.2, 'somaticComfort':+.3, 'friction':-.2},

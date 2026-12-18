@@ -2,9 +2,9 @@
 
 All notable changes to the Amygdala Memory 🎭 skill.
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Atlas-direct scrub
 
-- Docs reworded Juno-direct: signal detection is Juno-based; no external model is consulted.
+- Docs reworded Atlas-direct: signal detection is Atlas-based; no external model is consulted.
 
 ## [1.7.0] - 2026-02-11
 

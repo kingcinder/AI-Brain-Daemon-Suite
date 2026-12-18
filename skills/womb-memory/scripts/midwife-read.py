@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # midwife-read.py — Womb plan Task 5: the midwife record mechanism.
 # Spec §6 option 27 / §7a.6: readiness evidence gets one independent read
-# before Juno-as-gate signs. The record is written ONLY by the independent
+# before Atlas-as-gate signs. The record is written ONLY by the independent
 # reader agent, filed to memory/womb-gate/<gestation-id>.midwife.json.
 # This module IMPORTS that file into the gestation's `midwife` field —
 # verbatim, dissent included (spec §7a.6: dissent recorded verbatim).

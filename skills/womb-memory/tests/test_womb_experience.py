@@ -184,3 +184,30 @@ def test_pressure_trigger_fires_without_circadian(tmp_path):
     # + emotional-state + 1 verdict + the womb state itself).
     assert result["per_organ"]["hippocampus-memory"] == 20_000 + 3, result
     assert result["consolidated_rows"] == 20_006, result
+
+
+def test_anchor_declared_by_build_mix_and_jointly_sized(tmp_path):
+    # H6: passing anchor_rows declares the anchor contract in the
+    # manifest (build_mix sets anchor_declared itself), and replay +
+    # anchor are sized jointly so neither floor is diluted.
+    v1 = tmp_path / "v1"; v1.mkdir()
+    (v1 / "rows.jsonl").write_text(
+        "".join(json.dumps({"row_id": f"p{i}"}) + "\n" for i in range(200)))
+    v2 = tmp_path / "v2"; v2.mkdir()
+    (v2 / "rows.jsonl").write_text(
+        "".join(json.dumps({"row_id": f"n{i}"}) + "\n" for i in range(100)))
+    anchors = [{"row_id": f"a{i}", "anchor": True} for i in range(200)]
+    mix = cons.build_mix([str(v1), str(v2)], str(v2), anchor_rows=anchors)
+    assert mix["anchor_declared"] is True
+    assert mix["anchor_fraction"] >= cons.ANCHOR_FLOOR, mix
+    assert mix["replay_fraction"] >= cons.REPLAY_FLOOR, mix
+    assert cons.validate_mix(mix) == []
+    # Declared but insufficient anchor supply fails validation.
+    short = cons.build_mix([str(v1), str(v2)], str(v2),
+                           anchor_rows=anchors[:5])
+    assert short["anchor_declared"] is True
+    assert any("anchor" in e for e in cons.validate_mix(short))
+    # No anchor contract: explicit False, floor inapplicable.
+    plain = cons.build_mix([str(v1), str(v2)], str(v2))
+    assert plain["anchor_declared"] is False
+    assert cons.validate_mix(plain) == []

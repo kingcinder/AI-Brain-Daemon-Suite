@@ -2,9 +2,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-GUARD="$ROOT/bin/juno-home-traverse-guard.sh"
+GUARD="$ROOT/bin/atlas-home-traverse-guard.sh"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'case "$TMP" in /tmp/*|/private/tmp/*) rm -rf -- "$TMP";; *) echo "REFUSING rm -rf outside /tmp: $TMP" >&2;; esac' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 pass() { echo "PASS: $*"; }
@@ -29,14 +29,14 @@ SH
 cat > "$fake_bin/setfacl" <<'SH'
 #!/bin/sh
 [ "${1:-}" = -m ] || exit 2
-[ "${2:-}" = u:juno:--x ] || exit 2
+[ "${2:-}" = u:atlas:--x ] || exit 2
 printf '%s\n' "$3" >> "$ACL_LOG"
 printf '%s\n' "$3" >> "$ALLOW_FILE"
 SH
 chmod +x "$fake_bin"/*
 
 home="$TMP/home/hatch"
-brain="$home/.juno-brain"
+brain="$home/.atlas-brain"
 workspace="$brain/workspace"
 state="$workspace/WOMB_STATE.md"
 mkdir -p "$workspace" "$brain/pkg-cache"
@@ -47,8 +47,8 @@ touch "$allow_file"
 
 run_guard() {
     env PATH="$fake_bin:$PATH" ALLOW_FILE="$allow_file" ACL_LOG="$acl_log" \
-        HATCH_HOME_ROOT="$home" JUNO_USER_NAME=juno \
-        JUNO_STATE_FILE="$state" JB_ROOT="$brain" bash "$GUARD"
+        HATCH_HOME_ROOT="$home" ATLAS_USER_NAME=atlas \
+        ATLAS_STATE_FILE="$state" JB_ROOT="$brain" bash "$GUARD"
 }
 
 # Lost home traversal gets the one approved named entry; workspace stays read-only.

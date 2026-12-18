@@ -6,9 +6,9 @@
   "code_commit": "71efa0b2f960168a44d9ea8a721e726455c8bf2d",
   "audit_identity": {
     "host": "htch-runtime",
-    "username": "juno",
+    "username": "atlas",
     "uid": 1000,
-    "workspace": "/home/hatch/.juno-brain/workspace",
+    "workspace": "/home/hatch/.atlas-brain/workspace",
     "workspace_write_access": false
   },
   "access": {
@@ -18,7 +18,7 @@
     "key_files_writable": false
   },
   "audit_tool": {
-    "path": "/home/hatch/.juno-brain/workspace/skills/womb-memory/scripts/womb_audit.py",
+    "path": "/home/hatch/.atlas-brain/workspace/skills/womb-memory/scripts/womb_audit.py",
     "sha256": "48bb4f8329839850fc7a09fa28361b3f0dd8f4e544ee07b69de89c8018dc4464",
     "matches_repository_file": true
   },
@@ -48,8 +48,8 @@
       "path": "memory/womb-paper-locations.json",
       "bytes": 181,
       "sha256": "a0cefa4fd2b460350ba07e6b40b17f0e2dd8e60c7c63d2a615fe640399c0546d",
-      "off_machine": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/off-machine",
-      "versioned_remote": "/home/hatch/.juno-brain/workspace/memory/womb-replicas/versioned-remote"
+      "off_machine": "/home/hatch/.atlas-brain/workspace/memory/womb-replicas/off-machine",
+      "versioned_remote": "/home/hatch/.atlas-brain/workspace/memory/womb-replicas/versioned-remote"
     }
   },
   "audit_result": {
@@ -85,12 +85,12 @@
   "oracle_route": {
     "authorized_vps_py_found": false,
     "searched_roots": [
-      "/home/hatch/.juno-brain",
+      "/home/hatch/.atlas-brain",
       "/home/hatch/.local/bin",
       "/usr/local/bin"
     ],
     "direct_oracle_read": "not run; approved helper and invocation unavailable"
   },
   "writes_performed": false,
-  "disposition": "Juno read-only access is restored. Stranger inventory, conservation, and both negative controls pass. E1 remains open: configured replicas are Juno-local and stale; direct Oracle provenance and authorized synchronization are missing."
+  "disposition": "Atlas read-only access is restored. Stranger inventory, conservation, and both negative controls pass. E1 remains open: configured replicas are Atlas-local and stale; direct Oracle provenance and authorized synchronization are missing."
 }

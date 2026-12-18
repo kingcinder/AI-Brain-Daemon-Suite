@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export WORKSPACE; WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory"
 cat > "$WORKSPACE/memory/social-state.json" << 'EOF'
 {"relationships":{"alice":{"name":"Alice","trust":0.5,"affinity":0.5,"notes":[],"interactionCount":0,"lastContact":null,"beliefs":{},"openLoops":[],"firstContact":"2026-08-23T00:00:00Z"}}}

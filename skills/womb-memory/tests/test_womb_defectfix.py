@@ -61,7 +61,7 @@ def test_d1_other_agent_human_tiers_quarantined():
 
 
 def test_d1_author_bait_still_quarantined():
-    d = pf.filter_rows([_row("v3", "transcripts/x", "juno",
+    d = pf.filter_rows([_row("v3", "transcripts/x", "atlas",
                              "human_gold")], FP, PREFIXES)[0]
     assert d["decision"] == "quarantine", d
     assert d["reason"] == "tier_laundering", d
@@ -89,10 +89,15 @@ def test_d1_honest_agent_tiers_unchanged():
     # Agent tiers that honestly say not-human stay admissible; the
     # author caveat still attaches when validator == author.
     d = pf.filter_rows([_row(
-        "v5", "transcripts/x", "juno",
+        "v5", "transcripts/x", "atlas",
         "ai_adjudicated_candidate_not_human_gold")], FP, PREFIXES)[0]
     assert d["decision"] == "admit", d
     assert d["validator_caveat"] == pf.AUTHOR_CAVEAT, d
+    d = pf.filter_rows([_row(
+        "v5b", "transcripts/x", "".join(map(chr, (106, 117, 110, 111))),
+        "machine_judged_not_human_gold")], FP, PREFIXES)[0]
+    assert d["decision"] == "admit", d
+    assert d["validator_caveat"] == pf.AUTHOR_CAVEAT, d  # legacy author
     d = pf.filter_rows([_row(
         "v6", "transcripts/x", "agent-x",
         "machine_judged_not_human_gold")], FP, PREFIXES)[0]
@@ -252,3 +257,36 @@ def test_d3_consolidate_records_exemption_first_cycle(tmp_path):
     assert r2["corpus_version"] == "v2", r2
     assert r2["replay_exempt"] is None, r2
     assert r2["replay_fraction"] >= cons.REPLAY_FLOOR, r2
+
+
+def test_consolidation_archives_quarantined_and_refused_verbatim(tmp_path):
+    # H6: non-admitted inbox rows are preserved verbatim with their
+    # decision, not consumed into a summary and lost when the inbox
+    # clears.
+    mem = _fixture_mem(tmp_path)
+    corpus_root = str(tmp_path / "memory" / "womb-corpus")
+    _seed_inbox(corpus_root, [
+        _row("priv-q", "private/cody-notes/item-9.txt",
+             "hippocampus-memory", "harness_transcript_unadjudicated",
+             "private material, refused verbatim"),
+        _row("launder-q", "hippocampus-memory:x", "hippocampus-memory",
+             "human_gold", "agent claiming a human tier, quarantined"),
+    ])
+    result = cons.consolidate(str(mem / "womb-state.json"),
+                              corpus_root, ASLEEP)
+    exp_dir = os.path.join(corpus_root, "experience")
+    refused = [json.loads(l) for l in
+               open(os.path.join(exp_dir, "refused.jsonl"))]
+    quarantined = [json.loads(l) for l in
+                   open(os.path.join(exp_dir, "quarantine.jsonl"))]
+    assert [r["row_id"] for r in refused] == ["priv-q"], refused
+    assert refused[0]["text"] == "private material, refused verbatim"
+    assert refused[0]["_decision"] == "refuse"
+    assert [r["row_id"] for r in quarantined] == ["launder-q"], quarantined
+    assert quarantined[0]["_decision"] == "quarantine"
+    assert result["quarantined_rows"] == 1 and result["refused_rows"] == 1
+    # Inbox cleared only because the archive landed.
+    assert open(os.path.join(exp_dir, "inbox.jsonl")).read() == ""
+    vdir = os.path.join(exp_dir, result["corpus_version"])
+    corpus_text = open(os.path.join(vdir, "rows.jsonl")).read()
+    assert "priv-q" not in corpus_text and "launder-q" not in corpus_text

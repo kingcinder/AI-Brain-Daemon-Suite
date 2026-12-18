@@ -10,14 +10,16 @@
 
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 # Recall-only pathway; no new interaction, execution or event.
+if [[ $# -gt 0 && "$1" != "--recall" ]]; then echo "attention-filter.sh: unknown argument '$1'" >&2; exit 2; fi
 if [ "${1:-}" = "--recall" ]; then
     shift
     MEMBRANE="$(cd "$(dirname "$0")/../.." && pwd)/mnemonic-membrane/scripts/recall_response.py"
     mkdir -p "$WORKSPACE/run"
     exec 201>"$WORKSPACE/run/mnemonic-thalamus-recall.lock"
-    flock 201
+    flock -w "${THALAMUS_LOCK_TIMEOUT:-10}" 201 || { echo "attention-filter.sh: timed out waiting for recall lock" >&2; exit 75; }
     exec python3 "$MEMBRANE" --workspace "$WORKSPACE" thalamus "$@"
 fi
 

@@ -2,19 +2,20 @@
 # filter-pending.py — the immune system's self / non-self recognition for the
 # memory pipeline. Classifies every pending signal before summarization:
 #
-#   clean      — provenance is Juno/Dither conversation; may flow to
+#   clean      — provenance is Atlas/Dither conversation; may flow to
 #                summarize-pending automatically.
-#   review     — mixed signals; a Juno turn decides by hand.
+#   review     — mixed signals; a Atlas turn decides by hand.
 #   quarantine — instruction packets and worker boilerplate from other
 #                agents' sessions. NEVER summarized into memory and never
 #                treated as instructions. Kept on disk for audit.
 #
 # Deterministic rules only; every non-clean item carries its reasons.
 # The original pending file is never modified.
-# Juno Moneta, 2026-11-24.
-import json, os, re, sys
+# Atlas Moneta, 2026-11-24.
+import json, os, re, sys, tempfile
 
-WS = os.environ.get("WORKSPACE", os.path.expanduser("~/.juno-brain/workspace"))
+WS = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
+      or os.path.expanduser("~/workspace/harness"))
 MEM = os.path.join(WS, "memory")
 PENDING = os.path.join(MEM, "pending-memories.json")
 CLEAN_OUT = os.path.join(MEM, "pending-clean.json")
@@ -41,7 +42,11 @@ PACKET_MARKERS = [
 FIRST_PERSON = re.compile(r"\b(I|I'm|I've|my|me|Dither|you)\b")
 
 def classify(item):
+    if not isinstance(item, dict):
+        return "quarantine", ["non-object pending item (fail-closed)"]
     text = item.get("raw_text", "") or ""
+    if not isinstance(text, str):
+        return "quarantine", ["non-string raw_text (fail-closed)"]
     low = text.lower()
     reasons = []
     for pat, name in PACKET_MARKERS:
@@ -63,17 +68,36 @@ def classify(item):
         return "clean", ["conversational first/second person, no packet markers"]
     return "review", ["no packet markers, no conversational markers"]
 
+def atomic_json(path, obj):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(obj, f, indent=1); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try: os.unlink(tmp)
+        except OSError: pass
+        raise
+
 def main():
-    d = json.load(open(PENDING))
+    if not os.path.exists(PENDING):
+        print("filter-pending: %s missing — fail-closed, nothing classified" % PENDING, file=sys.stderr); return 2
+    try:
+        d = json.load(open(PENDING, encoding="utf-8"))
+    except Exception as e:
+        print("filter-pending: corrupt pending file (%s) — fail-closed" % e, file=sys.stderr); return 2
+    if not isinstance(d, dict) or not isinstance(d.get("pending", []), list):
+        print("filter-pending: malformed pending shape — fail-closed", file=sys.stderr); return 2
     items = d.get("pending", [])
     clean, review, quarantine = [], [], []
     for it in items:
         bucket, reasons = classify(it)
-        rec = dict(it)
+        rec = dict(it) if isinstance(it, dict) else {"raw": repr(it)}
         rec["filterReasons"] = reasons
         {"clean": clean, "review": review, "quarantine": quarantine}[bucket].append(rec)
-    json.dump({"created": d.get("created"), "clean": clean}, open(CLEAN_OUT, "w"), indent=1)
-    json.dump({"review": review, "quarantine": quarantine}, open(HELD_OUT, "w"), indent=1)
+    os.makedirs(MEM, exist_ok=True)
+    atomic_json(CLEAN_OUT, {"created": d.get("created"), "clean": clean})
+    atomic_json(HELD_OUT, {"review": review, "quarantine": quarantine})
     print("pending=%d clean=%d review=%d quarantine=%d" % (len(items), len(clean), len(review), len(quarantine)))
     return 0
 

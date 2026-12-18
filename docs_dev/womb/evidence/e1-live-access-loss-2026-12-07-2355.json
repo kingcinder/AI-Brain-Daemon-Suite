@@ -4,17 +4,17 @@
   "repository": "kingcinder/AI-Brain-Daemon-Suite",
   "branch": "main",
   "code_commit": "25f2a6f",
-  "method": "Approved SSH identity juno, read-only commands only",
-  "juno_identity": "uid=1000(juno) gid=1000(juno) groups=1000(juno)",
+  "method": "Approved SSH identity atlas, read-only commands only",
+  "atlas_identity": "uid=1000(atlas) gid=1000(atlas) groups=1000(atlas)",
   "observations": {
     "ssh_route": "connected",
     "workspace_state_readable": false,
-    "failure": "Permission denied traversing /home/hatch/.juno-brain",
+    "failure": "Permission denied traversing /home/hatch/.atlas-brain",
     "home_directory_mode": "drwxrws--- root:nogroup /home/hatch",
     "ledger_read": "not attempted after path traversal refusal",
     "replica_writes": false,
     "acl_changes": false,
     "alternate_identity_used": false
   },
-  "disposition": "E1 remains open. The last readable snapshot at 23:30Z reported 633 source records while the VPS, versioned remote, and both Juno mirrors were at 576; those values are stale until the approved juno path is restored and sync/reconcile can run back-to-back. No ACL or ledger changes were made."
+  "disposition": "E1 remains open. The last readable snapshot at 23:30Z reported 633 source records while the VPS, versioned remote, and both Atlas mirrors were at 576; those values are stale until the approved atlas path is restored and sync/reconcile can run back-to-back. No ACL or ledger changes were made."
 }

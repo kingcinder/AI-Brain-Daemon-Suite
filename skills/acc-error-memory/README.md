@@ -24,7 +24,7 @@ cd ~/.openclaw/workspace/skills/acc-error-memory
 ## How It Works
 
 1. **Preprocessing** — Extracts user+assistant exchanges from transcripts
-2. **Analysis** — Juno detects corrections, frustration, confusion
+2. **Analysis** — Atlas detects corrections, frustration, confusion
 3. **Logging** — Errors logged with pattern names
 4. **Tracking** — Patterns escalate with repetition
 

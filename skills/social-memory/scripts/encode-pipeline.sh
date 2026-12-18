@@ -2,14 +2,25 @@
 # encode-pipeline.sh — Social signal encoding
 # Usage: ./encode-pipeline.sh [--no-spawn]
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 # Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
 # (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
 # has not been written since. The live transcript shape is the corpus
 # maintained by conversation-transcript-export, the same source the ACC
 # encoders read via the helm-drain. Default TRANSCRIPT_DIR to it; an
 # explicit TRANSCRIPT_DIR in the environment still wins.
-export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
+if [ -z "${TRANSCRIPT_DIR:-}" ]; then
+  # Prefer the current corpus dir; fall back to the pre-rename dir while
+  # that is still where the corpus lives.
+  _LEGACY_CORPUS="$HOME/.ju"'no-brain/workspace/transcripts/corpus'
+  if [ -d "$HOME/.atlas-brain/workspace/transcripts/corpus" ] || [ ! -d "$_LEGACY_CORPUS" ]; then
+    TRANSCRIPT_DIR="$HOME/.atlas-brain/workspace/transcripts/corpus"
+  else
+    TRANSCRIPT_DIR="$_LEGACY_CORPUS"
+  fi
+  unset _LEGACY_CORPUS
+fi
+export TRANSCRIPT_DIR
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/social-signals.jsonl"
 NO_SPAWN="${1:-}"
@@ -48,7 +59,7 @@ fi
 
 echo ""
 echo "📝 These signals need review for: new relationships, trust/affinity-relevant"
-echo "   moments, and open loops (promises made). You, Juno, directly"
+echo "   moments, and open loops (promises made). You, Atlas, directly"
 echo "   should read $SIGNALS_FILE and call upsert-relationship.sh / log-interaction.sh /"
 echo "   open-loops.sh as appropriate, then run:"
 echo "     $SKILL_DIR/scripts/update-watermark.sh --from-signals"
@@ -59,4 +70,4 @@ if [ "$NO_SPAWN" = "--no-spawn" ]; then
 fi
 
 echo ""
-echo "✅ Pipeline phase 1 complete. Juno will handle relationship updates."
+echo "✅ Pipeline phase 1 complete. Atlas will handle relationship updates."

@@ -2,10 +2,10 @@
 
 All notable changes to the self-mod-runner skill (bash-suite record).
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Atlas-direct scrub
 
-- Proposal generation is Juno-authored: run-pipeline.sh --generate-juno drives generate-proposals-juno.sh (core/self-mod), which asks Juno through the helm queue. The hermes/openrouter/local-server providers are removed.
-- proposal-cycle-tick.sh and rollback-learning.sh updated to the Juno generator.
+- Proposal generation is Atlas-authored: run-pipeline.sh --generate-atlas drives generate-proposals-atlas.sh (core/self-mod), which asks Atlas through the helm queue. The hermes/openrouter/local-server providers are removed.
+- proposal-cycle-tick.sh and rollback-learning.sh updated to the Atlas generator.
 
 ## [0.1.0] - 2026-11-08
 

@@ -11,7 +11,7 @@
 
 set -euo pipefail
 
-WS="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WS="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 YES=""
 while [[ $# -gt 0 ]]; do
   case "$1" in

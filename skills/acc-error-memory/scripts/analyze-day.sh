@@ -4,7 +4,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 STATE_FILE="$WORKSPACE/memory/acc-state.json"
 TRANSCRIPTS_DIR="$HOME/.openclaw/sessions"
 

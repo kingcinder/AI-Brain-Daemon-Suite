@@ -5,20 +5,20 @@
 # repair only what is missing/inactive, verify, log one terse line.
 #
 # The VM's /etc layer is wiped on every replacement (~2h); home persists.
-# Canonical units: ~/.juno-brain/systemd/. bc is bundled under
-# ~/.juno-brain/pkg-root/usr/bin (extracted once with dpkg -x from the
+# Canonical units: ~/.atlas-brain/systemd/. bc is bundled under
+# ~/.atlas-brain/pkg-root/usr/bin (extracted once with dpkg -x from the
 # cached .deb) and the units' PATH points there first, so no dpkg -i
 # is needed after a replacement; dpkg remains only as a fallback below.
 #
 # Exit: 0 = healthy or repaired-and-verified. Non-zero = verification
 # still failing after repair. Consecutive-failure count is kept in
-# ~/.juno-brain/logs/helm-keepalive.failcount for the cron's 3-strike
+# ~/.atlas-brain/logs/helm-keepalive.failcount for the cron's 3-strike
 # reporting rule.
 
 set -u
 
-JB="${JB_HOME:-$HOME/.juno-brain}"
-[ -d "$JB" ] || JB="/home/hatch/.juno-brain"
+JB="${JB_HOME:-$HOME/.atlas-brain}"
+[ -d "$JB" ] || JB="/home/hatch/.atlas-brain"
 CANON="$JB/systemd"
 INSTALLED="/etc/systemd/system"
 LOGDIR="$JB/logs"
@@ -213,12 +213,12 @@ PYEOF
 
 
 # --- herdr endpoint (added 2026-12-04) ---------------------------------------
-# The Herdr SSH endpoint (juno account + loopback sshd) lives in /etc and
+# The Herdr SSH endpoint (atlas account + loopback sshd) lives in /etc and
 # the package layer, which a VM replacement wipes; the tunnel unit alone
 # cannot restore it. When any cheap probe fails, run the home-resident
-# reinstall script (idempotent; assets in ~/.juno-brain/herdr/).
-if ! id juno >/dev/null 2>&1 || ! dpkg -s openssh-server >/dev/null 2>&1 \
-   || [ ! -f /home/juno/.ssh/authorized_keys ] \
+# reinstall script (idempotent; assets in ~/.atlas-brain/herdr/).
+if ! id atlas >/dev/null 2>&1 || ! dpkg -s openssh-server >/dev/null 2>&1 \
+   || [ ! -f /home/atlas/.ssh/authorized_keys ] \
    || ! ss -tln 2>/dev/null | grep -q '127.0.0.1:22 '; then
     if [ -x "$JB/bin/herdr-reinstall.sh" ]; then
         if "$JB/bin/herdr-reinstall.sh" >/dev/null 2>&1; then
@@ -229,23 +229,23 @@ if ! id juno >/dev/null 2>&1 || ! dpkg -s openssh-server >/dev/null 2>&1 \
     fi
 fi
 
-# --- approved Juno read-path ACL ----------------------------------------------
+# --- approved Atlas read-path ACL ----------------------------------------------
 # VM replacement can recreate /home/hatch and drop its named traverse ACL while
 # leaving workspace file ACLs intact. Restore only traverse on the two ancestors;
-# never widen the workspace read-only grant. Verify the exact state file as Juno.
-juno_access_problem=""
-if [ -x "$JB/bin/juno-home-traverse-guard.sh" ]; then
-    if access_result="$(JB_ROOT="$JB" "$JB/bin/juno-home-traverse-guard.sh" 2>&1)"; then
+# never widen the workspace read-only grant. Verify the exact state file as Atlas.
+atlas_access_problem=""
+if [ -x "$JB/bin/atlas-home-traverse-guard.sh" ]; then
+    if access_result="$(JB_ROOT="$JB" "$JB/bin/atlas-home-traverse-guard.sh" 2>&1)"; then
         case "$access_result" in
-            restored-traverse-only:*) repairs="$repairs juno-acl-restored" ;;
+            restored-traverse-only:*) repairs="$repairs atlas-acl-restored" ;;
         esac
     else
-        juno_access_problem="$access_result"
-        echo "$(ts) helm-keepalive: Juno read-path repair failed:$juno_access_problem" >> "$LOG"
+        atlas_access_problem="$access_result"
+        echo "$(ts) helm-keepalive: Atlas read-path repair failed:$atlas_access_problem" >> "$LOG"
     fi
 else
-    juno_access_problem="juno-home-traverse-guard-missing"
-    echo "$(ts) helm-keepalive: Juno read-path repair failed:$juno_access_problem" >> "$LOG"
+    atlas_access_problem="atlas-home-traverse-guard-missing"
+    echo "$(ts) helm-keepalive: Atlas read-path repair failed:$atlas_access_problem" >> "$LOG"
 fi
 
 # --- services ---------------------------------------------------------------
@@ -263,14 +263,14 @@ systemctl is-active --quiet helm-keeper.service || fail="$fail helm-keeper-inact
 systemctl is-active --quiet aibrain-dashboard.service        || fail="$fail aibrain-dashboard-inactive"
 systemctl is-active --quiet aibrain-dashboard-tunnel.service || fail="$fail aibrain-dashboard-tunnel-inactive"
 systemctl is-active --quiet aibrain-herdr-tunnel.service || fail="$fail herdr-tunnel-inactive"
-id juno >/dev/null 2>&1 || fail="$fail herdr-juno-user-missing"
+id atlas >/dev/null 2>&1 || fail="$fail herdr-atlas-user-missing"
 ss -tln 2>/dev/null | grep -q '127.0.0.1:22 ' || fail="$fail herdr-sshd-down"
 for u in $UNITS; do
     cmp -s "$CANON/$u" "$INSTALLED/$u" || fail="$fail unit-drift:$u"
     systemctl is-enabled --quiet "$u" 2>/dev/null || fail="$fail not-enabled:$u"
 done
 bc_ok || fail="$fail bc-missing"
-[ -z "$juno_access_problem" ] || fail="$fail juno-workspace-read-path"
+[ -z "$atlas_access_problem" ] || fail="$fail atlas-workspace-read-path"
 
 if [ -z "$fail" ]; then
     echo 0 > "$FAILCOUNT_FILE"

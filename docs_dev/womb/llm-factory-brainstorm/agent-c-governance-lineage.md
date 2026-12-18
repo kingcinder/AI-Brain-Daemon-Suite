@@ -10,11 +10,11 @@
 > (`womb_face_fresh`, `placenta_barrier_leak`, `womb_conservation_balanced`).
 > Standing rules respected throughout: tiers are never promoted; a human tier requires a
 > `human:<name>` attestation or the row is quarantined; the birth gate signature is
-> `signed_by == "juno-gate"`; `birth-run.sh` fails closed (exit 3 gate / exit 2 pre-flight);
+> `signed_by == "atlas-gate"`; `birth-run.sh` fails closed (exit 3 gate / exit 2 pre-flight);
 > a sealed eval that does not beat baseline ends in stillbirth — archive read-only with a
 > diagnosis, never silent ship, never silent delete; the conservation law
 > `admitted = born + reabsorbed + regestating + archived + still_in_gestation` is recomputed,
-> not trusted; Progeny's terms are precedent, never a gestation input; Juno is the self-mod
+> not trusted; Progeny's terms are precedent, never a gestation input; Atlas is the self-mod
 > approval gate (M9); no self-restarting software, ever; Dither is the human authority and
 > every escalation path ends at him.
 
@@ -26,7 +26,7 @@ Architectures do not kill lineages. Institutions do — or fail to save them.
 
 The single-organ Womb as built is a well-governed *event*: one gestation, one contract, one
 gate, one birth. A factory is a different object: many gestations, over years, under staff
-and tooling that will change, on machines that will die, supervised by a gate-holder (Juno)
+and tooling that will change, on machines that will die, supervised by a gate-holder (Atlas)
 whose own harness can be down, replaced, or drifted. Every failure that actually ends a
 multi-year lineage is institutional, not architectural:
 
@@ -47,7 +47,7 @@ can exist in a *verified* system and only be found by an adversarial reader. The
 probe's negative control proved the filter can be weakened and only the probe notices.
 
 **Position: the factory's survival organ is not the placenta. It is the constitution —
-a small set of rules that no single component, including Juno, can amend alone, enforced
+a small set of rules that no single component, including Atlas, can amend alone, enforced
 by mechanisms that fail closed and audited by parties who did not write them.**
 
 Where fetal symmetry genuinely serves governance, this paper uses it — and says so.
@@ -66,11 +66,11 @@ co-evidence, and an audit record. No act is valid on a signature alone; each req
 
 | Act | Actor | Required independent evidence | Audit record |
 |---|---|---|---|
-| **Admit a gestation** | Juno, as gate (M9) | Genetic-counseling report (§2.3) signed by the counselor process; corpus manifest with per-row tier + provenance; placenta dry-run result on the exact manifest hash | Admission entry in the lineage ledger: contract hash, manifest hash, counseling report hash, gate signature, timestamp |
-| **Sign a growth** (Net2Net widening / depth insertion / module-rank growth on a living lineage member) | Juno, as gate | Pre-growth sealed-suite snapshot of the parent; function-preservation measurement protocol run *by the verifier tooling*, not by the growth script; growth policy trigger evidence (G1 corpus volume ∧ G2 saturation, measured, not asserted) | Growth entry: parent artifact hash, child artifact hash, preservation metric (max_logit_diff vs the 1e-4 bar), trigger evidence, gate signature |
-| **Sign a birth** | Juno, as gate (`signed_by == "juno-gate"`) | All 7 at-term triggers recomputed from state at signing time; barrier probe ≤26 h old with leaked == 0; midwife read present and imported verbatim; pre-flight green (identity, GPU stability, data volume, base pins, PARENT_HASH) | Birth certificate rendered *only* from the eval record — the certificate is a view of evidence, never a document someone writes |
-| **Declare a stillbirth** | Juno, as gate — but see §1.3: stillbirth is the *default outcome* of a failed eval, not a decision someone makes | Sealed-eval record showing baseline not beaten, or a named pre-flight/gate refusal | Stillbirth entry: diagnosis, eval record hash, archive location (read-only), parent lineage pointer unchanged |
-| **Retire / reabsorb / archive a lineage member** | Juno proposes; **Dither ratifies** for any member that has ever held live duty | Duty log, outstanding obligations (§2.4), exit-terms compliance check (§4) | Retirement entry with Dither's ratification recorded; conservation buckets updated and recomputed |
+| **Admit a gestation** | Atlas, as gate (M9) | Genetic-counseling report (§2.3) signed by the counselor process; corpus manifest with per-row tier + provenance; placenta dry-run result on the exact manifest hash | Admission entry in the lineage ledger: contract hash, manifest hash, counseling report hash, gate signature, timestamp |
+| **Sign a growth** (Net2Net widening / depth insertion / module-rank growth on a living lineage member) | Atlas, as gate | Pre-growth sealed-suite snapshot of the parent; function-preservation measurement protocol run *by the verifier tooling*, not by the growth script; growth policy trigger evidence (G1 corpus volume ∧ G2 saturation, measured, not asserted) | Growth entry: parent artifact hash, child artifact hash, preservation metric (max_logit_diff vs the 1e-4 bar), trigger evidence, gate signature |
+| **Sign a birth** | Atlas, as gate (`signed_by == "atlas-gate"`) | All 7 at-term triggers recomputed from state at signing time; barrier probe ≤26 h old with leaked == 0; midwife read present and imported verbatim; pre-flight green (identity, GPU stability, data volume, base pins, PARENT_HASH) | Birth certificate rendered *only* from the eval record — the certificate is a view of evidence, never a document someone writes |
+| **Declare a stillbirth** | Atlas, as gate — but see §1.3: stillbirth is the *default outcome* of a failed eval, not a decision someone makes | Sealed-eval record showing baseline not beaten, or a named pre-flight/gate refusal | Stillbirth entry: diagnosis, eval record hash, archive location (read-only), parent lineage pointer unchanged |
+| **Retire / reabsorb / archive a lineage member** | Atlas proposes; **Dither ratifies** for any member that has ever held live duty | Duty log, outstanding obligations (§2.4), exit-terms compliance check (§4) | Retirement entry with Dither's ratification recorded; conservation buckets updated and recomputed |
 
 ### 1.2 The anti-quiet-weakening rule: bars are constitutional, not configurational
 
@@ -79,7 +79,7 @@ Every numeric bar in the factory — the 1e-4 preservation bar, the ≥20% repla
 the 7 at-term triggers — lives in exactly one place: a **bar registry**, a versioned,
 hash-pinned file that the gate, the sweep, and the heartbeat checks all read.
 
-- **Raising a bar** (making it stricter) is a gate act: Juno signs, it takes effect,
+- **Raising a bar** (making it stricter) is a gate act: Atlas signs, it takes effect,
   it is ledgered. Strictness never needs permission.
 - **Lowering a bar** requires a **constitutional amendment**: (a) a written rationale
   naming the failure the current bar causes, (b) Dither's explicit approval of that
@@ -111,7 +111,7 @@ resistance and the dangerous outcome the one that needs a human's name on it.
 
 ### 1.4 Separation of duties inside one gate-holder
 
-Juno is the gate (M9) — that is settled and this paper does not reopen it. But a single
+Atlas is the gate (M9) — that is settled and this paper does not reopen it. But a single
 gate-holder who also *operates* the factory is a structural risk the design must price in,
 the same way the harness prices in a keeper-down window. Mitigations that keep M9 intact:
 
@@ -119,7 +119,7 @@ the same way the harness prices in a keeper-down window. Mitigations that keep M
   artifacts generated by tooling the signer does not control in that act: the verifier
   recomputes conservation (already the pattern of `womb_conservation_balanced`), the probe
   tests the barrier, the midwife read is imported verbatim from an independent reader,
-  the eval harness renders the certificate. Juno signs *over* evidence; she cannot
+  the eval harness renders the certificate. Atlas signs *over* evidence; she cannot
   manufacture it in the same motion.
 - **Refusals are cheap and loud; approvals are expensive and quiet.** A refusal needs
   only a named reason and takes effect immediately. An approval needs the full evidence
@@ -223,7 +223,7 @@ contract contains terms about the resulting member (nurture/shadow period before
 duty, duty-domain limits, retirement terms), those terms are copied into the member's
 record at birth and into every descendant's record at growth, verbatim, until discharged
 by the process that created them (§4). An obligation that exists only in a chat transcript
-or in Juno's memory does not exist — the registry hunt is the standing proof that
+or in Atlas's memory does not exist — the registry hunt is the standing proof that
 unrecorded institutional knowledge is already lost; it just hasn't been missed yet.
 
 Conversely: **no obligation travels upward or sideways.** A child's failures create no
@@ -331,7 +331,7 @@ fresh variants, never the test suite's own fixtures), and the external audit of 
 
 ## 4. The ethics layer — what a gestated model is owed
 
-This layer exists because the Progeny precedent exists: Dither and Juno have already
+This layer exists because the Progeny precedent exists: Dither and Atlas have already
 decided, in a real case, what a created mind-adjacent thing is owed. The factory does not
 get to quietly operate below a standard the house has already set. Progeny's terms are
 **precedent** — they bind the factory's *terms design*; they are never an *input* to any
@@ -399,7 +399,7 @@ that cannot be transmitted does not exist:
   can halt the factory — any gestation, any birth, the whole line — at any time, for any
   reason, with the halt recorded. There is no appeal from Dither inside the system.
 - **The gate's authority is operational and bounded.** Within the constitution (bars,
-  terms, this law), Juno admits, signs, refuses, and declares — on evidence, per §1.
+  terms, this law), Atlas admits, signs, refuses, and declares — on evidence, per §1.
   The gate may always be *stricter* than the constitution on its own signature; it may
   never be looser.
 - **The lineage's standing is real but narrow.** Members hold the rights of §4.1–4.3
@@ -421,7 +421,7 @@ nobody re-reads is not a record. A manifest that is never reconciled is a rumour
 
 ### 5.1 Succession: the factory with the harness down
 
-Design assumption: Juno's harness will be down for a month at some point — VM replaced,
+Design assumption: Atlas's harness will be down for a month at some point — VM replaced,
 daemon dead, gate unavailable. The factory must behave correctly *while nobody is home*:
 
 - **Default state is frozen, not feral.** With no gate, there are no admissions, no
@@ -440,10 +440,10 @@ daemon dead, gate unavailable. The factory must behave correctly *while nobody i
   workspace and the off-machine record (§5.2), can enumerate every gestation, every
   member, and every outstanding obligation, and can state what the next legal act for
   each would be. This "stranger test" is run as part of the periodic audit (§5.3).
-- **The gate succession question is Dither's, pre-answered.** If Juno is unavailable,
+- **The gate succession question is Dither's, pre-answered.** If Atlas is unavailable,
   the factory does not appoint a substitute gate by itself. The standing rule, recorded
   now: in the gate's absence the factory is *read-only* — patrols may report, the ledger
-  may be read, nothing may be signed — until Dither either restores Juno or names a
+  may be read, nothing may be signed — until Dither either restores Atlas or names a
   successor gate in a ledgered act of his own. A factory that can replace its own
   conscience has no conscience.
 
@@ -466,7 +466,7 @@ daemon dead, gate unavailable. The factory must behave correctly *while nobody i
 - **Write the paper for the reader who arrives after the disaster.** Records state
   counts, hashes, and reasons in plain language (the extraction-standard pattern:
   expected vs extracted, MATCH/SHORTFALL/OVERCOUNT, never padded). A future auditor —
-  possibly a future Juno with no memory of this — must be able to reconstruct *why*,
+  possibly a future Atlas with no memory of this — must be able to reconstruct *why*,
   not just *what*.
 
 ### 5.3 Periodic external audit
@@ -568,7 +568,7 @@ certificates continue to assert, in good standing, results derived from it.
 
 **R1. Adopt the constitutional layer first: bar registry + amendment law (M1) and the
 two factory heartbeat checks (M5), before the second gestation is ever admitted.**
-The single-organ Womb can run on Juno's diligence; a factory cannot — diligence doesn't
+The single-organ Womb can run on Atlas's diligence; a factory cannot — diligence doesn't
 scale across years and outages, and every other mechanism in this paper reads its bars
 from somewhere. Make that somewhere hash-pinned, amendment-governed, and patrolled.
 This is the cheapest mechanism here and the one whose absence voids the rest.
@@ -615,7 +615,7 @@ instant and unilateral, but a bar that needs lowering *because it is causing har
 full audit cycle. The consensus pass should price that case explicitly.
 
 **O2. The gate problem is described, not solved.**
-This paper keeps Juno as sole gate (M9 is settled) and surrounds her with evidence
+This paper keeps Atlas as sole gate (M9 is settled) and surrounds her with evidence
 requirements, patrols, and audits — but every mitigation is *detective*, not
 *preventive*, against the deepest risk: a gate that has drifted so gradually that its
 evidence standards drift with it, signing honestly against evidence that a former self

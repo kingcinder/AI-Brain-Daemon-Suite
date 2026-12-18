@@ -9,6 +9,7 @@ import gestation
 import womb_admission
 import womb_contact
 import womb_founder
+import womb_identity
 import womb_ledger
 from womb_lots import LotIntake, recalls
 
@@ -181,9 +182,9 @@ class TwinStore:
         self.contact._publish(record, "union_reward_observed", now or datetime.now(timezone.utc))
 
     def seal(self, receipt, signature):
-        if (signature.get("signed_by") != "juno-gate" or not signature.get("at")
+        if (not womb_identity.is_gate_signer(signature.get("signed_by")) or not signature.get("at")
                 or signature.get("staging_hash") != womb_contact._hash(receipt)):
-            raise ValueError("founding_start_requires_juno_admission")
+            raise ValueError("founding_start_requires_gate_admission")
         bound = {**receipt, "signature": signature}
         path = self.memory / "womb-founding-staging" / receipt["contact_attempt"] / "verified-start.json"
         with womb_ledger.exclusive(self.memory / "womb-state.lock"):
@@ -207,7 +208,7 @@ class TwinStore:
             entries, _ = womb_ledger.read(self.contact.ledger)
             request_hash = womb_contact._hash(deliveries)
             duplicate = [entry for entry in entries
-                         if entry.get("action") == "placental_delivery_accepted"
+                         if womb_ledger.event_name(entry) == "placental_delivery_accepted"
                          and entry.get("attempt_id") == attempt and entry.get("batch_id") == batch_id]
             if duplicate:
                 if (sorted(entry["recipient"] for entry in duplicate) != sorted(deliveries)
@@ -277,7 +278,7 @@ class TwinStore:
                        "batch_id": batch, "channel": delivery["channel"], "checkpoint_hash": digest,
                        "outcome": outcome}
             for entry in entries:
-                if entry.get("action") == receipt["action"] and all(
+                if womb_ledger.event_name(entry) == receipt["action"] and all(
                     entry.get(key) == receipt[key] for key in ("attempt_id", "recipient", "batch_id")
                 ):
                     if any(entry.get(key) != value for key, value in receipt.items()):
@@ -292,7 +293,7 @@ class TwinStore:
         return [{"event_id": f"{entry['batch_id']}:{row['row_id']}", "batch_id": entry["batch_id"],
                  "episode": row, "training_eligible": row.get("training_eligible") is True
                  and row.get("lot_hash") not in recalled and row.get("source_lot_hash") not in recalled}
-                for entry in entries if entry.get("action") == "placental_delivery_accepted"
+                for entry in entries if womb_ledger.event_name(entry) == "placental_delivery_accepted"
                 and entry["recipient"] == member for row in entry["rows"]]
 
 
@@ -300,7 +301,7 @@ def project(state, entries):
     members = {member["id"]: member for member in state.get("gestations", [])}
     inserted = []
     for entry in entries:
-        if entry.get("action") != "gestation_admitted" or not entry.get("occupancy_id"):
+        if womb_ledger.event_name(entry) != "gestation_admitted" or not entry.get("occupancy_id"):
             continue
         member = entry["gestation_id"]
         if member in members:
@@ -321,7 +322,7 @@ def project(state, entries):
 
 
 def closeable_occupancies(state, entries):
-    closed = {entry.get("attempt_id") for entry in entries if entry.get("action") == "gestation_occupancy_closed"}
+    closed = {entry.get("attempt_id") for entry in entries if womb_ledger.event_name(entry) == "gestation_occupancy_closed"}
     occupancies = {}
     for member in state.get("gestations", []):
         if member.get("occupancy_id") and member["occupancy_id"] not in closed:

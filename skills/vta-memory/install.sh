@@ -4,7 +4,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SKILL_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "⭐ Installing vta-memory..."
@@ -114,7 +114,7 @@ echo ""
 echo "┌────────────────────────────────────────────────────────┐"
 echo "│  ⭐ View your agent's DRIVE in the Brain Dashboard     │"
 echo "│                                                        │"
-echo "│  open ~/.openclaw/workspace/brain-dashboard.html       │"
+echo "│  open ~/workspace/harness/brain-dashboard.html       │"
 echo "└────────────────────────────────────────────────────────┘"
 echo ""
 echo "Done! ⭐"

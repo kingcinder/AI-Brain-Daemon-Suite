@@ -5,7 +5,7 @@ metadata:
   openclaw:
     emoji: "🌊"
     version: "1.0.0"
-    author: "Juno (Gated-Ingress Refactor, Amendment 3)"
+    author: "Atlas (Gated-Ingress Refactor, Amendment 3)"
     requires:
       os: ["linux"]
       bins: ["jq", "python3"]

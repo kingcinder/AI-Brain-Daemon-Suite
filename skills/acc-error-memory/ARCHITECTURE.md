@@ -17,17 +17,17 @@ state files from the scripts' actual references, and scheduling from
 | Component | Purpose |
 |---|---|
 | `scripts/analyze-day.sh` | ACC: Analyze yesterday's transcript for errors Called by daily cron job |
-| `scripts/calibrate-patterns.sh` | ACC Pattern Calibration — Self-improving regex system Samples exchanges, asks Juno, compares against regex coverage. |
+| `scripts/calibrate-patterns.sh` | ACC Pattern Calibration — Self-improving regex system Samples exchanges, asks Atlas, compares against regex coverage. |
 | `scripts/encode-pipeline.sh` | ACC Encode Pipeline — Preprocess exchanges for error analysis Run this before the cron agent analyzes errors |
 | `scripts/generate-dashboard.sh` | Generate unified Brain Dashboard (all 7 modules) All generate-dashboard.sh scripts in the suite are identical except for |
 | `scripts/get-lessons.sh` | ACC: Retrieve lessons learned from resolved patterns Use this to check what worked before making decisions in similar contexts |
-| `scripts/juno-screen.sh` | ACC Juno Screening — Juno confirms whether regex-filtered candidates are real errors (via juno-ask.sh) |
+| `scripts/atlas-screen.sh` | ACC Atlas Screening — Atlas confirms whether regex-filtered candidates are real errors (via atlas-ask.sh) |
 | `scripts/load-state.sh` | ACC: Load state at session start Shows current error patterns and lessons learned |
 | `scripts/log-error.sh` | ACC: Log an error pattern |
 | `scripts/log-event.sh` | Append a structured event to brain-events.jsonl Example: ./scripts/log-event.sh analysis errors_found=2 patterns_active=3 |
-| `scripts/prefilter-exchanges.sh` | ACC Pre-filter — Cost optimization for error analysis pipeline Filters exchanges to only those containing error signals before Juno screening |
+| `scripts/prefilter-exchanges.sh` | ACC Pre-filter — Cost optimization for error analysis pipeline Filters exchanges to only those containing error signals before Atlas screening |
 | `scripts/preprocess-errors.sh` | Preprocess session transcripts to extract user+assistant exchanges for ACC analysis Finds pairs where user might be correcting/frustrated with the assistant |
-| `scripts/quick-check.sh` | ACC Quick Check — Lightweight real-time error signal detection Runs inline during conversation (no Juno ask, pure pattern matching) |
+| `scripts/quick-check.sh` | ACC Quick Check — Lightweight real-time error signal detection Runs inline during conversation (no Atlas ask, pure pattern matching) |
 | `scripts/resolve-check.sh` | ACC: Check for patterns that should be resolved (30+ days without occurrence) Run as part of daily analysis |
 | `scripts/sync-state-to-md.sh` | Deprecated wrapper; delegates to sync-state.sh sync-state.sh is the canonical implementation. |
 | `scripts/sync-state.sh` | ACC: Generate ACC_STATE.md from acc-state.json Creates human-readable state for context injection |

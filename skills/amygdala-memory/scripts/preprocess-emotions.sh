@@ -8,7 +8,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 AGENT_ID="${AGENT_ID:-main}"
 TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.openclaw/agents/$AGENT_ID/sessions}"
 OUTPUT="$WORKSPACE/memory/emotional-signals.jsonl"
@@ -39,15 +39,16 @@ echo "Mode: $([ "$FULL_MODE" = true ] && echo 'FULL' || echo 'incremental')"
 echo "Watermark: ${WATERMARK:-'(none)'}"
 
 # Use Python for extraction - focus on emotionally-relevant content
-python3 -c "
+SESSION_FILE="$SESSION_FILE" OUTPUT="$OUTPUT" WATERMARK="$WATERMARK" FULL_MODE="$FULL_MODE" python3 -c "
 import sys
 import json
+import os
 import re
 
-session_file = '$SESSION_FILE'
-output_file = '$OUTPUT'
-watermark = '$WATERMARK' if '$WATERMARK' else None
-full_mode = '$FULL_MODE' == 'true'
+session_file = os.environ['SESSION_FILE']
+output_file = os.environ['OUTPUT']
+watermark = os.environ.get('WATERMARK') or None
+full_mode = os.environ.get('FULL_MODE') == 'true'
 
 signals = []
 found_watermark = False if watermark else True

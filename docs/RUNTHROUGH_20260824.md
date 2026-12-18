@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** `cd ~/.hermes/workspace` is a dead path (actual tree `~/workspace/harness`); '277 skill files deployed (matches repo)' is stale; cited `skills/{anterior-cingulate,prefrontal-cortex}-memory/scripts/llm-call.sh` do not exist; suite commit `d4e3f60` is unverifiable in this clone. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Full Live Run-Through — 2026-08-24
 
 **Date:** 2026-08-24 03:30–03:45 UTC (2026-08-23 20:30–20:45 PDT)  

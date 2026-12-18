@@ -10,7 +10,7 @@ This file preserves source bytes from the pre-ROCm plan revision 9f8f51b^ and th
   torch-directml 0.2.5, with `torch_directml.device(1)`. Preserve its
   envelope and S1 evidence as stack-bound history and frozen fallback;
   none transfers to ROCm. The fallback receives no maintenance and is
-  invoked only if ROCm fails qualification or is lost, and only at Juno's
+  invoked only if ROCm fails qualification or is lost, and only at Atlas's
   or Dither's direction.
 - DirectML-era method findings remain historical: Unsloth used a CPU-only
   toolchain environment; PEFT/LoRA backward suspended the device; HF
@@ -158,7 +158,7 @@ dead. The womb round, on its existing cadence, observes the progress
 record: a run whose progress record has not advanced and whose process is
 gone is ledgered `training_run_died` with its last verified block — a
 report, not a resurrection. Resumption is a **new explicit dispatch**
-(by the round under policy, or by Juno) from the last verified
+(by the round under policy, or by Atlas) from the last verified
 checkpoint, and a resume produces a child-in-progress — it never writes
 to a certified parent (§7.1).
 

@@ -5,24 +5,24 @@
   "branch": "main",
   "audit_identity": {
     "host": "htch-runtime",
-    "username": "juno",
+    "username": "atlas",
     "uid": 1000,
     "workspace_write_access": false
   },
   "shim": {
-    "path": "/home/juno/.local/bin/openclaw",
+    "path": "/home/atlas/.local/bin/openclaw",
     "present": true,
     "executable": true,
-    "home": "/home/juno"
+    "home": "/home/atlas"
   },
   "check": {
-    "command": "/home/hatch/.juno-brain/workspace/brain-daemon.sh --check",
+    "command": "/home/hatch/.atlas-brain/workspace/brain-daemon.sh --check",
     "shell": "bash",
-    "path_scope": "default system PATH without /home/juno/.local/bin",
+    "path_scope": "default system PATH without /home/atlas/.local/bin",
     "result": "passed",
     "exit_code": 0,
     "job_rows_passed": 30,
-    "shim_resolution": "/home/juno/.local/bin/openclaw"
+    "shim_resolution": "/home/atlas/.local/bin/openclaw"
   },
   "runtime": {
     "daemon_pid": 4923,

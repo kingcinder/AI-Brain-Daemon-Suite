@@ -1,4 +1,6 @@
-# Juno link indicator — data-plane fix (2026-11-27)
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Nov-27 change log against the retired Atlas deployment; paths/approver therein are historical. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
+# Atlas link indicator — data-plane fix (2026-11-27)
 
 Dither's order: the dashboard's link indicator must not sit green while the
 path is dead — "it should not just be green all the fucking time."
@@ -11,14 +13,14 @@ There was no dedicated link fragment. A full search of
 tailscale/link indicator at all in the brain dashboard: the only
 status lights were the header avatar dot (static accent color) and the
 status bar's heartbeat dot (daemon lastBeat age). The "working properly"
-signal Dither saw for the Juno link was Tailscale control-plane state
+signal Dither saw for the Atlas link was Tailscale control-plane state
 (peer enrolled/connected, "active; relay nyc") — registration with the
 coordination server, which stays green while `tailscale ping` times out
 and TCP connects die in ~84 ms.
 
 ## The fix
 
-**File changed:** `~/.juno-brain/workspace/core/dashboard/dashboard-builder.sh`
+**File changed:** `~/.atlas-brain/workspace/core/dashboard/dashboard-builder.sh`
 (the single canonical builder; every per-skill `dashboard-builder.sh` is a
 thin wrapper exec'ing this file — the one stale full copy,
 heartbeat-memory's, is not used by the serve/regenerate path and was left
@@ -27,7 +29,7 @@ untouched). Backup of the pre-change builder: `/tmp/dashboard-builder.sh.bak-202
 **Before:** no link indicator in the status bar; nothing on the page
 reported the codypc data plane at all.
 
-**After:** a new status-bar item, `statusLink` ("🔗 Juno link …"), baked
+**After:** a new status-bar item, `statusLink` ("🔗 Atlas link …"), baked
 at build time from a **cached probe artifact only**:
 
 - **Probe artifact:** `~/workspace/memory-backups/heartbeat-check-latest.json`
@@ -37,7 +39,7 @@ at build time from a **cached probe artifact only**:
   REAL_PC identity guard (hostname `a1` + Ryzen 7 3700X + nvr-emulator
   dir), `curl` to codypc's own `127.0.0.1:18123` returns HTTP 200.
 - The builder never probes and never SSHes; it reads the artifact and its
-  `ran_at` timestamp. `JUNO_LINK_PROBE_FILE` env override exists solely
+  `ran_at` timestamp. `ATLAS_LINK_PROBE_FILE` env override exists solely
   so fixtures can be pointed at the builder in scratch builds.
 - **Rendering contract:** fresh (≤35 min) pass → `UP`, dot `alive`
   (green); fresh fail → `DOWN`, dot `down` (red); probe older than
@@ -56,10 +58,10 @@ built to `/tmp` outputs, live tunnel untouched:
 
 | Build | Artifact | Rendered |
 |---|---|---|
-| live | real, ran 13:17, pass | `🔗 Juno link UP · probe 13:17`, dot alive |
-| scratch | fresh (13:17), fail | `🔗 Juno link DOWN · probe 13:17`, dot down |
-| scratch | stale pass (10:17, 3 h old) | `🔗 Juno link unknown — last probe 10:17`, dot stale |
-| scratch | artifact missing | `🔗 Juno link unknown — last probe --:--`, dot stale |
+| live | real, ran 13:17, pass | `🔗 Atlas link UP · probe 13:17`, dot alive |
+| scratch | fresh (13:17), fail | `🔗 Atlas link DOWN · probe 13:17`, dot down |
+| scratch | stale pass (10:17, 3 h old) | `🔗 Atlas link unknown — last probe 10:17`, dot stale |
+| scratch | artifact missing | `🔗 Atlas link unknown — last probe --:--`, dot stale |
 
 Fixture testing caught one real defect before it shipped: my first
 fixtures were mislabeled (UTC clock stamped "PST"), which exposed that a

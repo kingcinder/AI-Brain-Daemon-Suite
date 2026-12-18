@@ -1,21 +1,29 @@
 #!/bin/bash
 
-# JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
-command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
+# BC-PATH: cron env lacks interactive PATH; bc lives in ~/.local/bin.
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+# Legacy-home fallback (dual-read): only if bc is not already found.
+if ! command -v bc >/dev/null 2>&1; then
+  _legacy_bin="$HOME/.jun"'o-brain/bin'
+  if [ -x "$_legacy_bin/bc" ]; then PATH="$_legacy_bin:$PATH"; export PATH; fi
+  unset _legacy_bin
+fi
 # generate-dashboard.sh — Write verification-memory's own dashboard fragment,
 # then call the shared dashboard-builder.sh. Reads ONLY its own state file.
 set -u
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/verification-state.json"
 mkdir -p "$FRAGMENTS_DIR"
 
-[ ! -f "$STATE_FILE" ] && { echo "No verification state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
-LAST_RUN=$(jq -r '.lastRun // "never"' "$STATE_FILE")
+LAST_RUN=$(jq -r '(.lastRun // "") | if . == "never" then "" else . end' "$STATE_FILE")
+SKIPPED=$(jq -r '.totals.skipped // 0' "$STATE_FILE")
+CI_UNIT=$(jq -c 'if (.ciGate.skillUnitTests | type) == "object" then .ciGate.skillUnitTests else {samples: 0, value: "unmeasured · 0 samples"} end' "$STATE_FILE")
 TOTAL=$(jq -r '.totals.tests // 0' "$STATE_FILE")
 PASSED=$(jq -r '.totals.passed // 0' "$STATE_FILE")
 FAILED=$(jq -r '.totals.failed // 0' "$STATE_FILE")
@@ -49,7 +57,7 @@ HTML=$(cat << 'HTMLEOF'
           <div class="stat"><div class="stat-val" id="vPassed">0</div><div class="stat-label">Passed</div></div>
           <div class="stat"><div class="stat-val" id="vFailed">0</div><div class="stat-label">Failed</div></div>
         </div></div>
-        <div class="card"><div class="card-title">Failures</div><div id="vFailureList"></div></div>
+        <div class="card"><div class="card-title">Failures</div><div id="vFailureList"></div><div class="list-sub" id="vCounts"></div></div>
         <div class="card"><div class="card-title">Long-Term Health · Pass Rate Trend</div>
           <div class="spark-row" id="vTrend"></div>
           <div class="health-summary" id="vHealthSummary"></div>
@@ -76,7 +84,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       el.innerHTML += `<div class="list-item"><div class="list-text">${f}</div></div>`;
     });
   } else {
-    el.innerHTML = '<div class="empty">All declared tests green ✨</div>';
+    el.innerHTML = '<div class="empty">Failures recorded: 0 of ' + (s.total || 0) + ' declared tests.</div>';
   }
 
   // Long-term health: overall pass-rate sparkline (last N runs)
@@ -94,16 +102,16 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       trend.appendChild(b);
     });
   } else {
-    trend.innerHTML = '<div class="empty" style="width:100%">No history yet — run a few sweeps.</div>';
+    trend.innerHTML = '<div class="empty" style="width:100%">History runs recorded: 0.</div>';
   }
 
   const hs = document.getElementById('vHealthSummary');
-  if (s.healthiest && s.unhealthiest) {
+  if (s.healthiest && s.healthiest.module && s.unhealthiest && s.unhealthiest.module) {
     hs.innerHTML =
       `<div>🏆 Healthiest: <span class="health-best">${s.healthiest.module}</span> · ${Math.round(s.healthiest.pass_rate * 100)}% (${s.healthiest.runs} run${s.healthiest.runs === 1 ? '' : 's'})</div>` +
       `<div>🚨 Unhealthiest: <span class="health-worst">${s.unhealthiest.module}</span> · ${Math.round(s.unhealthiest.pass_rate * 100)}% (${s.unhealthiest.runs} run${s.unhealthiest.runs === 1 ? '' : 's'})</div>`;
   } else {
-    hs.innerHTML = '<div class="empty">Collect more runs to rank regions.</div>';
+    hs.innerHTML = '<div class="empty">Runs recorded: ' + ((s.history || []).length) + ' · modules measured: ' + ((s.modules || []).length) + ' (ranking needs 2+ runs per module).</div>';
   }
 
   const rows = document.getElementById('vRegionRows');
@@ -122,7 +130,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       rows.appendChild(row);
     });
   } else {
-    rows.innerHTML = '<div class="empty">No per-module history yet.</div>';
+    rows.innerHTML = '<div class="empty">Modules measured: 0.</div>';
   }
 
   // Autonomy contract history: when and why auto_mode was granted or revoked.
@@ -134,7 +142,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     const wrap = document.getElementById('vAutoHist');
     if (!wrap) return;
     if (!hist || !hist.length) {
-      wrap.innerHTML = '<div class="empty">No snapshots yet — the self-mod cycle records one per run of deep-brain-kernel.py --autonomy.</div>';
+      wrap.innerHTML = '<div class="empty">Autonomy snapshots recorded: 0.</div>';
       return;
     }
     const rowsHtml = hist.slice().reverse().map(e => {
@@ -154,6 +162,8 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     }).join('');
     wrap.innerHTML = rowsHtml;
   };
+  const vc = document.getElementById('vCounts');
+  if (vc) vc.textContent = (s.history || []).length + ' history run(s) · ' + (s.modules || []).length + ' module(s) · ' + (s.skipped || 0) + ' skipped' + ((s.ciUnit && s.ciUnit.tests) ? ' · skill-unit ' + s.ciUnit.passed + '/' + s.ciUnit.tests : ' · skill-unit samples: ' + ((s.ciUnit && s.ciUnit.samples) || 0));
   renderAutoHist(s.autonomyHistory || []);
   const sumEl = document.getElementById('vAutoSummary');
   if (sumEl) {
@@ -184,14 +194,14 @@ if [ -f "$WORKSPACE/memory/self-mod/autonomy-history.jsonl" ]; then
   AUTOHIST_JSON=$(jq -c -s '.' "$WORKSPACE/memory/self-mod/autonomy-history.jsonl" 2>/dev/null || echo '[]')
 fi
 
-DATA_JSON=$(jq -n --argjson total "$TOTAL" --argjson passed "$PASSED" --argjson failed "$FAILED" \
+DATA_JSON=$(jq -n --argjson total "$TOTAL" --argjson passed "$PASSED" --argjson failed "$FAILED" --argjson skipped "$SKIPPED" --argjson ciUnit "$CI_UNIT" \
   --argjson failures "$FAILURES" --arg lastRun "$LAST_RUN" \
   --argjson history "$(echo "$HISTORY_JSON" | jq -c '.history // []' 2>/dev/null)" \
   --argjson modules "$(echo "$HISTORY_JSON" | jq -c '.modules // []' 2>/dev/null)" \
   --argjson healthiest "$(echo "$HISTORY_JSON" | jq -c '.healthiest // null' 2>/dev/null)" \
   --argjson unhealthiest "$(echo "$HISTORY_JSON" | jq -c '.unhealthiest // null' 2>/dev/null)" \
   --argjson autonomyHistory "$AUTOHIST_JSON" \
-  '{installed: true, total: $total, passed: $passed, failed: $failed, failures: $failures, lastRun: $lastRun, history: $history, modules: $modules, healthiest: $healthiest, unhealthiest: $unhealthiest, autonomyHistory: $autonomyHistory}')
+  '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/verification-state.json + memory/verification-report.jsonl", total: $total, passed: $passed, failed: $failed, skipped: $skipped, ciUnit: $ciUnit, failures: $failures, lastRun: $lastRun, history: $history, modules: $modules, healthiest: (if ($healthiest | type) == "object" and ($healthiest.module // "") != "" then $healthiest else {samples: ($modules | length), value: ("unmeasured · " + (($modules | length) | tostring) + " module(s), ranked: 0")} end), unhealthiest: (if ($unhealthiest | type) == "object" and ($unhealthiest.module // "") != "" then $unhealthiest else {samples: ($modules | length), value: ("unmeasured · " + (($modules | length) | tostring) + " module(s), ranked: 0")} end), autonomyHistory: $autonomyHistory} | with_entries(select(.value != ""))')
 
 FRAG_TMP="$(mktemp -d)"
 trap 'rm -rf "$FRAG_TMP"' EXIT

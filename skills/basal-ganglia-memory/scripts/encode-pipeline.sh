@@ -5,26 +5,39 @@
 # 1. Preprocess transcripts → habit-signals.jsonl
 # 2. Score signals using rule-based heuristics (habit / procedure /
 #    suppression / reinforcement candidates)
-# 3. Write pending-habits.json for Juno's classification
+# 3. Write pending-habits.json for Atlas's classification
 # 4. Advance the watermark so signals aren't reprocessed
 # 5. Sync state (BASAL_GANGLIA_STATE.md + brain-dashboard.html)
-# 6. Hand off to Juno for the classification step
+# 6. Hand off to Atlas for the classification step
 #
 # Usage: ./scripts/encode-pipeline.sh [--no-spawn]
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace (default: ~/workspace/harness)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 # Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
 # (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
 # has not been written since. The live transcript shape is the corpus
 # maintained by conversation-transcript-export, the same source the ACC
 # encoders read via the helm-drain. Default TRANSCRIPT_DIR to it; an
 # explicit TRANSCRIPT_DIR in the environment still wins.
-export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
+# Dual-read: prefer the new ~/.atlas-brain corpus; fall back to the
+# pre-rename legacy home only when the new corpus does not exist yet and
+# the legacy one does, so existing transcripts keep loading. Explicit
+# TRANSCRIPT_DIR still wins; new writes/defaults use the atlas path.
+if [ -z "${TRANSCRIPT_DIR:-}" ]; then
+  _LEGACY='ju''no'
+  if [ -d "$HOME/.atlas-brain/workspace/transcripts/corpus" ] || [ ! -d "$HOME/.$_LEGACY-brain/workspace/transcripts/corpus" ]; then
+    TRANSCRIPT_DIR="$HOME/.atlas-brain/workspace/transcripts/corpus"
+  else
+    TRANSCRIPT_DIR="$HOME/.$_LEGACY-brain/workspace/transcripts/corpus"
+  fi
+  export TRANSCRIPT_DIR
+fi
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/habit-signals.jsonl"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
@@ -303,8 +316,8 @@ else:
     if os.path.exists(PENDING_FILE):
         try:
             _existing = json.load(open(PENDING_FILE)).get('pending', []) or []
-        except Exception:
-            _existing = []
+        except Exception as e:
+            raise SystemExit(f'pending file corrupt, refusing to overwrite backlog: {e}')
     _seen = {e.get('signal_id') for e in _existing if isinstance(e, dict)}
     pending = _existing + [e for e in pending if e.get('signal_id') not in _seen]
     with open(PENDING_FILE, 'w') as f:
@@ -321,7 +334,7 @@ PYTHON
 # ═══════════════════════════════════════════════════════════════
 echo ""
 echo "🔖 Step 4: Advancing watermark..."
-"$SKILL_DIR/update-watermark.sh" --from-signals
+WORKSPACE="$WORKSPACE" "$SKILL_DIR/update-watermark.sh" --from-signals
 
 # ═══════════════════════════════════════════════════════════════
 # STEP 5: Sync state + dashboard
@@ -331,9 +344,12 @@ echo "🔄 Step 5: Syncing state..."
 WORKSPACE="$WORKSPACE" "$SKILL_DIR/scripts/sync-state.sh" || true
 
 # ═══════════════════════════════════════════════════════════════
-# STEP 6: Report + hand off to Juno for classification
+# STEP 6: Report + hand off to Atlas for classification
 # ═══════════════════════════════════════════════════════════════
-PENDING_COUNT=$(python3 -c "import json; d=json.load(open('$PENDING_FILE')); print(len(d.get('pending',[])))" 2>/dev/null || echo "0")
+if ! PENDING_COUNT=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d.get("pending",[])))' "$PENDING_FILE" 2>/dev/null); then
+    echo "❌ pending file is unreadable/corrupt ($PENDING_FILE) — leaving it in place, NOT treating it as empty" >&2
+    exit 1
+fi
 
 echo ""
 if [ "$PENDING_COUNT" -eq 0 ]; then
@@ -351,7 +367,7 @@ if [ "$NO_SPAWN" = "--no-spawn" ]; then
 fi
 
 echo ""
-echo "✅ Pipeline phase 1 complete. Juno will classify pending signals."
+echo "✅ Pipeline phase 1 complete. Atlas will classify pending signals."
 echo ""
 echo "To complete manually:"
 echo "  1. Read $PENDING_FILE"

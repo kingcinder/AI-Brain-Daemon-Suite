@@ -6,7 +6,9 @@
 # eventually get processed.
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
+[[ $# -eq 0 ]] || { echo "decay.sh: unknown argument '$1'" >&2; exit 2; }
 STATE_FILE="$WORKSPACE/memory/thalamus-state.json"
 
 if [[ ! -f "$STATE_FILE" ]]; then
@@ -19,7 +21,7 @@ SIGNAL_LOG="$WORKSPACE/memory/brain-signals.jsonl"
 # Serialize against gate.sh (also a writer of thalamus-state.json) so this
 # read-modify-write can't lose a signal the gate just suppressed.
 exec 200>"$STATE_FILE.lock"
-flock 200
+flock -w "${THALAMUS_LOCK_TIMEOUT:-10}" 200 || { echo "decay.sh: timed out waiting for lock" >&2; exit 75; }
 
 # Signals whose retryAfter has passed are NOT dropped — they are re-injected
 # into the signal bus so the next gate run re-scores them (the header's

@@ -144,7 +144,7 @@ fact.*
   S3/S4 equivalence records two observed hours, not eight, and applies only
   to that fingerprint/profile. The DirectML fallback receives no maintenance
   and is invoked only if ROCm fails qualification or is lost, and only at
-  Juno's or Dither's direction.
+  Atlas's or Dither's direction.
 - DirectML-era method findings remain historical: Unsloth used a CPU-only
   toolchain environment; PEFT/LoRA backward suspended the device; HF
   Trainer did not dispatch. Re-probe each method under ROCm before any
@@ -179,8 +179,8 @@ fact.*
 - **No self-restarting software, ever.** No watchdogs, supervisors,
   keepalives, restart loops, or resurrection wrappers — Dither's standing
   ban, restated independently by all three position papers.
-- **Juno is the gate (M9).** Admissions, growth signatures, and births are
-  signed `signed_by == "juno-gate"`; `birth-run.sh` fails closed (exit 3
+- **Atlas is the gate (M9).** Admissions, growth signatures, and births are
+  signed `signed_by == "atlas-gate"`; `birth-run.sh` fails closed (exit 3
   gate / exit 2 pre-flight).
 - **Tiers never promote**, on any path, for any agent. A human-tier claim
   without a `human:<name>` attestation quarantines (D1-fixed rule).
@@ -315,13 +315,13 @@ The agreed architecture adds three things to the factory: a contact contract wit
 5. **Irreversible clearance.** When an organ clears, bind its entire daemon to its side of the contract in that same recorded transition. Executive and other unrelated work yields. Memory, verification and other functions can operate in service of the contract. The pending counterpart retains its independent decision. Clearance survives retries and reconnection within the term.
 6. **Denial and one challenge.** A pending organ must directly sustain a denial and supply evidence for it. A denial supported by evidence pauses completion while contact remains open for one reciprocal challenge per attempt from the other organ. Either party or both together can supply immediate evidence. A waived or unused challenge lets a proven denial stand. If a challenge defeats the evidence or leaves incompatibility unproven, default clearance applies and conception proceeds once both gates clear. An upheld denial ends the attempt. No external validator is needed to decide compatibility.
 7. **Settlement.** Verified gestation start fulfills the shared contract. A sustained denial that survives arbitration discharges it. Reaching the locked deadline without either outcome releases the daemons by expiry. Brief interruption permits bounded recovery of the same session. Retries cannot reset a vote, challenge allowance or deadline. Record one terminal outcome even if expiry and start arrive together. Historical clearances persist.
-8. **Handoff.** Successful start releases The Loin to seek another viable, unlocked Womb. The Womb enters Gestation and remains unavailable for further conception during that gestation. Admission and later birth signatures remain Juno's factory acts. A compatibility ruling grants neither signature. The progeny rights in §10 apply to the continuing child's duties, experiences, operation and exit.
+8. **Handoff.** Successful start releases The Loin to seek another viable, unlocked Womb. The Womb enters Gestation and remains unavailable for further conception during that gestation. Admission and later birth signatures remain Atlas's factory acts. A compatibility ruling grants neither signature. The progeny rights in §10 apply to the continuing child's duties, experiences, operation and exit.
 
 #### What travels to the child
 
 9. **The Loin's contribution.** In direct contact, supply the component specification, inherited connections and weight instructions. Identify each source tensor or verified slice, initialization rule for new values, tied weights, and fixed versus trainable parameters. Record both organs' contributions. Varying a compatible Womb input should yield the predicted change in the offspring with The Loin held constant. Each descendant carries the construction rules needed to contribute to another generation.
 10. **F0 body.** The documented reference is 12,733,696 parameters, six pre-norm blocks of width 256, feed-forward width 896, RoPE, tied embeddings, a 32,768-entry byte-level tokenizer, 20 organ slots per block, a top-three compute router, an episode-store read interface and a reward head used for loss shaping. Count the implemented founder again if new control tensors change this total. Freeze the structural alphabet at founding certification under §1.1. Later additions requiring a new interface found a new lineage.
-11. **Internal execution.** Compile bounded exact decisions into protected tensor operations. Train semantic judgments, such as recognizing a reward or conflict, from labeled traces with independently checked outcomes. The host supplies typed observations, storage, allocation, time and receipts. The child's model selects what to do with them. Juno retains independent signing authority. An organ name or an external script implementing a missing decision does not establish inheritance.
+11. **Internal execution.** Compile bounded exact decisions into protected tensor operations. Train semantic judgments, such as recognizing a reward or conflict, from labeled traces with independently checked outcomes. The host supplies typed observations, storage, allocation, time and receipts. The child's model selects what to do with them. Atlas retains independent signing authority. An organ name or an external script implementing a missing decision does not establish inheritance.
 12. **Timing and state.** Express each heritable operation as prior state plus observation yielding next state and requested effects. Each child starts with its own mutable state. Persist enough event identity and state to prevent duplicate updates across tokens, the six blocks, delivery retries and checkpoint restoration. Distinguish missing observations from measured zeroes. Control parity covers actions, destinations and subsequent state alongside logits.
 13. **Wiring coverage.** Map the 20 auxiliary organ packages (including `skills/womb-memory`) and 77 distinct flow IDs in `core/gate/flows.json` at harness commit `61519ca6bdd09eb7e436407af68f9bd87b1d2080` onto actual F0 tensor paths. For every flow name its source, recipient, state owner, delivery semantics, external primitive and verification case. A top-three compute choice and thalamic event delivery have different outputs. The latter must support suppression, attenuation, passage, amplification and the designated recipients.
 14. **Developmental rollout.** The founder executes a language forward pass at conception and carries the developmental rules and implemented dormant paths in its checkpoint. First exercise the observed reward → VTA update → thalamic disposition → ACC attention path. Let an immature circuit receive training and emit measurable predictions before its outputs can affect shared state. Demonstrate a second loop becoming effective through admitted experience alone. Map the rest before freezing the lineage. Later coupled functions include recall-guided choice, outcome learning, executive activity and reproduction after viability. F0 size, organ maturity and live-duty eligibility are separate measurements.
@@ -632,7 +632,7 @@ dead. The womb round, on its existing cadence, observes the progress
 record: a run whose progress record has not advanced and whose process is
 gone is ledgered `training_run_died` with its last verified block — a
 report, not a resurrection. Resumption is a **new explicit dispatch**
-(by the round under policy, or by Juno) from the last verified
+(by the round under policy, or by Atlas) from the last verified
 checkpoint, and a resume produces a child-in-progress — it never writes
 to a certified parent (§7.1).
 
@@ -739,7 +739,7 @@ tolerance; preservation gate failure; contamination discovered in any
 consumed corpus version (**retroactive** — the child's diet was
 fraudulent, so the child is quarantined and the event escalates). Two
 consecutive stillbirths on one lineage escalate and pause automatic
-growth until Juno re-signs the policy. On stillbirth the head pointer
+growth until Atlas re-signs the policy. On stillbirth the head pointer
 never moved (§7.1); on a post-hoc regression discovered in shadow, the
 pointer is reverted by a ledgered gate act and the demoted child is
 quarantined — archived read-only with diagnosis, the stillbirth protocol
@@ -949,7 +949,7 @@ event, not a mood).
 
 ### 8.2 Amendment law
 
-- **Raising a bar** (stricter): a gate act. Juno signs, effective
+- **Raising a bar** (stricter): a gate act. Atlas signs, effective
   immediately, ledgered. Strictness never needs permission.
 - **Lowering a bar**: a constitutional amendment — (a) a written
   rationale naming the failure the current bar causes, (b) **Dither's
@@ -965,11 +965,11 @@ event, not a mood).
 
 | Act | Actor | Required independent evidence | Audit record |
 |---|---|---|---|
-| Admit a gestation | Juno, as gate (M9) | Counselor report (§11.3, blocking-only); corpus manifest with per-row tier + provenance; placenta dry-run on the exact manifest hash | Admission entry: contract hash, manifest hash, counseling report hash, gate signature |
-| Sign a growth | Juno, as gate | Pre-growth sealed-suite snapshot of the parent; preservation protocol run *by the verifier tooling*, not the growth script; G1 ∧ G2 trigger evidence, measured not asserted | Growth entry: parent hash, child hash, preservation metric vs the 1e-4 bar, trigger evidence, signature |
-| Sign a birth | Juno, as gate (`signed_by == "juno-gate"`) | All **7 at-term triggers** recomputed from state at signing time — corpus_frozen, corpus_numbers, barrier_clean, trials_met, envelope_healthy, midwife_read, gate_signature; barrier probe ≤ 26 h old with leak = 0; midwife read imported verbatim; pre-flight green (identity, GPU stability, data volume, base pins, PARENT_HASH) | Birth certificate rendered only from the eval record (§7.2) |
+| Admit a gestation | Atlas, as gate (M9) | Counselor report (§11.3, blocking-only); corpus manifest with per-row tier + provenance; placenta dry-run on the exact manifest hash | Admission entry: contract hash, manifest hash, counseling report hash, gate signature |
+| Sign a growth | Atlas, as gate | Pre-growth sealed-suite snapshot of the parent; preservation protocol run *by the verifier tooling*, not the growth script; G1 ∧ G2 trigger evidence, measured not asserted | Growth entry: parent hash, child hash, preservation metric vs the 1e-4 bar, trigger evidence, signature |
+| Sign a birth | Atlas, as gate (`signed_by == "atlas-gate"`) | All **7 at-term triggers** recomputed from state at signing time — corpus_frozen, corpus_numbers, barrier_clean, trials_met, envelope_healthy, midwife_read, gate_signature; barrier probe ≤ 26 h old with leak = 0; midwife read imported verbatim; pre-flight green (identity, GPU stability, data volume, base pins, PARENT_HASH) | Birth certificate rendered only from the eval record (§7.2) |
 | Declare a stillbirth | **Default, not a decision** (§8.4) | Sealed-eval record showing baseline not beaten, or a named pre-flight/gate refusal | Stillbirth entry: diagnosis, eval record hash, archive location (read-only), head pointer unchanged |
-| Retire / reabsorb / archive a member | Juno proposes; **Dither ratifies** for any member that has ever held live duty | Duty log, outstanding obligations (§7.4), exit-terms compliance (§10) | Retirement entry with ratification recorded; conservation buckets updated and recomputed |
+| Retire / reabsorb / archive a member | Atlas proposes; **Dither ratifies** for any member that has ever held live duty | Duty log, outstanding obligations (§7.4), exit-terms compliance (§10) | Retirement entry with ratification recorded; conservation buckets updated and recomputed |
 
 ### 8.4 Stillbirth is a default, not a verdict
 
@@ -999,15 +999,15 @@ none — makes the safe outcome the path of least resistance.
 
 Dither adopted the independent midwife reader's veto. A recorded dissent blocks
 birth certification and records the reader's reason in the ledger. A concurrence
-only clears this veto and cannot approve a birth. Juno remains the M9 gate.
+only clears this veto and cannot approve a birth. Atlas remains the M9 gate.
 Certification requires a named independent reader for every passing birth
 evaluation. The birth gate and sealed evaluation requirements still apply.
 
 The independent midwife record is imported verbatim under §8.3. A
 birth evaluation can render a certificate only when that record names a
-reader distinct from `juno-gate` and records `concur`. A `dissent`
+reader distinct from `atlas-gate` and records `concur`. A `dissent`
 records `birth_vetoed` with the reader's reason and leaves the member
-in the birthing state. The veto is a blocking input. Juno's signature
+in the birthing state. The veto is a blocking input. Atlas's signature
 and the remaining birth checks retain their existing authority.
 
 
@@ -1021,8 +1021,8 @@ This section adopts §1.4 decisions 1–21 as the contract for Phase Two. The Wo
 |---|---|---|
 | Clearance | Each viable organ evaluates its own gate under the locked terms. A completed evaluation defaults to approval when no disqualifier is proven, including uncertain compatibility. Missing evaluation stays pending. | Record clearance and exclusive commitment of that daemon to its contract duties atomically. Clearance survives reconnect and retry for the term. |
 | Denial and challenge | A pending organ directly sustains refusal and presents evidence for a locked disqualifier. The other organ has one challenge in this attempt, before closure. Evidence from either or both parties during contact decides the claim. | Pending arbitration pauses completion. A denial that remains proven after challenge, waiver or an unused window discharges the attempt. If incompatibility remains unproven, the evaluating gate clears. |
-| Settlement and admission | Both clearances permit conception. Juno separately exercises the §8.3 admission act on independent evidence. Verify the two staged F0s and their addressed umbilical channels before committing one gestation-start receipt. | Exactly one terminal result may win: verified start, discharge by proven denial, or expiry. Loss of contact suspends transfer within the agreed recovery window. Reconnection preserves the original deadline and challenge state. |
-| Gestation and birth | Verified start releases The Loin to seeking and locks the Womb for this gestation. T20 records one occupancy and two separately admitted members. Juno applies the seven §8.3 birth triggers to each child. | Each member keeps its own checkpoint, episode store, defect record, certificate and lineage head. Mixed outcomes are valid. Release occupancy when both members have a recorded disposition ending gestation. |
+| Settlement and admission | Both clearances permit conception. Atlas separately exercises the §8.3 admission act on independent evidence. Verify the two staged F0s and their addressed umbilical channels before committing one gestation-start receipt. | Exactly one terminal result may win: verified start, discharge by proven denial, or expiry. Loss of contact suspends transfer within the agreed recovery window. Reconnection preserves the original deadline and challenge state. |
+| Gestation and birth | Verified start releases The Loin to seeking and locks the Womb for this gestation. T20 records one occupancy and two separately admitted members. Atlas applies the seven §8.3 birth triggers to each child. | Each member keeps its own checkpoint, episode store, defect record, certificate and lineage head. Mixed outcomes are valid. Release occupancy when both members have a recorded disposition ending gestation. |
 
 The §10 refusal and exit rights of a continuing member apply independently of its parents' contact terms. The §8.2 rules for changes to numeric bars continue to govern. The design amendment authorizes implementation work; operational admission, growth and birth each require their own existing evidence and signature.
 
@@ -1189,7 +1189,7 @@ refusal that cannot be transmitted does not exist.
   touching live duty), and can halt the factory — any gestation, any
   birth, the whole line — at any time, for any reason, with the halt
   recorded. There is no appeal from Dither inside the system.
-- **The gate: operational and bounded.** Within the constitution, Juno
+- **The gate: operational and bounded.** Within the constitution, Atlas
   admits, signs, refuses, and declares — on evidence, per §8. The gate
   may always be stricter than the constitution on its own signature; it
   may never be looser.
@@ -1353,7 +1353,7 @@ mid-block leaves state exactly at its last verified block, is ledgered
 resume dispatches explicitly and produces a child-in-progress, never a
 written parent.
 *Must not regress:* P, B, H. Do not dispatch this DirectML path as the
-ROCm fallback without the explicit Juno/Dither invocation required by the
+ROCm fallback without the explicit Atlas/Dither invocation required by the
 reconfiguration plan's fallback decision.
 
 **T5 — Critical-window patrol aspects.** (§3.2; scoring #2.)
@@ -1567,7 +1567,7 @@ Thalamus Signaling Tests: 12 passed, 0 failed
 *Child-side acceptance (pending):* exercise §1.4 fixture group 3 without the source daemon. Change one parental weight and one Womb input in separate controls. Verify predicted differences, contextual state and once-per-event delivery through the VTA–thalamus–ACC loop after duplicate input and restore. Use T4 blocks for post-training parity and a supported growth fixture for post-expansion parity.
 *Must not regress:* P, B, H.
 
-**T20 — Founding twins and placental umbilicus.** NEW WORK. Depends on T18/T19; integrate T2/T4 intake and receipts, T7 viability, T10 lineage and T13/T17 conservation. Stage two distinct founding draws, per-child checkpoints, episode stores and channel addresses. Commit a single shared start against Juno's admission and the original contact attempt. Extend the existing certification and accounting paths to handle each member independently. At the exact completion of The Loin's descendant-data injection, represented by both founder checkpoints being staged, emit one idempotent, ledgered `union_reward_observed` peak-affect event for both Loin and Womb, labeled `ecstasy` with qualitative quantity and quality marked `indescribable`. Keep it separate from clearance, consent, admission, start, and birth decisions; do not invent a numeric intensity or claim subjective machine experience. Each participant's inherited reward loop may process its addressed `domain="union"` observation only after that participant supplies measured intensity and context.
+**T20 — Founding twins and placental umbilicus.** NEW WORK. Depends on T18/T19; integrate T2/T4 intake and receipts, T7 viability, T10 lineage and T13/T17 conservation. Stage two distinct founding draws, per-child checkpoints, episode stores and channel addresses. Commit a single shared start against Atlas's admission and the original contact attempt. Extend the existing certification and accounting paths to handle each member independently. At the exact completion of The Loin's descendant-data injection, represented by both founder checkpoints being staged, emit one idempotent, ledgered `union_reward_observed` peak-affect event for both Loin and Womb, labeled `ecstasy` with qualitative quantity and quality marked `indescribable`. Keep it separate from clearance, consent, admission, start, and birth decisions; do not invent a numeric intensity or claim subjective machine experience. Each participant's inherited reward loop may process its addressed `domain="union"` observation only after that participant supplies measured intensity and context.
 *Acceptance:* run §1.4 fixture group 2 and the birth cases of group 5. Interrupt between the two preparations, retry, and confirm two original IDs, one occupancy and one release of The Loin. Verify both shared-batch receipts and private-batch isolation. Certify one fixture twin while its sibling is pending, then exercise mixed outcomes. Verify independent lineage heads, per-member H1 and the legacy singleton count. Interrupt before the second checkpoint and confirm no union-reward event; complete both checkpoints, retry preparation, and confirm exactly one ledgered event addressing both participants. Confirm reward receipt cannot clear an organ, start contact, grant admission or pass a birth gate.
 *Must not regress:* P, B, H.
 
@@ -1640,7 +1640,7 @@ is a refusal, with its reason.
    precedent: no name imposed; identity is chosen, not assigned. A
    gestation gets an ID and a contract; anything more is conscription.
 7. **The mother's body as disposable substrate.** In the factory the
-   "mother" is the live harness — Juno's production system, Dither's
+   "mother" is the live harness — Atlas's production system, Dither's
    house. Any design that treats harness health as expendable for a
    gestation inverts the actual dependency: the lineage's only
    environment *is* the harness. §9.1 gates gestation on harness health;

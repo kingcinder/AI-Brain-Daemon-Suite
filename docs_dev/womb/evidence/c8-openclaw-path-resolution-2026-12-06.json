@@ -8,7 +8,7 @@
   "source": {
     "path": "brain-daemon.sh",
     "sha256": "115d1a73ed8fbd984ec01f3687f7dc003fc9bce2bd044241e9cbd19e46930ba4",
-    "behavior": "Resolve openclaw from PATH, then HOME/.local/bin/openclaw, then HOME/.juno-brain/bin/openclaw; use the resolved executable for spawn jobs."
+    "behavior": "Resolve openclaw from PATH, then HOME/.local/bin/openclaw, then HOME/.atlas-brain/bin/openclaw; use the resolved executable for spawn jobs."
   },
   "regression": {
     "test": "tests/test_brain_daemon_openclaw_resolution.sh",
@@ -33,7 +33,7 @@
   },
   "live_deployment": {
     "performed": false,
-    "reason": "Juno identity is read-only and no authorized operator deployment path is available.",
+    "reason": "Atlas identity is read-only and no authorized operator deployment path is available.",
     "required_next_step": "Deploy the main version through an approved operator path, then rerun the live system-PATH check and verify daemon service state."
   },
   "disposition": "Code-level C8 lookup failure is fixed on main. C8 live deployment and service verification remain open."

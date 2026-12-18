@@ -21,7 +21,7 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 PROPOSAL=""
 SKIP_EVAL=0
 LOCK_DIR=""
@@ -32,7 +32,7 @@ while [[ $# -gt 0 ]]; do
     --suite-root) SUITE_ROOT="$2"; shift 2 ;;
     --workspace) WORKSPACE="$2"; shift 2 ;;
     --skip-eval) SKIP_EVAL=1; shift ;;
-    *) shift ;;
+    *) echo "deploy-proposal: unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
@@ -46,6 +46,24 @@ valid_pid() {
     'import pathguard, sys; sys.exit(0 if pathguard.valid_proposal_id(sys.argv[1]) else 1)' "$1"
 }
 valid_pid "$PID" || { echo "{\"error\":\"invalid_proposal_id\"}" >&2; exit 1; }
+# Content hash binding (P6 C2): acceptance/evaluation is for specific
+# content. Hash at entry, require it unchanged before apply; with
+# --skip-eval additionally require status=accepted and the hash stamped
+# by evaluate-proposal.sh to match — skip-eval must never mean
+# skip-acceptance.
+proposal_hash() {
+  PYTHONPATH="$SELF_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -c \
+    'import json,pathguard,sys; print(pathguard.proposal_content_hash(json.load(open(sys.argv[1]))))' "$1"
+}
+CONTENT_HASH=$(proposal_hash "$PROPOSAL")
+if [ "$SKIP_EVAL" -eq 1 ]; then
+  PSTATUS=$(jq -r '.status // ""' "$PROPOSAL")
+  STAMPED=$(jq -r '.content_hash // ""' "$PROPOSAL")
+  if [ "$PSTATUS" != "accepted" ] || [ -z "$STAMPED" ] || [ "$STAMPED" != "$CONTENT_HASH" ]; then
+    echo "{\"error\":\"skip_eval_requires_accepted_hash_bound_proposal\",\"status\":\"$PSTATUS\"}" >&2
+    exit 1
+  fi
+fi
 LOCK_DIR="${LOCK_DIR:-$WORKSPACE/memory/locks/self-mod-deploy}"
 # shellcheck source=/dev/null
 source "$ROOT/core/locks/rwlock.sh"
@@ -110,6 +128,10 @@ if [ "$SKIP_EVAL" -eq 0 ]; then
     echo "$EVAL" | jq -c '{proposal_id, accepted:false, stage:"pre-deploy-eval", reason, utility}'
     exit 1
   fi
+  if [ "$(proposal_hash "$PROPOSAL")" != "$CONTENT_HASH" ]; then
+    echo '{"error":"proposal_content_changed_during_eval"}' >&2
+    exit 1
+  fi
   rwlock_write_heartbeat "$LOCK_DIR"
 fi
 
@@ -135,6 +157,13 @@ run_check
 run_backup
 rwlock_write_heartbeat "$LOCK_DIR"
 
+# Final binding check under the write lock, immediately before apply:
+# the bytes about to land must be the bytes that were evaluated/accepted.
+if [ "$(proposal_hash "$PROPOSAL")" != "$CONTENT_HASH" ]; then
+  echo '{"error":"proposal_content_changed_before_apply"}' >&2
+  exit 1
+fi
+
 # Apply to live suite
 APPLY=$(bash "$SELF_DIR/apply-patch.sh" --suite-root "$SUITE_ROOT" --proposal "$PROPOSAL")
 OK=$(echo "$APPLY" | jq -r .ok)
@@ -150,7 +179,7 @@ POST_ID=$(echo "$POST" | jq -r .snapshot_id)
 # Deploy record for monitor
 mkdir -p "$WORKSPACE/memory/self-mod/deploys"
 TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-# Baseline metrics for the monitor (fix 2026-11-19, Juno): embed the measured
+# Baseline metrics for the monitor (fix 2026-11-19, Atlas): embed the measured
 # pre-deploy baseline in the record. Without it, monitor.sh falls back to a
 # default task_success baseline of 1.0 and rolls the deploy back against
 # whatever the live sweep happens to read — that artifact killed
@@ -166,6 +195,7 @@ RECORD=$(jq -nc \
   --arg post "$POST_ID" \
   --arg backup "$BACKUP_DIR" \
   --arg suite "$SUITE_ROOT" \
+  --arg chash "$CONTENT_HASH" \
   --argjson apply "$APPLY" \
   --argjson accepted "$(jq -c '.accepted' "$DEPLOY_CHECK")" \
   --arg module "$(jq -r '.module // empty' "$DEPLOY_CHECK")" \
@@ -173,6 +203,7 @@ RECORD=$(jq -nc \
   --argjson baseline "$BASELINE_JSON" \
   '{
     proposal_id: $pid,
+    content_hash: $chash,
     module: (if $module == "" then null else $module end),
     deployed_at: $ts,
     pre_snapshot: $snap,

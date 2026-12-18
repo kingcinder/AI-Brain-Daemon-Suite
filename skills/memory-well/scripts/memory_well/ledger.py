@@ -98,6 +98,72 @@ def local_timestamp(ts_utc: str) -> str:
 
 
 
+def validate_record(row: Any, *, staged: bool = False) -> None:
+    """Raise ValueError unless row is a well-formed ledger record.
+
+    append_batch runs this on every record BEFORE staging/appending
+    anything (MW-02): an invalid record must never reach the ledger,
+    where it would crash manifest accounting after commit and wedge
+    every retry of the pending batch identically.
+    """
+    if not isinstance(row, dict):
+        raise ValueError("record is not an object")
+    if row.get("fidelity") not in FIDELITY:
+        raise ValueError(f"invalid fidelity: {row.get('fidelity')!r}")
+    if row.get("speaker") not in SPEAKERS:
+        raise ValueError(f"invalid speaker: {row.get('speaker')!r}")
+    if row.get("chat_kind") not in CHAT_KINDS:
+        raise ValueError(f"invalid chat_kind: {row.get('chat_kind')!r}")
+    if not isinstance(row.get("chat_id"), str) or not row["chat_id"]:
+        raise ValueError("invalid chat_id")
+    if not isinstance(row.get("text"), str):
+        raise ValueError("text must be a string")
+    if hashlib.sha256(row["text"].encode("utf-8")).hexdigest() != row.get("text_sha256"):
+        raise ValueError("text_sha256 mismatch")
+    sources = row.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise ValueError("sources must be a non-empty list")
+    for provenance in sources:
+        if not isinstance(provenance, dict) or provenance.get("source") not in SOURCES:
+            raise ValueError(f"invalid provenance source: "
+                             f"{provenance.get('source') if isinstance(provenance, dict) else provenance!r}")
+        if not isinstance(provenance.get("source_locator"), str) \
+                or not provenance["source_locator"]:
+            raise ValueError("provenance source_locator must be a non-empty string")
+    ts_utc = row.get("ts_utc")
+    if not isinstance(ts_utc, str):
+        raise ValueError("ts_utc must be a string")
+    try:
+        stamp = dt.datetime.fromisoformat(ts_utc.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(f"invalid ts_utc: {ts_utc!r}") from None
+    if stamp.tzinfo is None:
+        raise ValueError("ts_utc has no timezone")
+    if staged:
+        if row.get("v") != 1 or not isinstance(row.get("seq"), int) \
+                or isinstance(row.get("seq"), bool) or row["seq"] < 1:
+            raise ValueError("staged record has invalid v/seq")
+        if row.get("hash") != record_hash(row):
+            raise ValueError("staged record hash mismatch")
+
+
+def _validate_counts(*, records_len: int, merged_into_existing: Any,
+                     text_conflicts: Any,
+                     input_counts: dict[str, int] | None) -> None:
+    for name, value in (("merged_into_existing", merged_into_existing),
+                        ("text_conflicts", text_conflicts)):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ValueError(f"{name} must be a non-negative integer")
+    if text_conflicts > records_len:
+        raise ValueError("text_conflicts exceeds record count")
+    if input_counts is not None:
+        if not isinstance(input_counts, dict):
+            raise ValueError("input_counts must be an object")
+        for name, value in input_counts.items():
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                raise ValueError(f"input_counts[{name!r}] must be a non-negative integer")
+
+
 class WellStore:
     def __init__(self, root: pathlib.Path):
         self.root = root
@@ -297,6 +363,9 @@ class WellStore:
                                    for p in row["sources"]):
                     raise ValueError("record fails ledger schema validation; "
                                      "batch not committed")
+            # MW-02: full record validation before staging/appending.
+            for record in records:
+                validate_record(record)
         input_counts = input_counts or {"items_seen": len(records), "turns_extracted": len(records),
                                         "skipped_per_item": 0, "skipped_aggregate": 0}
         if not isinstance(input_counts, dict) or not all(
@@ -402,6 +471,11 @@ class WellStore:
         # different batch reusing this id and must not be dropped.
         with staged_records.open("rb") as staged_file:
             staged_rows = [json.loads(line) for line in staged_file]
+        # MW-02 (resume path): staged rows are what will actually
+        # append, so validate them before registering gaps or
+        # touching the ledger; a poisoned staged batch fails here.
+        for staged_row in staged_rows:
+            validate_record(staged_row, staged=True)
         if not placeholder:
             staged_fingerprints: Counter = Counter(
                 self._record_fingerprint(row) for row in staged_rows)

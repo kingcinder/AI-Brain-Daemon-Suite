@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Production wiring for the Juno runtime — the sewn-up incision.
+"""Production wiring for the Atlas runtime — the sewn-up incision.
 
 Constructs the substrate-independent runtime against the agent's REAL
 directories (not test sandboxes):
@@ -16,7 +16,7 @@ apply -> monitor, with Tier 1 gated per the graduation bands.
 
 Usage (from the repo root):
     python3 -c "
-    from core.runtime.juno_main import get_pipeline
+    from core.runtime.atlas_main import get_pipeline
     pipe = get_pipeline()  # constructed; nothing submitted, nothing applied
     "
 """
@@ -26,7 +26,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .adapters.juno import JunoRuntime
+from .adapters.atlas import AtlasRuntime
 from .journal import Journal
 from .self_mod import GateRefused, approval_requirement
 from .self_mod.pipeline import Pipeline
@@ -34,30 +34,30 @@ from .self_mod.proposal import Proposal
 from .self_mod.store import ProposalStore
 
 
-def get_runtime() -> JunoRuntime:
-    """The live Juno runtime. Defaults already target the real trees;
+def get_runtime() -> AtlasRuntime:
+    """The live Atlas runtime. Defaults already target the real trees;
     spelled out here so production wiring is explicit, not accidental."""
     home = Path.home()
-    return JunoRuntime(
-        root=home / ".juno-brain",
+    return AtlasRuntime(
+        root=home / ".atlas-brain",
         # suite_root defaults to the repo containing this file
         skills_root=home / "workspace" / "skills",
         memory_root=home / "memory",
         # Stage 4 unification: the heart's journal lives in the agent's
         # real journal tree (~/memory/journal), merged with her prose;
-        # proposals/plans/backups stay under ~/.juno-brain.
+        # proposals/plans/backups stay under ~/.atlas-brain.
         journal_root=home / "memory",
     )
 
 
-def get_pipeline(runtime: JunoRuntime | None = None) -> Pipeline:
+def get_pipeline(runtime: AtlasRuntime | None = None) -> Pipeline:
     """The beating heart, constructed against the live runtime.
     Construction only — no proposals, no approvals, no loop."""
     rt = get_runtime() if runtime is None else runtime
     return Pipeline(rt, rt.self_mod)
 
 
-def get_store(runtime: JunoRuntime | None = None) -> ProposalStore:
+def get_store(runtime: AtlasRuntime | None = None) -> ProposalStore:
     """Proposal persistence — the heart's memory between beats."""
     rt = get_runtime() if runtime is None else runtime
     return ProposalStore(rt.memory.root)
@@ -111,7 +111,7 @@ def _advance(pipe: Pipeline, store: ProposalStore,
     return made
 
 
-def _helm_health_anomalies(rt: JunoRuntime) -> list[dict]:
+def _helm_health_anomalies(rt: AtlasRuntime) -> list[dict]:
     """Stage 4 (helm unification, design §2.4): each heart beat first
     checks the organ suite's queue and pulse, so a stalled drain or a
     missing organ surfaces in the beat's health_anomalies instead of
@@ -156,7 +156,7 @@ def _helm_health_anomalies(rt: JunoRuntime) -> list[dict]:
     return out
 
 
-def heartbeat(runtime: JunoRuntime | None = None) -> dict:
+def heartbeat(runtime: AtlasRuntime | None = None) -> dict:
     """One beat of the heart.
 
     1. Loads every proposal from the store and advances each through its

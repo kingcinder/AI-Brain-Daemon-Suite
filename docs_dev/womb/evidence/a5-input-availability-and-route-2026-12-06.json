@@ -34,7 +34,7 @@
     }
   ],
   "lineage_measurement_source": {
-    "artifact": "A5 per-organ lineage measurements (DRAFT — uncertified, produced by Juno from the live tree)",
+    "artifact": "A5 per-organ lineage measurements (DRAFT — uncertified, produced by Atlas from the live tree)",
     "method": "Per organ package (the 20 directories under skills/ whose names equal the 20 distinct state_owner values in child-flow-map.json — an exact 1:1 match): every file under the package, excluding __pycache__ directories, sorted by relative path; sha256 and byte size computed from live file bytes in this run. Package aggregate = sha256 hex of the concatenation of the per-file sha256 hex strings in sorted-path order. Flows per organ = routes in child-flow-map.json grouped by state_owner (flows_state_owned) and, separately, routes listing the organ in recipients (flows_as_recipient).",
     "organ_count": 20,
     "distinct_organ_inventory_fields": [
@@ -112,7 +112,7 @@
   "remote_route_probe": {
     "observed_at": "2026-12-06T02:28:22Z",
     "completed_at": "2026-12-06T02:28:22Z",
-    "command": "ssh.exe -o BatchMode=yes -o ConnectTimeout=8 juno id -u",
+    "command": "ssh.exe -o BatchMode=yes -o ConnectTimeout=8 atlas id -u",
     "exit": 255,
     "output": "channel 0: open failed: connect failed: Connection refused\r\nstdio forwarding failed\r\nConnection closed by UNKNOWN port 65535",
     "result": "refused_before_login",

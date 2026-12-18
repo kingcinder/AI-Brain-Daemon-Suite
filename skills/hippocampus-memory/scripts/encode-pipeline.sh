@@ -1,27 +1,28 @@
 #!/bin/bash
-# encode-pipeline.sh — Hippocampus encoding; Juno does the summarization
+# encode-pipeline.sh — Hippocampus encoding; Atlas does the summarization
 #
 # Pipeline:
 # 1. Preprocess transcript → signals.jsonl
 # 2. Score signals using rule-based heuristics
 # 3. Write pending signals to pending-memories.json
-# 4. Hand pending memories to Juno for summarization
+# 4. Hand pending memories to Atlas for summarization
 #
 # Usage: ./encode-pipeline.sh [--no-spawn]
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace (default: $WORKSPACE)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 # Driver wiring (2026-11-28 fixall, audit D-08): the legacy session dir
 # (~/.openclaw/agents/main/sessions) froze 2026-11-22 — its transcript file
 # has not been written since. The live transcript shape is the corpus
 # maintained by conversation-transcript-export, the same source the ACC
 # encoders read via the helm-drain. Default TRANSCRIPT_DIR to it; an
 # explicit TRANSCRIPT_DIR in the environment still wins.
-export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$HOME/.juno-brain/workspace/transcripts/corpus}"
+export TRANSCRIPT_DIR="${TRANSCRIPT_DIR:-$WORKSPACE/transcripts/corpus}"
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SIGNALS_FILE="$WORKSPACE/memory/signals.jsonl"
 PENDING_FILE="$WORKSPACE/memory/pending-memories.json"
@@ -74,7 +75,7 @@ import os
 import re
 from datetime import datetime
 
-WORKSPACE = os.environ.get('WORKSPACE', os.path.expanduser('~/.openclaw/workspace'))
+WORKSPACE = (os.environ.get('WORKSPACE') or os.environ.get('BRAIN_WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 SIGNALS_FILE = f"{WORKSPACE}/memory/signals.jsonl"
 INDEX_FILE = f"{WORKSPACE}/memory/index.json"
 PENDING_FILE = f"{WORKSPACE}/memory/pending-memories.json"
@@ -304,7 +305,7 @@ if signals:
 # Save reinforced memories
 index['lastUpdated'] = datetime.now().isoformat()
 index['memories'] = memories
-# Save pending for Juno before advancing the index watermark. A retry
+# Save pending for Atlas before advancing the index watermark. A retry
 # sees the existing backlog and keeps any outstanding claim intact.
 pending = existing_pending + pending
 by_id(pending)
@@ -323,7 +324,7 @@ PYTHON
 
 exec 201>&-
 # Check if we have pending memories
-PENDING_COUNT=$(python3 -c "import json; d=json.load(open('$PENDING_FILE')); print(len(d.get('pending',[])))" 2>/dev/null || echo "0")
+PENDING_COUNT=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d.get("pending",[])) if isinstance(d,dict) else len(d))' "$PENDING_FILE" 2>/dev/null || echo "0")
 
 if [ "$PENDING_COUNT" -eq 0 ]; then
     echo ""
@@ -346,10 +347,10 @@ if [ "$NO_SPAWN" = "--no-spawn" ]; then
 fi
 
 echo ""
-echo "✅ Pipeline phase 1 complete. Juno will handle summarization."
+echo "✅ Pipeline phase 1 complete. Atlas will handle summarization."
 echo ""
 echo "To complete manually, run:"
-echo "  openclaw sessions:spawn --task 'Run ~/.openclaw/workspace/skills/hippocampus-memory/scripts/summarize-pending.sh'"
+echo "  openclaw sessions:spawn --task 'Run $WORKSPACE/skills/hippocampus-memory/scripts/summarize-pending.sh'"
 
 # Regenerate brain dashboard
 [ -x "$SCRIPT_DIR/generate-dashboard.sh" ] && "$SCRIPT_DIR/generate-dashboard.sh" 2>/dev/null || true

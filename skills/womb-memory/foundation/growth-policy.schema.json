@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The gate-signed growth policy (Addendum A Task 7C). Juno-as-gate signs once; the machinery executes inside it and improvises nothing. An unsigned, expired, or malformed policy means no automatic growth, full stop.",
+  "description": "The gate-signed growth policy (Addendum A Task 7C). Atlas-as-gate signs once; the machinery executes inside it and improvises nothing. An unsigned, expired, or malformed policy means no automatic growth, full stop.",
   "properties": {
     "allowed_steps": {
       "items": {
@@ -31,7 +31,9 @@
       "type": "string"
     },
     "signed_by": {
-      "const": "juno-gate"
+      "type": "string",
+      "pattern": "^(atlas|jun[o])-gate$",
+      "description": "Current gate signer is atlas-gate; the legacy signer pattern remains valid for signed history (dual-read, never written)."
     },
     "signed_round": {
       "minimum": 0,

@@ -61,8 +61,8 @@ hc.WOMB_STATE = fixture_state("broken-claim.json", lambda s: s["lastRound"].upda
 expect_fail("womb_conservation_balanced / claim BROKEN, buckets balanced", hc.check_womb_conservation_balanced)
 
 # Sanity: live paths restored -> all three must PASS on live state
-hc.WOMB_FACE = os.path.expanduser("~/.juno-brain/workspace/WOMB_STATE.md")
-hc.WOMB_STATE = os.path.expanduser("~/.juno-brain/workspace/memory/womb-state.json")
+hc.WOMB_FACE = os.path.expanduser("~/.atlas-brain/workspace/WOMB_STATE.md")
+hc.WOMB_STATE = os.path.expanduser("~/.atlas-brain/workspace/memory/womb-state.json")
 for name, fn in [("womb_face_fresh", hc.check_womb_face_fresh),
                  ("placenta_barrier_leak", hc.check_placenta_barrier_leak),
                  ("womb_conservation_balanced", hc.check_womb_conservation_balanced)]:

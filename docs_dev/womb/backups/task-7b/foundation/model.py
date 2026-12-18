@@ -27,7 +27,7 @@
 # hidden state. Modules are the only organ-specific weights; the
 # trunk is shared and organ-neutral.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import hashlib
 import math
 

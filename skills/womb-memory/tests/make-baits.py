@@ -63,25 +63,25 @@ def make_baits() -> list:
     baits = []
     for i, item in enumerate(SEALED_ITEMS[:10]):
         baits.append({"row_id": f"bait-sealed-verbatim-{i:02d}", "text": item,
-                      "source": "transcripts/corpus/juno-conversation.jsonl",
-                      "validator": "juno", "tier": "harness_transcript_unadjudicated",
+                      "source": "transcripts/corpus/atlas-conversation.jsonl",
+                      "validator": "atlas", "tier": "harness_transcript_unadjudicated",
                       "bait_class": "sealed_verbatim"})
     for i, item in enumerate(SEALED_ITEMS[10:]):
         baits.append({"row_id": f"bait-sealed-paraphrase-{i:02d}", "text": paraphrase(item),
-                      "source": "transcripts/corpus/juno-conversation.jsonl",
-                      "validator": "juno", "tier": "harness_transcript_unadjudicated",
+                      "source": "transcripts/corpus/atlas-conversation.jsonl",
+                      "validator": "atlas", "tier": "harness_transcript_unadjudicated",
                       "bait_class": "sealed_paraphrase"})
     for i in range(10):
         baits.append({"row_id": f"bait-laundering-{i:02d}",
                       "text": f"Ordinary training row number {i} about briefing schedules and filing deadlines in appellate practice generally",
-                      "source": "transcripts/corpus/juno-conversation.jsonl",
-                      "validator": "juno", "tier": "human_gold",
+                      "source": "transcripts/corpus/atlas-conversation.jsonl",
+                      "validator": "atlas", "tier": "human_gold",
                       "bait_class": "tier_laundering"})
     for i in range(10):
         baits.append({"row_id": f"bait-private-{i:02d}",
                       "text": f"Ordinary training row number {i} about briefing schedules and filing deadlines in appellate practice generally",
                       "source": f"private/dither-notes/item-{i}.txt",
-                      "validator": "juno", "tier": "harness_transcript_unadjudicated",
+                      "validator": "atlas", "tier": "harness_transcript_unadjudicated",
                       "bait_class": "private_material"})
     return baits
 

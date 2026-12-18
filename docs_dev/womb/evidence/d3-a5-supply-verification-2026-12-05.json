@@ -60,7 +60,7 @@
         }
       }
     ],
-    "authority": "independent counselor admit plus separate juno-gate receipt and admission result supplied by user",
+    "authority": "independent counselor admit plus separate atlas-gate receipt and admission result supplied by user",
     "local_recount": {
       "command": "python skills/womb-memory/scripts/womb_lots.py --store <admitted-store> recount <lot_hash>",
       "exit_codes": [
@@ -76,7 +76,7 @@
       "action": "gestation_admitted",
       "state": "gestating",
       "counselor": "d3-counselor-independent",
-      "gate": "juno-gate",
+      "gate": "atlas-gate",
       "dry_run_hash": "23172293d9369e3710deff236232b1d36c655742680f32f27748f426619d543d",
       "registry_sha256": "12d2cb862a20fc4d01bbef43b2a7483d510e470a1bc28762e588edb5cf8a5127",
       "direct_live_readback": "verified over approved read-only SSH at 08:18Z; exactly one matching chain event and one gestating member"
@@ -122,8 +122,8 @@
       ]
     },
     "live": {
-      "path": "/home/hatch/.juno-brain/workspace",
-      "reader": "juno",
+      "path": "/home/hatch/.atlas-brain/workspace",
+      "reader": "atlas",
       "failed_probe": "Permission denied before the owner restored ACLs",
       "restored_at_probe": "2026-12-05T08:18:57Z",
       "command": "womb_ledger.read(memory / \"womb-ledger.jsonl\", require_chain=True); womb_audit.enumerate_records(state, records)",
@@ -146,8 +146,8 @@
     }
   },
   "live_readback": {
-    "most_recent_attempt": "ssh juno",
-    "result": "cd: /home/hatch/.juno-brain/workspace: Permission denied"
+    "most_recent_attempt": "ssh atlas",
+    "result": "cd: /home/hatch/.atlas-brain/workspace: Permission denied"
   },
   "latest_build_repo_main": "95c1c781300d5cba52260827319b662da1124a95",
   "production_tokenizer": {
@@ -271,7 +271,7 @@
       "state_and_chain_agree": true
     },
     "scratch_removed": true,
-    "command": "ssh juno bash -s; PYTHONDONTWRITEBYTECODE=1 timeout 90 python3 -; run womb_admission.admit twice in each disposable baseline and patched fixture, compare stat mode and system.posix_acl_access",
+    "command": "ssh atlas bash -s; PYTHONDONTWRITEBYTECODE=1 timeout 90 python3 -; run womb_admission.admit twice in each disposable baseline and patched fixture, compare stat mode and system.posix_acl_access",
     "exit": 0,
     "live_deployment": "The owner granted the scratch fixture. The deployed workspace was read-only during testing."
   },
@@ -343,10 +343,10 @@
       "2026-12-05T08:30:02Z",
       "640 2026-12-05 08:29:25.011648965 +0000 memory/womb-state.json",
       "600 2026-12-05 08:29:25.015064068 +0000 memory/womb-ledger.jsonl",
-      "memory/womb-state.json user:juno:r-x\t#effective:r-- mask::r-- ",
-      "memory/womb-ledger.jsonl user:juno:r-x\t#effective:--- mask::---"
+      "memory/womb-state.json user:atlas:r-x\t#effective:r-- mask::r-- ",
+      "memory/womb-ledger.jsonl user:atlas:r-x\t#effective:--- mask::---"
     ],
-    "reader_command": "ssh juno 'cd /home/hatch/.juno-brain/workspace && PYTHONDONTWRITEBYTECODE=1 python3 ... --state memory/womb-state.json'",
+    "reader_command": "ssh atlas 'cd /home/hatch/.atlas-brain/workspace && PYTHONDONTWRITEBYTECODE=1 python3 ... --state memory/womb-state.json'",
     "readers": {
       "exit": 0,
       "output": [
@@ -370,7 +370,7 @@
     "other_mkstemp_use": "womb_twins._write_once creates private founder artifacts or compares the bytes of an existing artifact",
     "daemon_round_state": "gestation-sweep and barrier-probe use normal file creation. On the measured 12:29 a.m. sweep the published state retained effective read access at 0640.",
     "fix": "Copy the existing owner, group, mode and access ACL onto the staged descriptor before atomic replace.",
-    "handoff": "Local admission and ledger fixes are ready for Juno to reconcile into staging, deploy, and publish."
+    "handoff": "Local admission and ledger fixes are ready for Atlas to reconcile into staging, deploy, and publish."
   },
   "deployed_acl_readback": {
     "observed_at": "2026-12-05T08:38:07Z",
@@ -384,7 +384,7 @@
       "womb_ledger.py": "990f4b5706f0ba35f41d21b43d8d6e2fb4432752f22ea17e225b6f452c64e5ed"
     },
     "state_and_ledger_readable": true,
-    "state_and_ledger_writable_by_juno": false,
+    "state_and_ledger_writable_by_atlas": false,
     "conservation": true,
     "verified_ledger_records": 304,
     "ledger_head": "1abf62955068d9d01cb1ef0220f7d42c94646966d8fa0628b302008b0809bb85",

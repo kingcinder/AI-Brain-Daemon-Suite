@@ -36,7 +36,7 @@ def valid_contract(**overrides):
         "max_term_rounds": 40,
         "envelope": {"disk_gb": 5, "gpu_minutes": 120, "agent_turns": 200},
         "hyperparameters": {"lora_rank": 16, "epochs": 3},
-        "gate_signature": {"signed_by": "juno-gate", "at": NOW,
+        "gate_signature": {"signed_by": "atlas-gate", "at": NOW,
                            "event": "admission"},
     }
     c.update(overrides)

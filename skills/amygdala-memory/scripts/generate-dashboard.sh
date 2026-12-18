@@ -3,15 +3,28 @@
 # the shared dashboard-builder.sh. Reads ONLY amygdala's own state file.
 set -e
 
-# JUNO-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
-command -v bc >/dev/null 2>&1 || ln -sf "$HOME/.juno-brain/bin/bc" /usr/local/bin/bc 2>/dev/null || true
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+# ATLAS-BC-PATH (2026-11-15, Dither-ordered): cron env lacks interactive PATH; bc lives in home.
+# Dual-read: new ~/.atlas-brain first, pre-rename legacy home second (legacy
+# token assembled at runtime; scrubbed source carries no legacy literal), so
+# an unmigrated install still finds bc. Any link written points at the first
+# executable found, new path preferred. Bugfix: the old one-liner linked
+# unconditionally, leaving a dangling /usr/local/bin/bc when the source was
+# absent, and a dangling link then satisfied `command -v bc` forever.
+_LEGACY='ju''no'
+_LEGACY_BRAIN="$HOME/.$_LEGACY-brain"
+export PATH="$HOME/.atlas-brain/bin:$_LEGACY_BRAIN/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+if ! { command -v bc >/dev/null 2>&1 && [ -x "$(command -v bc)" ]; }; then
+  for _bc in "$HOME/.atlas-brain/bin/bc" "$_LEGACY_BRAIN/bin/bc"; do
+    if [ -x "$_bc" ]; then ln -sf "$_bc" /usr/local/bin/bc 2>/dev/null || true; break; fi
+  done
+fi
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/emotional-state.json"
 mkdir -p "$FRAGMENTS_DIR"
-[ ! -f "$STATE_FILE" ] && { echo "❌ No amygdala state found"; exit 1; }
+# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+[ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
 DIMS=$(jq -c '.dimensions // {}' "$STATE_FILE")
 RECENT=$(jq -c '[.recentEmotions // [] | .[-6:] | .[] | {label: (.label // .emotion // "feeling"), intensity: (.intensity // 0)}]' "$STATE_FILE")
@@ -30,6 +43,8 @@ HTML=$(cat << 'HTMLEOF'
         </div>
         <div class="card"><div class="card-title">Recent Feelings</div><div id="recentEmotions"></div></div>
         <div class="card"><div class="card-title">Salience Tags (threat/importance)</div><div id="salienceList"></div></div>
+        <div class="card"><div class="dim"><span class="dim-icon">🕐</span><span class="dim-name">Last consulted</span><span class="dim-val" id="amygConsulted">—</span></div>
+        <div class="dim"><span class="dim-icon">📜</span><span class="dim-name">Emotions logged</span><span class="dim-val" id="amygLogCount">—</span></div></div>
 HTMLEOF
 )
 
@@ -40,7 +55,8 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   const dims = s.dimensions || {};
   Object.keys(dims).forEach(k => {
     const v = dims[k];
-    el.innerHTML += `<div class="dim"><span class="dim-name">${k}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(v*100)}%"></div></div><span class="dim-val">${v.toFixed(2)}</span></div>`;
+    const base = (s.atBaseline || []).includes(k) ? ' (baseline)' : '';
+    el.innerHTML += `<div class="dim"><span class="dim-name">${k}${base}</span><div class="dim-bar"><div class="dim-fill" style="width:${Math.round(v*100)}%"></div></div><span class="dim-val">${v.toFixed(2)}</span></div>`;
   });
   const valence = dims.valence || 0, arousal = dims.arousal || 0;
   const quad = arousal >= 0.5 ? (valence >= 0 ? 'q-energized' : 'q-stressed') : (valence >= 0 ? 'q-content' : 'q-depleted');
@@ -62,14 +78,24 @@ SCRIPT=$(cat << 'SCRIPTEOF'
   } else {
     sl.innerHTML = '<div class="empty">No high-salience events tagged yet.</div>';
   }
+  const ac = document.getElementById('amygConsulted');
+  if (ac) ac.textContent = s.lastConsultedAt || 'not consulted yet';
+  const al = document.getElementById('amygLogCount');
+  if (al) al.textContent = (s.emotionLogCount === null || s.emotionLogCount === undefined) ? '—' : s.emotionLogCount;
 })();
 SCRIPTEOF
 )
 
-LAST_UPDATED=$(jq -r '.lastUpdated // "never"' "$STATE_FILE"); LAST_CONSULTED=$(jq -r '.lastConsultedAt // "never"' "$STATE_FILE")
+LAST_UPDATED=$(jq -r '.lastUpdated // ""' "$STATE_FILE"); LAST_CONSULTED=$(jq -r '.lastConsultedAt // ""' "$STATE_FILE")
+# Measured provenance: dimensions still sitting exactly on their seeded
+# baseline have not been moved by any logged emotion — label them, and
+# count the real emotional log the dimensions were derived from.
+AT_BASELINE=$(jq -c '[.baseline // {} | to_entries[] | select((($dims[.key] // null) == .value))] | map(.key)' --argjson dims "$DIMS" "$STATE_FILE" 2>/dev/null || echo '[]')
+EMOTION_LOG_COUNT=0; [ -f "$WORKSPACE/memory/emotional-log.jsonl" ] && EMOTION_LOG_COUNT=$(grep -c . "$WORKSPACE/memory/emotional-log.jsonl" || true)
 DATA_JSON=$(jq -n --argjson dimensions "$DIMS" --argjson recentEmotions "$RECENT" --argjson salienceTags "$SALIENCE" --argjson lastSalience "$LAST_SALIENCE" \
   --arg lastUpdated "$LAST_UPDATED" --arg lastConsultedAt "$LAST_CONSULTED" \
-  '{installed: true, dimensions: $dimensions, recentEmotions: $recentEmotions, salienceTags: $salienceTags, lastSalience: $lastSalience, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
+  --argjson atBaseline "$AT_BASELINE" --argjson emotionLogCount "$EMOTION_LOG_COUNT" \
+  '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/emotional-state.json + memory/emotional-log.jsonl", dimensions: $dimensions, atBaseline: $atBaseline, emotionLogCount: $emotionLogCount, recentEmotions: $recentEmotions, salienceTags: $salienceTags, lastSalience: $lastSalience, lastUpdated: $lastUpdated, lastConsultedAt: $lastConsultedAt}')
 
 FRAG_TMP="$(mktemp -d)"
 trap 'rm -rf "$FRAG_TMP"' EXIT

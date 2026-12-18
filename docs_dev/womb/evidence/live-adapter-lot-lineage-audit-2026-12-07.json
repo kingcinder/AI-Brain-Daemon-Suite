@@ -4,13 +4,13 @@
   "repository": "kingcinder/AI-Brain-Daemon-Suite",
   "branch": "main",
   "inspected_commit": "19a2372b2bdbeb6ed47940444cbcb778f2caa03f",
-  "scope": "Read-only row-level integrity and source-shape audit of all lots visible under Juno live memory/womb-lots, plus reproduction comparison against currently readable adapter source stores.",
+  "scope": "Read-only row-level integrity and source-shape audit of all lots visible under Atlas live memory/womb-lots, plus reproduction comparison against currently readable adapter source stores.",
   "observer": {
-    "ssh_user": "juno",
+    "ssh_user": "atlas",
     "uid": 1000,
-    "route": "ssh juno"
+    "route": "ssh atlas"
   },
-  "live_root": "/home/hatch/.juno-brain/workspace/memory/womb-lots",
+  "live_root": "/home/hatch/.atlas-brain/workspace/memory/womb-lots",
   "code_fingerprints": {
     "womb_lots": "ca84aaafd92f4e26571e9cc955ae9b1cdd9311e8f722bb1f98bc6ec92d51fad4",
     "experience_adapters": "0e2ef73e7d26bc1012d18774c6e0dc5c0e33e5a8ef63aad53d211d12c9f5b354",
@@ -1000,7 +1000,7 @@
     ],
     "stored_rows_not_emitted_by_current_visible_inputs": 66831,
     "current_rows_without_any_lot": 6054,
-    "completeness": "Incomplete: Juno cannot read pending-memories.json. The file is root-owned mode 0600 with user:juno:r-x masked to effective ---. Adapter readers silently skip unreadable files. The prior grant keeps the personal-memory file sealed, so its mask was not changed. Current comparison counts do not prove source records were deleted or absent."
+    "completeness": "Incomplete: Atlas cannot read pending-memories.json. The file is root-owned mode 0600 with user:atlas:r-x masked to effective ---. Adapter readers silently skip unreadable files. The prior grant keeps the personal-memory file sealed, so its mask was not changed. Current comparison counts do not prove source records were deleted or absent."
   },
   "current_source_inventory": {
     "accessible_file_hashes": {
@@ -1111,7 +1111,7 @@
     },
     "unreadable_files": [
       {
-        "error": "PermissionError: [Errno 13] Permission denied: '/home/hatch/.juno-brain/workspace/memory/pending-memories.json'",
+        "error": "PermissionError: [Errno 13] Permission denied: '/home/hatch/.atlas-brain/workspace/memory/pending-memories.json'",
         "path": "pending-memories.json"
       }
     ],
@@ -1146,16 +1146,16 @@
     "notes": "Initial default pytest temp cleanup encountered a stale temp-directory PermissionError after passing its selected tests. Rerun with a fresh unique --basetemp completed cleanly."
   },
   "pending_memories_acl_boundary": {
-    "path": "/home/hatch/.juno-brain/workspace/memory/pending-memories.json",
-    "observed_by": "juno, uid 1000, over ssh juno",
+    "path": "/home/hatch/.atlas-brain/workspace/memory/pending-memories.json",
+    "observed_by": "atlas, uid 1000, over ssh atlas",
     "observed_without_reading_content": true,
     "file_stat": "root:root, mode 0600 (-rw-------)",
-    "file_access_acl": "user::rw-, user:juno:r-x (effective ---), group::---, mask::---, other::---",
-    "parent_memory_mode": "root:nogroup, mode 0750; Juno access r-x; default ACL grants Juno r-x",
+    "file_access_acl": "user::rw-, user:atlas:r-x (effective ---), group::---, mask::---, other::---",
+    "parent_memory_mode": "root:nogroup, mode 0750; Atlas access r-x; default ACL grants Atlas r-x",
     "read_result": "PermissionError: [Errno 13] Permission denied",
     "acl_changed": false,
     "file_content_read": false,
-    "boundary_reason": "Previously approved workspace grants are read-only, and the recorded ACL repair explicitly kept the personal-memory file sealed. The adapter source map identifies this path as hippocampus-memory/pending-memories.json, so it may be the protected personal-memory file. Making the existing Juno ACL entry effective would change the file mask from --- and expose content. The broad workspace grant does not authorize unsealing a possibly protected file.",
+    "boundary_reason": "Previously approved workspace grants are read-only, and the recorded ACL repair explicitly kept the personal-memory file sealed. The adapter source map identifies this path as hippocampus-memory/pending-memories.json, so it may be the protected personal-memory file. Making the existing Atlas ACL entry effective would change the file mask from --- and expose content. The broad workspace grant does not authorize unsealing a possibly protected file.",
     "required_to_proceed": "Owner must explicitly identify whether this exact file is outside the sealed personal-memory carveout and authorize read-only access; otherwise provide an approved source snapshot/hash from another path. Until then, current-source replay remains incomplete."
   }
 }

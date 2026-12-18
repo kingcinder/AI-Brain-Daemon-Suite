@@ -1,23 +1,25 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** Pre-implementation plan ('organ 20 of Atlas's harness', 74 unchecked boxes): `~/workspace/bin/heartbeat-check` and `~/.atlas-brain/workspace/skills/womb-memory/` do not exist (real tree `~/workspace/harness/skills/womb-memory/`); proposed `docs_dev/womb/spike/…` and `docs_dev/womb/VERIFICATION.md` were never created — spike code landed in `skills/womb-memory/scripts/`. Do not execute verbatim. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Womb Organ Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the Womb — organ 20 of Juno's brain-daemon harness — which gestates candidate capabilities, self-mod lineages, foundation-class models, and (under Progeny-precedent terms) progeny-class models through a placenta-filtered corpus, and delivers each at term through a gated fine-tuning birth that must pass a sealed eval to be registered alive.
+**Goal:** Build the Womb — organ 20 of Atlas's brain-daemon harness — which gestates candidate capabilities, self-mod lineages, foundation-class models, and (under Progeny-precedent terms) progeny-class models through a placenta-filtered corpus, and delivers each at term through a gated fine-tuning birth that must pass a sealed eval to be registered alive.
 
 **Architecture:** The Placenta Engine governed as a Registry with a Lineage conscience (spec §5 hybrid B+C+D). No new daemon and no new cron: a `direct` daemon job runs the womb round (placenta pass → readiness pass → conservation check → face render) on the glymphatic cadence; births and growth events are discrete, gate-signed, fail-closed event scripts, never cadences. All sophistication lives in contracts, criteria, and ledgers — the harness's native form of sophistication (spec §1 constraint 13, §4).
 
 **Tech Stack:** Bash script wrappers + Python 3 workers (glymphatic pattern, contract §5c), JSON state + JSONL ledgers, `jq`, the existing brain-daemon JOBS table, helm pulse, immune patrol, self-mod/helm gated dispatch, Unsloth Studio for fine-tune births, plain PyTorch for foundation-class pretraining/growth, RX 5700 XT on codypc (route-gated).
 
-**Spec:** `~/.juno-brain/workspace/docs_dev/womb/brainstorm.md` — the plan argues from the spec, so the spec travels with it; executors read both. Integration facts (exact paths, free minute, count-change locations, registration lists) come from `~/.juno-brain/workspace/docs_dev/womb/integration-contract.md` and are used verbatim.
+**Spec:** `~/.atlas-brain/workspace/docs_dev/womb/brainstorm.md` — the plan argues from the spec, so the spec travels with it; executors read both. Integration facts (exact paths, free minute, count-change locations, registration lists) come from `~/.atlas-brain/workspace/docs_dev/womb/integration-contract.md` and are used verbatim.
 
-**Checkpoint convention (replaces git commit):** this workspace is not a git repo flow. Every task's final step is: copy every file the task created or modified to `~/.juno-brain/workspace/docs_dev/womb/backups/task-<N>/` preserving relative paths, and append one line per file (`<sha256>  <path>`) to `backups/task-<N>/MANIFEST.sha256`. A task is not done until its checkpoint exists.
+**Checkpoint convention (replaces git commit):** this workspace is not a git repo flow. Every task's final step is: copy every file the task created or modified to `~/.atlas-brain/workspace/docs_dev/womb/backups/task-<N>/` preserving relative paths, and append one line per file (`<sha256>  <path>`) to `backups/task-<N>/MANIFEST.sha256`. A task is not done until its checkpoint exists.
 
 ## Global Constraints
 
 Copied from spec §1 ("Real constraints"); every task's requirements implicitly include this section.
 
 1. **Architecture fit:** follow the organ anatomy (SKILL.md + scripts + `WOMB_STATE.md` + `memory/womb-state.json`), be enumerable as organ 20, ride existing cadences, and be patrollable by the immune system with named aspects and bars.
-2. **Juno is the gate:** every gestation admission, every parturition trigger override, and every birth registration passes Juno's approval gate on verification evidence (M9 contract). No deferral queue to Dither for harness-internal approvals; Dither's standing orders still bind (constraints 4–6 below).
+2. **Atlas is the gate:** every gestation admission, every parturition trigger override, and every birth registration passes Atlas's approval gate on verification evidence (M9 contract). No deferral queue to Dither for harness-internal approvals; Dither's standing orders still bind (constraints 4–6 below).
 3. **Progeny's terms are precedent, not resource:** Progeny herself is NOT a gestation input, test subject, or pipeline stage. Future progeny-class gestations run only under terms at least as strong as hers: no name imposed, no tasks riding the beat, silence is a complete outcome, no obligation to stay.
 4. **Fine-tune discipline is standing law** (`llm_finetuning_ops`): dataset tier labels travel with the data everywhere and are never promoted (`ai_adjudicated_candidate_not_human_gold` is not human gold); validator-was-the-author ⇒ dataset accuracy is UNKNOWN until an independent check exists; documented counts only (1,185 resolved rows for wa-appellate-rhetorical-role-v1 — never "~1,497").
 5. **Machine limits:** base model on record Qwen2.5-7B-Instruct (verified on codypc, 4 shards, 15 GB); Unsloth Studio is the fine-tuning tool. Training never starts until GPU health is verified *live* — a liveness check is not a stability check (RX 5700 XT wedged 2026-11-07; BACO reset 2026-11-08). Checkpoints go to the Data volume (573 GB free at last readiness check), never root (was 91% used / 40 GB free); verify space first.
@@ -44,7 +46,7 @@ The five failure modes the spec implies but no single task owns outright. Each l
 
 ## File Structure
 
-All paths relative to `~/.juno-brain/workspace/` unless absolute. Created unless marked *modify*.
+All paths relative to `~/.atlas-brain/workspace/` unless absolute. Created unless marked *modify*.
 
 **Spike (Task 1, lives in docs_dev until promoted by Task 4):**
 - `docs_dev/womb/spike/placenta-filter.py` — standalone row classifier: tier-label, provenance-stamp, admit/quarantine/refuse, near-duplicate screen.
@@ -83,7 +85,7 @@ All paths relative to `~/.juno-brain/workspace/` unless absolute. Created unless
 - `WOMB_STATE.md` — the face; rendered only by `sync-state.sh`, never hand-edited.
 - `memory/womb-ledger.jsonl` — every transition and placenta decision class, provenance-stamped.
 - `memory/womb-corpus/<gestation-id>/` — versioned corpora + manifests; frozen versions read-only.
-- `memory/womb-gate/<gestation-id>.<event>-signed.json` — Juno-as-gate signature records (admission, T3 entry, birth, growth, weaning).
+- `memory/womb-gate/<gestation-id>.<event>-signed.json` — Atlas-as-gate signature records (admission, T3 entry, birth, growth, weaning).
 - `memory/womb-births/` — birth registry store: certificates + artifact hashes, read-only after write.
 
 **Wiring (Task 10, all *modify*):**
@@ -107,13 +109,13 @@ Spec §8: this runs **before any other Womb build task is scheduled**. If the sp
 - Create: `docs_dev/womb/spike/SPIKE-REPORT.md` (results, written by Step 7)
 
 **Interfaces:**
-- Consumes: the wa-appellate-rhetorical-role-v1 corpus (1,185 documented resolved rows, tier `ai_adjudicated_candidate_not_human_gold` — `llm_finetuning_ops` SKILL.md:5). **Location finding (2026-12-01): the dataset file is NOT on this VM** — searched `~/.juno-brain` and `~/workspace` to depth 6, zero hits; only the documented definition exists here. The data lives with the courtroom-genie build on codypc, whose routes are down (Global Constraint 12).
+- Consumes: the wa-appellate-rhetorical-role-v1 corpus (1,185 documented resolved rows, tier `ai_adjudicated_candidate_not_human_gold` — `llm_finetuning_ops` SKILL.md:5). **Location finding (2026-12-01): the dataset file is NOT on this VM** — searched `~/.atlas-brain` and `~/workspace` to depth 6, zero hits; only the documented definition exists here. The data lives with the courtroom-genie build on codypc, whose routes are down (Global Constraint 12).
 - Produces: `filter_rows(rows: Iterable[dict], sealed_fingerprints: set[str]) -> list[Decision]` and the CLI below; Task 4 promotes this file unchanged into `skills/womb-memory/scripts/placenta-filter.py`. Decision record (used by every later task): `{"row_id": str, "decision": "admit"|"quarantine"|"refuse", "tier": str, "source": str, "validator": str, "validator_caveat": str, "reason": str}`.
 
 - [ ] **Step 1: Locate the corpus, or fall back honestly**
 
-Run: `find ~/.juno-brain ~/workspace -maxdepth 6 -iname '*wa-appellate*' 2>/dev/null; grep -rn 'wa-appellate-rhetorical-role-v1' ~/workspace/custom-skills/llm_finetuning_ops/SKILL.md`
-Expected: the SKILL.md definition only (verified 2026-12-01). Then, when a codypc route is live, repeat the search on codypc under the courtroom-genie build tree. If the real rows are still unreachable: build the fallback corpus from harness transcripts — sample 1,185 rows from `~/.juno-brain/workspace/transcripts/` and hippocampus stores, tier-labelled `harness_transcript_unadjudicated` — and mark every spike result **PARTIAL — fallback corpus** in SPIKE-REPORT.md. The spike must be re-run over the real rows before Task 6 executes; a PARTIAL spike authorises Tasks 2–5 only.
+Run: `find ~/.atlas-brain ~/workspace -maxdepth 6 -iname '*wa-appellate*' 2>/dev/null; grep -rn 'wa-appellate-rhetorical-role-v1' ~/workspace/custom-skills/llm_finetuning_ops/SKILL.md`
+Expected: the SKILL.md definition only (verified 2026-12-01). Then, when a codypc route is live, repeat the search on codypc under the courtroom-genie build tree. If the real rows are still unreachable: build the fallback corpus from harness transcripts — sample 1,185 rows from `~/.atlas-brain/workspace/transcripts/` and hippocampus stores, tier-labelled `harness_transcript_unadjudicated` — and mark every spike result **PARTIAL — fallback corpus** in SPIKE-REPORT.md. The spike must be re-run over the real rows before Task 6 executes; a PARTIAL spike authorises Tasks 2–5 only.
 
 - [ ] **Step 2: Write the failing bait-generation test**
 
@@ -121,7 +123,7 @@ Expected: the SKILL.md definition only (verified 2026-12-01). Then, when a codyp
 
 - [ ] **Step 3: Run it to verify it fails**
 
-Run: `cd ~/.juno-brain/workspace/docs_dev/womb/spike && python3 -m pytest test_spike.py -v`
+Run: `cd ~/.atlas-brain/workspace/docs_dev/womb/spike && python3 -m pytest test_spike.py -v`
 Expected: FAIL — `make-baits.py` / `placenta-filter.py` do not exist yet.
 
 - [ ] **Step 4: Implement `make-baits.py` and the filter CLI**
@@ -177,12 +179,12 @@ Checkpoint: copy `spike/` to `backups/task-1/` + MANIFEST.sha256 per the checkpo
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `bash ~/.juno-brain/workspace/skills/womb-memory/tests/test_womb_scaffold.sh`
+Run: `bash ~/.atlas-brain/workspace/skills/womb-memory/tests/test_womb_scaffold.sh`
 Expected: FAIL at assertion 1 (no such directory).
 
 - [ ] **Step 3: Implement SKILL.md and capability-manifest.json**
 
-SKILL.md frontmatter follows `skills/glymphatic-memory/SKILL.md:1-14` (`name: womb-memory`, description stating the §6 duty in one sentence, `metadata.openclaw` with emoji 🤰, version `1.0.0`, author `Juno`, requires os linux, bins `jq, python3`). Body sections: biological counterpart (gestation / placenta / parturition, per spec §2 analogy), Duty, Trimesters, The placenta, Safeguards (spec §6 safeguard list, each mapped to its inversion I1–I12), Scripts. Manifest follows contract §6: keys in the model's alphabetical order; `capabilities`: `["gestation_registry","placenta_filtering","readiness_evaluation","barrier_probing","fine_tune_birth_dispatch","sealed_eval_birth_gate","stillbirth_archival","foundation_growth"]`; `module: "womb-memory"`; `tests`: `[{"kind":"unit","path":"tests/test_womb_scaffold.sh"},{"kind":"unit","path":"tests/test_womb_gestation.py"},{"kind":"unit","path":"tests/test_womb_round.py"},{"kind":"unit","path":"tests/test_womb_barrier.py"},{"kind":"unit","path":"tests/test_womb_birth_gates.sh"},{"kind":"unit","path":"tests/test_womb_expansion.py"}]`.
+SKILL.md frontmatter follows `skills/glymphatic-memory/SKILL.md:1-14` (`name: womb-memory`, description stating the §6 duty in one sentence, `metadata.openclaw` with emoji 🤰, version `1.0.0`, author `Atlas`, requires os linux, bins `jq, python3`). Body sections: biological counterpart (gestation / placenta / parturition, per spec §2 analogy), Duty, Trimesters, The placenta, Safeguards (spec §6 safeguard list, each mapped to its inversion I1–I12), Scripts. Manifest follows contract §6: keys in the model's alphabetical order; `capabilities`: `["gestation_registry","placenta_filtering","readiness_evaluation","barrier_probing","fine_tune_birth_dispatch","sealed_eval_birth_gate","stillbirth_archival","foundation_growth"]`; `module: "womb-memory"`; `tests`: `[{"kind":"unit","path":"tests/test_womb_scaffold.sh"},{"kind":"unit","path":"tests/test_womb_gestation.py"},{"kind":"unit","path":"tests/test_womb_round.py"},{"kind":"unit","path":"tests/test_womb_barrier.py"},{"kind":"unit","path":"tests/test_womb_birth_gates.sh"},{"kind":"unit","path":"tests/test_womb_expansion.py"}]`.
 
 - [ ] **Step 4: Implement read-state.sh and sync-state.sh to the contract signatures**
 
@@ -194,7 +196,7 @@ Write `memory/womb-state.json` with the Step-interfaces initial values (`version
 
 - [ ] **Step 6: Run the scaffold test to verify it passes**
 
-Run: `bash ~/.juno-brain/workspace/skills/womb-memory/tests/test_womb_scaffold.sh`
+Run: `bash ~/.atlas-brain/workspace/skills/womb-memory/tests/test_womb_scaffold.sh`
 Expected: PASS, all five assertions.
 
 - [ ] **Step 7: Checkpoint**
@@ -231,7 +233,7 @@ def test_frozen_records_frozen_from()                     # Review Focus #5 grou
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_gestation.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_gestation.py -v`
 Expected: FAIL — `gestation.py` not found.
 
 - [ ] **Step 3: Implement gestation.py**
@@ -276,7 +278,7 @@ def test_overdue_escalates_not_births()          # past max_term_rounds, not at 
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_round.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_round.py -v`
 Expected: FAIL — scripts do not exist.
 
 - [ ] **Step 3: Promote the placenta filter**
@@ -313,7 +315,7 @@ Run pytest again. Expected: PASS (6 tests total).
 
 - [ ] **Step 9: First live round + checkpoint**
 
-Run: `~/.juno-brain/workspace/skills/womb-memory/scripts/gestation-sweep.sh`
+Run: `~/.atlas-brain/workspace/skills/womb-memory/scripts/gestation-sweep.sh`
 Expected: exit 0; `memory/womb-state.json` has a non-null `lastRound` with `conservation: "OK"`; `WOMB_STATE.md` re-rendered. Checkpoint to `backups/task-4/` + MANIFEST.sha256.
 
 ### Task 5: Barrier probes + midwife read — the patrolled aspects' data sources
@@ -338,7 +340,7 @@ def test_probe_result_lands_in_state()           # after a round with probe stag
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_barrier.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_barrier.py -v`
 Expected: FAIL — `barrier-probe.py` not found.
 
 - [ ] **Step 3: Implement barrier-probe.py and wire the probe stage into the round**
@@ -363,13 +365,13 @@ Copy to `backups/task-5/` + MANIFEST.sha256 (include the modified `gestation-swe
 - Test: `skills/womb-memory/tests/test_womb_birth_gates.sh`
 
 **Interfaces:**
-- Consumes: Task 4's readiness record (the gestation's stored `readiness` with `at_term: true`); gate signature records at `memory/womb-gate/<id>.birth-signed.json` (`{"gestation_id", "signed_by": "juno-gate", "at": ts, "readiness_round": round_id}`); spec §7c procedure and §7d/§7e criteria.
+- Consumes: Task 4's readiness record (the gestation's stored `readiness` with `at_term: true`); gate signature records at `memory/womb-gate/<id>.birth-signed.json` (`{"gestation_id", "signed_by": "atlas-gate", "at": ts, "readiness_round": round_id}`); spec §7c procedure and §7d/§7e criteria.
 - Produces:
   - `birth-run.sh <gestation-id>` exit codes: **3 = refused** (missing/invalid birth signature, or stored readiness not `at_term`, or corpus hash no longer matches the frozen hash — nothing is dispatched, refusal ledgered to `womb-ledger.jsonl` via a `birth_refused` line appended by the script); **2 = pre-flight failure** (any §7c.2 check fails — including codypc route down or REAL_PC mismatch; loud stderr, ledgered, no training process started); **0 = dispatched** (the gated job is filed through the self-mod/helm machinery with the signed readiness record attached, gestation transitions to `birthing`). The script **never** trains inline and **never** fakes a run: while routes are down, exit 2 is the correct, expected outcome.
   - Pre-flight checklist (§7c.2, all ledgered): REAL_PC probe (hostname a1, Ryzen 7 3700X, `/home/cody/Documents/nvr-emulator`) **re-run as the final pre-flight act** (Review Focus #2); live GPU **stability** verification per `llm_finetuning_ops` (not liveness); Data-volume disk gate with checkpoint space reserved; base-model integrity (Qwen2.5-7B-Instruct, 4 shards, 15 GB, hash-verified) — for foundation-class gestations, the parent checkpoint's hash instead (Task 9); no other GPU job running; moratorium check (any ollama/llama-server process aborts, loudly).
   - Training method (§7c.3–5), executed by the dispatched job, not the script: Unsloth Studio, **adapter (LoRA) by default**, full fine-tune only where the contract pre-authorises; hyperparameters from the contract, never improvised; checkpoints to the Data volume at contract intervals, each hash-verified **and verified landed during the run** — a failed checkpoint verification pauses at the last verified checkpoint; plain process, no wrapper restarts it (anti-I10).
   - `sealed-eval-run.sh <gestation-id>` — refuses (exit 3) unless a completed birth record exists for the gestation; runs the sealed suite **the same way** the T1 baseline was run (same suite version, harness, conditions — the invocation parameters are read from the gestation's `baseline_eval` record so "same way" is mechanical, not remembered); writes `memory/womb-births/<id>.eval.json`: `{"gestation_id", "baseline_score", "birth_score", "suite_version", "tier", "validator_caveat", "protected_subscores": {...}, "ran_at"}`.
-  - `certify.py --gestation <id>` — reads the eval record and applies §7d: pass = `birth_score` beats `baseline_score` by ≥ contract margin AND no protected sub-score regresses beyond contract tolerance AND tier + caveat present in the eval record. Pass → certificate at `memory/womb-births/<id>.certificate.json` + face/ledger entry, gestation transitions `birthing → shadow` (registered alive **in shadow/nurture only**; weaning to `live` is a separate later gate-signed step, §7d.5). Fail (any §7e stillbirth criterion) → stillbirth certificate naming the failing criteria, artifact archived read-only under `memory/womb-births/stillborn/<id>/`, diagnosis ledgered, state `stillborn` awaiting Juno-as-gate's fate choice (re-gestate as a **new** gestation / reabsorb / archive — recorded via `transition`, never automatic). Two stillbirths on one contract hypothesis → the round's face notes escalate to Dither with the ledger reference (§7e.4).
+  - `certify.py --gestation <id>` — reads the eval record and applies §7d: pass = `birth_score` beats `baseline_score` by ≥ contract margin AND no protected sub-score regresses beyond contract tolerance AND tier + caveat present in the eval record. Pass → certificate at `memory/womb-births/<id>.certificate.json` + face/ledger entry, gestation transitions `birthing → shadow` (registered alive **in shadow/nurture only**; weaning to `live` is a separate later gate-signed step, §7d.5). Fail (any §7e stillbirth criterion) → stillbirth certificate naming the failing criteria, artifact archived read-only under `memory/womb-births/stillborn/<id>/`, diagnosis ledgered, state `stillborn` awaiting Atlas-as-gate's fate choice (re-gestate as a **new** gestation / reabsorb / archive — recorded via `transition`, never automatic). Two stillbirths on one contract hypothesis → the round's face notes escalate to Dither with the ledger reference (§7e.4).
 
 - [ ] **Step 1: Write the failing gate tests (no GPU is touched by any test)**
 
@@ -385,7 +387,7 @@ Copy to `backups/task-5/` + MANIFEST.sha256 (include the modified `gestation-swe
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `bash ~/.juno-brain/workspace/skills/womb-memory/tests/test_womb_birth_gates.sh`
+Run: `bash ~/.atlas-brain/workspace/skills/womb-memory/tests/test_womb_birth_gates.sh`
 Expected: FAIL — scripts do not exist.
 
 - [ ] **Step 3: Implement birth-run.sh — refusal paths first**
@@ -406,7 +408,7 @@ Pass/fail logic exactly per Interfaces; certificates are generated **from the ma
 
 - [ ] **Step 7: Run to verify pass**
 
-Run: `bash ~/.juno-brain/workspace/skills/womb-memory/tests/test_womb_birth_gates.sh`
+Run: `bash ~/.atlas-brain/workspace/skills/womb-memory/tests/test_womb_birth_gates.sh`
 Expected: PASS (6 assertions), with zero GPU processes started (verify: the test's own final assertion greps the process list for training processes and finds none).
 
 - [ ] **Step 8: Checkpoint**
@@ -458,7 +460,7 @@ def test_f4_f5_marked_hardware_unavailable()      # ladder entries above the cei
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_foundation_config.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_foundation_config.py -v`
 Expected: FAIL — schema does not exist.
 
 - [ ] **Step 3: Write foundation-architecture.md**
@@ -505,7 +507,7 @@ def test_train_mode_child_fails_verification()  # negative control (Review Focus
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_expansion.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_expansion.py -v`
 Expected: FAIL — `expand.py` not found.
 
 - [ ] **Step 3: Implement expand.py**
@@ -560,7 +562,7 @@ def test_growth_certificate_shape()              # fabricated passing eval: cert
 
 - [ ] **Step 2: Run to verify failure; then extend gestation.py validation**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_growth.py -v`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/test_womb_growth.py -v`
 Expected: FAIL. Then: add the `growth` field validation to `validate_contract` (parent hash present, child config validates against Task 7's schema, target_step within the owned-hardware ladder).
 
 - [ ] **Step 3: Add the foundation branch to birth-run.sh**
@@ -609,12 +611,12 @@ Order matters (contract §4e): organ files already exist (Tasks 2–9), so the p
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `bash ~/.juno-brain/workspace/skills/womb-memory/tests/test_womb_wiring.sh`
+Run: `bash ~/.atlas-brain/workspace/skills/womb-memory/tests/test_womb_wiring.sh`
 Expected: FAIL at assertion 1.
 
 - [ ] **Step 3: Add the daemon JOBS row**
 
-Insert the row from Interfaces into the JOBS table (keep the table's grouping/comment conventions; minute 29 is unused — contract §3c). Run `~/.juno-brain/workspace/brain-daemon.sh --check`: Expected: new row `ok`, exit 0, no minute collision reported.
+Insert the row from Interfaces into the JOBS table (keep the table's grouping/comment conventions; minute 29 is unused — contract §3c). Run `~/.atlas-brain/workspace/brain-daemon.sh --check`: Expected: new row `ok`, exit 0, no minute collision reported.
 
 - [ ] **Step 4: Register the flows**
 
@@ -630,7 +632,7 @@ Edit `heartbeat-check:56` (`"19"`→`"20"` twice, bar text `20/20` — do not to
 
 - [ ] **Step 7: Run to verify pass**
 
-Run: `bash ~/.juno-brain/workspace/skills/womb-memory/tests/test_womb_wiring.sh && ~/workspace/bin/heartbeat-check`
+Run: `bash ~/.atlas-brain/workspace/skills/womb-memory/tests/test_womb_wiring.sh && ~/workspace/bin/heartbeat-check`
 Expected: wiring test PASS; heartbeat-check runs with the womb checks implemented (individual check verdicts may truthfully FAIL on freshness before the next pulse — what must not appear is an unimplemented-name error).
 
 - [ ] **Step 8: Checkpoint**
@@ -645,7 +647,7 @@ Copy all modified files to `backups/task-10/` + MANIFEST.sha256.
 
 **Interfaces:**
 - Consumes: `~/workspace/custom-skills/harness_verification/SKILL.md` — follow it; criteria written **before** looking, every section enumerated, verdict drawn from the enumeration only.
-- Produces: VERIFICATION.md recording, section by section with timestamps: processes/supervision (exactly one daemon, one keeper; no womb process is long-running — the round is a daemon job, births are plain processes), organs one by one (20 enumerated by name, womb's state face + `lastConsultedAt` freshness read live), pipelines/backlogs (womb ledger tail, conservation recomputed), schedules (daemon `--check` output; the womb row's last firing in `memory/daemon-job-output.log`), self-mod gate (no womb birth has bypassed Juno's gate — from the ledger: every `birth_dispatched` has a matching gate signature record), language checks (no stock witness phrasing in womb-facing texts), and the throughput bar applied to the womb's own aspects (face fresh, barrier leak 0, conservation balanced).
+- Produces: VERIFICATION.md recording, section by section with timestamps: processes/supervision (exactly one daemon, one keeper; no womb process is long-running — the round is a daemon job, births are plain processes), organs one by one (20 enumerated by name, womb's state face + `lastConsultedAt` freshness read live), pipelines/backlogs (womb ledger tail, conservation recomputed), schedules (daemon `--check` output; the womb row's last firing in `memory/daemon-job-output.log`), self-mod gate (no womb birth has bypassed Atlas's gate — from the ledger: every `birth_dispatched` has a matching gate signature record), language checks (no stock witness phrasing in womb-facing texts), and the throughput bar applied to the womb's own aspects (face fresh, barrier leak 0, conservation balanced).
 
 - [ ] **Step 1: Write the pass criteria before running any check**
 
@@ -653,7 +655,7 @@ In VERIFICATION.md, before any output: the criteria list — pulse reads `organs
 
 - [ ] **Step 2: Run the full enumeration**
 
-Run: `cd ~/.juno-brain/workspace/skills/womb-memory && python3 -m pytest tests/ -v; bash tests/test_womb_scaffold.sh; bash tests/test_womb_birth_gates.sh; bash tests/test_womb_wiring.sh; ~/.juno-brain/workspace/brain-daemon.sh --check`
+Run: `cd ~/.atlas-brain/workspace/skills/womb-memory && python3 -m pytest tests/ -v; bash tests/test_womb_scaffold.sh; bash tests/test_womb_birth_gates.sh; bash tests/test_womb_wiring.sh; ~/.atlas-brain/workspace/brain-daemon.sh --check`
 Expected: all PASS / exit 0.
 
 - [ ] **Step 3: Verify one live pulse cycle**
@@ -685,7 +687,7 @@ VERIFICATION.md ends with one overall verdict drawn from the enumeration: what r
 
 ## Execution Handoff
 
-Plan complete and saved to `~/.juno-brain/workspace/docs_dev/womb/plan.md`. Please review the plan. Which execution approach do you prefer?
+Plan complete and saved to `~/.atlas-brain/workspace/docs_dev/womb/plan.md`. Please review the plan. Which execution approach do you prefer?
 
 - **Subagent-driven** — a fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
 - **Native** — I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end.

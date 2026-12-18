@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export WORKSPACE; WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory"
 cat > "$WORKSPACE/memory/pfc-state.json" << 'EOF'
 {
@@ -21,5 +21,5 @@ echo "$J" | jq -e '.executiveLoad == 0.45' >/dev/null
 OUT=$(WORKSPACE="$WORKSPACE" bash "$ROOT/skills/prefrontal-cortex-memory/scripts/get-state.sh")
 echo "$OUT" | grep -q '0.45'
 echo "$OUT" | grep -q 'Active goals'
-echo "$OUT" | grep -q '1'   # one active goal
+echo "$OUT" | grep -Eq 'Active goals:[[:space:]]+1[[:space:]]*$'
 echo "PASS: pfc get-state"

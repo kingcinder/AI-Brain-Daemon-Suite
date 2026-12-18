@@ -19,12 +19,12 @@ FAILURES=0
 PASSES=0
 
 pass() { echo "  PASS: $1"; PASSES=$((PASSES + 1)); }
-fail() { echo "  FAIL: $1"; FAILURES=$((FAILURES + 1)); }
+fail() { echo "  FAIL: $1"; echo "::error title=harness failed::run_phase5_harness.sh $1"; FAILURES=$((FAILURES + 1)); }
 section() { echo ""; echo "=== $1 ==="; }
 
 export WORKSPACE
 WORKSPACE=$(mktemp -d)
-trap 'rm -rf "$WORKSPACE"' EXIT
+trap 'case "$WORKSPACE" in /tmp/*|/private/tmp/*) rm -rf -- "$WORKSPACE";; *) echo "REFUSING rm -rf outside /tmp: $WORKSPACE" >&2;; esac' EXIT
 mkdir -p "$WORKSPACE/memory/executive"
 
 # ── Fixture PFC state with two active goals ─────────────────────────────────

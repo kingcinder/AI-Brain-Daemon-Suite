@@ -1,6 +1,6 @@
 #!/bin/bash
 # ACC Quick Check — Lightweight real-time error signal detection
-# Runs inline during conversation (no Juno ask, pure pattern matching)
+# Runs inline during conversation (no Atlas ask, pure pattern matching)
 #
 # Usage:
 #   quick-check.sh --user "user's message" [--assistant "your last response"]
@@ -14,7 +14,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/.juno-brain/workspace}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE
 
 # Parse arguments
@@ -118,7 +118,7 @@ for pattern, label in low_patterns:
 
 # --- Context boost: check against active patterns ---
 # If user text matches context of an existing active pattern, boost the signal
-workspace = os.environ.get('WORKSPACE', os.path.expanduser('~/.juno-brain/workspace'))
+workspace = (os.environ.get('WORKSPACE') or os.environ.get('BRAIN_WORKSPACE') or os.path.expanduser('~/workspace/harness'))
 state_file = os.path.join(workspace, 'memory', 'acc-state.json')
 matched_patterns = []
 try:

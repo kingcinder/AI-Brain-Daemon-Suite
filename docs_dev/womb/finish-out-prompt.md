@@ -1,6 +1,6 @@
 # Finish-Out Prompt — Biometronic Harness, Final Pass
 
-**Issued:** 2026-12-04 (Juno, at Dither's order). **Builder:** Codex, on codypc.
+**Issued:** 2026-12-04 (Atlas, at Dither's order). **Builder:** Codex, on codypc.
 **Baseline:** `kingcinder/AI-Brain-Daemon-Suite` `main` at
 `28233a87afb100c391b6542357f61486242e89de` (the 2026-12-04 build is landed;
 your `finish-out-progress.md` and the Phase A map are in that commit).
@@ -25,7 +25,7 @@ and it is reported to Dither as ready-and-waiting on his word, once.
   and the exact commands run, with observed output.
 - Baselines to hold or beat: full Python Womb suite 236 passed / 2 failed
   (the two failures are the archived spike tests requiring
-  `/home/hatch/.juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl`
+  `/home/hatch/.atlas-brain/workspace/transcripts/corpus/atlas-conversation.jsonl`
   — leave them failing and labelled, do not delete or skip them silently);
   shell birth gates 52/52; wiring/blocks/twins 90 passed.
 - Any regression against those baselines stops the pass: record it, fix it,
@@ -33,13 +33,13 @@ and it is reported to Dither as ready-and-waiting on his word, once.
 
 ## Environment — what changed since your last checkpoint
 
-- **The route 1 flap is dead as an excuse and as a fact.** Juno↔codypc now
+- **The route 1 flap is dead as an excuse and as a fact.** Atlas↔codypc now
   runs through the VPS hub: your `HubTunnel` scheduled task holds codypc's
-  sshd on VPS loopback 2222; Juno's VM sshd is on VPS loopback 2223.
-  `ssh juno` from codypc goes `ProxyJump hub-vps` → 2223 (config block in
-  `C:\Users\cody\.ssh\config`). Juno reaches codypc via her route 0
+  sshd on VPS loopback 2222; Atlas's VM sshd is on VPS loopback 2223.
+  `ssh atlas` from codypc goes `ProxyJump hub-vps` → 2223 (config block in
+  `C:\Users\cody\.ssh\config`). Atlas reaches codypc via her route 0
   (hub) first. Do not diagnose Tailscale or cloudflared for any C-item;
-  if `ssh juno` fails, report the hub error verbatim.
+  if `ssh atlas` fails, report the hub error verbatim.
 - jq 1.7.1 is installed (your C8 work). The `os.getuid` and Linux-only
   `libc` guards are yours and are in.
 - The live `brain-daemon.sh --check` still exits 1 on the missing OpenClaw
@@ -77,8 +77,8 @@ and it is reported to Dither as ready-and-waiting on his word, once.
 
 ### C — live integration (now unblocked)
 - **C1–C3:** Live heartbeat recomputation, external conservation check,
-  and the live patrol round, all against the running harness on Juno's
-  VM via the hub `ssh juno` route. Evidence must show live state, not
+  and the live patrol round, all against the running harness on Atlas's
+  VM via the hub `ssh atlas` route. Evidence must show live state, not
   fixtures: timestamps, the actual state files read, and the recomputed
   values beside the recorded ones.
 - **C4–C6:** Live merge latency measurement and clean member restore;
@@ -116,7 +116,7 @@ and it is reported to Dither as ready-and-waiting on his word, once.
 - **G3:** Write the final superseding checkpoint: every finish-out item
   with its state (closed-live / closed-fixture / blocked-at-gate with the
   gate named / reserved-to-Dither), the full verification table, and the
-  resulting repo state. Juno reconciles and publishes; your job is the
+  resulting repo state. Atlas reconciles and publishes; your job is the
   checkpoint's accuracy.
 
 ## Dither's decisions — his word is the order
@@ -151,5 +151,5 @@ into.
 One interim checkpoint per phase letter completed, in the established
 format (`docs_dev/womb/finish-out-progress.md`, updated in place, prior
 results retained). Final deliverable is the G3 checkpoint. If you and
-Juno disagree about whether an item is closed, the evidence file decides:
+Atlas disagree about whether an item is closed, the evidence file decides:
 if it does not show the live effect, the item is open.

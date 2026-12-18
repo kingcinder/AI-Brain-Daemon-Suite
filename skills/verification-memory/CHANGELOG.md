@@ -2,9 +2,9 @@
 
 All notable changes to the verification-memory skill (bash-suite record).
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Direct scrub (seat identity now Atlas)
 
-- SKILL.md metadata block renamed metadata.hermes → metadata.juno; kernel-check wording uses DEEP_BRAIN_KERNEL_SKIP_JUNO_CHECK.
+- SKILL.md metadata block is metadata.atlas; kernel-check wording uses DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK (legacy env name dual-read by the kernel).
 - Declared-test sweep unchanged in scope (40 declared tests).
 
 ## [1.0.0] - 2026-11-08

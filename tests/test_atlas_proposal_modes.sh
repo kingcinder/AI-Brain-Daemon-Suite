@@ -1,12 +1,13 @@
 #!/bin/bash
-# test_juno_proposal_modes.sh — Tests for Juno proposal generation.
+# test_atlas_proposal_modes.sh — Tests for Atlas proposal generation.
 #
 # Validates:
 #   1. --emit-target works (outcome-driven target resolution)
 #   2. --full-patch flag is recognized
-#   3. Full generation round-trip: the generator asks Juno through the helm
-#      queue (a fake Juno drainer answers) and stores her proposal
-#   4. JUNO_FULL_PATCH env var is respected (dry-run shows full-patch mode)
+#   3. Full generation round-trip: the generator asks Atlas through the helm
+#      queue (a fake Atlas drainer answers) and stores the proposal stamped
+#      source="atlas" + atlas_generated=true (F2: never source="atlas")
+#   4. ATLAS_FULL_PATCH env var is respected (dry-run shows full-patch mode)
 #   5. Proposal schema validation (content vs insert_lines modes)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,27 +23,27 @@ export PATH="$HOME/.local/bin:$PATH"
 cat > "$WS/bin/openclaw" <<'EOF'
 #!/bin/bash
 set -euo pipefail
-WS="${BRAIN_WORKSPACE:-${WORKSPACE:?WORKSPACE required}}"
+WS="${WORKSPACE:-${BRAIN_WORKSPACE:?BRAIN_WORKSPACE required}}"
 MEM="$WS/memory"
-mkdir -p "$MEM/juno-results"
+mkdir -p "$MEM/atlas-results"
 case "${1:-}" in
-  juno:enqueue)
+  atlas:enqueue)
     id="fixture-$(date +%s%N)-$$"
     req=$(cat)
-    printf '%s\n' "$req" | jq -c --arg id "$id" '. + {id:$id,type:"juno"}' >> "$MEM/spawn-queue.jsonl"
+    printf '%s\n' "$req" | jq -c --arg id "$id" '. + {id:$id,type:"atlas"}' >> "$MEM/spawn-queue.jsonl"
     printf '%s\n' "$id"
     ;;
-  juno:result)
-    if [ -f "$MEM/juno-results/$2.txt" ]; then cat "$MEM/juno-results/$2.txt"; exit 0; fi
+  atlas:result)
+    if [ -f "$MEM/atlas-results/$2.txt" ]; then cat "$MEM/atlas-results/$2.txt"; exit 0; fi
     exit 1
     ;;
   drain:next)
-    [ ! -f "$MEM/spawn-queue.jsonl" ] || jq -c 'select(.type == "juno")' "$MEM/spawn-queue.jsonl"
+    [ ! -f "$MEM/spawn-queue.jsonl" ] || jq -c 'select(.type == "atlas")' "$MEM/spawn-queue.jsonl"
     ;;
   drain:respond)
-    tmp="$MEM/juno-results/$2.tmp.$$"
+    tmp="$MEM/atlas-results/$2.tmp.$$"
     cat > "$tmp"
-    mv "$tmp" "$MEM/juno-results/$2.txt"
+    mv "$tmp" "$MEM/atlas-results/$2.txt"
     ;;
   *) echo "unsupported fixture openclaw verb: ${1:-}" >&2; exit 2 ;;
 esac
@@ -53,9 +54,9 @@ export PATH="$(path_to_posix "$WS/bin"):$PATH"
 PASS=0; FAIL=0
 pass() { echo "  ✅ $1"; PASS=$((PASS+1)); }
 fail() { echo "  ❌ $1"; FAIL=$((FAIL+1)); }
-GEN="$ROOT/core/self-mod/generate-proposals-juno.sh"
-CANONICAL_ASK="$ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh"
-COMPAT_ASK="$ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh"
+GEN="$ROOT/core/self-mod/generate-proposals-atlas.sh"
+CANONICAL_ASK="$ROOT/skills/prefrontal-cortex-memory/scripts/atlas-ask.sh"
+COMPAT_ASK="$ROOT/skills/anterior-cingulate-memory/scripts/atlas-ask.sh"
 
 if cmp -s "$CANONICAL_ASK" "$COMPAT_ASK"; then
     pass "anterior-cingulate compatibility copy matches canonical queue client"
@@ -86,8 +87,8 @@ else
 fi
 
 # ── 3. Full generation round-trip through the helm queue ───────────────────
-echo "Test 3: generation asks Juno via the queue and stores her proposal"
-# The parser validates Juno's target against the steered module/target, so
+echo "Test 3: generation asks Atlas via the queue and stores her proposal"
+# The parser validates Atlas's target against the steered module/target, so
 # resolve steering first and have the drainer answer for exactly that target.
 python3 - "$WS/reply.json" << 'PYEOF'
 import json, sys
@@ -95,7 +96,7 @@ out = sys.argv[1]
 json.dump({"proposal_id": "prop_drainer_test", "module": "thalamus-memory",
            "target_paths": ["skills/thalamus-memory/scripts/gate.sh"],
            "insert_after_line": 5,
-           "insert_lines": ["# V4-juno-gen: drainer annotation"],
+           "insert_lines": ["# V4-atlas-gen: drainer annotation"],
            "description": "drainer test proposal", "risk": "low"}, open(out, "w"))
 PYEOF
 cat > "$WS/bin/fake-drainer.sh" << 'EOF'
@@ -104,7 +105,7 @@ WS="$1"
 while [ -f "$WS/drainer.on" ]; do
   OC="$(command -v openclaw || echo "$HOME/.local/bin/openclaw")"
   BRAIN_WORKSPACE="$WS" WORKSPACE="$WS" "$OC" drain:next --limit 5 2>/dev/null | while IFS= read -r line; do
-    id=$(printf '%s' "$line" | jq -r 'select(.type=="juno") | .id // empty' 2>/dev/null)
+    id=$(printf '%s' "$line" | jq -r 'select(.type=="atlas") | .id // empty' 2>/dev/null)
     [ -z "$id" ] && continue
     BRAIN_WORKSPACE="$WS" WORKSPACE="$WS" "$OC" drain:respond "$id" < "$WS/reply.json" >/dev/null 2>&1
   done
@@ -115,22 +116,23 @@ chmod +x "$WS/bin/fake-drainer.sh"
 touch "$WS/drainer.on"
 bash "$WS/bin/fake-drainer.sh" "$WS" &
 DRAINER_PID=$!
-GEN_OUT=$(JUNO_PROPOSAL_TIMEOUT=60 WORKSPACE="$WS" bash "$GEN" \
+GEN_OUT=$(ATLAS_PROPOSAL_TIMEOUT=60 WORKSPACE="$WS" bash "$GEN" \
   --suite-root "$ROOT" --workspace "$WS" \
   --module thalamus-memory --target skills/thalamus-memory/scripts/gate.sh 2>&1 || true)
 rm -f "$WS/drainer.on"; wait "$DRAINER_PID" 2>/dev/null || true
 PROP_FILE="$WS/memory/self-mod/proposals/prop_drainer_test.json"
-if [ -f "$PROP_FILE" ] && grep -q "V4-juno-gen: drainer annotation" "$PROP_FILE" \
-   && grep -q '"source": "juno"' "$PROP_FILE" \
-   && [ -f "$WS/memory/self-mod/last-juno-proposal.json" ]; then
-    pass "Juno's proposal stored via the queue round-trip ($(basename "$PROP_FILE"))"
+if [ -f "$PROP_FILE" ] && grep -q "V4-atlas-gen: drainer annotation" "$PROP_FILE" \
+   && grep -q '"source": "atlas"' "$PROP_FILE" \
+   && grep -q '"atlas_generated": true' "$PROP_FILE" \
+   && [ -f "$WS/memory/self-mod/last-atlas-proposal.json" ]; then
+    pass "proposal stored via the queue round-trip, source=atlas + atlas_generated ($(basename "$PROP_FILE"))"
 else
     fail "queue generation round-trip: $GEN_OUT"
 fi
 
-# ── 4. JUNO_FULL_PATCH env var is respected ────────────────────────────────
-echo "Test 4: JUNO_FULL_PATCH=1 accepted (dry-run generates, stores nothing)"
-# Dry-run still asks Juno (original semantics) but must not store: swap the
+# ── 4. ATLAS_FULL_PATCH env var is respected ────────────────────────────────
+echo "Test 4: ATLAS_FULL_PATCH=1 accepted (dry-run generates, stores nothing)"
+# Dry-run still asks Atlas (original semantics) but must not store: swap the
 # drainer reply to a content-mode (full-patch) proposal, snapshot the store,
 # run --dry-run with the drainer up, and verify nothing was stored.
 python3 - "$WS/reply.json" << 'PYEOF'
@@ -138,24 +140,24 @@ import json, sys
 out = sys.argv[1]
 json.dump({"proposal_id": "prop_drainer_patch", "module": "thalamus-memory",
            "target_paths": ["skills/thalamus-memory/scripts/gate.sh"],
-           "content": "#!/bin/bash\n# V4-juno-gen: drainer annotation\necho full-patch-ok",
+           "content": "#!/bin/bash\n# V4-atlas-gen: drainer annotation\necho full-patch-ok",
            "description": "drainer full-patch proposal", "risk": "low"}, open(out, "w"))
 PYEOF
 PENDING_BEFORE=$({ ls "$WS"/memory/self-mod/proposals/*.json 2>/dev/null || true; } | wc -l)
-cp "$WS/memory/self-mod/last-juno-proposal.json" "$WS/last-before.json" 2>/dev/null || true
+cp "$WS/memory/self-mod/last-atlas-proposal.json" "$WS/last-before.json" 2>/dev/null || true
 touch "$WS/drainer.on"
 bash "$WS/bin/fake-drainer.sh" "$WS" &
 DRAINER_PID=$!
-DRY=$(JUNO_FULL_PATCH=1 JUNO_PROPOSAL_TIMEOUT=60 WORKSPACE="$WS" bash "$GEN" \
+DRY=$(ATLAS_FULL_PATCH=1 ATLAS_PROPOSAL_TIMEOUT=60 WORKSPACE="$WS" bash "$GEN" \
   --suite-root "$ROOT" --workspace "$WS" --dry-run \
   --module thalamus-memory --target skills/thalamus-memory/scripts/gate.sh 2>&1 || true)
 rm -f "$WS/drainer.on"; wait "$DRAINER_PID" 2>/dev/null || true
 PENDING_AFTER=$({ ls "$WS"/memory/self-mod/proposals/*.json 2>/dev/null || true; } | wc -l)
 if echo "$DRY" | grep -q '"content"' && [ "$PENDING_AFTER" -eq "$PENDING_BEFORE" ] \
-   && cmp -s "$WS/memory/self-mod/last-juno-proposal.json" "$WS/last-before.json"; then
-    pass "JUNO_FULL_PATCH=1 accepted (dry-run produced a content proposal, stored nothing)"
+   && cmp -s "$WS/memory/self-mod/last-atlas-proposal.json" "$WS/last-before.json"; then
+    pass "ATLAS_FULL_PATCH=1 accepted (dry-run produced a content proposal, stored nothing)"
 else
-    fail "JUNO_FULL_PATCH dry-run semantics: pending $PENDING_BEFORE->$PENDING_AFTER; out: $DRY"
+    fail "ATLAS_FULL_PATCH dry-run semantics: pending $PENDING_BEFORE->$PENDING_AFTER; out: $DRY"
 fi
 
 # ── 5. Proposal store accepts both modes ───────────────────────────────────
@@ -169,7 +171,7 @@ cat > "$COMMENT_PROP" << 'EOF'
   "module": "thalamus-memory",
   "target_paths": ["skills/thalamus-memory/scripts/gate.sh"],
   "insert_after_line": 5,
-  "insert_lines": ["# V4-juno-gen: test annotation"]
+  "insert_lines": ["# V4-atlas-gen: test annotation"]
 }
 EOF
 STORED=$(WORKSPACE="$WS" bash "$STORE_SH" add --file "$COMMENT_PROP" 2>/dev/null || echo "STORE_FAIL")
@@ -200,6 +202,6 @@ fi
 # ── Summary ─────────────────────────────────────────────────────────────────
 echo
 echo "─────────────────────────────────────────"
-echo "Juno Proposal Mode Tests: $PASS passed, $FAIL failed"
+echo "Atlas Proposal Mode Tests: $PASS passed, $FAIL failed"
 echo "─────────────────────────────────────────"
-exit "$FAIL"
+[ "$FAIL" -eq 0 ] && exit 0 || exit 1

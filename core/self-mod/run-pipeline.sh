@@ -42,14 +42,14 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 TOP_K=""
 PROPOSAL=""
 PROP_DIR=""
 NO_DEPLOY=0
-GENERATE_JUNO=0
+GENERATE_ATLAS=0
 AUTONOMY_GATE=0
-JUNO_MODULE=""
+ATLAS_MODULE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -60,10 +60,10 @@ while [[ $# -gt 0 ]]; do
     --proposals-dir) PROP_DIR="$2"; shift 2 ;;
     --no-deploy) NO_DEPLOY=1; shift ;;
     --dry-run) NO_DEPLOY=1; shift ;;
-    --generate-juno) GENERATE_JUNO=1; shift ;;
+    --generate-atlas) GENERATE_ATLAS=1; shift ;;
     --autonomy-gate) AUTONOMY_GATE=1; shift ;;
     --defer-gate) shift ;;
-    --juno-module) JUNO_MODULE="$2"; shift 2 ;;
+    --atlas-module) ATLAS_MODULE="$2"; shift 2 ;;
     -h|--help)
       sed -n '2,25p' "$0"
       exit 0
@@ -97,17 +97,17 @@ if [ ! -f "$WORKSPACE/memory/self-mod/live-metrics.json" ]; then
   cp "$WORKSPACE/memory/self-mod/baseline-metrics.json" "$WORKSPACE/memory/self-mod/live-metrics.json"
 fi
 
-# ── 2. Ingest proposals (optional Juno generation first) ────────────────────
-if [ "$GENERATE_JUNO" -eq 1 ]; then
+# ── 2. Ingest proposals (optional Atlas generation first) ────────────────────
+if [ "$GENERATE_ATLAS" -eq 1 ]; then
   GEN_ARGS=(--suite-root "$SUITE_ROOT" --workspace "$WORKSPACE" --store)
-  [ -n "$JUNO_MODULE" ] && GEN_ARGS+=(--module "$JUNO_MODULE")
-  echo "pipeline: Juno is generating a proposal..." >&2
-  if ! bash "$SELF_DIR/generate-proposals-juno.sh" "${GEN_ARGS[@]}" 2>"$WORKSPACE/memory/self-mod/juno-generate.err"; then
-    echo "pipeline: Juno generation failed — see memory/self-mod/juno-generate.err" >&2
+  [ -n "$ATLAS_MODULE" ] && GEN_ARGS+=(--module "$ATLAS_MODULE")
+  echo "pipeline: Atlas is generating a proposal..." >&2
+  if ! bash "$SELF_DIR/generate-proposals-atlas.sh" "${GEN_ARGS[@]}" 2>"$WORKSPACE/memory/self-mod/atlas-generate.err"; then
+    echo "pipeline: Atlas generation failed — see memory/self-mod/atlas-generate.err" >&2
     # Continue only if store already has queued proposals
   fi
-  if [ -f "$WORKSPACE/memory/self-mod/last-juno-proposal.json" ]; then
-    PROPOSAL="${PROPOSAL:-$WORKSPACE/memory/self-mod/last-juno-proposal.json}"
+  if [ -f "$WORKSPACE/memory/self-mod/last-atlas-proposal.json" ]; then
+    PROPOSAL="${PROPOSAL:-$WORKSPACE/memory/self-mod/last-atlas-proposal.json}"
   fi
 fi
 if [ -n "$PROPOSAL" ]; then

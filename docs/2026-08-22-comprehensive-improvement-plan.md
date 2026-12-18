@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED / HISTORICAL — do not follow as current instructions (banner added 2026-12-13, fix crew F9).** '15 skills (162 scripts), 27 tests' and kernel 2,032 lines are stale; 'COMPLETE' header coexists with M0 'IN PROGRESS' in-body; `generate-proposals-llm.sh` was renamed `core/self-mod/generate-proposals-atlas.sh`; several proposed artifacts (e.g. `scripts/add-strict-flags.sh`, `core/daemon/process-supervisor.sh`) never landed under those names; commit SHAs cited are unverifiable in this 2-commit clone. Current tree verified 2026-12-13: 22 skill dirs under `skills/` (608 skill files, 213 skill `.sh`; 374 `.sh` / 201 `.py` tree-wide excl. `.git`), 63 `tests/test_*.sh`, capability manifests 20/22 (missing: `immune-system-memory`, `mnemonic-membrane`), `memory/` 59 files in-tree. Counts/paths/status below are as of this document's date and are superseded where they conflict. Body below is preserved as dated evidence and was not rewritten.
+
 # Comprehensive Improvement Plan — AI Brain Daemon Suite
 
 > **Status:** ✅ COMPLETE — All 12 initiatives landed, 2026-08-22.

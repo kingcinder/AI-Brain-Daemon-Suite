@@ -17,7 +17,7 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 DRY=0
 THRESH="$SELF_DIR/thresholds.json"
 
@@ -72,6 +72,9 @@ ts=float(live.get("task_success", ts_b))
 lat=float(live.get("latency_norm", lat_b))
 mem=float(live.get("memory_kv_norm", mem_b))
 breaches=[]
+import math
+if not all(math.isfinite(v) for v in (ts_b, lat_b, mem_b, ts, lat, mem)):
+    breaches.append("non_finite_metrics")
 if (ts_b - ts) > th["task_success_decrease_max"]:
     breaches.append("task_success_decrease")
 if lat_b > 0 and (lat/lat_b - 1.0) > th["latency_increase_max"]:

@@ -1,37 +1,37 @@
 #!/bin/bash
-# generate-proposals-juno.sh — Juno-authored self-mod proposal generator.
+# generate-proposals-atlas.sh — Atlas-authored self-mod proposal generator.
 #
-# Juno herself authors the proposal: this script gathers the suite's health
-# context, builds the generation prompt, and asks Juno through the helm
-# queue (juno-ask.sh, --json). There is no model server and no other
-# provider — Juno is the only author this generator has ever needed.
+# Atlas herself authors the proposal: this script gathers the suite's health
+# context, builds the generation prompt, and asks Atlas through the helm
+# queue (atlas-ask.sh, --json). There is no model server and no other
+# provider — Atlas is the only author this generator has ever needed.
 #
 # Emits a pipeline-consumable proposal JSON after check-target validation.
-# On parse failure: exits non-zero and leaves Juno's raw output under
-# memory/self-mod/juno-raw/ — does NOT hand-construct proposal content.
+# On parse failure: exits non-zero and leaves Atlas's raw output under
+# memory/self-mod/atlas-raw/ — does NOT hand-construct proposal content.
 #
 # Usage:
-#   generate-proposals-juno.sh [--suite-root PATH] [--workspace PATH]
+#   generate-proposals-atlas.sh [--suite-root PATH] [--workspace PATH]
 #     [--module NAME] [--target RELPATH]
 #     [--store] [--dry-run] [--emit-target] [--full-patch]
 #
-# Env: WORKSPACE, JUNO_PROPOSAL_TIMEOUT, JUNO_FULL_PATCH
+# Env: WORKSPACE, ATLAS_PROPOSAL_TIMEOUT, ATLAS_FULL_PATCH
 
 set -euo pipefail
 
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SELF_DIR/../.." && pwd)"
 SUITE_ROOT="$ROOT"
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 MODULE=""
 TARGET_FORCE=""
 DRY=0
 STORE=1
 EMIT=0
-TIMEOUT="${JUNO_PROPOSAL_TIMEOUT:-300}"
-# Feature flag: when JUNO_FULL_PATCH=1, the prompt asks Juno for actual
+TIMEOUT="${ATLAS_PROPOSAL_TIMEOUT:-300}"
+# Feature flag: when ATLAS_FULL_PATCH=1, the prompt asks Atlas for actual
 # code patches instead of comment-only annotations. Default OFF.
-FULL_PATCH="${JUNO_FULL_PATCH:-0}"
+FULL_PATCH="${ATLAS_FULL_PATCH:-0}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -69,7 +69,7 @@ mapfile -t MODULES < <(
 # ROADMAP M5: brain-health context for outcome-driven proposals. Gathered
 # BEFORE target-module selection so a module with real verification failures
 # can steer where proposals are aimed, and injected into the PROMPT below so
-# Juno proposes fixes for what is actually breaking. Missing sources
+# Atlas proposes fixes for what is actually breaking. Missing sources
 # degrade to empty/zero inside health-context.sh — never aborts generation.
 HEALTH_CTX=""
 if [ -x "$SELF_DIR/health-context.sh" ]; then
@@ -135,7 +135,7 @@ rm -f "$STUB"
 # ROADMAP M5: `--emit-target` resolves the outcome-driven target (the module
 # steered by real health signals — verification failures, daemon streaks, ACC
 # lessons — or the static preference fallback) and prints it as JSON, then
-# exits BEFORE asking Juno. This is the test seam for the signal → proposal
+# exits BEFORE asking Atlas. This is the test seam for the signal → proposal
 # → target linkage: a fixture with a known failing job must produce this
 # module's script as the target, proving the suite aims its self-modification
 # at measured weaknesses rather than a rotating convenience list.
@@ -158,17 +158,17 @@ if [ "$EMIT" -eq 1 ]; then
   exit 0
 fi
 
-COMMENT_LINE="# V4-juno-gen: Juno-proposed annotation ($(date -u +%Y-%m-%d))"
+COMMENT_LINE="# V4-atlas-gen: Atlas-proposed annotation ($(date -u +%Y-%m-%d))"
 
 # ROADMAP M6: rollback learning — inject past failure patterns into the
-# prompt so Juno learns from what was rolled back before.
+# prompt so Atlas learns from what was rolled back before.
 ROLLBACK_LESSONS=""
 if [ -x "$SELF_DIR/rollback-learning.sh" ]; then
   ROLLBACK_LESSONS=$(WORKSPACE="$WORKSPACE" bash "$SELF_DIR/rollback-learning.sh" --json --limit 5 2>/dev/null || true)
 fi
 
 # Phase 5 (post-production): rejection-reason feedback — collect recent
-# rejection reasons from the proposal store so Juno learns what the gate
+# rejection reasons from the proposal store so Atlas learns what the gate
 # keeps having to correct.  Missing data degrades to null.
 REJECTION_REASONS=""
 if [ -d "$WORKSPACE/memory/self-mod/proposals" ]; then
@@ -298,40 +298,40 @@ EOF
 )
 fi
 
-OUT_DIR="$WORKSPACE/memory/self-mod/juno-raw"
+OUT_DIR="$WORKSPACE/memory/self-mod/atlas-raw"
 mkdir -p "$OUT_DIR"
 TS=$(date -u +"%Y%m%dT%H%M%SZ")
 RAW_FILE="$OUT_DIR/raw_${TS}.txt"
 API_FILE="$OUT_DIR/api_${TS}.json"
 
-# ── Ask Juno ────────────────────────────────────────────────────────────────
-# Juno authors the proposal herself, in a helm-queue turn: juno-ask.sh
-# enqueues the prompt as a "juno" task and prints her reply. The wait is
-# bounded by JUNO_PROPOSAL_TIMEOUT; on timeout or queue failure this script
+# ── Ask Atlas ────────────────────────────────────────────────────────────────
+# Atlas authors the proposal herself, in a helm-queue turn: atlas-ask.sh
+# enqueues the prompt as a "atlas" task and prints her reply. The wait is
+# bounded by ATLAS_PROPOSAL_TIMEOUT; on timeout or queue failure this script
 # exits non-zero below and run-pipeline records the failure honestly.
-JUNO_ASK=""
+ATLAS_ASK=""
 for c in \
-    "$ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh" \
-    "$SUITE_ROOT/skills/prefrontal-cortex-memory/scripts/juno-ask.sh" \
-    "$ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh" \
-    "$SUITE_ROOT/skills/anterior-cingulate-memory/scripts/juno-ask.sh"; do
-  if [ -x "$c" ]; then JUNO_ASK="$c"; break; fi
+    "$ROOT/skills/prefrontal-cortex-memory/scripts/atlas-ask.sh" \
+    "$ROOT/skills/anterior-cingulate-memory/scripts/atlas-ask.sh" \
+    "$SUITE_ROOT/skills/prefrontal-cortex-memory/scripts/atlas-ask.sh" \
+    "$SUITE_ROOT/skills/anterior-cingulate-memory/scripts/atlas-ask.sh"; do
+  if [ -x "$c" ]; then ATLAS_ASK="$c"; break; fi
 done
 
 set +e
-if [ -z "$JUNO_ASK" ]; then
-  echo "generate-proposals-juno: juno-ask.sh not found — cannot ask Juno" >&2
+if [ -z "$ATLAS_ASK" ]; then
+  echo "generate-proposals-atlas: atlas-ask.sh not found — cannot ask Atlas" >&2
   RC=1
   : > "$RAW_FILE"
   : > "$API_FILE"
 else
-  JUNO_LABEL="generate-proposals-juno" timeout "$TIMEOUT" bash "$JUNO_ASK" \
+  ATLAS_LABEL="generate-proposals-atlas" timeout "$TIMEOUT" bash "$ATLAS_ASK" \
     --json --timeout "$TIMEOUT" \
     --system "You output only valid JSON objects matching the user schema." \
     --user "$PROMPT" >"$RAW_FILE" 2>"$RAW_FILE.err"
   RC=$?
   if [ "$RC" -ne 0 ]; then
-    echo "generate-proposals-juno: juno-ask exited $RC; retaining its raw response for diagnosis" >&2
+    echo "generate-proposals-atlas: atlas-ask exited $RC; retaining its raw response for diagnosis" >&2
   fi
   cp "$RAW_FILE" "$API_FILE"
 fi
@@ -340,7 +340,7 @@ set -e
 # Always keep raw evidence
 cp -f "$API_FILE" "$OUT_DIR/latest_api.json" 2>/dev/null || true
 cp -f "$RAW_FILE" "$OUT_DIR/latest_raw.txt" 2>/dev/null || true
-echo "generate-proposals-juno: raw=$RAW_FILE api=$API_FILE" >&2
+echo "generate-proposals-atlas: raw=$RAW_FILE api=$API_FILE" >&2
 
 PROP_FILE=$(mktemp)
 set +e
@@ -425,9 +425,9 @@ if not prop:
     print("PARSE_FAIL " + "; ".join(errs), file=sys.stderr)
     sys.exit(2)
 
-# Build content from Juno's output:
+# Build content from Atlas's output:
 # 1) content / content_b64 if complete, OR
-# 2) insert_after_line + insert_lines applied to the live target file (Juno-specified patch ops)
+# 2) insert_after_line + insert_lines applied to the live target file (Atlas-specified patch ops)
 content = prop.get("content")
 if prop.get("content_b64"):
     try:
@@ -474,14 +474,14 @@ if (not content) and prop.get("insert_lines") is not None:
         new_block.append(L)
     content = "".join(lines[:after] + new_block + lines[after:])
     prop["patch_mode"] = "insert_lines"
-    prop["juno_insert_after_line"] = after
-    prop["juno_insert_lines"] = ins
+    prop["atlas_insert_after_line"] = after
+    prop["atlas_insert_lines"] = ins
 
 if not content or not isinstance(content, str) or not content.strip():
     print("NO_CONTENT keys=" + ",".join(prop.keys()), file=sys.stderr)
     sys.exit(4)
 
-# Enforce module/path allowlist (reject if Juno targeted outside)
+# Enforce module/path allowlist (reject if Atlas targeted outside)
 # NOTE: normalization uses pathguard.norm (NOT str.lstrip("./"), which would
 # silently rewrite "../../etc/passwd" into "etc/passwd" — same bug class the
 # apply-patch rewrite fixed).
@@ -491,21 +491,21 @@ if isinstance(tps, str):
     tps = [tps]
 norm = []
 for t in tps:
-    t = pathguard.norm(str(t))
+    t = pathguard.lexical_rel(str(t))
     if t.startswith(f"skills/{module}/"):
         norm.append(t)
 if not norm:
     print("BAD_TARGET", tps, file=sys.stderr)
     sys.exit(5)
 prop["target_paths"] = norm
-# M6 files-map gating: if Juno emitted per-file content, every key goes
+# M6 files-map gating: if Atlas emitted per-file content, every key goes
 # through the exact same norm + module allowlist as target_paths. (check-target
 # re-validates files keys authoritatively downstream; this is the pre-filter.)
 fm = prop.get("files")
 if isinstance(fm, dict) and fm:
     gated = {}
     for k, v in fm.items():
-        nk = pathguard.norm(str(k))
+        nk = pathguard.lexical_rel(str(k))
         if not nk.startswith(f"skills/{module}/"):
             print("BAD_FILES_KEY", k, file=sys.stderr)
             sys.exit(5)
@@ -514,19 +514,22 @@ if isinstance(fm, dict) and fm:
 if not pathguard.valid_proposal_id(prop.get("proposal_id")):
     # LLM-supplied id is untrusted and becomes proposals/<id>.json
     # downstream; replace anything that is not a single safe component.
-    prop["proposal_id"] = "prop_juno_" + hashlib.sha256(content.encode()).hexdigest()[:12]
+    prop["proposal_id"] = "prop_atlas_" + hashlib.sha256(content.encode()).hexdigest()[:12]
 prop["content"] = content if content.endswith("\n") else content + "\n"
 # drop b64 from stored form after decode (keep optional)
 prop.pop("content_b64", None)
 prop.setdefault("estimated_components", {
     "task_success": 0.8, "resource_cost": 0.15, "error_rate": 0.05, "regression_penalty": 0.0
 })
-prop["proposer"] = "generate-proposals-juno"
-prop["source"] = "juno"
-prop["juno_generated"] = True
-# immutable guard
+prop["proposer"] = "generate-proposals-atlas"
+prop["source"] = "atlas"
+prop["atlas_generated"] = True
+# immutable guard — same list + normalization as the gate (pathguard),
+# not a hand-rolled prefix check that misses gate/signaling/aliases.
+_imm = pathguard.load_immutable(
+    os.path.join(suite, "core", "self-mod", "immutable-paths.list"))
 for t in prop["target_paths"]:
-    if t.endswith("decide.sh") or t.startswith("core/self-mod/") or "/locks/" in t:
+    if pathguard.is_immutable(t, _imm):
         print("IMMUTABLE", t, file=sys.stderr)
         sys.exit(6)
 # minimal validity: shell scripts should start with shebang if .sh
@@ -541,9 +544,9 @@ PARSE_RC=$?
 set -e
 
 if [ "$PARSE_RC" -ne 0 ]; then
-  echo "generate-proposals-juno: FAILED to parse Juno's output (rc=$PARSE_RC)" >&2
+  echo "generate-proposals-atlas: FAILED to parse Atlas's output (rc=$PARSE_RC)" >&2
   if [ -s "$RAW_FILE.err" ]; then
-    echo "  juno-ask stderr:" >&2
+    echo "  atlas-ask stderr:" >&2
     tail -20 "$RAW_FILE.err" >&2
   fi
   echo "  raw: $RAW_FILE" >&2
@@ -563,7 +566,7 @@ if bash "$CHECK" --suite-root "$SUITE_ROOT" --proposal "$PROP_FILE" >"$CHECK_LOG
 else
   cat "$CHECK_LOG" >&2
   rm -f "$CHECK_LOG"
-  echo "generate-proposals-juno: check-target rejected Juno's proposal" >&2
+  echo "generate-proposals-atlas: check-target rejected Atlas's proposal" >&2
   exit 1
 fi
 
@@ -577,7 +580,7 @@ if [ "$STORE" -eq 1 ]; then
 fi
 
 mkdir -p "$WORKSPACE/memory/self-mod"
-cp "$PROP_FILE" "$WORKSPACE/memory/self-mod/last-juno-proposal.json"
+cp "$PROP_FILE" "$WORKSPACE/memory/self-mod/last-atlas-proposal.json"
 # evidence copies
 cp "$PROP_FILE" "$OUT_DIR/parsed_${TS}.json"
 cat "$PROP_FILE"

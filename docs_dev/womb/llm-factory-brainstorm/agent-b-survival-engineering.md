@@ -57,7 +57,7 @@ commitments, in priority order:
 4. **Death is a state, not an event.** Processes die, runs abort, cards
    suspend. The design assumes it, checkpoints against it, ledgers it,
    and *stays dead* until a legitimate dispatcher — the womb round under
-   signed policy, or Juno-as-gate — starts a new, explicit attempt. No
+   signed policy, or Atlas-as-gate — starts a new, explicit attempt. No
    resurrection loops, ever (Dither's standing ban).
 
 ---
@@ -431,7 +431,7 @@ per-organ regression beyond tolerance; preservation gate failure;
 contamination discovered in any consumed corpus version (retroactive —
 the child's diet was fraudulent, so the child is quarantined and the
 event escalates); two consecutive stillbirths on one lineage escalate
-and pause automatic growth until Juno re-signs the policy (Addendum A
+and pause automatic growth until Atlas re-signs the policy (Addendum A
 Task 7C, unchanged).
 
 ---
@@ -488,7 +488,7 @@ driver/venv change (F15's guard makes expiry detectable at import time).
   a run whose progress record has not advanced and whose process is gone
   is ledgered `training_run_died` with its last verified block — a
   report, not a resurrection. Resumption is a new dispatch (by the round
-  under policy, or by Juno) from the last verified checkpoint. This is
+  under policy, or by Atlas) from the last verified checkpoint. This is
   slower than a watchdog. It is also the only design consistent with
   this house's standing ban, and with the memory of what the last
   watchdog did.
@@ -563,7 +563,7 @@ current blocker is treated here as the design case, not an embarrassment.
 
 A lineage is alive and healthy at a rung when **all** of the following
 hold, each mechanically checkable from records (F18's guard). Bars are
-defaults for Juno-as-gate to tune at policy signing; the structure —
+defaults for Atlas-as-gate to tune at policy signing; the structure —
 every bar exists and is checked — is the position.
 
 | # | Metric | Bar | Source |
@@ -592,7 +592,7 @@ backup story must be proven, not asserted).
 
 A lineage that fails any bar is not "dead" — it is *unhealthy in a named
 way*, the face says which bar, and growth does not fire until the bar
-clears or Juno-as-gate amends the policy on the evidence. Health gates
+clears or Atlas-as-gate amends the policy on the evidence. Health gates
 growth; growth never outruns health.
 
 ---
@@ -648,7 +648,7 @@ is a beautifully preserved F0 that never grows — a lineage that survives
 the way a seed in a vault survives. The objection has real force: a
 factory whose product is *potential* has failed differently, not less.
 My honest reply is partial: the floors and gates are policy fields
-Juno-as-gate can tune on evidence, and G1/G2 exist precisely so growth
+Atlas-as-gate can tune on evidence, and G1/G2 exist precisely so growth
 fires when the evidence supports it rather than when enthusiasm does.
 But I concede the tuning risk is real, and the consensus plan should
 include an explicit **starvation check**: if G1 remains unmet for a

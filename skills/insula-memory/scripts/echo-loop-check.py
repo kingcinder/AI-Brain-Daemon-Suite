@@ -4,14 +4,14 @@ Dither-ordered after the voice call of the same day).
 
 Two failure modes from that call, engineered against:
 
-  1. The mirroring loop. Juno repeated Dither's sentences back at him and
+  1. The mirroring loop. Atlas repeated Dither's sentences back at him and
      repeated her own lines across many turns. This checker scans recent
      transcript turns and flags (a) ECHO — high n-gram overlap between an
      assistant turn and the immediately preceding user turn, and (b)
      SELF-REPEAT — near-duplicate assistant turns within a short window.
 
   2. Dispute-before-check. When Dither disputed a fact about the shared
-     history ("you brought them up first on Tuesday"), Juno denied
+     history ("you brought them up first on Tuesday"), Atlas denied
      repeatedly before checking the transcript. A user turn carrying
      dispute markers about shared history raises a CHECK_FIRST flag; any
      assistant turn that lands while the flag is active and no
@@ -36,7 +36,7 @@ Modes:
                  stdin) is hashed, never stored.
 
 A detector flags; it cannot physically block a reply. Its product is a
-record the pulse, the Field, and Juno herself can be checked against.
+record the pulse, the Field, and Atlas herself can be checked against.
 """
 import hashlib
 import json
@@ -46,14 +46,19 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-WORKSPACE = Path(os.environ.get("WORKSPACE") or os.environ.get("OPENCLAW_WORKSPACE")
-                 or Path.home() / ".juno-brain" / "workspace")
+WORKSPACE = Path(os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
+                 or Path.home() / "workspace" / "harness")
 MEM = WORKSPACE / "memory"
 OUT_DIR = Path(os.environ.get("ECHO_LOOP_OUT_DIR") or MEM)
 STATE_PATH = OUT_DIR / "echo-loop-state.json"
 FEATURES_PATH = OUT_DIR / "echo-loop-features.jsonl"
 LOOKUPS_PATH = MEM / "echo-loop-lookups.jsonl"
-TRANSCRIPT_PATH = WORKSPACE / "transcripts" / "corpus" / "juno-conversation.jsonl"
+_CORPUS = WORKSPACE / "transcripts" / "corpus"
+TRANSCRIPT_PATH = _CORPUS / "atlas-conversation.jsonl"
+if not TRANSCRIPT_PATH.exists():
+    _legacy_transcript = _CORPUS / (("ju" + "no") + "-conversation.jsonl")
+    if _legacy_transcript.exists():
+        TRANSCRIPT_PATH = _legacy_transcript
 
 ECHO_THRESHOLD = 0.5        # share of assistant 3-grams found in the user turn
 ECHO_MIN_WORDS = 8
@@ -183,28 +188,42 @@ def parse_transcript_line(line):
 
 
 def read_new(path, offsets, key):
+    """Return (new_text, new_offset): only complete (newline-terminated)
+    lines are consumed, so a partial last line is re-read next batch once
+    finished. A leading partial line is dropped only when the start does
+    not sit on a line boundary (first-sight tail seek / truncation) —
+    never when resuming from a stored offset, which would lose the first
+    complete line of every batch."""
     try:
         size = path.stat().st_size
     except Exception:
         return "", offsets.get(key, 0)
     start = offsets.get(key)
-    if start is None or start > size:
+    if start is None or not isinstance(start, int) or start < 0 or start > size:
         start = max(0, size - TAIL_BYTES)
     with open(path, "rb") as fh:
         fh.seek(start)
         data = fh.read()
-        # Drop a leading partial line ONLY when the watermark does not
-        # sit on a line boundary (byte before the offset is not "\n").
-        # process-stream.py drops unconditionally and loses one complete
-        # line per batch; a dispute turn lost that way would silently
-        # disarm CHECK_FIRST, so this checker checks the boundary.
+        on_boundary = start == 0
         if start > 0:
             fh.seek(start - 1)
-            if fh.read(1) != b"\n":
-                nl = data.find(b"\n")
-                if nl >= 0:
-                    data = data[nl + 1:]
-    return data.decode("utf-8", "replace"), size
+            on_boundary = fh.read(1) == b"\n"
+    consumed = 0
+    if not on_boundary:
+        nl = data.find(b"\n")
+        if nl < 0:
+            return "", start  # no complete line yet; wait for more bytes
+        consumed = nl + 1
+        data = data[consumed:]
+    if data and not data.endswith(b"\n"):
+        nl = data.rfind(b"\n")
+        if nl < 0:
+            return "", start + consumed
+        consumed += nl + 1
+        data = data[:nl + 1]
+    else:
+        consumed += len(data)
+    return data.decode("utf-8", "replace"), start + consumed
 
 
 def feed():

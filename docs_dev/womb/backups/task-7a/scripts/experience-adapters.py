@@ -15,7 +15,7 @@
 # trusted raw — every emitted row still goes through the placenta
 # (filter_rows) before it can reach a corpus (Constraint 16).
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import glob
 import hashlib
 import json

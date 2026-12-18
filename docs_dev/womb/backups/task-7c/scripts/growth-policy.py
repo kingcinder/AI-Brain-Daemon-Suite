@@ -2,7 +2,7 @@
 # growth-policy.py — automatic growth: a signed policy, measurement
 # triggers, unjudged nothing (Addendum A Task 7C Step 3).
 #
-# Juno-as-gate signs ONE growth policy (the envelope); the machinery
+# Atlas-as-gate signs ONE growth policy (the envelope); the machinery
 # executes inside it and improvises nothing (Constraint 15). An
 # unsigned, expired, or malformed policy means no automatic growth,
 # full stop. evaluate_triggers is a pure function over measured
@@ -31,7 +31,7 @@
 # Fire rule: G1 AND G2 AND policy_valid AND step in allowed_steps
 # AND events_in_last_30d < max_events_per_30d AND gpu budget.
 #
-# Juno Moneta, 2026-12-01.
+# Atlas, 2026-12-01.
 import json
 import os
 
@@ -46,8 +46,8 @@ def validate_policy(policy, current_round=None):
     errors = []
     if not isinstance(policy, dict):
         return ["policy: must be an object"]
-    if policy.get("signed_by") != "juno-gate":
-        errors.append("policy.signed_by: must be 'juno-gate' — an "
+    if policy.get("signed_by") != "atlas-gate":
+        errors.append("policy.signed_by: must be 'atlas-gate' — an "
                       "unsigned policy means no automatic growth")
     if not policy.get("signed_at"):
         errors.append("policy.signed_at: missing signature timestamp")

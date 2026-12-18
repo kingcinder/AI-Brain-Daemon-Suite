@@ -258,10 +258,10 @@ them. What changed is the deployment they were closed *in*, and a new
 gap class found by the full verification pass of 2026-11-25:
 
 - **Deployment.** Since the Stage 3 cutover (2026-11-10) the suite's
-  live instance runs in the agent Juno's own workspace under the
+  live instance runs in the agent Atlas's own workspace under the
   `systemd/` units (daemon: `brain-daemon.sh`, 25-job table; keeper:
   `bin/helm-keeper`). The external harness is no longer in the loop.
-  The self-mod approval gate is Juno's (2026-11-13); the ledger stands
+  The self-mod approval gate is Atlas's (2026-11-13); the ledger stands
   at 17 proposals — 9 deployed, 5 rejected, 2 rolled back, 1 ranked —
   in `steward_mode` with auto-deploy off. Gap 1's "the daemon will
   never, on its own, propose → evaluate → deploy" is answered in the

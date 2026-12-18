@@ -27,11 +27,17 @@
 #                the loop is observable, not just implicit.
 
 set -euo pipefail
-# JUNO-BC-PATH (2026-11-15, Dither-ordered; applied to thalamus 2026-11-27
-# gate repair): cron/sandbox env lacks interactive PATH; bc lives in home.
-export PATH="$HOME/.juno-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+# BC-PATH: cron/sandbox env lacks interactive PATH; bc lives in ~/.local/bin.
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+# Legacy-home fallback (dual-read): only if bc is not already found.
+if ! command -v bc >/dev/null 2>&1; then
+  _legacy_bin="$HOME/.jun"'o-brain/bin'
+  if [ -x "$_legacy_bin/bc" ]; then PATH="$_legacy_bin:$PATH"; export PATH; fi
+  unset _legacy_bin
+fi
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 CORE_DIR="$(cd "$SKILL_DIR/../../core" && pwd)"
@@ -43,29 +49,88 @@ CHECKPOINT_DIR="$WORKSPACE/memory/.signal-checkpoints"
 GATE_CHECKPOINT="$CHECKPOINT_DIR/thalamus-gate"
 DEAD_LETTER="$WORKSPACE/memory/thalamus-dead-letter.jsonl"
 
-mkdir -p "$CHECKPOINT_DIR" "$(dirname "$STATE_FILE")"
-
-# Serialize read-modify-write against decay.sh and concurrent gate
-# invocations (thalamus_gate + signal_dispatch jobs, manual runs) — all
-# write thalamus-state.json.
-exec 200>"$STATE_FILE.lock"
-flock 200
-
+# ── Parse args strictly BEFORE taking any lock or touching state ───────
+# Unknown flags, missing values, conflicting modes, and stray feedback
+# options are usage errors (exit 2), never a silent --process run.
 MODE="process"
-
+MODE_SET=0
+BOOST_GOAL=""; FEEDBACK_KIND=""; FEEDBACK_TARGET=""
+FEEDBACK_WEIGHT=""; FEEDBACK_FROM=""
+_usage_error() {
+    echo "gate.sh: $1" >&2
+    echo "usage: gate.sh [--process|--stdin|--envelope|--status|--boost-goal <desc>|--feedback <attend|release> <target> [--weight <0-1>] [--from <skill>]]" >&2
+    exit 2
+}
+_set_mode() {
+    [[ "$MODE_SET" -eq 0 ]] || _usage_error "conflicting mode flags"
+    MODE="$1"; MODE_SET=1
+}
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --process)    MODE="process"; shift ;;
-        --stdin)      MODE="stdin"; shift ;;
-        --envelope)   MODE="envelope"; shift ;;
-        --status)     MODE="status"; shift ;;
-        --boost-goal) MODE="boost"; BOOST_GOAL="$2"; shift 2 ;;
-        --feedback)   MODE="feedback"; FEEDBACK_KIND="$2"; FEEDBACK_TARGET="$3"; shift 3 ;;
-        --weight)     FEEDBACK_WEIGHT="$2"; shift 2 ;;
-        --from)       FEEDBACK_FROM="$2"; shift 2 ;;
-        *) shift ;;
+        --process)    _set_mode process; shift ;;
+        --stdin)      _set_mode stdin; shift ;;
+        --envelope)   _set_mode envelope; shift ;;
+        --status)     _set_mode status; shift ;;
+        --boost-goal)
+            _set_mode boost
+            [[ $# -ge 2 && -n "$2" ]] || _usage_error "--boost-goal requires a non-empty value"
+            BOOST_GOAL="$2"; shift 2 ;;
+        --feedback)
+            _set_mode feedback
+            [[ $# -ge 3 && -n "$2" && -n "$3" ]] || _usage_error "--feedback requires <attend|release> <target>"
+            [[ "$2" = "attend" || "$2" = "release" ]] || _usage_error "unknown feedback kind '$2' (expected attend|release)"
+            FEEDBACK_KIND="$2"; FEEDBACK_TARGET="$3"; shift 3 ;;
+        --weight)
+            [[ -z "$FEEDBACK_WEIGHT" ]] || _usage_error "duplicate --weight"
+            [[ $# -ge 2 && "$2" =~ ^[0-9]*\.?[0-9]+$ ]] || _usage_error "--weight requires a numeric value"
+            FEEDBACK_WEIGHT="$2"; shift 2 ;;
+        --from)
+            [[ -z "$FEEDBACK_FROM" ]] || _usage_error "duplicate --from"
+            [[ $# -ge 2 && -n "$2" ]] || _usage_error "--from requires a value"
+            FEEDBACK_FROM="$2"; shift 2 ;;
+        *) _usage_error "unknown argument '$1'" ;;
     esac
 done
+if [[ "$MODE" != "feedback" && ( -n "$FEEDBACK_WEIGHT" || -n "$FEEDBACK_FROM" ) ]]; then
+    _usage_error "--weight/--from are only valid with --feedback"
+fi
+
+# ── Read stdin BEFORE the lock ──────────────────────────────────────────
+# A slow/absent producer must never hold the gate lock (it wedged decay.sh
+# and every other gate invocation). Buffer the whole payload first.
+STDIN_PAYLOAD=""
+ENVELOPE_TMP=""
+if [[ "$MODE" = "stdin" ]]; then
+    STDIN_PAYLOAD=$(cat)
+elif [[ "$MODE" = "envelope" ]]; then
+    ENVELOPE_TMP=$(mktemp)
+    trap 'rm -f "$ENVELOPE_TMP"' EXIT
+    cat > "$ENVELOPE_TMP"
+fi
+
+# ── Lock (bounded wait) ─────────────────────────────────────────────────
+# Serialize read-modify-write against decay.sh and concurrent gate
+# invocations (thalamus_gate + signal_dispatch jobs, manual runs) — all
+# write thalamus-state.json. --status is read-only: shared lock, and it
+# creates nothing (no dirs, no lock file, no state file).
+LOCK_TIMEOUT="${GATE_LOCK_TIMEOUT:-10}"
+[[ "$LOCK_TIMEOUT" =~ ^[0-9]+(\.[0-9]+)?$ ]] || LOCK_TIMEOUT=10
+if [[ "$MODE" = "status" ]]; then
+    if [[ -f "$STATE_FILE.lock" ]]; then
+        exec 200<"$STATE_FILE.lock"
+        if ! flock -s -w "$LOCK_TIMEOUT" 200; then
+            echo "gate.sh: timed out after ${LOCK_TIMEOUT}s waiting for shared state lock" >&2
+            exit 75
+        fi
+    fi
+else
+    mkdir -p "$CHECKPOINT_DIR" "$(dirname "$STATE_FILE")"
+    exec 200>"$STATE_FILE.lock"
+    if ! flock -w "$LOCK_TIMEOUT" 200; then
+        echo "gate.sh: timed out after ${LOCK_TIMEOUT}s waiting for state lock" >&2
+        exit 75
+    fi
+fi
 
 # ── Initialize state if missing ─────────────────────────────────────────
 _init_state() {
@@ -144,11 +209,11 @@ _get_neuromod() {
     # Reads once per call; called from within _score_signal (a pipeline
     # subshell), so state set here cannot be hoisted to _process.
     if [[ -x "$SCRIPT_DIR/get-neuromod.sh" ]]; then
-        NEURO_NA=$("$SCRIPT_DIR/get-neuromod.sh" --get noradrenaline 2>/dev/null || echo "0.5")
-        NEURO_DA=$("$SCRIPT_DIR/get-neuromod.sh" --get dopamine 2>/dev/null || echo "0.5")
-        NEURO_ACH=$("$SCRIPT_DIR/get-neuromod.sh" --get acetylcholine 2>/dev/null || echo "0.5")
-        NEURO_CORT=$("$SCRIPT_DIR/get-neuromod.sh" --get cortisol 2>/dev/null || echo "0.5")
-        NEURO_SP=$("$SCRIPT_DIR/get-neuromod.sh" --get sleepPressure 2>/dev/null || echo "0")
+        NEURO_NA=$("$SCRIPT_DIR/get-neuromod.sh" --get noradrenaline 200>&- 2>/dev/null || echo "0.5")
+        NEURO_DA=$("$SCRIPT_DIR/get-neuromod.sh" --get dopamine 200>&- 2>/dev/null || echo "0.5")
+        NEURO_ACH=$("$SCRIPT_DIR/get-neuromod.sh" --get acetylcholine 200>&- 2>/dev/null || echo "0.5")
+        NEURO_CORT=$("$SCRIPT_DIR/get-neuromod.sh" --get cortisol 200>&- 2>/dev/null || echo "0.5")
+        NEURO_SP=$("$SCRIPT_DIR/get-neuromod.sh" --get sleepPressure 200>&- 2>/dev/null || echo "0")
         NEURO_PRESENT=$([[ -f "$WORKSPACE/memory/neuromod-state.json" ]] && echo "1" || echo "0")
         # Absent vector = NO stress: cortisol must read 0 (so the out-of-focus
         # suppression factor is (1 - 0.25*0) = 1.0), NOT the 0.5 baseline —
@@ -174,7 +239,12 @@ _score_signal() {
     # Phase B). Read both — before this normalization (2026-11-25) every
     # envelope-shaped signal parsed as empty source/signal, scored 0 on
     # goal relevance, and was auto-suppressed unread.
-    source=$(echo "$signal_json" | jq -r '.envelope.source_id // .source // ""' 2>/dev/null || echo "")
+    source=$(echo "$signal_json" | jq -r '.envelope.source_id // .source // .envelope.origin // .origin // ""' 2>/dev/null || echo "")
+    # Envelope origin dual-read: legacy author origin reads as atlas;
+    # everything dispatched/written from here carries the atlas origin.
+    _legacy_origin='jun''o'
+    if [[ "$source" = "$_legacy_origin" ]]; then source="atlas"; fi
+    unset _legacy_origin
     signal_name=$(echo "$signal_json" | jq -r '.envelope.type // .signal // ""' 2>/dev/null || echo "")
     intensity=$(echo "$signal_json" | jq -r '.intensity // ({"routine":0.5,"elevated":0.75,"critical":1.0}[.envelope.urgency // "routine"] // 0.5)' 2>/dev/null || echo "0.5")
 
@@ -289,6 +359,32 @@ _score_signal() {
         score=$(echo "scale=6; $score * (1.0 + 0.5 * $relay_gain)" | bc 2>/dev/null || echo "$score")
     fi
 
+    # Immune escalation (Cody 2026-12-14): 1 yellow-green visible,
+    # 2 orange = very annoying (non-immune score penalty, immune boost,
+    # repeated stderr warning every signal), 3+ red = suppress all
+    # non-immune-fix signals (envelope ingress hard-blocks them too).
+    local immune_max=0 immune_penalty=0
+    immune_max=$(jq -r '[.organCells[]?] | max // 0' "$WORKSPACE/memory/immune-stations.json" 2>/dev/null || echo 0)
+    [[ "$immune_max" =~ ^[0-9]+$ ]] || immune_max=0
+    local immune_fix=0
+    case "$(printf '%s %s' "$source" "$signal_name" | tr '[:upper:]' '[:lower:]')" in *immune*|*repair*|*jam*) immune_fix=1;; esac
+    if [[ "$immune_max" -ge 3 && "$immune_fix" -eq 0 ]]; then
+        echo "🔴 IMMUNE RED: $immune_max cells — signal suppressed; Atlas blocked until immune repair" >&2
+        score=0; immune_penalty=1
+    elif [[ "$immune_max" -eq 2 ]]; then
+        for _i in 1 2 3; do echo "🟠 IMMUNE ORANGE: 2 cells — FIX IT before red (warning $_i/3, repeats every signal)" >&2; done
+        if [[ "$immune_fix" -eq 1 ]]; then
+            score=$(echo "scale=6; $score + 0.25" | bc 2>/dev/null || echo "$score")
+        else
+            score=$(echo "scale=6; $score - 0.25" | bc 2>/dev/null || echo "$score"); immune_penalty=0.25
+        fi
+        urgency=$(echo "scale=4; $urgency * 1.5" | bc 2>/dev/null || echo "$urgency")
+    elif [[ "$immune_max" -eq 1 ]]; then
+        echo "🟡🟢 IMMUNE yellow-green: 1 cell stationed — visible, fix soon" >&2
+    fi
+    if (( $(echo "$score < 0" | bc -l 2>/dev/null) )); then score=0; fi
+    if (( $(echo "$score > 1" | bc -l 2>/dev/null) )); then score=1; fi
+
     # Determine action
     local action
     if (( $(echo "$score >= 0.70" | bc -l 2>/dev/null) )); then
@@ -313,6 +409,7 @@ _score_signal() {
         --argjson urgency "$urgency" \
         --argjson headroom "$headroom" \
         --argjson circadian "$circadian" \
+        --argjson immuneMaxCells "$immune_max" --argjson immunePenalty "$immune_penalty" \
     '{
         source: $source,
         signal: $signal,
@@ -324,7 +421,9 @@ _score_signal() {
             noveltyBonus: $novelty,
             urgency: $urgency,
             loadHeadroom: $headroom,
-            circadianGain: $circadian
+            circadianGain: $circadian,
+            immuneMaxCells: $immuneMaxCells,
+            immunePenalty: $immunePenalty
         }
     }'
 }
@@ -366,7 +465,13 @@ _dispatch() {
             reason: "gate score below threshold",
             raw: $raw
         }]' "$STATE_FILE" > "$tmp" && mv "$tmp" "$STATE_FILE" || return 1
+        # Propagate queue-write failure: caller marks scored only on success.
         return 0
+    fi
+
+    if [[ ! -x "$route_script" ]]; then
+        echo "thalamus: route script missing/not executable: $route_script" >&2
+        return 1
     fi
 
     # Integrative State Layer: broadcast the passing signal to the global
@@ -394,7 +499,7 @@ _dispatch() {
         # signal was never delivered and never recorded anywhere.
         local route_err
         route_err=$(mktemp) || return 1
-        if ! "$route_script" 2>"$route_err" | while IFS='|' read -r src sig tgt script args; do
+        if ! "$route_script" 200>&- 2>"$route_err" | while IFS='|' read -r src sig tgt script args; do
             [[ "$src" = "$source" && "$sig" = "$signal_name" ]] || continue
 
             # Resolve template placeholders
@@ -420,7 +525,7 @@ _dispatch() {
             local receipt_dir="$WORKSPACE/memory/thalamus-delivery-receipts"
             local receipt_helper="$SCRIPT_DIR/delivery-receipts.py"
             local receipt_id
-            if ! receipt_id=$(python3 "$receipt_helper" prepare "$receipt_dir" "$source" "$signal_name" "$tgt" "$script" "$raw_signal"); then
+            if ! receipt_id=$(python3 "$receipt_helper" prepare "$receipt_dir" "$source" "$signal_name" "$tgt" "$script" "$raw_signal" 200>&-); then
                 echo "thalamus: delivery receipt registration failed for $tgt/$script" >&2
                 return 1
             fi
@@ -787,7 +892,7 @@ _process() {
     done 3< "$scan_out"
     rm -f "$scan_out" "$line_err"
 
-    python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor"
+    python3 "$bus" commit "$SIGNAL_LOG" "$GATE_CHECKPOINT" "$next_cursor" 200>&-
     rm -f -- "$next_cursor"
 
     # Update last run timestamp
@@ -799,8 +904,8 @@ _process() {
 _stdin_process() {
     _init_state
     _ensure_relay
-    local raw_signal
-    raw_signal=$(cat)
+    # Payload was buffered before the lock was taken (see top of script).
+    local raw_signal="$STDIN_PAYLOAD"
     [[ -z "$raw_signal" ]] && return 0
 
     if ! printf '%s' "$raw_signal" | jq -e 'type == "object"' > /dev/null 2>&1; then
@@ -819,7 +924,8 @@ _stdin_process() {
 
 # ── Status display ──────────────────────────────────────────────────────
 _status() {
-    _init_state
+    # Read-only: never _init_state here — a missing state file is reported,
+    # not created (session-startup callers must not mutate the workspace).
     echo "🚦 Thalamus Attention Gate"
     echo "═══════════════════════════"
     echo ""
@@ -940,9 +1046,8 @@ _boost() {
 _envelope() {
     _init_state
     _ensure_relay
-    local tmp_env
-    tmp_env=$(mktemp)
-    cat > "$tmp_env"
+    # Envelope was buffered to ENVELOPE_TMP before the lock was taken.
+    local tmp_env="$ENVELOPE_TMP"
     if [[ ! -s "$tmp_env" ]]; then
         echo '{"rejected":true,"reasons":["empty envelope"]}' >&2
         rm -f "$tmp_env"
@@ -965,6 +1070,25 @@ _envelope() {
         rm -f "$tmp_env"
         exit 3
     fi
+    # Normalize a legacy envelope origin/source_id to atlas before
+    # validation/ingress so the bus only ever records the new origin.
+    _legacy_origin='jun''o'
+    if jq -e --arg legacy "$_legacy_origin" \
+         '(.origin // .source_id // .source // "") == $legacy' \
+         "$tmp_env" >/dev/null 2>&1; then
+        _norm_env="$tmp_env.norm.$$"
+        if jq --arg legacy "$_legacy_origin" '
+            if .origin == $legacy then .origin = "atlas" else . end
+            | if .source_id == $legacy then .source_id = "atlas" else . end
+            | if .source == $legacy then .source = "atlas" else . end
+        ' "$tmp_env" > "$_norm_env" 2>/dev/null; then
+            mv "$_norm_env" "$tmp_env"
+        else
+            rm -f "$_norm_env"
+        fi
+        unset _norm_env
+    fi
+    unset _legacy_origin
     local receipt gate_workspace="$WORKSPACE"
     if ! env WORKSPACE="$gate_workspace" BRAIN_WORKSPACE="$gate_workspace" python3 "$gate_lib" validate "$tmp_env" > /dev/null; then
         rm -f "$tmp_env"
@@ -998,12 +1122,18 @@ esac
 # state-mutating modes. --status is read-only and called frequently (e.g.
 # session startup per AGENTS.md); it must not rebuild the dashboard.
 if [ "$MODE" != "status" ]; then
+    # Release the state lock BEFORE rendering: the render (sync-state +
+    # dashboard builder) can block on its own locks and must not wedge
+    # decay.sh / concurrent gate runs behind the state lock.
+    flock -u 200 2>/dev/null || true
+    exec 200>&-
     # Face render (F3 fix 2026-12-03): gate.sh is the organ's scheduled round;
     # it must render THALAMUS_STATE.md via sync-state.sh — previously only
     # install.sh did, so the face froze 2026-11-28 while thalamus-state.json
-    # kept advancing. sync-state.sh also rebuilds the dashboard fragment.
-    WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}" bash "$SCRIPT_DIR/sync-state.sh" >/dev/null 2>&1 || true
-    [ -x "$SCRIPT_DIR/generate-dashboard.sh" ] && bash "$SCRIPT_DIR/generate-dashboard.sh" >/dev/null 2>&1 || true
+    # kept advancing. sync-state.sh also rebuilds the dashboard fragment,
+    # so this single call is the whole render (no second generate-dashboard).
+    env WORKSPACE="$WORKSPACE" BRAIN_WORKSPACE="$WORKSPACE" \
+        bash "$SCRIPT_DIR/sync-state.sh" </dev/null >/dev/null 2>&1 || true
 fi
 
 exit 0

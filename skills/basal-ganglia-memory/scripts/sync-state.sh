@@ -7,13 +7,13 @@
 # the basal-ganglia analog of hippocampus's HIPPOCAMPUS_CORE.md.
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 #   CHUNK_THRESHOLD - Minimum strength for "chunked" habits (default: 0.7)
 #   ACTIVE_THRESHOLD - Minimum strength for procedures/suppressions (default: 0.4)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
 OUTPUT="$WORKSPACE/BASAL_GANGLIA_STATE.md"
@@ -25,14 +25,18 @@ if [ ! -f "$STATE_FILE" ]; then
     exit 0
 fi
 
-python3 << PYTHON
-import json
+STATE_FILE="$STATE_FILE" OUTPUT="$OUTPUT" CHUNK_THRESHOLD="$CHUNK_THRESHOLD" ACTIVE_THRESHOLD="$ACTIVE_THRESHOLD" python3 << 'PYTHON'
+import json, os, sys
 from datetime import datetime, timezone
 
-STATE_FILE = "$STATE_FILE"
-OUTPUT_PATH = "$OUTPUT"
-CHUNK_THRESHOLD = $CHUNK_THRESHOLD
-ACTIVE_THRESHOLD = $ACTIVE_THRESHOLD
+STATE_FILE = os.environ["STATE_FILE"]
+OUTPUT_PATH = os.environ["OUTPUT"]
+try:
+    CHUNK_THRESHOLD = float(os.environ["CHUNK_THRESHOLD"])
+    ACTIVE_THRESHOLD = float(os.environ["ACTIVE_THRESHOLD"])
+except ValueError:
+    print("❌ CHUNK_THRESHOLD/ACTIVE_THRESHOLD must be numeric", file=sys.stderr)
+    sys.exit(2)
 
 with open(STATE_FILE) as f:
     state = json.load(f)
