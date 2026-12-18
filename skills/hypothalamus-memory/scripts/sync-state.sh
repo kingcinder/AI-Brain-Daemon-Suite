@@ -1,7 +1,8 @@
 #!/bin/bash
 # Hypothalamus: render HYPOTHALAMUS_STATE.md from state
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 STATE_FILE="$WORKSPACE/memory/hypothalamus-state.json"
 OUTPUT_FILE="$WORKSPACE/HYPOTHALAMUS_STATE.md"
 [ ! -f "$STATE_FILE" ] && { echo "❌ No hypothalamus state found"; exit 1; }

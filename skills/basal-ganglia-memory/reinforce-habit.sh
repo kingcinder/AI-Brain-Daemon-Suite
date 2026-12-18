@@ -33,11 +33,12 @@
 #       meant to stick.
 #
 # Environment:
-#   WORKSPACE - OpenClaw workspace directory (default: ~/.openclaw/workspace)
+#   WORKSPACE - OpenClaw workspace directory (default: ~/workspace/harness)
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 # Explicit recall response; no firsthand execution or ordinary event.
 if [ "${1:-}" = "--recall" ]; then
     shift

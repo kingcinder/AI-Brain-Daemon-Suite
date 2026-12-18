@@ -28,7 +28,8 @@ import tempfile
 import time
 from datetime import datetime, timezone
 
-WS = os.environ.get("WORKSPACE") or os.path.expanduser("~/.juno-brain/workspace")
+WS = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
+      or os.path.expanduser("~/workspace/harness"))
 MEM = os.path.join(WS, "memory")
 NOW = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 PASS_ID = "reg_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -69,6 +70,25 @@ def live_variables():
         v["deadletter_count"] = h.get("deadletter_count")
     except Exception:
         pass
+    if v.get("queue_depth") is None:
+        # openclaw shim absent: measure the queues directly — helm-health
+        # (keeper's last published reading) plus the spawn queue files.
+        try:
+            h = json.load(open(os.path.join(MEM, "helm-health.json")))
+            if h.get("queue_depth") is not None:
+                v["queue_depth"] = h["queue_depth"]
+            if h.get("deadletter_count") is not None:
+                v["deadletter_count"] = h["deadletter_count"]
+        except Exception:
+            pass
+        for key, fname in (("queue_depth", "spawn-queue.jsonl"),
+                           ("deadletter_count", "spawn-deadletter.jsonl")):
+            if v.get(key) is None:
+                try:
+                    with open(os.path.join(MEM, fname)) as fh:
+                        v[key] = sum(1 for line in fh if line.strip())
+                except Exception:
+                    pass
     total = 0
     import glob
     for p in glob.glob(os.path.join(MEM, "pending-*.json")):

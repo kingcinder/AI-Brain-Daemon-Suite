@@ -109,7 +109,7 @@ basal-ganglia-memory/
 ├── log-event.sh                ← Append to brain-events.jsonl (type: basal-ganglia)
 ├── update-watermark.sh         ← Advance signal watermark
 ├── prompts/
-│   └── encode-habits.md        ← Juno's prompt for habit classification
+│   └── encode-habits.md        ← Atlas's prompt for habit classification
 └── scripts/
     ├── preprocess-habits.sh    ← Transcript → habit-signals.jsonl
     ├── encode-pipeline.sh      ← Full encoding orchestration
@@ -126,15 +126,15 @@ The encoding pipeline runs on a schedule (or manually) and follows these steps:
 
 1. **Preprocess** — Scan conversation transcripts for habit signals; output `memory/habit-signals.jsonl`
 2. **Score** — Apply heuristics to score signals (explicit instructions score high, single observations score low)
-3. **Prepare** — Write `memory/pending-habits.json` with signals that need Juno's classification
-4. **Juno** — Juno reads `pending-habits.json` and `prompts/encode-habits.md`, then calls `reinforce-habit.sh` for each signal
+3. **Prepare** — Write `memory/pending-habits.json` with signals that need Atlas's classification
+4. **Atlas** — Atlas reads `pending-habits.json` and `prompts/encode-habits.md`, then calls `reinforce-habit.sh` for each signal
 5. **Watermark** — Advance `lastProcessedSignal` so we don't re-process old signals
 6. **Sync** — Regenerate `BASAL_GANGLIA_STATE.md` and `brain-dashboard.html`
 
 ### Manual Encoding
 
 ```bash
-# Run the full pipeline (Juno does the classification step)
+# Run the full pipeline (Atlas does the classification step)
 ./scripts/encode-pipeline.sh
 
 # Run without spawning (useful for testing)
@@ -241,7 +241,7 @@ All data lives under `$WORKSPACE/memory/` (default: `~/.openclaw/workspace/memor
 |------|-------------|
 | `habit-state.json` | Central state: habits, procedures, suppressions |
 | `habit-signals.jsonl` | Preprocessed signals from transcripts |
-| `pending-habits.json` | Signals awaiting Juno classification |
+| `pending-habits.json` | Signals awaiting Atlas classification |
 | `brain-events.jsonl` | Append-only event log |
 
 The sync script also writes:

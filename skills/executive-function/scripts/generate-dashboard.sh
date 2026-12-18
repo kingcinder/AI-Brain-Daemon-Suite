@@ -6,7 +6,7 @@
 # in the dashboard; the JS renders a "no data yet" state instead.
 set -euo pipefail
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 LOAD_FILE="$WORKSPACE/memory/executive-load.json"
@@ -14,6 +14,8 @@ CYCLE_FILE="$WORKSPACE/memory/executive/last-cycle.json"
 PROPOSALS_FILE="$WORKSPACE/memory/executive/goal-proposals.jsonl"
 OUTCOMES_FILE="$WORKSPACE/memory/executive/goal-outcomes.jsonl"
 mkdir -p "$FRAGMENTS_DIR"
+# Refresh live load (tracked-goals fallback in calc) so fragment never stale-zero
+bash "$WORKSPACE/core/executive-load/calc-executive-load.sh" --from-workspace --write "$LOAD_FILE" >/dev/null 2>&1 || true
 
 # ── Defaults (fragment always written; JS shows placeholder if no state) ──
 E="0.0"; BAND="—"; G="0"; Q="0"; REDUCE=false
@@ -36,6 +38,15 @@ if [ -f "$PROPOSALS_FILE" ]; then
     PROPOSAL_COUNT=$(wc -l < "$PROPOSALS_FILE")
     PROPOSAL_LATEST=$(tail -1 "$PROPOSALS_FILE" 2>/dev/null | jq -r '.description // ""' 2>/dev/null || true)
 fi
+# Measured queue provenance: Q in the load formula is the decision/spawn
+# queue; queued goal proposals and gate signals are counted separately so
+# a real 0 queue is distinguishable from an unmeasured default.
+QUEUED_PROPOSALS=0
+[ -f "$PROPOSALS_FILE" ] && QUEUED_PROPOSALS=$(jq -c 'select(.lifecycle == "queued")' "$PROPOSALS_FILE" 2>/dev/null | wc -l)
+GATE_SIGNALS=0
+[ -f "$WORKSPACE/memory/brain-signals.jsonl" ] && GATE_SIGNALS=$(grep -c . "$WORKSPACE/memory/brain-signals.jsonl" || true)
+SPAWN_QUEUE=0
+[ -f "$WORKSPACE/memory/spawn-queue.jsonl" ] && SPAWN_QUEUE=$(grep -c . "$WORKSPACE/memory/spawn-queue.jsonl" || true)
 if [ -f "$OUTCOMES_FILE" ]; then
     # jq (not grep) — JSON-safe regardless of field spacing/order.
     SUCCESS_COUNT=$(jq -c 'select(.outcome == "success")' "$OUTCOMES_FILE" 2>/dev/null | wc -l)
@@ -44,14 +55,14 @@ fi
 
 HTML=$(cat << 'HTMLEOF'
         <div class="card">
-            <div class="dim"><span class="dim-icon">⚖️</span><span class="dim-name">Executive Load</span><div class="dim-bar"><div class="dim-fill" id="execLoadFill" style="width:0%;background:linear-gradient(90deg,#10b981,#f59e0b)"></div></div><span class="dim-val" id="execLoadVal">0.00</span></div>
+            <div class="dim"><span class="dim-icon">⚖️</span><span class="dim-name">Executive Load</span><div class="dim-bar"><div class="dim-fill" id="execLoadFill" style="width:0%;background:linear-gradient(90deg,#10b981,#f59e0b)"></div></div><span class="dim-val" id="execLoadVal">—</span></div>
             <div class="dim"><span class="dim-icon">🎯</span><span class="dim-name">Band</span><span class="dim-val" id="execBand">—</span></div>
-            <div class="dim"><span class="dim-icon">🗂️</span><span class="dim-name">Active Goals / Queue</span><span class="dim-val" id="execGoals">0 / 0</span></div>
+            <div class="dim"><span class="dim-icon">🗂️</span><span class="dim-name">Active Goals / Queue</span><span class="dim-val" id="execGoals">—</span></div>
         </div>
         <div class="card"><div class="card-title">Recent Goal Proposals</div><div id="execProposals"></div></div>
         <div class="card"><div class="card-title">Outcomes</div><div class="stats-3">
-            <div class="stat"><div class="stat-val-sm" id="execOk">0</div><div class="stat-label">Success</div></div>
-            <div class="stat"><div class="stat-val-sm" id="execFail">0</div><div class="stat-label">Failure</div></div>
+            <div class="stat"><div class="stat-val-sm" id="execOk">—</div><div class="stat-label">Success</div></div>
+            <div class="stat"><div class="stat-val-sm" id="execFail">—</div><div class="stat-label">Failure</div></div>
             <div class="stat"><div class="stat-val-sm" id="execCycle">—</div><div class="stat-label">Last Cycle</div></div>
         </div></div>
 HTMLEOF
@@ -60,28 +71,29 @@ HTMLEOF
 SCRIPT=$(cat << 'SCRIPTEOF'
 (function () {
   const s = state.executive || {};
-  const load = s.E || 0;
+  const load = (typeof s.E === 'number') ? s.E : null;
   const fill = document.getElementById('execLoadFill');
   const val = document.getElementById('execLoadVal');
-  if (fill) fill.style.width = Math.min(100, Math.round(load * 100)) + '%';
-  if (val) val.textContent = load.toFixed(2);
+  if (fill) fill.style.width = load === null ? '0%' : Math.min(100, Math.round(load * 100)) + '%';
+  if (val) val.textContent = load === null ? '—' : load.toFixed(2);
   const band = document.getElementById('execBand');
   if (band) band.textContent = s.band || '—';
   if (s.loadReduction) { const b = document.getElementById('execBand'); if (b) b.style.color = '#f59e0b'; }
   const g = document.getElementById('execGoals');
-  if (g) g.textContent = (s.G || 0) + ' / ' + (s.Q || 0);
+  const num = v => (v === null || v === undefined ? '—' : v);
+  if (g) g.textContent = num(s.G) + ' / ' + num(s.Q) + ' (queued proposals ' + num(s.queuedProposals) + ', gate signals ' + num(s.gateSignals) + ')';
   const pl = document.getElementById('execProposals');
   if (pl) {
     if (s.latestProposal) {
-      pl.innerHTML = '<div class="list-item"><div class="list-text">' + s.latestProposal + '<div class="list-sub">' + (s.proposalCount || 0) + ' proposals on file</div></div></div>';
+      pl.innerHTML = '<div class="list-item"><div class="list-text">' + s.latestProposal + '<div class="list-sub">' + num(s.proposalCount) + ' proposals on file</div></div></div>';
     } else {
       pl.innerHTML = '<div class="empty">No goal proposals yet. Run the executive cycle.</div>';
     }
   }
   const ok = document.getElementById('execOk');
-  if (ok) ok.textContent = s.successCount || 0;
+  if (ok) ok.textContent = num(s.successCount);
   const fl = document.getElementById('execFail');
-  if (fl) fl.textContent = s.failCount || 0;
+  if (fl) fl.textContent = num(s.failCount);
   const cyc = document.getElementById('execCycle');
   if (cyc) cyc.textContent = (s.lastCycle || '—').slice(0, 10);
 })();
@@ -95,7 +107,8 @@ DATA_JSON=$(jq -n --argjson E "$E" --arg band "$BAND" --argjson G "$G" --argjson
     --argjson loadReduction "$REDUCE" --arg lastCycle "$LAST_CYCLE" --arg phase "$PHASE" \
     --argjson proposalCount "$PROPOSAL_COUNT" --arg latestProposal "$PROPOSAL_LATEST" \
     --argjson successCount "$SUCCESS_COUNT" --argjson failCount "$FAIL_COUNT" \
-    '{installed: true, E: $E, band: $band, G: $G, Q: $Q, loadReduction: $loadReduction, lastCycle: $lastCycle, phase: $phase, proposalCount: $proposalCount, latestProposal: $latestProposal, successCount: $successCount, failCount: $failCount}' \
+    --argjson queuedProposals "$QUEUED_PROPOSALS" --argjson gateSignals "$GATE_SIGNALS" --argjson spawnQueue "$SPAWN_QUEUE" \
+    '{installed: true, measuredAt: (now | strftime("%Y-%m-%dT%H:%M:%SZ")), source: "memory/executive-load.json + memory/executive/*.jsonl + memory/brain-signals.jsonl", queuedProposals: $queuedProposals, gateSignals: $gateSignals, spawnQueue: $spawnQueue, E: $E, band: $band, G: $G, Q: $Q, loadReduction: $loadReduction, lastCycle: $lastCycle, phase: $phase, proposalCount: $proposalCount, latestProposal: $latestProposal, successCount: $successCount, failCount: $failCount}' \
     2>/dev/null) || DATA_JSON='{"installed": true}'
 
 FRAG_TMP="$(mktemp -d)"

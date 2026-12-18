@@ -2,10 +2,10 @@
 
 All notable changes to the Anterior Cingulate Memory ⚡ skill.
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Atlas-direct scrub
 
-- llm-call.sh replaced by juno-ask.sh (identical copy in prefrontal-cortex-memory): asks Juno through the helm queue; no model server, no --base-url/--model. Env is JUNO_* (JUNO_TIMEOUT/JUNO_QUEUE_WAIT/JUNO_RETRIES/JUNO_LABEL).
-- Conflict-detection pipeline asks Juno via juno-ask.sh (fail-open behavior unchanged).
+- llm-call.sh replaced by atlas-ask.sh (identical copy in prefrontal-cortex-memory): asks Atlas through the helm queue; no model server, no --base-url/--model. Env is ATLAS_* (ATLAS_TIMEOUT/ATLAS_QUEUE_WAIT/ATLAS_RETRIES/ATLAS_LABEL).
+- Conflict-detection pipeline asks Atlas via atlas-ask.sh (fail-open behavior unchanged).
 
 ## [1.0.0] - undated in _meta.json
 

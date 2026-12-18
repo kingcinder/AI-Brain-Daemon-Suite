@@ -4,7 +4,7 @@
 # consistent that has been over time, not just the running average).
 # Usage: log-execution.sh --skill "<name>" --quality <0.0-1.0> [--note "..."]
 set -e
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 # Recall-only pathway; no new interaction, execution or event.
 if [ "${1:-}" = "--recall" ]; then
     shift

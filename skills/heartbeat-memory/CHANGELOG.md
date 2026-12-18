@@ -2,9 +2,9 @@
 
 All notable changes to the Heartbeat 💓 skill.
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Atlas-direct scrub
 
-- Docs reworded Juno-direct as part of the suite-wide scrub (no functional change).
+- Docs reworded Atlas-direct as part of the suite-wide scrub (no functional change).
 
 ## [1.0.0] - 2026-02-13
 

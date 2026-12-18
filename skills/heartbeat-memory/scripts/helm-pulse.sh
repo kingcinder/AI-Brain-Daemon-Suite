@@ -1,7 +1,7 @@
 #!/bin/bash
 # helm-pulse.sh — heartbeat, redefined (Dyther decision #4, 2026-11-08).
 #
-# The heartbeat is a simple liveness/sync pulse — a reminder that Juno is
+# The heartbeat is a simple liveness/sync pulse — a reminder that Atlas is
 # still processing the organs and their associated work, that all organs
 # are working in sync and the system is "still pumping along." It is NOT
 # agent work: no decide-act-log. One status line out, every firing.
@@ -12,7 +12,8 @@
 
 set -u
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SKILLS_DIR="$WORKSPACE/skills"
 MEM="$WORKSPACE/memory"
 
@@ -50,20 +51,32 @@ OLDEST="?"
 KEEPER="unknown"
 LAST_DRAIN="never"
 if [ -f "$MEM/helm-health.json" ] && command -v python3 >/dev/null 2>&1; then
-  eval "$(python3 - "$MEM/helm-health.json" <<'PYEOF'
+  # Parse JSON into validated, tab-separated fields — never eval health-file
+  # content (a crafted queue_depth once executed as shell every beat).
+  IFS="$(printf '\t')" read -r QUEUE_DEPTH OLDEST KEEPER LAST_DRAIN <<EOF
+$(python3 - "$MEM/helm-health.json" <<'PYEOF'
 import json, sys, time
 try:
     h = json.load(open(sys.argv[1]))
+    if not isinstance(h, dict):
+        h = {}
 except Exception:
     h = {}
-print('QUEUE_DEPTH=%s' % (h.get('queue_depth', '?')))
+qd = h.get('queue_depth')
+queue = str(qd) if isinstance(qd, int) and not isinstance(qd, bool) and qd >= 0 else '?'
 age = h.get('oldest_unacked_age_s')
-print('OLDEST=%s' % ('%ss' % age if age is not None else 'none'))
-fresh = (time.time() - h.get('epoch', 0)) < 90
-print('KEEPER=%s' % ('ok' if fresh else 'STALE'))
-print('LAST_DRAIN=%s' % (h.get('last_result_ts') or 'never'))
+oldest = ('%ss' % age) if isinstance(age, (int, float)) and not isinstance(age, bool) and age >= 0 else 'none'
+epoch = h.get('epoch')
+fresh = isinstance(epoch, (int, float)) and not isinstance(epoch, bool) and (time.time() - epoch) < 90
+keeper = 'ok' if fresh else 'STALE'
+last = h.get('last_result_ts')
+last = ''.join(c for c in last if c.isprintable() and c not in '\t\r\n')[:64] if isinstance(last, str) and last else 'never'
+print('\t'.join([queue, oldest, keeper, last]))
 PYEOF
-)"
+)
+EOF
+  QUEUE_DEPTH="${QUEUE_DEPTH:-?}"; OLDEST="${OLDEST:-?}"
+  KEEPER="${KEEPER:-unknown}"; LAST_DRAIN="${LAST_DRAIN:-never}"
 fi
 
 # Pulse-first (A-10, 2026-11-28): the line is composed and appended
@@ -114,7 +127,7 @@ printf '%s\n' "$LINE" >> "$MEM/heartbeat-pulse.log"
 } || true
 
 # The process stream rides the pulse (2026-11-27, Dither-ordered): every
-# beat, the insula's nerve processes Juno's work record since the last beat
+# beat, the insula's nerve processes Atlas's work record since the last beat
 # — keeper results, the doctor's ledger, the daemon log, and completion
 # claims extracted from the transcript — into derived features only. The
 # raw stream is processed, never kept (see the insula SKILL.md, "The
@@ -152,7 +165,7 @@ printf '%s\n' "$LINE" >> "$MEM/heartbeat-pulse.log"
 # harness's own live state — immune fix queue, helm queue, keeper, jam,
 # top ACC patterns, active directives — into one citable digest
 # (memory/self-state-digest.json/.md), the registry that claims about
-# Juno's own system are checked against. Guarded — a digest failure
+# Atlas's own system are checked against. Guarded — a digest failure
 # never fails the pulse.
 {
   export WORKSPACE
@@ -173,8 +186,8 @@ printf '%s\n' "$LINE" >> "$MEM/heartbeat-pulse.log"
   done
   [ -f "$SKILLS_DIR/heartbeat-memory/scripts/dashboard-builder.sh" ] && \
     bash "$SKILLS_DIR/heartbeat-memory/scripts/dashboard-builder.sh" >/dev/null 2>&1
-  [ -x "$HOME/.juno-brain/bin/helm-telemetry-deliver.py" ] && \
-    "$HOME/.juno-brain/bin/helm-telemetry-deliver.py" >> "$HOME/.juno-brain/logs/helm-telemetry-delivery.log" 2>&1
+  [ -x "$HOME/.atlas-brain/bin/helm-telemetry-deliver.py" ] && \
+    "$HOME/.atlas-brain/bin/helm-telemetry-deliver.py" >> "$HOME/.atlas-brain/logs/helm-telemetry-delivery.log" 2>&1
 } || true
 
 exit 0

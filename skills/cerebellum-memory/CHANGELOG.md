@@ -2,9 +2,9 @@
 
 All notable changes to the Cerebellum 🎚️ skill.
 
-## [2026-11-20] Juno-direct scrub
+## [2026-11-20] Atlas-direct scrub
 
-- Generator annotation tag renamed: Juno-proposed annotations now carry `# V4-juno-gen:` (was `# V4-llm-gen:`).
+- Generator annotation tag renamed: Atlas-proposed annotations now carry `# V4-atlas-gen:` (was `# V4-llm-gen:`).
 
 ## [1.0.0] - 2026-02-13
 

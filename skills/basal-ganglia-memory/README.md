@@ -123,7 +123,7 @@ open ~/.openclaw/workspace/brain-dashboard.html
 |------|---------|
 | `memory/habit-state.json` | Central store |
 | `memory/habit-signals.jsonl` | Preprocessed signals |
-| `memory/pending-habits.json` | Signals awaiting Juno classification |
+| `memory/pending-habits.json` | Signals awaiting Atlas classification |
 | `memory/brain-events.jsonl` | Append-only event log |
 | `BASAL_GANGLIA_STATE.md` | Auto-injected context (chunked habits) |
 | `brain-dashboard.html` | Visual dashboard |

@@ -17,11 +17,11 @@ state files from the scripts' actual references, and scheduling from
 | Component | Purpose |
 |---|---|
 | `scripts/decay-load.sh` | Scripts/decay-load.sh — Conflict load drifts toward baseline over time. Designed to run on cron every 4 hours. |
-| `scripts/encode-pipeline.sh` | Scripts/encode-pipeline.sh — Juno-based conflict detection from conversation transcripts. |
+| `scripts/encode-pipeline.sh` | Scripts/encode-pipeline.sh — Atlas-based conflict detection from conversation transcripts. |
 | `scripts/flag-attention.sh` | Scripts/flag-attention.sh — Add or remove attention flags for risky topics |
 | `scripts/generate-dashboard.sh` | Generate unified Brain Dashboard (all 7 modules) All generate-dashboard.sh scripts in the suite are identical except for |
 | `scripts/get-state.sh` | Scripts/get-state.sh — Read raw conflict-state.json |
-| `scripts/juno-ask.sh` | Ask Juno directly through the helm queue. |
+| `scripts/atlas-ask.sh` | Ask Atlas directly through the helm queue. |
 | `scripts/load-state.sh` | Scripts/load-state.sh — Human-readable conflict state for session context |
 | `scripts/log-conflict.sh` | Scripts/log-conflict.sh — Log a detected conflict and raise conflict load |
 | `scripts/log-event.sh` | Append a structured event to brain-events.jsonl Example: ./scripts/log-event.sh encoding conflicts_found=2 load=0.45 |

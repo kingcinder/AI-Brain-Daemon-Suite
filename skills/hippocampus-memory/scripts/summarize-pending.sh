@@ -1,5 +1,5 @@
 #!/bin/bash
-# summarize-pending.sh — Memory summarization (Juno's task, in her drain turn)
+# summarize-pending.sh — Memory summarization (Atlas's task, in her drain turn)
 #
 # Processes pending signals in BATCHES to avoid context overflow.
 # Each run processes up to BATCH_SIZE signals, then re-runs if more remain.
@@ -11,7 +11,8 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 export WORKSPACE
 STORE="$(dirname "$0")/index_store.py"
 if [[ "${1:-}" == "--commit" ]]; then

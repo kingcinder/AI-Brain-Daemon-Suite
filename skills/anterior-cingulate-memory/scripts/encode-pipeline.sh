@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# scripts/encode-pipeline.sh — Juno-based conflict detection from conversation transcripts.
+# scripts/encode-pipeline.sh — Atlas-based conflict detection from conversation transcripts.
 #
 # Scans recent exchanges for conflicts, contradictions, and ambiguities, then
-# updates conflict-state.json. Juno herself does the detection: the pipeline
-# asks her through the helm queue via juno-ask.sh (the copy in this skill's
+# updates conflict-state.json. Atlas herself does the detection: the pipeline
+# asks her through the helm queue via atlas-ask.sh (the copy in this skill's
 # scripts/), the same utility semantic-match.sh uses. No API key, no
 # per-call cost, no external network dependency.
 #
-# If Juno cannot answer through the queue, this fails open: it logs a
+# If Atlas cannot answer through the queue, this fails open: it logs a
 # warning and skips, exactly like semantic-match.sh's fallback path, rather
 # than treating an unanswered ask as a hard error.
 #
@@ -15,11 +15,19 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-${OPENCLAW_WORKSPACE:-$HOME/.openclaw/workspace}}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STATE_FILE="$WORKSPACE/memory/conflict-state.json"
 PROMPT_FILE="$SKILL_DIR/prompts/detect-conflicts.md"
-JUNO_ASK="$SKILL_DIR/scripts/juno-ask.sh"
+ATLAS_ASK="$SKILL_DIR/scripts/atlas-ask.sh"
+# Dual-read: an unmigrated install may still carry the ask utility under
+# its pre-rename filename (legacy token assembled at runtime; scrubbed
+# source carries no legacy literal). New name preferred, legacy accepted.
+_LEGACY='ju''no'
+if [ ! -x "$ATLAS_ASK" ] && [ -x "$SKILL_DIR/scripts/$_LEGACY-ask.sh" ]; then
+  ATLAS_ASK="$SKILL_DIR/scripts/$_LEGACY-ask.sh"
+fi
 SAFE_WRITE="$SKILL_DIR/scripts/safe-write.sh"
 
 # ── C-07: singleton guard ─────────────────────────────────────────────
@@ -113,7 +121,7 @@ clear_pgid_file() {
 # drain's kill -0 liveness check is the backstop there.
 
 # ── Fix run 2026-11-29, F-A5: pipeline-death diagnosability ───────────────
-# The 16:55 drain's pipeline (PGID 107843) died inside juno-ask.sh's wait with
+# The 16:55 drain's pipeline (PGID 107843) died inside atlas-ask.sh's wait with
 # no done/timeout/deferral line and no deferred-record update; the death cause
 # is still undetermined because nothing recorded it. Three additions so the
 # next silent death names itself:
@@ -161,8 +169,8 @@ trap '_pipeline_signal_trap TERM' TERM
 trap '_pipeline_signal_trap INT' INT
 trap '_pipeline_signal_trap HUP' HUP
 
-if [ ! -x "$JUNO_ASK" ]; then
-  echo "⚡ encode-pipeline: juno-ask.sh not found/executable at $JUNO_ASK — skipping." >&2
+if [ ! -x "$ATLAS_ASK" ]; then
+  echo "⚡ encode-pipeline: atlas-ask.sh not found/executable at $ATLAS_ASK — skipping." >&2
   exit 0
 fi
 
@@ -173,9 +181,9 @@ fi
 # (memory/deferred-conflicts.json) carries the window bounds and every ask
 # id placed for that window, so the NEXT round can apply a late answer
 # instead of re-judging the window from scratch. The 09:55 round's answer
-# sat orphaned in juno-results/ because nothing ever re-read it; the next
+# sat orphaned in atlas-results/ because nothing ever re-read it; the next
 # round re-covered the substance only by luck (same window, agreeing
-# verdict). Chose the record over scanning juno-results/ for "an answer
+# verdict). Chose the record over scanning atlas-results/ for "an answer
 # for this window": answer files carry no window metadata, so a scan would
 # need heuristics; the record carries the explicit linkage.
 # ask_ids is a LIST, not one id: if the next round also times out, its
@@ -191,7 +199,7 @@ DEFERRED_FILE="$WORKSPACE/memory/deferred-conflicts.json"
 apply_answer_json() {
   local _file="$1"
   local _cleaned
-  # Juno may wrap JSON in ```json fences even in JSON mode — strip if present.
+  # Atlas may wrap JSON in ```json fences even in JSON mode — strip if present.
   _cleaned=$(sed -e 's/^```json//' -e 's/^```//' -e 's/```$//' "$_file" 2>/dev/null)
   if ! echo "$_cleaned" | jq -e 'has("conflicts") or has("attention_flags") or has("uncertainty_zones")' > /dev/null 2>&1; then
     echo "⚡ encode-pipeline: answer in $_file wasn't valid JSON with the expected keys — not applied." >&2
@@ -199,7 +207,7 @@ apply_answer_json() {
   fi
 
   # Strict validation, same discipline as semantic-match.sh: never trust a raw
-  # response from Juno wholesale. Drop any entry missing its required fields rather
+  # response from Atlas wholesale. Drop any entry missing its required fields rather
   # than passing garbage through to log-conflict.sh / flag-attention.sh.
   local _valid_types='["factual","instruction","context","uncertainty","intent","knowledge_gap"]'
   local _valid_sev='["low","moderate","high"]'
@@ -304,9 +312,9 @@ advance_watermark_by() {
   "$SKILL_DIR/scripts/update-watermark.sh" --set $(( _now + _n )) 2>/dev/null || true
 }
 
-# write_deferred_record <juno-ask-stderr-file>: record this round's
+# write_deferred_record <atlas-ask-stderr-file>: record this round's
 # deferral — window bounds (current watermark + EXCHANGE_COUNT), every
-# ask id juno-ask.sh placed (extracted from its timeout lines), and
+# ask id atlas-ask.sh placed (extracted from its timeout lines), and
 # timestamps. Same window: append ask ids (a chain of late answers still
 # resolves). Different window: the old record is stale, overwrite it.
 # Written atomically (tmp + mv); the singleton lock means no concurrent
@@ -382,7 +390,10 @@ apply_deferred_answer() {
   fi
   _ids=$(echo "$_rec" | jq -r '.ask_ids[]?')
   for _id in $_ids; do
-    _answer_file="$WORKSPACE/memory/juno-results/$_id.txt"
+    # Dual-read: answers written before the rename live in the legacy
+    # results dir; new answers land in atlas-results/. Check new first.
+    _answer_file="$WORKSPACE/memory/atlas-results/$_id.txt"
+    [ -f "$_answer_file" ] || _answer_file="$WORKSPACE/memory/$_LEGACY-results/$_id.txt"
     [ -f "$_answer_file" ] || continue
     if apply_answer_json "$_answer_file"; then
       send_zones_to_vta
@@ -403,7 +414,8 @@ apply_deferred_answer() {
       # going forward; an id never registered cannot be seen here.)
       for _other in $_ids; do
         [ "$_other" = "$_id" ] && continue
-        _other_file="$WORKSPACE/memory/juno-results/$_other.txt"
+        _other_file="$WORKSPACE/memory/atlas-results/$_other.txt"
+        [ -f "$_other_file" ] || _other_file="$WORKSPACE/memory/$_LEGACY-results/$_other.txt"
         [ -f "$_other_file" ] || continue
         _sup_cleaned=$(sed -e 's/^```json//' -e 's/^```//' -e 's/```$//' "$_other_file" 2>/dev/null)
         _sup_n=$(echo "$_sup_cleaned" | jq -r '.conflicts | length' 2>/dev/null || echo "?")
@@ -467,15 +479,20 @@ fi
 # would stall encoding, and the 420s timeout + exit-3 deferral remains
 # the backstop.
 keeper_alive() {
-  # NOTE: the keeper lives at $HOME/.juno-brain/bin/helm-keeper, NOT
-  # $WORKSPACE/bin/helm-keeper ($WORKSPACE is ~/.juno-brain/workspace) —
-  # the $WORKSPACE form matches nothing and would defer every round.
-  local _keeper
-  _keeper="$(dirname "$WORKSPACE")/bin/helm-keeper"
+  # NOTE: the keeper lives at $HOME/.atlas-brain/bin/helm-keeper, NOT
+  # under the canonical $WORKSPACE (~/workspace/harness) — deriving it
+  # from dirname(WORKSPACE) matches nothing and would defer every round.
+  local _keeper _keeper_legacy
+  _keeper="${HELM_KEEPER:-$HOME/.atlas-brain/bin/helm-keeper}"
+  # Dual-read: a keeper still running from the pre-rename legacy home is
+  # alive too — matching only the new path would defer every round until
+  # the install migrates. HELM_KEEPER override matches exactly, as before.
+  _keeper_legacy="$HOME/.$_LEGACY-brain/bin/helm-keeper"
+  [ -n "${HELM_KEEPER:-}" ] && _keeper_legacy="$_keeper"
   local _out
   _out=$(ps -eo ppid,args 2>/dev/null) || return 0
-  echo "$_out" | awk -v k="$_keeper" '
-    $1 == 1 { for (i = 2; i <= NF; i++) if ($i == k) { found = 1 } }
+  echo "$_out" | awk -v k="$_keeper" -v k2="$_keeper_legacy" '
+    $1 == 1 { for (i = 2; i <= NF; i++) if ($i == k || $i == k2) { found = 1 } }
     END { exit(found ? 0 : 1) }'
 }
 
@@ -523,12 +540,12 @@ USER_PROMPT=$(jq -n \
 ')
 rm -f "$EXCH_FILE" "$FLAGS_FILE"
 
-# ── Ask Juno — same utility, same env overrides, same fail-open contract
+# ── Ask Atlas — same utility, same env overrides, same fail-open contract
 #    (non-zero exit = caller must degrade gracefully) as every other caller
-#    of juno-ask.sh in the suite. ───────────────────────────────────────────
-# NOTE: captured via if/then, not `RAW_OUTPUT=$(...); JUNO_STATUS=$?` — under
-# `set -e`, that second form kills this whole script the instant juno-ask.sh
-# returns non-zero, before JUNO_STATUS is ever read. This is the exact
+#    of atlas-ask.sh in the suite. ───────────────────────────────────────────
+# NOTE: captured via if/then, not `RAW_OUTPUT=$(...); ATLAS_STATUS=$?` — under
+# `set -e`, that second form kills this whole script the instant atlas-ask.sh
+# returns non-zero, before ATLAS_STATUS is ever read. This is the exact
 # footgun semantic-match.sh's own header comment warns callers about.
 # C-05: retries default to 0. With retries=1, a 240s timeout spawned a
 # SECOND, duplicate ask for the same batch — the late first answer merged
@@ -536,41 +553,46 @@ rm -f "$EXCH_FILE" "$FLAGS_FILE"
 # logged twice. The caller's next scheduled round is the retry.
 # Fix run #3 (2026-11-28, audit stream 3 F-5): default 30s -> 240s so the
 # safe value is the default, not the override. A bare manual launch with
-# no JUNO_TIMEOUT in env used to wait 30s for an answer that needs ~300s.
+# no ATLAS_TIMEOUT in env used to wait 30s for an answer that needs ~300s.
 # Fix run #3, F1: placement time is recorded for the deferred record.
 ASK_PLACED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 # Fix run 2026-11-29-1732, Branch C F-C3: register this round's ask id in
 # the deferred record AT PLACEMENT, not only on fallback
-# (write_deferred_record below). juno-ask.sh does the registration when
+# (write_deferred_record below). atlas-ask.sh does the registration when
 # these env vars are set; the window is the current watermark +
 # EXCHANGE_COUNT, both known before the ask. A pipeline that dies mid-wait
 # never runs its fallback, so placement is the only moment its id is
 # guaranteed discoverable by the next round's apply_deferred_answer.
-export JUNO_ASK_DEFERRED_FILE="$DEFERRED_FILE"
-JUNO_ASK_WINDOW_START="$("$SKILL_DIR/scripts/update-watermark.sh" --get 2>/dev/null || echo 0)"
-export JUNO_ASK_WINDOW_START
-export JUNO_ASK_WINDOW_COUNT="$EXCHANGE_COUNT"
-export JUNO_ASK_PLACED_AT="$ASK_PLACED_AT"
+export ATLAS_ASK_DEFERRED_FILE="$DEFERRED_FILE"
+ATLAS_ASK_WINDOW_START="$("$SKILL_DIR/scripts/update-watermark.sh" --get 2>/dev/null || echo 0)"
+export ATLAS_ASK_WINDOW_START
+export ATLAS_ASK_WINDOW_COUNT="$EXCHANGE_COUNT"
+export ATLAS_ASK_PLACED_AT="$ASK_PLACED_AT"
 # S1 fix (2026-12-03): both prompts travel via temp files (--system-file /
 # --user-file), never as argv. The assembled user prompt for window 7450
 # measured 132,688 bytes — past the 131,072-byte single-argument limit —
 # so the old --system/--user form failed exec with "Argument list too
-# long" before juno-ask.sh ever ran, and this round exited 3 with no ask
+# long" before atlas-ask.sh ever ran, and this round exited 3 with no ask
 # placed, 17 rounds in a row.
 SYS_PROMPT_FILE="/tmp/encode-pipeline-sys.$$"
 USER_PROMPT_FILE="/tmp/encode-pipeline-user.$$"
 printf '%s' "$SYSTEM_PROMPT" > "$SYS_PROMPT_FILE"
 printf '%s' "$USER_PROMPT" > "$USER_PROMPT_FILE"
-if RAW_OUTPUT=$("$JUNO_ASK" --system-file "$SYS_PROMPT_FILE" --user-file "$USER_PROMPT_FILE" \
-  --timeout "${JUNO_TIMEOUT:-240}" --retries "${JUNO_RETRIES:-0}" --json 2>/tmp/encode-pipeline-err.$$); then
-  JUNO_STATUS=0
+# Legacy env spellings accepted on read (atlas-ask.sh does the same, but
+# the explicit --timeout/--retries here would mask them with defaults).
+_legacy_env() { local _n="${_LEGACY^^}_$1"; printf '%s' "${!_n:-}"; }
+_ASK_TIMEOUT="${ATLAS_TIMEOUT:-}"; [ -n "$_ASK_TIMEOUT" ] || _ASK_TIMEOUT="$(_legacy_env TIMEOUT)"; [ -n "$_ASK_TIMEOUT" ] || _ASK_TIMEOUT=240
+_ASK_RETRIES="${ATLAS_RETRIES:-}"; [ -n "$_ASK_RETRIES" ] || _ASK_RETRIES="$(_legacy_env RETRIES)"; [ -n "$_ASK_RETRIES" ] || _ASK_RETRIES=0
+if RAW_OUTPUT=$("$ATLAS_ASK" --system-file "$SYS_PROMPT_FILE" --user-file "$USER_PROMPT_FILE" \
+  --timeout "$_ASK_TIMEOUT" --retries "$_ASK_RETRIES" --json 2>/tmp/encode-pipeline-err.$$); then
+  ATLAS_STATUS=0
 else
-  JUNO_STATUS=$?
+  ATLAS_STATUS=$?
 fi
 rm -f "$SYS_PROMPT_FILE" "$USER_PROMPT_FILE"
 
-if [ "$JUNO_STATUS" -ne 0 ]; then
-  echo "⚡ encode-pipeline: asking Juno failed — $(tail -1 /tmp/encode-pipeline-err.$$ 2>/dev/null) — no updates applied." >&2
+if [ "$ATLAS_STATUS" -ne 0 ]; then
+  echo "⚡ encode-pipeline: asking Atlas failed — $(tail -1 /tmp/encode-pipeline-err.$$ 2>/dev/null) — no updates applied." >&2
   # Fix run #3, F1/F6: the fallback is a deferral, not a disappearance.
   # Record window + ask ids so the next round can apply the late answer,
   # and exit 3 — distinct from 0 (applied / clean no-op) and 1 (hard

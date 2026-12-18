@@ -19,7 +19,7 @@ escalated, reported, or retained; the identity is printed and stored
 in glymphatic-state.json. Every action lands in
 memory/clearance-ledger.jsonl with provenance.
 
-Env: WORKSPACE (default ~/.juno-brain/workspace),
+Env: WORKSPACE (default ~/workspace/harness),
 GLYMPHATIC_QUEUE_DIR (default ~/.openclaw/queue),
 GLYMPHATIC_OVERSTAY_HOURS (default 48),
 GLYMPHATIC_DEADLETTER_DAYS (default 7).
@@ -37,7 +37,8 @@ import tempfile
 import time
 from datetime import datetime, timezone
 
-WS = os.environ.get("WORKSPACE") or os.path.expanduser("~/.juno-brain/workspace")
+WS = (os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE")
+      or os.path.expanduser("~/workspace/harness"))
 MEM = os.path.join(WS, "memory")
 QUEUE_DIR = os.environ.get("GLYMPHATIC_QUEUE_DIR") or os.path.expanduser("~/.openclaw/queue")
 OVERSTAY_H = float(os.environ.get("GLYMPHATIC_OVERSTAY_HOURS", "48"))
@@ -139,6 +140,12 @@ def main():
             if age_h > DEADLETTER_DAYS * 24:
                 os.makedirs(archive_dir, exist_ok=True)
                 dest = os.path.join(archive_dir, os.path.basename(path))
+                if os.path.exists(dest):  # never overwrite an earlier archive
+                    stem, ext = os.path.splitext(dest)
+                    n = 1
+                    while os.path.exists(f"{stem}.{n}{ext}"):
+                        n += 1
+                    dest = f"{stem}.{n}{ext}"
                 shutil.move(path, dest)
                 counts["archived"] += 1
                 record("archive-deadletter", file=os.path.basename(path),
@@ -159,7 +166,11 @@ def main():
         for path in sorted(glob.glob(os.path.join(leases_dir, "*.json"))):
             counts["found"] += 1
             try:
-                lease = json.load(open(path))
+                with open(path, "rb") as fh:
+                    raw_lease = fh.read()
+                lease = json.loads(raw_lease)
+                if not isinstance(lease, dict):
+                    raise ValueError("lease is not an object")
             except Exception:
                 counts["retained"] += 1
                 continue
@@ -167,13 +178,15 @@ def main():
             stale, why = False, ""
             if boot_id and lease.get("boot_id") and lease["boot_id"] != boot_id:
                 stale, why = True, "boot-id changed"
-            elif not isinstance(pid, int) or pid <= 0:
+            elif not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
                 stale, why = True, "no live pid recorded"
             else:
                 try:
                     os.kill(pid, 0)
-                except (ProcessLookupError, PermissionError):
+                except ProcessLookupError:
                     stale, why = True, "holder pid dead"
+                except PermissionError:
+                    pass  # alive, owned by another uid — never reap
                 except Exception:
                     pass
                 if not stale and lease.get("proc_start"):
@@ -191,6 +204,17 @@ def main():
                     except Exception:
                         pass
             if stale:
+                # TOCTOU guard: only unlink the exact lease we judged stale;
+                # a renewed lease (different bytes) is retained.
+                try:
+                    with open(path, "rb") as fh:
+                        current = fh.read()
+                except Exception:
+                    current = None
+                if current != raw_lease:
+                    counts["retained"] += 1
+                    notes.append(f"lease {lease.get('name')} changed during sweep; retained")
+                    continue
                 os.unlink(path)
                 counts["reaped"] += 1
                 record("reap-lease", name=lease.get("name"), holder_pid=pid, reason=why)

@@ -18,7 +18,8 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
+WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
+export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE" OPENCLAW_WORKSPACE="$WORKSPACE"
 SKILL_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 WITH_CRON=false
@@ -92,7 +93,7 @@ echo "$SIGNAL_LIMIT" > "$WORKSPACE/memory/.signal-limit"
 if [ "$WHOLE_HISTORY" = true ]; then
     echo "whole" > "$WORKSPACE/memory/.signal-limit"
 fi
-echo "   ✅ Signal limit set: $(cat $WORKSPACE/memory/.signal-limit)"
+echo "   ✅ Signal limit set: $(cat "$WORKSPACE/memory/.signal-limit")"
 
 # 4. Make scripts executable
 echo "🔧 Making scripts executable..."
@@ -109,22 +110,22 @@ if [ "$WITH_CRON" = true ]; then
         echo "   ⚠️  'openclaw' not in PATH. Printing commands instead:"
         echo ""
         echo "# Daily decay at 3 AM"
-        echo "openclaw cron add --name hippocampus-decay --cron '0 3 * * *' --session isolated --agent-turn '🧠 Run decay: ~/.openclaw/workspace/skills/hippocampus-memory/scripts/decay.sh'"
+        echo "openclaw cron add --name hippocampus-decay --cron '0 3 * * *' --session isolated --agent-turn '🧠 Run decay: $WORKSPACE/skills/hippocampus-memory/scripts/decay.sh'"
         echo ""
-        echo "# Encoding every 3 hours with Juno summarization"
+        echo "# Encoding every 3 hours with Atlas summarization"
         echo "openclaw cron add --name hippocampus-encoding --cron '0 0,3,6,9,12,15,18,21 * * *' --session isolated --agent-turn 'Run hippocampus encoding with summarization...'"
     else
         echo "   Creating hippocampus-decay..."
         openclaw cron add --name hippocampus-decay \
             --cron '0 3 * * *' \
             --session isolated \
-            --agent-turn "🧠 Run memory decay:\n\n1. Run: ~/.openclaw/workspace/skills/hippocampus-memory/scripts/decay.sh\n2. Report any memories below 0.2 threshold\n3. Confirm decay complete" 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
+            --agent-turn "🧠 Run memory decay:\n\n1. Run: $WORKSPACE/skills/hippocampus-memory/scripts/decay.sh\n2. Report any memories below 0.2 threshold\n3. Confirm decay complete" 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
         
         echo "   Creating hippocampus-encoding..."
         openclaw cron add --name hippocampus-encoding \
             --cron '0 0,3,6,9,12,15,18,21 * * *' \
             --session isolated \
-            --agent-turn "Run hippocampus encoding and summarize only claimed batches:\n\n1. Run: WORKSPACE=\"\$HOME/.openclaw/workspace\" ~/.openclaw/workspace/skills/hippocampus-memory/scripts/encode-pipeline.sh --no-spawn\n2. Run summarize-pending.sh to claim one batch. Use only the returned batch and token.\n3. Account for every returned source ID exactly once in summaries or skipped.\n4. Pipe exactly one JSON object containing the supplied token, summaries, and skipped IDs to summarize-pending.sh --commit. Retry the identical commit after interruption.\n5. Repeat claim and commit until the batch is empty; then run sync-core.sh.\nNever read, edit, or delete pending-memories.json or memory/index.json directly." 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
+            --agent-turn "Run hippocampus encoding and summarize only claimed batches:\n\n1. Run: WORKSPACE=\"$WORKSPACE\" $WORKSPACE/skills/hippocampus-memory/scripts/encode-pipeline.sh --no-spawn\n2. Run summarize-pending.sh to claim one batch. Use only the returned batch and token.\n3. Account for every returned source ID exactly once in summaries or skipped.\n4. Pipe exactly one JSON object containing the supplied token, summaries, and skipped IDs to summarize-pending.sh --commit. Retry the identical commit after interruption.\n5. Repeat claim and commit until the batch is empty; then run sync-core.sh.\nNever read, edit, or delete pending-memories.json or memory/index.json directly." 2>/dev/null && echo "   ✅ Created" || echo "   ⏭️  Already exists"
     fi
     echo ""
 fi
@@ -136,17 +137,9 @@ if [ "$WITH_AGENT" = true ]; then
     echo ""
     echo "Add this to your openclaw.json agents.list:"
     echo ""
-    cat << EOF
-{
-  "id": "hippocampus",
-  "workspace": "$WORKSPACE",
-  "agentDir": "$SKILL_DIR/agentdir",
-  "model": "anthropic/claude-sonnet-4-20250514",
-  "subagents": {
-    "allowAgents": ["main"]
-  }
-}
-EOF
+    jq -n --arg workspace "$WORKSPACE" --arg agentDir "$SKILL_DIR/agentdir" \
+      '{id: "hippocampus", workspace: $workspace, agentDir: $agentDir,
+        model: "anthropic/claude-sonnet-4-20250514", subagents: {allowAgents: ["main"]}}' 
     echo ""
     echo "And add 'hippocampus' to main agent's subagents.allowAgents"
     echo ""
@@ -173,12 +166,12 @@ echo ""
 echo "┌─────────────────────────────────────────────────────────┐"
 echo "│  🧠 View your agent's MEMORIES in the Brain Dashboard  │"
 echo "│                                                         │"
-echo "│  open ~/.openclaw/workspace/brain-dashboard.html        │"
+echo "│  open $WORKSPACE/brain-dashboard.html        │"
 echo "└─────────────────────────────────────────────────────────┘"
 echo ""
 echo "Next steps:"
 echo "  1. Run first encoding: $SKILL_DIR/scripts/encode-pipeline.sh"
-echo "  2. The encoding will process the last $([ "$WHOLE_HISTORY" = true ] && echo 'ALL' || echo $SIGNAL_LIMIT) signals"
+echo "  2. The encoding will process the last $([ "$WHOLE_HISTORY" = true ] && echo 'ALL' || echo "$SIGNAL_LIMIT") signals"
 echo "  3. Add memory/index.json to .gitignore (contains personal data)"
 echo "  4. Test loading: $SKILL_DIR/scripts/load-core.sh"
 echo ""
