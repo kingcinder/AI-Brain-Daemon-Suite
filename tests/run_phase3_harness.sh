@@ -406,7 +406,7 @@ LEGAL_STORED="$WORKSPACE/memory/self-mod/proposals/prop_demo_ok.json"
 DEP=$(WORKSPACE="$WORKSPACE" bash "$SM/deploy-proposal.sh" \
   --proposal "$LEGAL_STORED" --suite-root "$SUITE" --workspace "$WORKSPACE" --skip-eval 2>/tmp/dep_err.$$) || {
   cat /tmp/dep_err.$$ >&2
-  fail "deploy exit 0"
+  fail "deploy exit 0: $(cat /tmp/dep_err.$$ | tr '\n' '|' | cut -c1-300)"
   DEP="{}"
 }
 rm -f /tmp/dep_err.$$
@@ -425,7 +425,7 @@ fi
 RB=$(WORKSPACE="$WORKSPACE" bash "$SM/rollback.sh" \
   --proposal-id prop_demo_ok --suite-root "$SUITE" --workspace "$WORKSPACE" --reason harness 2>/tmp/rb_err.$$) || {
   cat /tmp/rb_err.$$ >&2
-  fail "rollback exit 0"
+  fail "rollback exit 0: $(cat /tmp/rb_err.$$ | tr '\n' '|' | cut -c1-300)"
 }
 rm -f /tmp/rb_err.$$
 RESTORED=$(cat "$SUITE/skills/demo-mod/scripts/hello.sh")
