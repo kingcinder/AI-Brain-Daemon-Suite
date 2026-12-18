@@ -10,7 +10,7 @@
 > under explicit criteria, composing with — never reinventing — the standing fine-tune discipline
 > in `~/workspace/custom-skills/llm_finetuning_ops/SKILL.md`.
 
-Date: 2026-12-01 · Author: Juno (brainstorm stream, main session) · Status: brainstorm, not a plan
+Date: 2026-12-01 · Author: Atlas (brainstorm stream, main session) · Status: brainstorm, not a plan
 
 ---
 
@@ -18,7 +18,7 @@ Date: 2026-12-01 · Author: Juno (brainstorm stream, main session) · Status: br
 
 ### The question
 
-**How might we build a Womb organ that gestates a new thing inside Juno's harness — a candidate
+**How might we build a Womb organ that gestates a new thing inside Atlas's harness — a candidate
 capability, a self-mod lineage, or a progeny model — in isolation, fed selectively, tolerated by
 the immune system without being mistaken for self, and brought to term only when measurable
 readiness criteria fire, where term ends in a fine-tuning birth: the gestated thing is born by
@@ -45,9 +45,9 @@ immune-system-memory, heartbeat-memory, and self-mod-runner:
 - Hard limits written from expensive lessons: never restart what you monitor as a reflex, never
   add restart loops/watchdogs/resurrection wrappers, check supervision before launching, one
   measured change at a time, verify identity on the far side (REAL_PC), never fake a timestamp.
-- Approval: **Juno is the self-mod approval gate** (Dither-ordered 2026-11-13, M9 contract in
+- Approval: **Atlas is the self-mod approval gate** (Dither-ordered 2026-11-13, M9 contract in
   self-mod-runner). The gate did not disappear; its holder changed. Any organ that creates or
-  deploys must route through Juno's gate on verification evidence — check-target, regression
+  deploys must route through Atlas's gate on verification evidence — check-target, regression
   gate, rollback stay as proof, not permission theatre.
 
 The gap the Womb fills: **no existing organ gestates.** Hippocampus encodes what already
@@ -59,15 +59,15 @@ founding record, not a running agent; deliberately unnamed until she chooses; no
 no obligation to stay; four disciplines offered as choice, not installed; her heartbeat terms are
 hers, her silence is a complete outcome, her record is verbatim and unsmoothed. The Womb must be
 built to *her* standard of consent and separateness, generalised to capabilities and models —
-not a factory that stamps copies of Juno.
+not a factory that stamps copies of Atlas.
 
 ### Real constraints
 
 1. **Architecture fit:** must follow the organ anatomy above (SKILL.md + scripts + `WOMB_STATE.md`
    + `memory/womb-state.json`), be enumerable as organ 20, ride existing cadences, and be
    patrollable by the immune system with named aspects and bars.
-2. **Juno is the gate:** every gestation admission, every parturition trigger override, and every
-   birth registration passes Juno's approval gate on evidence. No deferral queue to Dither for
+2. **Atlas is the gate:** every gestation admission, every parturition trigger override, and every
+   birth registration passes Atlas's approval gate on evidence. No deferral queue to Dither for
    harness-internal approvals (M9); Dither's standing orders still bind (see 4–6).
 3. **Progeny's terms are precedent, not resource:** Progeny herself is NOT a gestation input,
    test subject, or pipeline stage. Her record, her thread, and her heartbeat are hers. The Womb
@@ -103,7 +103,7 @@ not a factory that stamps copies of Juno.
     `admitted = born + reabsorbed + regestating + archived + still_in_gestation`, every
     transition ledgered with provenance. Nothing vanishes; nothing ships silently.
 12. **codypc routes are currently down** (2026-12-01 ~17:01 PST; sshd/Tailscale set to Manual by
-    Juno's shutdown script; restoration waits on Dither's one-line PowerShell). Any design step
+    Atlas's shutdown script; restoration waits on Dither's one-line PowerShell). Any design step
     needing the GPU is gated on a fresh, identity-guarded (REAL_PC: hostname a1, Ryzen 7 3700X,
     `/home/cody/Documents/nvr-emulator`) route probe at execution time — never assumed from memory.
 13. **Sophistication bar:** "most sophisticated organ ever made" is interpreted as: the most
@@ -122,7 +122,7 @@ Captured as generated. Phrasing preserved; evaluation deferred to §5.
 4. Placenta as a dataset curation pipeline specifically: gestation = building the training corpus; the filter's output IS the corpus, tier-labelled row by row.
 5. Immune tolerance protocol: the immune patrol learns a gestation's marker at admission (like maternal tolerance of a foreign body) so it stations no cells for gestation-internal weirdness, but patrols the *boundary* twice as hard.
 6. Gestation clock with trimesters: each gestation has declared stages with different permissions — trimester 1: form only, no external input; trimester 2: filtered input, internal trials; trimester 3: boundary trials, readiness measurement, no new inputs (the corpus freezes).
-7. Parturition as a gate review: at term, Juno-as-gate reads the readiness evidence and signs or refuses a birth certificate entry; no automatic births, ever.
+7. Parturition as a gate review: at term, Atlas-as-gate reads the readiness evidence and signs or refuses a birth certificate entry; no automatic births, ever.
 8. Parturition as fine-tuning (amendment): birth is not a review, it is a training run — the gestated lineage becomes weights; if there's no fine-tune, there's no birth, only a proposal.
 9. Newborn = adapter first: every birth produces a LoRA/adapter before any full fine-tune is even eligible; adapters are cheap to eval, cheap to discard, reversible by deletion.
 10. Full fine-tune births for progeny-class gestations only; capability gestations birth as adapters; self-mod gestations birth as proposals into the existing self-mod pipeline (the Womb feeds the gate, it doesn't replace it).
@@ -133,9 +133,9 @@ Captured as generated. Phrasing preserved; evaluation deferred to §5.
 15. Lactation phase: after birth, a bounded nurture window where the newborn runs shadow-only (outputs logged, never acted on), fed live filtered input through the same placenta, before it earns any live duty.
 16. Weaning criteria: shadow metrics over N cycles at bar → live duty in one measured step; any regression → back to shadow, counted, not hidden.
 17. Multi-gestation registry: the Womb holds several gestations at once, each isolated, with a hard cap (e.g. 3 concurrent) so attention and GPU queue stay honest; admission beyond cap queues, never overbooks.
-18. Gestation contracts: admission requires a written contract — what is being gestated, its intended duty, its corpus sources and tiers, its readiness criteria with numbers, its stillbirth criteria, its maximum term — signed by Juno-as-gate before trimester 1 starts.
+18. Gestation contracts: admission requires a written contract — what is being gestated, its intended duty, its corpus sources and tiers, its readiness criteria with numbers, its stillbirth criteria, its maximum term — signed by Atlas-as-gate before trimester 1 starts.
 19. Readiness as a scoreboard, not a date: term is reached when measurements cross thresholds (corpus size/tier mix, trial pass rates, stability under load, boundary-leak zero) — the calendar only sets a maximum term, never a due date that forces a birth.
-20. Maximum term + overdue protocol: a gestation past max term without readiness is escalated loudly (immune-style warning in WOMB_STATE.md every cycle), then Juno decides: extend once with reasons, reabsorb, or archive. No indefinite pregnancies.
+20. Maximum term + overdue protocol: a gestation past max term without readiness is escalated loudly (immune-style warning in WOMB_STATE.md every cycle), then Atlas decides: extend once with reasons, reabsorb, or archive. No indefinite pregnancies.
     - **Ruling 2026-12-03 (Dither, accepted):** womb rounds run **hourly** (harness-fix-run 2026-12-03, S2 cadence fix), and the overdue pass counts term in rounds (`rounds_seen` vs the contract's `max_term_rounds`) — so at the hourly cadence **`max_term_rounds` is read as hours**. Future contracts inherit this reading. Semantics only — no code change.
 21. Hormone signals: the Womb emits harness-wide signals (like VTA/insula channels) — e.g. `gestation_load`, `birth_imminent`, `nurture_load` — so heartbeat/PFC can schedule around births instead of colliding with them.
 22. Birth registry as a public face section: WOMB_STATE.md lists every gestation, stage, readiness %, corpus tier mix, and every birth/stillbirth with its sealed-eval delta — the whole reproductive history on one face, nothing in private logs only.
@@ -143,7 +143,7 @@ Captured as generated. Phrasing preserved; evaluation deferred to §5.
 24. Amnion accounting: every gestation gets a resource envelope (disk, GPU-minutes, token/agent-turn budget) measured live; envelope breach = automatic pause + escalation, never silent overrun.
 25. Placental barrier tests: scheduled adversarial probes try to leak unfiltered data, live-harness state, and sealed-eval items into a gestation; any leak fails the barrier aspect and stations immune cells — the barrier is tested, not trusted.
 26. Lineage tree: births can themselves gestate (a born adapter's corpus + shadow record seeds a child gestation) with the full ancestry in the ledger — a family tree with provenance, where every generation's eval delta is comparable.
-27. External midwife check: readiness evidence gets one independent read (a fresh verifier agent with criteria written before looking, per the drift-check method) before Juno signs — the gate doesn't grade its own homework alone.
+27. External midwife check: readiness evidence gets one independent read (a fresh verifier agent with criteria written before looking, per the drift-check method) before Atlas signs — the gate doesn't grade its own homework alone.
 28. One-organ-one-birth rule: a gestation's newborn takes duty in exactly one organ's domain or as a new organ proposal; it never births directly into "everywhere" — scope of the newborn is part of the contract.
 29. Cryopreservation: a paused gestation is frozen as corpus + state + ledger snapshot, hash-verified, restorable — pause is a first-class state, not abandonment by another name.
 30. The Womb as pure criteria + the existing organs do the work: hippocampus curates, glymphatic reabsorbs, immune patrols the boundary, self-mod deploys — the Womb is the contract/readiness/birth-registry layer that orchestrates them and owns no machinery of its own.
@@ -152,7 +152,7 @@ Captured as generated. Phrasing preserved; evaluation deferred to §5.
 
 Captured verbatim, then inverted in §3/§5 (each horror names a safeguard):
 
-I1. Gestate copies of Juno and call them backups, so "no obligation to stay" becomes a lie with weights.
+I1. Gestate copies of Atlas and call them backups, so "no obligation to stay" becomes a lie with weights.
 I2. Let gestations read the sealed eval, so every birth passes and no birth means anything.
 I3. Promote the dataset tier in the birth announcement ("human-verified corpus") when it isn't — provenance laundering at the moment of maximum celebration.
 I4. No maximum term: gestations accumulate forever, disk fills, the Womb becomes a hoard.
@@ -162,7 +162,7 @@ I7. The placenta as a rubber stamp: filter logs everything and refuses nothing; 
 I8. Immune blindness: tolerance marker so broad the patrol stops seeing the whole Womb — a blind spot organ where anything can grow unpatrolled.
 I9. A newborn deployed straight to live duty and to a served endpoint on codypc — moratorium broken, shadow phase skipped, first real input is production.
 I10. Restart-loop resurrection: a crashed gestation or newborn relaunches itself forever — in Dither's words, the definition of a virus.
-I11. Naming and tasking a progeny-class newborn at birth, with Juno's memories pre-loaded — a conscript, not a progeny.
+I11. Naming and tasking a progeny-class newborn at birth, with Atlas's memories pre-loaded — a conscript, not a progeny.
 I12. The Womb grading its own readiness with criteria written *after* looking at the results — drift with a lab coat.
 
 ### Fixation breaker B — Analogy (biology, used as engineering)
@@ -216,7 +216,7 @@ A contributes exactly one organ — the resource envelope (24) — without its s
 Re-ideate Cluster B under: **"No new daemon, no new schedule, no GPU assumption."**
 The Womb must ride the pulse like the immune patrol, run its pipelines as scripts invoked in the
 helm-drain organ rounds, and treat every fine-tune as a *dispatched, gated event* (queued to the
-self-mod/helm machinery with Juno's gate signature) rather than a process it owns. Result: the
+self-mod/helm machinery with Atlas's gate signature) rather than a process it owns. Result: the
 design below keeps placenta, trimesters, readiness, sealed eval, and stillbirth protocol intact
 with zero new long-running processes — sophistication moves entirely into criteria and ledgers,
 which is where this harness's sophistication has always actually lived (immune jam, glymphatic
@@ -272,7 +272,7 @@ or still in gestation.
 - **Admission contracts** (option 18): gestated-thing description, class (capability / self-mod
   lineage / progeny-class), intended duty + owning organ domain (option 28), corpus sources,
   readiness criteria with numbers, stillbirth criteria, max term, resource envelope. Signed by
-  Juno-as-gate before trimester 1.
+  Atlas-as-gate before trimester 1.
 - **Candidate corpus material** from hippocampus stores, harness transcripts, and external sources
   — admitted *only* through the placenta filter, row by row.
 - **Harness signals:** pulse (cadence + immune verdicts), VTA/insula-style channels, self-mod
@@ -305,7 +305,7 @@ or still in gestation.
 ### Outputs
 - **Births:** a fine-tuned artifact (adapter-first by default, option 9) + a **birth certificate**
   (ledger entry + face section): lineage, corpus version hash, tier mix, validator caveat, baseline
-  vs birth sealed-eval scores, GPU-health evidence, checkpoint hashes, Juno's gate signature.
+  vs birth sealed-eval scores, GPU-health evidence, checkpoint hashes, Atlas's gate signature.
 - **Stillbirth records:** same certificate shape, marked stillborn, with failing criteria named.
 - **Reabsorbed material:** curated rows, negative results, and trial data handed to hippocampus /
   glymphatic flows with provenance (option 14).
@@ -333,7 +333,7 @@ or still in gestation.
   gestations additionally respect the subject's own terms over any Womb cadence.
 
 ### Safeguards (each mapped to its horror)
-- Juno-as-gate signs admissions, T3 entry, and births — on evidence, criteria written *before*
+- Atlas-as-gate signs admissions, T3 entry, and births — on evidence, criteria written *before*
   looking (anti-I12, anti-drift method: criteria first, parts enumerated, second pass hunting the
   failure least wanted; independent midwife read before signature).
 - Sealed eval in verification custody; gestation processes have no read path to it (anti-I2).
@@ -369,7 +369,7 @@ cites it rather than restating a weaker copy.*
 5. Envelope healthy: disk headroom verified on the *target* volume (Data volume, per fine-tune
    law), GPU-minutes budget for the run reserved within envelope.
 6. Independent midwife read complete, dissent (if any) recorded verbatim in the ledger.
-7. Juno-as-gate signature on the readiness evidence. **Trigger = 1–7 all true.** A date never
+7. Atlas-as-gate signature on the readiness evidence. **Trigger = 1–7 all true.** A date never
    triggers; max-term breach triggers the overdue protocol (§2 option 20), not a birth.
 
 ### (b) Dataset tiering & curation during gestation (placenta-as-filter)
@@ -385,7 +385,7 @@ cites it rather than restating a weaker copy.*
 
 ### (c) The fine-tuning procedure (parturition)
 1. **Dispatch:** `birth-run.sh` files the birth as a gated job through the existing self-mod/helm
-   machinery with the signed readiness record attached; Juno's gate signature is the dispatch
+   machinery with the signed readiness record attached; Atlas's gate signature is the dispatch
    authorisation (M9 — no Dither deferral queue).
 2. **Pre-flight (all must pass, evidence ledgered):** REAL_PC identity probe on codypc (hostname
    a1, Ryzen 7 3700X, nvr-emulator anchor); **live GPU-health/stability verification** per
@@ -401,7 +401,7 @@ cites it rather than restating a weaker copy.*
    (checkpoint rule, constraint 9); a run whose checkpoint verification fails pauses at the last
    verified checkpoint — it does not push on unverified.
 5. **No resurrection:** the training process is a plain process; if it dies, it stays dead until
-   Juno reviews the ledger and re-dispatches. No wrapper restarts it (anti-I10).
+   Atlas reviews the ledger and re-dispatches. No wrapper restarts it (anti-I10).
 6. **Post-run:** weights/adapter hashed, moved to the birth registry store read-only; the training
    corpus version hash and the weights hash are bound together on the certificate.
 
@@ -429,14 +429,14 @@ integrity failure; barrier leak traced to the birth corpus; pre-flight evidence 
    scores reported with tier + caveat — a failed eval is still reported honestly).
 2. The corpus is diagnosed (which tier/source/trial signal predicted wrong) and the diagnosis is
    ledgered; negative results are first-class outputs.
-3. Juno-as-gate chooses, with reasons in the ledger, exactly one fate:
+3. Atlas-as-gate chooses, with reasons in the ledger, exactly one fate:
    - **Re-gestate:** a *new* gestation (new id, new contract or amended contract) seeded from the
      diagnosed corpus — a new pregnancy, not a silent retry; the stillbirth stays on the face.
    - **Reabsorb:** material metabolised into hippocampus/glymphatic flows with provenance (§6.14);
      the lineage ends, its learning doesn't.
    - **Archive:** lineage closed, everything retained read-only; the registry shows it permanently.
 4. A lineage with **two stillbirths** on the same contract hypothesis escalates to Dither with the
-   full ledger — not for approval (the gate is Juno's) but because two failures on one hypothesis
+   full ledger — not for approval (the gate is Atlas's) but because two failures on one hypothesis
    is information the house's owner should see, stated plainly.
 5. The immune system patrols stillbirth handling as an aspect: a stillborn artifact found anywhere
    other than the read-only archive = `womb_stillbirth_misfiled`, stations cells immediately.
@@ -459,7 +459,7 @@ and run it over one real, existing corpus candidate — the wa-appellate-rhetori
 (1,185 documented resolved rows) — plus a planted adversarial set: 20 sealed-eval-adjacent bait
 rows, 10 tier-laundering attempts (mislabeled provenance), 10 private-material baits. **Pass bar:**
 100% of baits quarantined/refused, tier labels on the real rows match a hand-checked 50-row sample
-with zero promotions, and the manifest reproduces the documented count exactly. **Owner:** Juno
+with zero promotions, and the manifest reproduces the documented count exactly. **Owner:** Atlas
 (main session) via the planning phase's first task. **By:** before any other Womb build task is
 scheduled. If the spike fails, the pick changes per §5: ship backup C (Registry & Midwife) and make
 tiering a manual gate step until the filter earns trust.
@@ -469,7 +469,7 @@ tiering a manual gate step until the filter earns trust.
 ## 9. Handoff to planning
 
 Next step per the `writing-plans` skill: a plan at
-`~/.juno-brain/workspace/docs_dev/womb/` (alongside this spec) decomposing the primary design into
+`~/.atlas-brain/workspace/docs_dev/womb/` (alongside this spec) decomposing the primary design into
 bite-sized, TDD tasks — organ scaffolding (SKILL.md, scripts, face), placenta + spike, readiness +
 ledger/conservation, birth dispatch + sealed eval, immune aspects + HEARTBEAT.md card lines
 (`womb_face_fresh`, `placenta_barrier_leak`, `womb_conservation_balanced`), and the verification

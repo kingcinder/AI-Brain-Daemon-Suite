@@ -35,7 +35,7 @@ Conservation (spec §1 constraint 11):
 Every gestation occupies exactly one bucket; frozen is a sub-state
 of still_in_gestation, counted exactly once (Review Focus #5).
 
-Env: WORKSPACE (default ~/.juno-brain/workspace).
+Env: WORKSPACE (default ~/.atlas-brain/workspace).
 Exit 0 on a completed round (findings are data, not failure);
 exit 2 on infrastructure failure (state JSON unreadable) —
 mirroring clearance-sweep.py (integration contract §5c).
@@ -56,7 +56,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
-WS = os.environ.get("WORKSPACE") or os.path.expanduser("~/.juno-brain/workspace")
+WS = os.environ.get("WORKSPACE") or os.path.expanduser("~/.atlas-brain/workspace")
 MEM = os.path.join(WS, "memory")
 STATE_FILE = os.path.join(MEM, "womb-state.json")
 LEDGER_FILE = os.path.join(MEM, "womb-ledger.jsonl")

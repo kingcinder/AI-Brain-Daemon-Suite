@@ -45,7 +45,7 @@ The supplied Windows directory is an archive without Git metadata. Before edits,
 
 | Command | Observed result |
 | --- | --- |
-| `python -m pytest skills/womb-memory/tests -q` | 152 passed, 2 failed. The two historical spike tests require `/home/hatch/.juno-brain/workspace/transcripts/corpus/juno-conversation.jsonl`, which is unavailable on this host. |
+| `python -m pytest skills/womb-memory/tests -q` | 152 passed, 2 failed. The two historical spike tests require `/home/hatch/.atlas-brain/workspace/transcripts/corpus/atlas-conversation.jsonl`, which is unavailable on this host. |
 | `bash skills/womb-memory/tests/test_womb_birth_gates.sh` | 52 passed, 0 failed. Git Bash used temporary Windows shims for Python and the fake codypc route. |
 | `bash core/schema/validate-manifest.sh --all` | Exit 0. |
 | `bash brain-daemon.sh --check` | Womb target and schedule validated. Exit 1 because OpenClaw was absent. A malformed earlier invocation entered the loop in a temporary workspace and was stopped. No scratch scheduler process remained after the rerun. |

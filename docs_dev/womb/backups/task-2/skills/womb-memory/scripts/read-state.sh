@@ -4,7 +4,7 @@
 
 set -e
 
-WORKSPACE="${WORKSPACE:-$HOME/.juno-brain/workspace}"
+WORKSPACE="${WORKSPACE:-$HOME/.atlas-brain/workspace}"
 STATE_FILE="$WORKSPACE/memory/womb-state.json"
 STATE_MD="$WORKSPACE/WOMB_STATE.md"
 

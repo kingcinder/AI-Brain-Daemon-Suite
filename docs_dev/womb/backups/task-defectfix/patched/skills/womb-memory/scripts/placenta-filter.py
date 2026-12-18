@@ -101,7 +101,7 @@ def _sealed_similarity(row_hashes: set, fingerprint_groups: list) -> float:
 
 
 def filter_rows(rows: Iterable[dict], sealed_fingerprints,
-                allowed_source_prefixes=None, author: str = "juno") -> list:
+                allowed_source_prefixes=None, author: str = "atlas") -> list:
     """sealed_fingerprints: either a flat set of shingle hashes (treated as
     one group) or a list of per-item sets."""
     if isinstance(sealed_fingerprints, (set, frozenset)):
@@ -152,7 +152,7 @@ def main(argv=None) -> int:
     c.add_argument("--out", required=True)
     c.add_argument("--manifest", required=True)
     c.add_argument("--allowed-source-prefix", action="append", default=[])
-    c.add_argument("--author", default="juno")
+    c.add_argument("--author", default="atlas")
     args = ap.parse_args(argv)
 
     rows = []
