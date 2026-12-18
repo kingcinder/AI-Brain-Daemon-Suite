@@ -10,7 +10,7 @@
 #
 # AI Brain Suite — Unified Installer (legacy Hermes shape)
 # Deploys deep-brain-kernel.py (the async scheduler/pressure-supervisor
-# engine) + skill packages + V4 core/ (locks, executive, sandbox, …) + aibrain.service.
+# engine) + skill packages + V4 core/ (locks, executive, sandbox, …) + aibrain-kernel.service.
 #
 # Hardened installer:
 #   - set -euo pipefail; resolves its own directory so it runs from anywhere
@@ -52,7 +52,7 @@ Usage: ./install.sh --legacy-hermes [--refresh] [--yes|-y|--noninteractive] [--h
 
   --refresh
       Re-deploy the suite from this repo into the existing
-      ~/.hermes/workspace and restart aibrain.service — without touching
+      ~/.hermes/workspace and restart aibrain-kernel.service — without touching
       the Hermes config, the unit file, or re-enabling. Use after pulling
       new repo code (e.g. a new daemon job like neuromod_update) so the
       live daemon picks it up in one command. Requires an existing install.
@@ -65,7 +65,7 @@ Usage: ./install.sh --legacy-hermes [--refresh] [--yes|-y|--noninteractive] [--h
       Show this help and exit.
 
 Deploys deep-brain-kernel.py, skills/, core/, tests/ and scripts/ into
-~/.hermes/workspace/, patches aibrain.service's Environment=PATH=, registers
+~/.hermes/workspace/, patches aibrain-kernel.service's Environment=PATH=, registers
 the skills with Hermes (Option B), and enables the systemd --user service.
 The previous install is preserved at ~/.hermes/workspace.bak-aibrain-install
 and restored automatically if the install fails.
@@ -94,8 +94,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 # Validate the suite layout up front — fail before we touch anything.
-if [ ! -f "deep-brain-kernel.py" ] || [ ! -f "aibrain.service" ] || [ ! -d "skills" ]; then
-    echo "Error: deep-brain-kernel.py, aibrain.service, or skills/ not found in current directory."
+if [ ! -f "deep-brain-kernel.py" ] || [ ! -f "systemd/user/aibrain-kernel.service" ] || [ ! -d "skills" ]; then
+    echo "Error: deep-brain-kernel.py, aibrain-kernel.service, or skills/ not found in current directory."
     echo "Run this script from inside the extracted suite directory."
     exit 1
 fi
@@ -143,7 +143,7 @@ check_prerequisites
 # ── Paths / rollback state ──────────────────────────────────────────────────
 WS="$HOME/.hermes/workspace"
 BK="$HOME/.hermes/workspace.bak-aibrain-install"
-UNIT_FILE="$HOME/.config/systemd/user/aibrain.service"
+UNIT_FILE="$HOME/.config/systemd/user/aibrain-kernel.service"
 UNIT_BK="$UNIT_FILE.bak-aibrain-install"
 
 ROLLED_BACK=0
@@ -174,7 +174,7 @@ rollback() {
     fi
     if [ "$UNIT_BK_CREATED" -eq 1 ] && [ -f "$UNIT_BK" ]; then
         cp "$UNIT_BK" "$UNIT_FILE"
-        echo "  restored aibrain.service from $UNIT_BK"
+        echo "  restored aibrain-kernel.service from $UNIT_BK"
     fi
     echo "Rollback complete."
 }
@@ -369,22 +369,22 @@ if [ "${REFRESH:-0}" = "1" ]; then
     fi
     # Restart the running daemon onto the new code (no enable, no unit edit).
     if systemd_available; then
-        echo "--- Refresh: Restarting aibrain.service ---"
-        systemctl --user restart aibrain.service
+        echo "--- Refresh: Restarting aibrain-kernel.service ---"
+        systemctl --user restart aibrain-kernel.service
         sleep 1
-        if systemctl --user is-active --quiet aibrain.service; then
+        if systemctl --user is-active --quiet aibrain-kernel.service; then
             echo "Refresh complete: workspace re-deployed and daemon restarted."
-            systemctl --user status aibrain.service --no-pager | head -n 5 || true
-            echo "Tail logs with: journalctl --user -u aibrain.service -f"
+            systemctl --user status aibrain-kernel.service --no-pager | head -n 5 || true
+            echo "Tail logs with: journalctl --user -u aibrain-kernel.service -f"
         else
-            echo "Refresh error: aibrain.service failed to restart." >&2
-            echo "Check: journalctl --user -u aibrain.service -e" >&2
+            echo "Refresh error: aibrain-kernel.service failed to restart." >&2
+            echo "Check: journalctl --user -u aibrain-kernel.service -e" >&2
             exit 1
         fi
     else
         echo "--- Refresh: no systemd --user session detected (container/WSL) ---"
         echo "  Workspace re-deployed. Restart the daemon manually once a user session exists:"
-        echo "    systemctl --user restart aibrain.service"
+        echo "    systemctl --user restart aibrain-kernel.service"
     fi
     if [ -d "$BK" ]; then
         echo "Note: previous workspace preserved at $BK — remove it with: rm -rf $BK"
@@ -431,7 +431,7 @@ echo "--- Step 2: Deploying Artifacts ---"
 # plus the unit file. Wiping only the shipped targets means no stale files
 # survive from older versions; everything the daemon writes at runtime
 # (e.g. $WS/memory/, $WS/state/) is never touched.
-cp aibrain.service "$UNIT_FILE"
+cp systemd/user/aibrain-kernel.service "$UNIT_FILE"
 deploy_workspace
 
 echo "--- Step 3: Configuring Permissions ---"
@@ -478,7 +478,7 @@ echo "Checking Python runtime..."
 if [ -x /usr/bin/python3 ]; then
     echo "  OK: /usr/bin/python3 is available."
 else
-    echo "  ERROR: /usr/bin/python3 is missing, but aibrain.service ExecStart is hardcoded"
+    echo "  ERROR: /usr/bin/python3 is missing, but aibrain-kernel.service ExecStart is hardcoded"
     echo "         to use that interpreter."
     echo "         Either install python3 there or update the service file before enabling."
     exit 1
@@ -502,7 +502,7 @@ else
 fi
 
 echo ""
-# ── resolve_tool_path: build the Environment=PATH= value for aibrain.service ─
+# ── resolve_tool_path: build the Environment=PATH= value for aibrain-kernel.service ─
 # systemd --user services do NOT inherit your interactive shell's PATH
 # (unit-file gotcha (a)), so the deployed unit's PATH must list every tool the
 # daemon shells out to. This dedupe-preserving join of the base PATH onto the
@@ -510,7 +510,8 @@ echo ""
 # install step. nvidia-smi/rocm-smi are portability fallbacks only (not
 # expected on this box's RX 5700 XT / RDNA1 hardware) — included if present.
 resolve_tool_path() {
-    local base="/usr/bin:/bin:/usr/local/bin:%h/.local/bin"
+    # Safe PATH (C7): system dirs first; user-writable %h/.local/bin LAST.
+    local base="/usr/local/bin:/usr/bin:/bin"
     local extra=""
     for tool in hermes jq bc curl python3 vulkaninfo nvidia-smi rocm-smi; do
         if p=$(command -v "$tool" 2>/dev/null); then
@@ -529,11 +530,12 @@ seen = []
 for p in (base + ":" + extra).split(":"):
     if p and p not in seen:
         seen.append(p)
+seen.append("%h/.local/bin")
 print(":".join(seen))
 PY
 }
 
-echo "--- Step 5.5: Auto-configuring aibrain.service PATH ---"
+echo "--- Step 5.5: Auto-configuring aibrain-kernel.service PATH ---"
 # Resolve every tool the daemon shells out to and patch the DEPLOYED unit's
 # Environment=PATH= line, so no manual service-file edit is needed. The repo
 # template keeps %h/.local/bin; the resolved tool dirs are appended after it.
@@ -542,14 +544,14 @@ echo "--- Step 5.5: Auto-configuring aibrain.service PATH ---"
 # checks the absolute /usr/bin/python3; MISSING_TOOLS below lists python3) —
 # without the fallback a missing PATH entry would abort and spuriously roll
 # back a fully valid deploy.
-AUTO_PATH=$(resolve_tool_path) || AUTO_PATH="/usr/bin:/bin:/usr/local/bin:%h/.local/bin"
+AUTO_PATH=$(resolve_tool_path) || AUTO_PATH="/usr/local/bin:/usr/bin:/bin:%h/.local/bin"
 # The PATH is written into the unit via sed; a resolved dir containing the
 # sed delimiter, replacement metacharacter, or a newline would corrupt or
 # inject into the unit. Fall back to the safe base instead.
 case "$AUTO_PATH" in
     *'|'*|*'&'*|*$'\n'*)
         echo "  WARN: resolved PATH contains unsafe characters — using base PATH."
-        AUTO_PATH="/usr/bin:/bin:/usr/local/bin:%h/.local/bin" ;;
+        AUTO_PATH="/usr/local/bin:/usr/bin:/bin:%h/.local/bin" ;;
 esac
 if [ -f "$UNIT_FILE" ]; then
     if grep -q '^Environment=PATH=' "$UNIT_FILE"; then
@@ -568,7 +570,7 @@ else
 fi
 
 # Convenience note (informational only — no pause for these):
-#   cgroup delegation check: systemctl --user show -p DelegateControllers aibrain.service
+#   cgroup delegation check: systemctl --user show -p DelegateControllers aibrain-kernel.service
 #   Nice=-5 trade-off: reconsider that unit line if the machine feels laggy during spawn jobs
 
 echo ""
@@ -704,22 +706,22 @@ if systemd_available; then
     echo "--- Step 6: Systemd Integration ---"
     systemctl --user daemon-reload
     echo "--- Step 7: Activation ---"
-    systemctl --user enable --now aibrain.service
+    systemctl --user enable --now aibrain-kernel.service
     echo "--- Step 8: Verification & Status ---"
     sleep 1
-    if systemctl --user is-active --quiet aibrain.service; then
+    if systemctl --user is-active --quiet aibrain-kernel.service; then
         echo "Installation Successful: Suite is active."
-        systemctl --user status aibrain.service --no-pager | head -n 5 || true
+        systemctl --user status aibrain-kernel.service --no-pager | head -n 5 || true
         echo ""
-        echo "Tail logs with: journalctl --user -u aibrain.service -f"
-        systemctl --user show -p DelegateControllers aibrain.service || true
-        echo "Confirm cgroup delegation: systemctl --user show -p DelegateControllers aibrain.service"
+        echo "Tail logs with: journalctl --user -u aibrain-kernel.service -f"
+        systemctl --user show -p DelegateControllers aibrain-kernel.service || true
+        echo "Confirm cgroup delegation: systemctl --user show -p DelegateControllers aibrain-kernel.service"
         echo "Let it run at least a full day before removing old cron entries, so every"
         echo "once-daily job gets a chance to fire and be observed succeeding — see"
         echo "BRAIN_DAEMON_SCHEDULE.md for the old-cron -> new-daemon mapping."
     else
         echo "Installation Error: Suite failed to activate."
-        echo "Check: journalctl --user -u aibrain.service -e"
+        echo "Check: journalctl --user -u aibrain-kernel.service -e"
         exit 1
     fi
 else
@@ -728,7 +730,7 @@ else
     echo "  WARN: no systemd --user session detected (container/WSL, or not logged in)."
     echo "        The deploy is complete. Enable the service once a user session exists:"
     echo "          systemctl --user daemon-reload"
-    echo "          systemctl --user enable --now aibrain.service"
+    echo "          systemctl --user enable --now aibrain-kernel.service"
     echo "--- Step 8: Deploy Complete (service not activated) ---"
     echo "  Workspace: $WS"
     echo "  Unit:      $UNIT_FILE (PATH already patched)"

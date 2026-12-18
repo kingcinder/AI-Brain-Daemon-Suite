@@ -9,8 +9,38 @@ Description=AI Brain dashboard reverse tunnel — codypc 127.0.0.1:18123 -> VM 1
 # ssh in the foreground; Restart=always treats route death as weather.
 After=aibrain-dashboard.service
 
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
 [Service]
 Type=simple
+# C7/C13 hardening: never root on user-writable code; bounded resources.
+User=hatch
+Group=hatch
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=/home/hatch
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+MemoryMax=512M
+MemorySwapMax=0
+CPUQuota=50%
+TasksMax=128
+LimitNOFILE=4096
+KillMode=control-group
+TimeoutStopSec=30
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=1000
 WorkingDirectory=/home/hatch/workspace/harness
 ExecStart=/bin/bash /home/hatch/workspace/harness/scripts/dashboard-tunnel-run.sh
 Environment=HOME=/home/hatch
@@ -20,7 +50,7 @@ Environment=HOME=/home/hatch
 # git history and must be treated as compromised). No leading '-' on
 # EnvironmentFile: a missing file fails the unit loudly, not silently.
 EnvironmentFile=/home/hatch/.config/aibrain/proxy.env
-Environment=PATH=/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/home/hatch/.atlas-brain/pkg-root/usr/bin:/home/hatch/.local/bin
 StandardOutput=append:/home/hatch/.atlas-brain/logs/dashboard-tunnel.log
 StandardError=append:/home/hatch/.atlas-brain/logs/dashboard-tunnel.log
 Restart=always

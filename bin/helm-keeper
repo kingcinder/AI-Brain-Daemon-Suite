@@ -27,6 +27,7 @@ import json
 import math
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -80,11 +81,52 @@ _merge_latencies = []
 _last_merge_latency_s = None
 
 
+def sd_notify_watchdog():
+    """WatchdogSec ping via $NOTIFY_SOCKET (main process, NotifyAccess=main)."""
+    addr = os.environ.get("NOTIFY_SOCKET")
+    if not addr:
+        return
+    try:
+        if addr.startswith("@"):
+            addr = "\0" + addr[1:]
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+            s.settimeout(2)
+            s.connect(addr)
+            s.sendall(b"WATCHDOG=1")
+    except OSError:
+        pass
+
+
+def tail_lines(path, max_bytes=262144):
+    """Bounded tail reader: last max_bytes of a ledger, as text lines."""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, 2)
+            size = fh.tell()
+            fh.seek(max(0, size - max_bytes))
+            return fh.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return []
+
+
+def compact_jsonl_tail(path, max_bytes=8388608, keep_lines=5000):
+    """Bound an append-only ledger to its last keep_lines once oversized.
+    Caller must hold the helm lock. Atomic via atomic_write."""
+    try:
+        if os.path.getsize(path) <= max_bytes:
+            return
+    except OSError:
+        return
+    lines = tail_lines(path, max_bytes)
+    keep = [ln for ln in lines if ln.strip()][-keep_lines:]
+    atomic_write(path, ("\n".join(keep) + "\n").encode("utf-8"))
+    log("compacted %s to last %d lines" % (os.path.basename(path), len(keep)))
+
+
 def _load_merge_latencies():
     global _last_merge_latency_s
     try:
-        with open(MERGE_LOG, "r", encoding="utf-8") as fh:
-            lines = fh.readlines()[-MERGE_WINDOW:]
+        lines = tail_lines(MERGE_LOG)[-MERGE_WINDOW:]
     except OSError:
         return
     for raw in lines:
@@ -162,6 +204,8 @@ def read_jsonl(path):
     try:
         with open(path, "r", encoding="utf-8") as fh:
             for raw in fh:
+                if len(raw) > 1048576:
+                    continue  # oversized record: skip, never balloon memory
                 raw = raw.strip()
                 if raw:
                     try:
@@ -409,13 +453,21 @@ def cycle():
             else:
                 break
         total = os.path.getsize(QUEUE)
-        if prefix_bytes >= COMPACT_MIN_BYTES and prefix_bytes * 2 >= total and prefix:
+        if prefix_bytes >= COMPACT_MIN_BYTES and prefix and (prefix_bytes * 2 >= total or total > 4194304):
             atomic_write(QUEUE, b"".join(raw_lines[prefix:]))
             prefix_bytes = 0
             log("compacted queue: dropped %d acked lines" % prefix)
         wm = {"offset": prefix_bytes, "last_id": last_id, "epoch": time.time(),
               "ts_pacific": pacific_now()}
         atomic_write(WATERMARK, (json.dumps(wm) + "\n").encode("utf-8"))
+
+        # 2b) bound append-only ledgers (C13): results/deadletter/merge
+        # latency keep only their recent tail once oversized. Queue
+        # prefix compaction above already retired acked ids, so dropping
+        # ancient terminal records cannot resurrect queued work.
+        compact_jsonl_tail(RESULTS)
+        compact_jsonl_tail(DEAD)
+        compact_jsonl_tail(MERGE_LOG, max_bytes=1048576, keep_lines=1000)
 
         # 3) health (one live record per id: last copy wins)
         latest = {}
@@ -472,6 +524,7 @@ def main():
     log("starting; workspace=%s cycle=%ds boot=%s"
         % (WS, CYCLE_SECONDS, boot_id()))
     while True:
+        sd_notify_watchdog()
         try:
             cycle()
         except Exception as exc:

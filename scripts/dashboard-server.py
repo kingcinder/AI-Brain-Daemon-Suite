@@ -58,7 +58,10 @@ import json
 import os
 import secrets
 import shutil
+import socket
 import subprocess
+import threading
+from collections import deque
 import sys
 import threading
 from datetime import datetime
@@ -88,6 +91,36 @@ FRAGMENTS_DIR = os.path.join(WORKSPACE, "memory", "dashboard-fragments")
 # generator failures used to go to DEVNULL, leaving a silently failing
 # organ writer with no evidence trail anywhere.
 REGEN_LOG = os.path.join(os.path.dirname(WORKSPACE), "logs", "aibrain-dashboard.log")
+_REGEN_LOCK = threading.Lock()  # single-flight regenerate (C13)
+
+
+def _tail_lines(path, max_bytes=1048576):
+    """Bounded tail reader for append-only ledgers (C13)."""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, 2)
+            size = fh.tell()
+            fh.seek(max(0, size - max_bytes))
+            return fh.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return []
+
+
+def _watchdog_thread():
+    addr = os.environ.get("NOTIFY_SOCKET")
+    if not addr:
+        return
+    if addr.startswith("@"):
+        addr = "\0" + addr[1:]
+    while True:
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+                s.settimeout(2)
+                s.connect(addr)
+                s.sendall(b"WATCHDOG=1")
+        except OSError:
+            pass
+        threading.Event().wait(30)
 
 
 def _regen_log(line):
@@ -351,10 +384,10 @@ class Handler(SimpleHTTPRequestHandler):
         # over time — when and why auto_mode was granted or revoked — not just
         # the latest snapshot. Last 30 entries, oldest first.
         hist_path = os.path.join(WORKSPACE, "memory", "self-mod", "autonomy-history.jsonl")
-        hist = []
+        hist = deque(maxlen=30)
         try:
-            with open(hist_path, encoding="utf-8") as hf:
-                for line in hf:
+            for line in _tail_lines(hist_path):
+                if True:
                     line = line.strip()
                     if not line:
                         continue
@@ -375,7 +408,7 @@ class Handler(SimpleHTTPRequestHandler):
                     })
         except OSError:
             pass
-        payload["autonomyHistory"] = hist[-30:]
+        payload["autonomyHistory"] = list(hist)
         # Autonomy gate provenance: every autonomy.* audit event appended to
         # memory/provenance/events.jsonl by log-provenance.sh event — kernel
         # autonomy.mode.decided computations plus each deferred /
@@ -383,10 +416,10 @@ class Handler(SimpleHTTPRequestHandler):
         # entries, oldest first — feeds the 🛠 Self-Mod tab's gate timeline
         # (same ledger the fragment bakes at build time).
         prov_path = os.path.join(WORKSPACE, "memory", "provenance", "events.jsonl")
-        prov = []
+        prov = deque(maxlen=30)
         try:
-            with open(prov_path, encoding="utf-8") as pf:
-                for line in pf:
+            for line in _tail_lines(prov_path):
+                if True:
                     line = line.strip()
                     if not line:
                         continue
@@ -407,7 +440,7 @@ class Handler(SimpleHTTPRequestHandler):
                     })
         except OSError:
             pass
-        payload["provenanceEvents"] = prov[-30:]
+        payload["provenanceEvents"] = list(prov)
         # Deferral alert: the weekly self_mod_proposal_cycle defers under
         # steward_mode + full_review (proposal-cycle-tick.sh writes this
         # marker) — so the status bar can tell a steward who expected the
@@ -430,8 +463,8 @@ class Handler(SimpleHTTPRequestHandler):
         hist_path = os.path.join(WORKSPACE, "memory", "daemon-job-history.jsonl")
         by_job = {}
         try:
-            with open(hist_path, encoding="utf-8") as hf:
-                for line in hf:
+            for line in _tail_lines(hist_path):
+                if True:
                     line = line.strip()
                     if not line:
                         continue
@@ -442,12 +475,12 @@ class Handler(SimpleHTTPRequestHandler):
                     job = e.get("job")
                     if not job:
                         continue
-                    by_job.setdefault(job, []).append(1 if e.get("success") else 0)
+                    by_job.setdefault(job, deque(maxlen=10)).append(1 if e.get("success") else 0)
         except OSError:
             pass
         history = {}
         for job, points in by_job.items():
-            recent = points[-10:]  # sparkline window: last 10 real runs
+            recent = list(points)  # sparkline window: last 10 real runs (deque-capped)
             ok = sum(recent)
             history[job] = {
                 "runs": len(recent),  # runs in the 10-run window, not lifetime
@@ -485,9 +518,21 @@ class Handler(SimpleHTTPRequestHandler):
     def _regenerate(self):
         """Run every skill's sync-state.sh (or generate-dashboard.sh) with
         WORKSPACE set, then one canonical dashboard-builder.sh assembly."""
+        if not _REGEN_LOCK.acquire(blocking=False):
+            return {"ran": [], "failed": [], "busy": True,
+                    "mtime_ns": self._dashboard_mtime_ns()}
+        try:
+            return self._regenerate_locked()
+        finally:
+            _REGEN_LOCK.release()
+
+    def _regenerate_locked(self):
         results = {"ran": [], "failed": []}
         env = dict(os.environ)
         env["WORKSPACE"] = WORKSPACE
+        # Defer per-organ builder assemblies; one final assembly below
+        # (kills ~23 assemblies per refresh, C13).
+        env["BRAIN_DASHBOARD_DEFER_BUILD"] = "1"
         skill_dirs = sorted(glob.glob(os.path.join(SUITE_ROOT, "skills", "*")))
         scripts = []
         for sd in skill_dirs:
@@ -530,7 +575,7 @@ class Handler(SimpleHTTPRequestHandler):
         builder = os.path.join(SUITE_ROOT, "skills", "cerebellum-memory", "scripts", "dashboard-builder.sh")
         if os.path.isfile(builder):
             try:
-                p = subprocess.run([BASH, _bash_path(builder)], env=env, timeout=60,
+                p = subprocess.run([BASH, _bash_path(builder), "--force"], env=env, timeout=60,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    text=True, check=False)
                 if p.returncode != 0:
@@ -713,6 +758,7 @@ def main():
         pid_file = args[1]
 
     os.makedirs(WORKSPACE, exist_ok=True)
+    threading.Thread(target=_watchdog_thread, daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     if pid_file:
         with open(pid_file, "w") as f:

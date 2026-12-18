@@ -25,7 +25,7 @@ echo "Test 1: aibrain.service is a parseable systemd unit"
 SERVICE=""
 for candidate in /etc/systemd/system/aibrain.service \
                  "$HOME/.config/systemd/user/aibrain.service" \
-                 "$ROOT/aibrain.service"; do
+                 "$ROOT/systemd/aibrain.service"; do
     if [ -f "$candidate" ]; then SERVICE="$candidate"; break; fi
 done
 [ -n "$SERVICE" ] || { fail "aibrain.service not found in any installed location"; exit 1; }

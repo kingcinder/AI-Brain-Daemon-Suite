@@ -5,10 +5,11 @@
 # repair only what is missing/inactive, verify, log one terse line.
 #
 # The VM's /etc layer is wiped on every replacement (~2h); home persists.
-# Canonical units: ~/.atlas-brain/systemd/. bc is bundled under
-# ~/.atlas-brain/pkg-root/usr/bin (extracted once with dpkg -x from the
-# cached .deb) and the units' PATH points there first, so no dpkg -i
-# is needed after a replacement; dpkg remains only as a fallback below.
+# Canonical units: ~/.atlas-brain/systemd/. bc must be provisioned by the
+# platform image or pre-extracted under ~/.atlas-brain/pkg-root/usr/bin by
+# a verified out-of-band step. This script NEVER installs/extracts .deb
+# packages: an unverified package from a user-writable cache must not
+# become executed code (C7).
 #
 # Exit: 0 = healthy or repaired-and-verified. Non-zero = verification
 # still failing after repair. Consecutive-failure count is kept in
@@ -45,20 +46,8 @@ bc_ok() {
 repairs=""
 
 # --- bc -----------------------------------------------------------------
-if ! bc_ok; then
-    deb="$(ls "$JB"/pkg-cache/bc_*.deb 2>/dev/null | head -1)"
-    if [ -n "$deb" ]; then
-        # First restore the bundled copy (persistent, no system change).
-        dpkg -x "$deb" "$JB/pkg-root" >/dev/null 2>&1
-        if bc_ok; then
-            repairs="$repairs bc-reextracted"
-        else
-            # Fallback: system-level install, as the old cron body did.
-            dpkg -i "$deb" >/dev/null 2>&1
-            bc_ok && repairs="$repairs bc-dpkg-installed"
-        fi
-    fi
-fi
+# No dpkg install/extract fallback (C7): missing bc fails verification
+# loudly below (bc-missing) instead of trusting a cached .deb.
 
 # --- unit files -----------------------------------------------------------
 units_changed=0
@@ -109,16 +98,24 @@ if [ ! -e "$BC_LINK" ]; then
 fi
 
 # --- log rotation (A-13/D-10) ---------------------------------------------------
-# Bounded, size-triggered, copy-truncate rotation of the harness logs
-# and the daemon's job-output log, owned here (single owner, 10-min
-# cadence). brain-signals.jsonl is exempt inside the rotate script —
-# its readers checkpoint by line count. Hygiene only: never fails.
-if [ -x "$JB/bin/helm-log-rotate.sh" ]; then
-    rotated="$("$JB/bin/helm-log-rotate.sh" "$LOGDIR" "$JB/workspace/memory" 2>/dev/null || true)"
+# Bounded copy-truncate rotation. Script ships in-repo
+# (bin/helm-log-rotate.sh); deployed copy at $JB/bin/ preferred, else
+# beside this script. Targets: real $LOGDIR + daemon workspace memory.
+# Missing script = verification failure, never silent no-op (C13).
+ROTATE=""
+for cand in "$JB/bin/helm-log-rotate.sh" "$(dirname "$0")/helm-log-rotate.sh"; do
+    [ -x "$cand" ] && { ROTATE="$cand"; break; }
+done
+rotate_problem=""
+if [ -n "$ROTATE" ]; then
+    rotated="$(timeout 120 "$ROTATE" "$LOGDIR" "/home/hatch/workspace/harness/memory" 2>/dev/null || true)"
     if [ -n "$rotated" ]; then
         nrot="$(printf '%s\n' "$rotated" | grep -c '^rotated ' || true)"
         repairs="$repairs log-rotated:$nrot"
     fi
+else
+    rotate_problem="helm-log-rotate-missing"
+    echo "$(ts) helm-keepalive: log rotation script missing (looked in $JB/bin and beside $0)" >> "$LOG"
 fi
 
 # --- keeper replacement ledger (F-B4) ---------------------------------------
@@ -140,8 +137,11 @@ try:
     recorded = set()
     last_new = None
     if os.path.exists(LEDGER):
-        with open(LEDGER) as f:
-            for line in f:
+        with open(LEDGER, "rb") as fh:
+            fh.seek(0, 2); _sz = fh.tell(); fh.seek(max(0, _sz - 1048576))
+            _lines = fh.read().decode("utf-8", "replace").splitlines()
+        if True:
+            for line in _lines:
                 line = line.strip()
                 if not line:
                     continue
@@ -161,8 +161,11 @@ try:
     pairs = []          # (sig_ts, sig_boot, start_ts, start_boot)
     last_start = None   # (ts_str, boot) of last starting line seen
     if LOG and os.path.exists(LOG):
-        with open(LOG, errors="replace") as f:
-            for line in f:
+        with open(LOG, "rb") as fh:
+            fh.seek(0, 2); _sz = fh.tell(); fh.seek(max(0, _sz - 4194304))
+            _lines = fh.read().decode("utf-8", "replace").splitlines()
+        if True:
+            for line in _lines:
                 m = sig_re.search(line)
                 if m:
                     pending_sig = (m.group(1), m.group(2))
@@ -270,6 +273,7 @@ for u in $UNITS; do
     systemctl is-enabled --quiet "$u" 2>/dev/null || fail="$fail not-enabled:$u"
 done
 bc_ok || fail="$fail bc-missing"
+[ -z "$rotate_problem" ] || fail="$fail $rotate_problem"
 [ -z "$atlas_access_problem" ] || fail="$fail atlas-workspace-read-path"
 
 if [ -z "$fail" ]; then

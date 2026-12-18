@@ -19,15 +19,12 @@ id "$ATLAS_USER_NAME" >/dev/null 2>&1 || fail "atlas_user_missing"
 [ -d "$HATCH_HOME_ROOT/.atlas-brain" ] || fail "atlas_brain_home_missing"
 [ -f "$ATLAS_STATE_FILE" ] || fail "workspace_state_missing"
 
-PATH="$JB_ROOT/pkg-root/usr/bin:$PATH"
+# Safe PATH: system dirs first; user-writable pkg-root only supplements.
+# No dpkg install fallback (C7): setfacl must come from the platform
+# image; absence fails loudly.
+PATH="/usr/local/bin:/usr/bin:/bin:$JB_ROOT/pkg-root/usr/bin"
 export PATH
-if ! command -v setfacl >/dev/null 2>&1; then
-    acl_deb="$(find "$JB_ROOT/pkg-cache" -maxdepth 1 -type f -name 'acl_*.deb' -print -quit 2>/dev/null || true)"
-    [ -n "$acl_deb" ] || fail "setfacl_missing_and_acl_package_unavailable"
-    command -v dpkg >/dev/null 2>&1 || fail "dpkg_missing_for_acl_reinstall"
-    dpkg -i "$acl_deb" >/dev/null 2>&1 || fail "acl_package_reinstall_failed"
-    command -v setfacl >/dev/null 2>&1 || fail "setfacl_unavailable_after_acl_reinstall"
-fi
+command -v setfacl >/dev/null 2>&1 || fail "setfacl_missing_provision_acl_package_in_image"
 
 repairs=""
 for path in "$HATCH_HOME_ROOT" "$HATCH_HOME_ROOT/.atlas-brain"; do

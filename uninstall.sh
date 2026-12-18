@@ -7,7 +7,7 @@
 # cleaned up.
 #
 # AI Brain Suite — Unified Uninstaller (legacy Hermes shape)
-# Inverse of install.sh: stops and disables aibrain.service, removes the
+# Inverse of install.sh: stops and disables aibrain-kernel.service, removes the
 # deployed workspace + systemd unit + Hermes skills.external_dirs entry, and
 # restores the pre-install state from the .bak-aibrain-install backups the
 # installer created — where a backup exists, the pre-install artifact comes
@@ -46,7 +46,7 @@ Usage: ./uninstall.sh [--yes|-y|--noninteractive] [--help|-h]
       Show this help and exit.
 
 LEGACY HERMES SHAPE ONLY — does not touch the live deployment (RECOVERY.md).
-Stops and disables aibrain.service, removes ~/.hermes/workspace, the systemd
+Stops and disables aibrain-kernel.service, removes ~/.hermes/workspace, the systemd
 unit, and the Hermes skills.external_dirs entry, and restores the pre-install
 .bak-aibrain-install backups where the installer created them. Shares
 install.sh's single-instance lock and backup/rollback discipline.
@@ -67,7 +67,7 @@ fi
 WS="$HOME/.hermes/workspace"
 BK="$HOME/.hermes/workspace.bak-aibrain-install"        # pre-install workspace (installer)
 UN_BK="$HOME/.hermes/workspace.bak-aibrain-uninstall"   # installed workspace, moved aside here
-UNIT_FILE="$HOME/.config/systemd/user/aibrain.service"
+UNIT_FILE="$HOME/.config/systemd/user/aibrain-kernel.service"
 UNIT_BK="$UNIT_FILE.bak-aibrain-install"                # pre-install unit (installer)
 UN_UNIT="$UNIT_FILE.bak-aibrain-uninstall"              # installed unit, moved aside here
 HERMES_CONFIG="$HOME/.hermes/config.yaml"
@@ -111,8 +111,8 @@ rollback() {
         echo "  restored Hermes config from $UN_CFG"
     fi
     if [ "$STOPPED" -eq 1 ] && systemd_available; then
-        systemctl --user enable --now aibrain.service 2>/dev/null || true
-        echo "  re-enabled aibrain.service"
+        systemctl --user enable --now aibrain-kernel.service 2>/dev/null || true
+        echo "  re-enabled aibrain-kernel.service"
     fi
     echo "Rollback complete."
 }
@@ -141,7 +141,7 @@ fi
 
 # ── Confirmation (TTY-safe: never hangs CI, never auto-nukes from a pipe) ──
 if [ "$NONINTERACTIVE" -eq 0 ] && [ -t 0 ]; then
-    echo "This will stop and disable aibrain.service, remove:"
+    echo "This will stop and disable aibrain-kernel.service, remove:"
     echo "  - workspace:  $WS"
     echo "  - unit:       $UNIT_FILE"
     echo "  - Hermes skills entry in $HERMES_CONFIG"
@@ -160,15 +160,15 @@ fi
 echo ""
 echo "--- Step 1: Stopping & Disabling Service ---"
 if systemd_available; then
-    if systemctl --user is-active --quiet aibrain.service 2>/dev/null; then
-        systemctl --user stop aibrain.service || true
+    if systemctl --user is-active --quiet aibrain-kernel.service 2>/dev/null; then
+        systemctl --user stop aibrain-kernel.service || true
         STOPPED=1
-        echo "  stopped aibrain.service"
+        echo "  stopped aibrain-kernel.service"
     else
-        echo "  aibrain.service not active — nothing to stop"
+        echo "  aibrain-kernel.service not active — nothing to stop"
     fi
-    systemctl --user disable aibrain.service 2>/dev/null || true
-    echo "  disabled aibrain.service"
+    systemctl --user disable aibrain-kernel.service 2>/dev/null || true
+    echo "  disabled aibrain-kernel.service"
 else
     echo "  WARN: no systemd --user session detected (container/WSL) — nothing to stop here;"
     echo "        the unit file is still removed below."
@@ -182,7 +182,7 @@ if [ -f "$UNIT_FILE" ]; then
             mv "$UNIT_BK" "$UNIT_FILE"
             echo "  restored pre-install unit from $UNIT_BK"
         else
-            echo "  removed aibrain.service (no pre-install unit to restore)"
+            echo "  removed aibrain-kernel.service (no pre-install unit to restore)"
         fi
     else
         echo "  WARN: $UNIT_FILE doesn't reference deep-brain-kernel — not our unit; leaving it."

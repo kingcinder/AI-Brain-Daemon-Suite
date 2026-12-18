@@ -37,13 +37,21 @@ FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 OUTPUT_FILE="$WORKSPACE/brain-dashboard.html"
 FOCUS_ID=""
 
+FORCE_BUILD=0
 while [[ $# -gt 0 ]]; do
   case $1 in
     --focus) FOCUS_ID="$2"; shift 2 ;;
     --output) OUTPUT_FILE="$2"; shift 2 ;;
+    --force) FORCE_BUILD=1; shift ;;
     *) shift ;;
   esac
 done
+# Single-flight amplification guard (C13): batch regenerators set
+# BRAIN_DASHBOARD_DEFER_BUILD=1 so each organ fragment write does not
+# trigger a full assembly; the batch owner runs one --force assembly.
+if [ "${BRAIN_DASHBOARD_DEFER_BUILD:-0}" = "1" ] && [ "$FORCE_BUILD" != "1" ]; then
+  exit 0
+fi
 
 mkdir -p "$FRAGMENTS_DIR"
 
@@ -70,7 +78,10 @@ valid_frag_id "$FOCUS_ID" || FOCUS_ID=""
 # cingulate/insula), which write the same $OUTPUT_FILE directly. Both
 # writers must hold this lock for their entire write.
 exec 200>"$OUTPUT_FILE.lock"
-flock 200
+if ! flock -w 10 200; then
+  echo "dashboard-builder: another assembly in flight - skipping" >&2
+  exit 0
+fi
 
 # Atomic publish (fix-all F-08 follow-through, 2026-11-28): assemble into a
 # temp sibling and rename into place at the end. Readers (the dashboard
@@ -127,7 +138,7 @@ if [ -z "$AVATAR_PATH" ] || [ ! -f "$AVATAR_PATH" ]; then
     for c in "$WORKSPACE/avatar.png" "$WORKSPACE/avatar.jpg"; do [ -f "$c" ] && AVATAR_PATH="$c" && break; done
 fi
 AVATAR_BASE64=""
-if [ -n "$AVATAR_PATH" ] && [ -f "$AVATAR_PATH" ]; then
+if [ -n "$AVATAR_PATH" ] && [ -f "$AVATAR_PATH" ] && [ "$(stat -c %s "$AVATAR_PATH" 2>/dev/null || echo 999999999)" -le 2097152 ]; then
     MIME_TYPE="image/png"
     [[ "$AVATAR_PATH" == *.jpg || "$AVATAR_PATH" == *.jpeg ]] && MIME_TYPE="image/jpeg"
     AVATAR_BASE64="data:$MIME_TYPE;base64,$(base64 < "$AVATAR_PATH" | tr -d '\n')"
@@ -150,6 +161,7 @@ done <<< "$REGISTRY"
 if [ -d "$FRAGMENTS_DIR" ]; then
     for f in "$FRAGMENTS_DIR"/*.json; do
         [ -e "$f" ] || continue
+        [ "$(stat -c %s "$f" 2>/dev/null || echo 999999999)" -le 2097152 ] || continue
         fid=$(jq -r '.id // empty' "$f" 2>/dev/null) || continue
         valid_frag_id "$fid" || continue
         KNOWN=false

@@ -13,11 +13,12 @@ set -u
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
 export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 fail=0; ok=0
+export BRAIN_DASHBOARD_DEFER_BUILD=1
 for s in "$WORKSPACE"/skills/*/scripts/generate-dashboard.sh; do
   [ -x "$s" ] || continue
   if timeout 60 "$s" >/dev/null 2>&1; then ok=$((ok+1)); else fail=$((fail+1)); echo "dashboard-refresh: FAILED $s" >&2; fi
 done
-if ! bash "$WORKSPACE/core/dashboard/dashboard-builder.sh" >/dev/null 2>&1; then
+if ! timeout 120 bash "$WORKSPACE/core/dashboard/dashboard-builder.sh" --force >/dev/null 2>&1; then
   fail=$((fail+1)); echo "dashboard-refresh: FAILED dashboard-builder.sh" >&2
 fi
 # Measured check: scanner lives with the immune organ. Prefer the workspace
