@@ -141,7 +141,7 @@ cmd_event() {
     exit 2
   fi
   mkdir -p "$PROV_DIR"
-  local ts entry tmp
+  local ts entry
   ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
   # Build JSON entry; --detail must already be a JSON object string. If it is
   # malformed, fall back to {} so the audit line is never lost to a typo.
