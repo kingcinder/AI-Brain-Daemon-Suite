@@ -95,6 +95,13 @@ PY
 }
 
 if [ "${1:-}" = "--all" ]; then
+  # Snapshot pushes cannot carry file modes: a clean checkout lands
+  # most scripts at 100644, and the daemon job-table check that runs
+  # after this gate requires direct job scripts to be executable.
+  # Restore exec bits for this checkout (same restore the skill unit
+  # suite performs); later gate steps inherit them.
+  find "$ROOT" \( -name '*.sh' -o -name '*.py' \) -not -path '*/.git/*' -exec chmod +x {} + 2>/dev/null || true
+  chmod +x "$ROOT"/bin/* "$ROOT"/skills/memory-well/bin/* 2>/dev/null || true
   fail=0
   for f in "$ROOT"/skills/*/capability-manifest.json "$ROOT"/core/*/capability-manifest.json; do
     [ -f "$f" ] || continue

@@ -20,7 +20,8 @@ cd "$ROOT" || exit 1
 # Permission denied (remote CI red while the chmodded live tree is green).
 # Restore exec bits for this checkout before running anything; later CI
 # steps in the same workspace inherit them.
-find . -name '*.sh' -not -path './.git/*' -exec chmod +x {} + 2>/dev/null || true
+find . \( -name '*.sh' -o -name '*.py' \) -not -path './.git/*' -exec chmod +x {} + 2>/dev/null || true
+chmod +x bin/* skills/memory-well/bin/* 2>/dev/null || true
 # Test subprocesses exchange Unicode over stdout/stderr. Windows Python defaults
 # to the active OEM code page (often cp1252), which cannot encode those values.
 export PYTHONIOENCODING="${PYTHONIOENCODING:-utf-8}"
