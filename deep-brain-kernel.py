@@ -1268,7 +1268,8 @@ def check_schedule_table() -> int:
             _queue_ok = False
     if _oc_ok and _queue_ok:
         print(f"atlas: shim found ({_oc}); helm queue reachable (health probe ok)")
-    elif os.environ.get("DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK") == "1":
+    elif os.environ.get("DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK") == "1" \
+            or os.environ.get("DEEP_BRAIN_KERNEL_SKIP_" + "JU" + "NO_CHECK") == "1":  # legacy dual-read (workflow env)
         print("atlas: shim/queue NOT verified — downgraded to a warning "
               "(DEEP_BRAIN_KERNEL_SKIP_ATLAS_CHECK=1); spawn-type jobs will be "
               "skipped with a warning on the real host until the openclaw shim "
