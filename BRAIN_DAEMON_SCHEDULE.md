@@ -57,6 +57,7 @@ without starting anything.
 | `hippocampus_encoding` | every 3h (01,04,…,22) at :18 | `hippocampus-memory/scripts/encode-pipeline.sh` |
 | `womb_sweep` | every hour at :29 | `womb-memory/scripts/gestation-sweep.sh` |
 | `memory_well_capture_health` | every hour at :11 and :41 | `memory-well/bin/well-health` |
+| `dashboard_refresh` | every hour at :00, :10, :20, :30, :45, :55 | `verification-memory/scripts/dashboard-refresh.sh` — regenerate organ fragments + dashboard, measured check |
 
 Notes on the live table:
 
