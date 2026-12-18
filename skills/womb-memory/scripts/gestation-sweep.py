@@ -454,9 +454,6 @@ def _freeze_integrity_pass(state):
             if g.get("state") == "at_term":
                 _transition_state(g, "gestating", "freeze_broken")
             g["trimester"] = "T2"
-            if g.get("state") == "at_term":
-                _move_state(g, "gestating",
-                            "freeze broken: corpus changed after T3 lock")
             g.setdefault("corpus", {})["hash"] = current
             _record_transition(g, "T3", "T2", "freeze_broken")
             g["freeze_breaks"] = g.get("freeze_breaks", 0) + 1
