@@ -172,9 +172,10 @@ env -i PATH="$WS/bin:$PATH" HOME="$WS/home" WORKSPACE="$CHECK_WS" \
 
 # ── /__heart: auth-gated, serves heart data, strictly read-only ─────────
 PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
+READ_TOKEN_VALUE="$(python3 -c 'import uuid; print(uuid.uuid4())')"
 WORKSPACE="$WS" SUITE_ROOT="$ROOT" DASHBOARD_HOST=127.0.0.1 \
-  DASHBOARD_PORT="$PORT" DASHBOARD_READ_TOKEN=test-read-token \
-  DASHBOARD_REGEN_TOKEN=test-regen-token \
+  DASHBOARD_PORT="$PORT" DASHBOARD_READ_TOKEN="$READ_TOKEN_VALUE" \
+  DASHBOARD_REGEN_TOKEN="$(python3 -c 'import uuid; print(uuid.uuid4())')" \
   python3 "$ROOT/scripts/dashboard-server.py" >/dev/null 2>&1 &
 SERVER_PID=$!
 for _ in $(seq 1 50); do
@@ -183,7 +184,7 @@ for _ in $(seq 1 50); do
 done
 UNAUTH="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$PORT/__heart")"
 [ "$UNAUTH" = "403" ] || { echo "FAIL: unauth /__heart = $UNAUTH, want 403" >&2; exit 1; }
-HEART_JSON="$(curl -s --max-time 5 -H 'X-Dashboard-Token: test-read-token' \
+HEART_JSON="$(curl -s --max-time 5 -H "X-Dashboard-Token: $READ_TOKEN_VALUE" \
   "http://127.0.0.1:$PORT/__heart")"
 printf '%s' "$HEART_JSON" | python3 -c '
 import json, sys
@@ -196,7 +197,7 @@ assert d["served_at"]
 print("/__heart serves heart data")'
 BEFORE="$(wc -l < "$WS/memory/thought-ledger.jsonl")"
 POST_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST \
-  -H 'X-Dashboard-Token: test-read-token' "http://127.0.0.1:$PORT/__heart")"
+  -H "X-Dashboard-Token: $READ_TOKEN_VALUE" "http://127.0.0.1:$PORT/__heart")"
 [ "$POST_CODE" = "405" ] || { echo "FAIL: POST /__heart = $POST_CODE, want 405" >&2; exit 1; }
 [ "$(wc -l < "$WS/memory/thought-ledger.jsonl")" = "$BEFORE" ] || {
   echo "FAIL: POST /__heart wrote to the ledger" >&2; exit 1; }
