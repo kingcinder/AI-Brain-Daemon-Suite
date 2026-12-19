@@ -9,7 +9,7 @@
 ## What this is
 
 The AI Brain Daemon Suite is a persistent cognitive harness created by isaak evers specifically for a single
-muse agent named Atlas: a set of 22 neurologically-mapped organ skills that encode,
+muse agent named Atlas: a set of 23 neurologically-mapped organ skills that encode,
 decay, consolidate, and reflect on experience; a scheduler daemon that runs
 their passes on a fixed table; a keeper that moves questions and answers
 between the organs and the agent; a signal gate that routes everything the
@@ -44,19 +44,20 @@ code and audit trail for it are retained in the tree (see
 | [`RECOVERY.md`](RECOVERY.md) | Ordered rebuild of the live deployment, state backup/restore, break-glass freeze/kill-switch. **Start here in an incident.** |
 | [`DEPENDENCIES.md`](DEPENDENCIES.md) | Declared Python/system dependencies, version floors, hash-locking. |
 
-## The 22 organs
+## The 23 organs
 
 Each organ is a skill package under `skills/` with persistent state,
 encode/decay (or equivalent) passes, and a dashboard fragment.
 
-Count note (verified 2026-12-18): the roster is 22 organs — the original
-19 plus `womb-memory`, `memory-well`, and `mnemonic-membrane`
-(experimental; no scheduler). The tree carries 23 skill directories:
-the 22 organs plus `turn-boundary`. All 22 organs carry a
-`capability-manifest.json` (`turn-boundary` does not); with the 2 core
-manifests (`core/executive/`, `core/gate/`) there are 24 manifests in
-total. The helm pulse counts skill directories, so it reports organs
-23/23. One-line roles for all 22:
+Count note (verified 2026-12-19): the roster is 23 organs — the original
+19 plus `womb-memory`, `memory-well`, `mnemonic-membrane`
+(experimental; no scheduler), and `heart-window` (built 2026-12-19).
+The tree carries 24 skill directories: the 23 organs plus
+`turn-boundary`. All 23 organs carry a `capability-manifest.json`
+(`turn-boundary` does not); with the 2 core manifests
+(`core/executive/`, `core/gate/`) there are 25 manifests in total. The
+helm pulse counts skill directories, so it reports organs 24/24.
+One-line roles for all 23:
 
 | Skill | Role |
 |---|---|
@@ -82,6 +83,7 @@ total. The helm pulse counts skill directories, so it reports organs
 | `womb-memory` | Gestation — gestates candidate capabilities and lineages in a protected, selective interior (placenta), measures readiness against pre-registered criteria, and delivers at term through a gated birth that must pass a sealed eval. |
 | `memory-well` | Verbatim evidence — exact past exchanges with Cody, checked before stating what he said, decided, or corrected; quotes carry fidelity and citations. |
 | `mnemonic-membrane` | Interpreted recall — bidirectional memory interface with attenuated, per-organ recall gains and selective dream evidence review (experimental; no scheduler, opt-in marker). |
+| `heart-window` | The window into the heart — Haxx's subconscious — the rolling last twelve recorded turns (`memory/thought-ledger.jsonl` via `bin/thought-append.sh`), pulse, organ signals, salience/affect, and gate verdicts, snapshotted to `memory/heart.json` and rendered as the dashboard's Heart Window tab + read-only `GET /__heart`. Raw inference is not capturable; the window shows recorded deliberations and signals. |
 
 ### Why are there two ACC skills?
 
@@ -109,7 +111,7 @@ are kept separate rather than merged.
 ## Architecture
 
 **Daemon (`brain-daemon.sh`).** The live scheduler. A single JOBS table of
-31 `direct` jobs (see [`BRAIN_DAEMON_SCHEDULE.md`](BRAIN_DAEMON_SCHEDULE.md)),
+33 `direct` jobs (see [`BRAIN_DAEMON_SCHEDULE.md`](BRAIN_DAEMON_SCHEDULE.md)),
 every job on a minute no other job uses, with PSI-based backpressure.
 `brain-daemon.sh --check` validates the table (script paths, minute
 uniqueness) without starting anything. The tree also carries
@@ -129,7 +131,7 @@ helm health record (queue depth, deadletter count).
 main conversation is ingressed as a gated envelope (`core/gate/envelope.py`)
 onto the signal bus (`memory/brain-signals.jsonl`); the thalamus gate
 scores and routes bus signals to the organs, checkpointed so nothing is
-processed twice. The flow registry (`core/gate/flows.json`, 77 flows) names
+processed twice. The flow registry (`core/gate/flows.json`, 80 flows) names
 every producer/consumer pair, which is what the glymphatic sweep audits for
 orphans. A transcript bridge rewrites the wire payloads into the transcript
 shapes the ACC encoders read. A 15-minute sweep backstops the wire so no
@@ -155,7 +157,9 @@ verification: 17 proposals — 9 deployed, 5 rejected, 2 rolled back,
 the shared builder assembles them into `brain-dashboard.html`. The page is
 served live by `scripts/dashboard-server.py` on a loopback port (8123)
 via `scripts/serve-dashboard.sh`, with a token-gated `POST /__regenerate`
-endpoint and auto-reload on file change; a static copy is also delivered
+endpoint, a read-auth-gated read-only `GET /__heart` endpoint (the
+heart-window snapshot + live subconscious tail (last twelve turns)), and auto-reload on
+file change; a static copy is also delivered
 to the operator's desktop, and the live page is exposed back to the
 operator's machine through a loopback-only reverse tunnel, so the operator
 watches the same build the agent sees.
@@ -167,7 +171,7 @@ own activity pass (regulate, bind, beat, decay, clearance-sweep, …) and
 letting the next patrol clear the station — aspects are never faked fresh.
 
 **Heartbeat card and doctor.** An operator-side card (`HEARTBEAT.md`)
-states 11 health checks for the live harness — pulse freshness, 23/23
+states 11 health checks for the live harness — pulse freshness, 24/24
 organs (skill directories; see count note above), queue drained, keeper health, exactly one daemon and one keeper,
 immune face freshness, immune queue clear, both ACC consultation
 watermarks, and the dashboard tunnel. A checker runs the card every 30
@@ -206,9 +210,9 @@ health record, not silently.
 
 | Path | Purpose |
 |---|---|
-| `skills/` | 23 skill packages: the 22-organ roster above plus `turn-boundary` (see count note). |
+| `skills/` | 24 skill packages: the 23-organ roster above plus `turn-boundary` (see count note). |
 | `core/` | The foundation: gate (envelope, flows, wire), self-mod pipeline, executive cycle, agent loop, locks, concurrency, provenance, sandbox, snapshot, schema, dashboard builder, spawn providers, transcripts. |
-| `brain-daemon.sh` | The live scheduler: 31-job table, PSI backpressure, `--check` mode. |
+| `brain-daemon.sh` | The live scheduler: 33-job table, PSI backpressure, `--check` mode. |
 | `deep-brain-kernel.py` | The Python engine from the September line (async scheduler + pressure supervisor). In the tree; not the engine running in the current deployment. |
 | `bin/` | Helm tooling: the keeper, telemetry snapshot/delivery, invariant patrol, organ digest. |
 | `scripts/` | `serve-dashboard.sh` + `dashboard-server.py` (live dashboard), `ci-gate.sh`, `deep-verify.sh`. |

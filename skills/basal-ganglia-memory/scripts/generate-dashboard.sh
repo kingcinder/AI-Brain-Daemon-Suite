@@ -23,7 +23,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/habit-state.json"
 mkdir -p "$FRAGMENTS_DIR"
-# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+# No state yet: render honest empty fragment instead of aborting (23-organ dashboard).
 [ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
 # Chunked = strength at/over the 0.7 chunk threshold (same rule sync-state.sh

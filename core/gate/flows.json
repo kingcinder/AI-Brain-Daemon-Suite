@@ -986,6 +986,45 @@
       "semantics": "append",
       "sla_seconds": 2592000,
       "store": "memory/womb-births/"
+    },
+    {
+      "evidence": {
+        "path": "brain-dashboard.html"
+      },
+      "id": "thought-ledger",
+      "kind": "log",
+      "producer": "heart-window/scripts/thought-append.sh (bin/thought-append.sh)",
+      "reader": "heart-window snapshot + dashboard Heart Window tab (subconscious, last twelve turns) + GET /__heart",
+      "reader_rhythm": "daemon heart_window (hourly :01,:15,:31,:47) + live subconscious tail",
+      "semantics": "append",
+      "sla_seconds": 3600,
+      "store": "memory/thought-ledger.jsonl"
+    },
+    {
+      "evidence": {
+        "path": "brain-dashboard.html"
+      },
+      "id": "heart-snapshot",
+      "kind": "state",
+      "producer": "heart-window/scripts/heart-window.sh",
+      "reader": "dashboard Heart Window tab + GET /__heart",
+      "reader_rhythm": "daemon heart_window (hourly :01,:15,:31,:47) + thought appends",
+      "semantics": "merge",
+      "sla_seconds": 3600,
+      "store": "memory/heart.json"
+    },
+    {
+      "evidence": {
+        "path": "brain-dashboard.html"
+      },
+      "id": "heart-history",
+      "kind": "log",
+      "producer": "heart-window/scripts/heart-window.sh",
+      "reader": "heart-window snapshot (graphing history)",
+      "reader_rhythm": "daemon heart_window (hourly :01,:15,:31,:47)",
+      "semantics": "append",
+      "sla_seconds": 3600,
+      "store": "memory/heart-history.jsonl"
     }
   ],
   "internal_stores": [

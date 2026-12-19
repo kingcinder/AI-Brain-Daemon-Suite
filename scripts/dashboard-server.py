@@ -18,6 +18,10 @@ Serves $WORKSPACE over HTTP and keeps the dashboard live:
     lastChosenAction from heartbeat-state.json) + per-job stats and the most
     recent successful job run (from deep-brain-kernel-state.json) + the M7
     autonomy contract mode (memory/self-mod/autonomy-state.json).
+  * `/__heart` — the heart-window organ's snapshot (memory/heart.json)
+    merged with a live subconscious tail (last twelve recorded turns),
+    between snapshot cycles. Read-auth gated like every read route and
+    strictly read-only: this handler never writes, snapshots, or appends.
   * `POST /__regenerate` — **regen-token-gated** (header-only
     X-Dashboard-Regen-Token + X-Dashboard-CSRF: 1; never injected, never
     a cookie). Runs every skill's sync-state.sh
@@ -64,7 +68,7 @@ import threading
 from collections import deque
 import sys
 import threading
-from datetime import datetime
+from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 WORKSPACE = os.path.expanduser(os.environ.get("WORKSPACE") or os.environ.get("BRAIN_WORKSPACE") or "~/workspace/harness")
@@ -363,6 +367,55 @@ class Handler(SimpleHTTPRequestHandler):
                     continue
         last = max((f["mtime_ns"] for f in frags), default=0)
         return {"count": len(frags), "fragments": frags, "lastChanged_ns": last}
+
+
+    def _heart_payload(self):
+        """Heart-window snapshot + live ledger tail. Read-only: no file
+        is written, no snapshot is triggered, no ledger entry appended —
+        the only writers are the organ's own snapshot/append paths."""
+        heart = self._load_json(os.path.join(WORKSPACE, "memory", "heart.json"))
+        if not isinstance(heart, dict):
+            heart = {"schema": 1, "organ": "heart-window", "present": False,
+                     "thought_ledger": {"path": "memory/thought-ledger.jsonl",
+                                        "total": 0, "recent": []}}
+        ledger_path = os.path.join(WORKSPACE, "memory", "thought-ledger.jsonl")
+        recent = deque(maxlen=12)  # subconscious: last twelve turns
+        total = 0
+        try:
+            for line in _tail_lines(ledger_path):
+                if not line.strip():
+                    continue
+                total += 1
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(entry, dict) and entry.get("thought") is not None:
+                    recent.append({
+                        "timestamp": entry.get("timestamp") or entry.get("ts"),
+                        "session": entry.get("session"),
+                        "thought": entry.get("thought"),
+                        "decision": entry.get("decision"),
+                        "salience": entry.get("salience"),
+                        "organs": entry.get("organs") or [],
+                    })
+        except OSError:
+            pass
+        if recent:
+            ledger = heart.get("thought_ledger")
+            if not isinstance(ledger, dict):
+                ledger = {}
+                heart["thought_ledger"] = ledger
+            ledger["recent"] = list(recent)
+            heart["subconscious"] = list(recent)
+            # _tail_lines is byte-bounded, so `total` is a floor; never
+            # report fewer thoughts than the snapshot counted.
+            ledger["total"] = max(total, ledger.get("total") or 0)
+            salience = heart.get("salience")
+            if isinstance(salience, dict) and recent[-1].get("salience") is not None:
+                salience["latest"] = recent[-1]["salience"]
+        heart["served_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return heart
 
     def _daemon_payload(self):
         payload = {"heartbeat": None, "jobs": {"stats": {}, "lastFired": {}, "history": {}}, "summary": {"lastJobRun": None, "unhealthyJobs": []}, "autonomy": None, "lastDeferral": None}
@@ -670,6 +723,9 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/__fragments":
             self._send_json(self._fragments_payload(), set_cookie=via)
+            return
+        if path == "/__heart":
+            self._send_json(self._heart_payload(), set_cookie=via)
             return
         if path == "/__daemon":
             self._send_json(self._daemon_payload(), set_cookie=via)

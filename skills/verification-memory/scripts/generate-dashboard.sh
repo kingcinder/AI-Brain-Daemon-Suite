@@ -18,7 +18,7 @@ FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 STATE_FILE="$WORKSPACE/memory/verification-state.json"
 mkdir -p "$FRAGMENTS_DIR"
 
-# No state yet: render honest empty fragment instead of aborting (22-organ dashboard).
+# No state yet: render honest empty fragment instead of aborting (23-organ dashboard).
 [ -f "$STATE_FILE" ] || { STATE_FILE="$(mktemp)"; echo '{}' > "$STATE_FILE"; }
 
 LAST_RUN=$(jq -r '(.lastRun // "") | if . == "never" then "" else . end' "$STATE_FILE")

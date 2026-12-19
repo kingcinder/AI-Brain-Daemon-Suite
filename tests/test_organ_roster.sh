@@ -21,9 +21,9 @@ from recall_cycle import SCRIPTS, ORDER
 class Roster(unittest.TestCase):
     def test_roster_and_entrypoints(self):
         doc = (ROOT / "README.md").read_text(encoding="utf8")
-        section = doc.split("## The 22 organs", 1)[1].split("\n## ", 1)[0]
+        section = doc.split("## The 23 organs", 1)[1].split("\n## ", 1)[0]
         roster = set(re.findall(r"^\| `([a-z-]+)` \|", section, re.M))
-        self.assertEqual(len(roster), 22, roster)
+        self.assertEqual(len(roster), 23, roster)
         self.assertEqual(set(ORDER), set(SCRIPTS))
         self.assertEqual(len(ORDER), 11)
         for script in SCRIPTS.values():
