@@ -1,5 +1,5 @@
 #!/bin/bash
-# generate-dashboard.sh — Clearance organ dashboard fragment (22-organ roster).
+# generate-dashboard.sh — Clearance organ dashboard fragment (23-organ roster).
 # Reads ONLY its own state file; fragment always written so the tab appears
 # even before state exists (honest "no state yet", never fake zeros as data).
 set -euo pipefail

@@ -1,5 +1,5 @@
 #!/bin/bash
-# generate-dashboard.sh — Immune body map: anatomical SVG, all 22 organs,
+# generate-dashboard.sh — Immune body map: anatomical SVG, all 23 organs,
 # live status from dashboard fragments + immune stations. 2026-12-14 redo.
 set -e
 export PATH="$HOME/.atlas-brain/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
@@ -90,6 +90,7 @@ ORGANS=[
  ('memory-well','Memory Well','memory_well',360,368,'L'),
  ('womb-memory','Womb','womb',360,428,'R'),
  ('claustrum-memory','Claustrum','claustrum',404,96,'R'),
+ ('heart-window','Heart Window','heart_window',404,238,'R'),
 ]
 organs=[]
 for oid,label,frag,x,y,side in ORGANS:
@@ -122,7 +123,7 @@ PYEOF
 
 HTML=$(cat << 'HTMLEOF'
 <div id="immuneEscalation"></div>
-<div class="card"><div class="card-title">Body Map — all 22 organs, live</div>
+<div class="card"><div class="card-title">Body Map — all 23 organs, live</div>
 <div id="immuneMap" style="text-align:center"></div>
 <div class="list-sub" style="text-align:center"><span style="color:#10b981">●</span> live fragment &nbsp;<span style="color:#a3e635">●</span> 1 cell yellow-green &nbsp;<span style="color:#f97316">●</span> 2 cells ORANGE &nbsp;<span style="color:#ef4444">●</span> 3+ RED/blocked &nbsp;<span style="color:#f59e0b">●</span> stale &nbsp;·&nbsp; hover any organ for detail. Heart patrolled like everything else.</div></div>
 <div class="card"><div class="stats">
@@ -182,7 +183,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
  <path d="M318 240 C340 222 380 222 402 240 C402 292 380 316 360 330 C340 316 318 292 318 240Z" fill="#06b6d4" fill-opacity="0.07" stroke="#06b6d4" stroke-opacity="0.3"/>
  <ellipse cx="360" cy="428" rx="34" ry="26" fill="#ec4899" fill-opacity="0.14" stroke="#ec4899" stroke-opacity="0.45"/>`;
  document.getElementById('immuneMap').innerHTML=
-  `<svg viewBox="0 0 720 660" width="100%" style="max-width:720px;background:radial-gradient(ellipse at 50% 30%,rgba(168,85,247,0.12),transparent 65%);border-radius:16px" role="img" aria-label="Anatomical body map of all 22 harness organs">${body}${labels}${dots}</svg>`;
+  `<svg viewBox="0 0 720 660" width="100%" style="max-width:720px;background:radial-gradient(ellipse at 50% 30%,rgba(168,85,247,0.12),transparent 65%);border-radius:16px" role="img" aria-label="Anatomical body map of all 23 harness organs">${body}${labels}${dots}</svg>`;
  const el=document.getElementById('immuneStations');
  if(s.stations&&s.stations.length){s.stations.forEach(x=>{el.innerHTML+=`<div class="list-item"><div class="list-text">${esc(x.aspect)} — ${esc(x.status)}</div><div class="list-sub">bar: ${esc(x.bar)} · last report: ${esc(x.lastReport)} · cells ${esc(x.cellsAccumulated)}/${esc(x.repairThreshold)} · ${esc(x.repairState)}</div></div>`;});}
  else el.innerHTML='<div class="empty">All clear — no stations open.</div>';

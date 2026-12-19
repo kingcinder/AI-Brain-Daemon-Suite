@@ -1,0 +1,87 @@
+{
+  "capabilities": [
+    "heart_snapshot",
+    "subconscious_ledger",
+    "organ_health_roster",
+    "salience_visualization",
+    "gate_verdict_surface"
+  ],
+  "dependencies": [
+    {
+      "module": "heartbeat-memory",
+      "version_constraint": ">=1.0.0"
+    }
+  ],
+  "immutable": false,
+  "inputs": [
+    {
+      "name": "subconscious_ledger",
+      "required": false,
+      "source": "memory/thought-ledger.jsonl",
+      "type": "state_file"
+    },
+    {
+      "name": "helm_health",
+      "required": false,
+      "source": "memory/helm-health.json",
+      "type": "state_file"
+    },
+    {
+      "name": "organ_state",
+      "required": false,
+      "source": "memory/*-state.json (amygdala/insula/neuromod/thalamus and peers, read-only)",
+      "type": "state_file"
+    },
+    {
+      "name": "gate_ledgers",
+      "required": false,
+      "source": "memory/provenance/events.jsonl + memory/brain-signals.jsonl",
+      "type": "state_file"
+    },
+    {
+      "name": "self_mod_state",
+      "required": false,
+      "source": "memory/self-mod/ (proposals, autonomy, deferral)",
+      "type": "state_file"
+    }
+  ],
+  "module": "heart-window",
+  "outputs": [
+    {
+      "name": "heart_snapshot",
+      "target": "memory/heart.json",
+      "type": "state_write"
+    },
+    {
+      "name": "heart_history",
+      "target": "memory/heart-history.jsonl",
+      "type": "log_entry"
+    },
+    {
+      "name": "subconscious_entry",
+      "target": "memory/thought-ledger.jsonl",
+      "type": "log_entry"
+    },
+    {
+      "name": "dashboard_fragment",
+      "target": "memory/dashboard-fragments/heart_window.json",
+      "type": "state_write"
+    }
+  ],
+  "schema": 1,
+  "side_effects": [
+    "writes_shared_state",
+    "filesystem_write"
+  ],
+  "tests": [
+    {
+      "kind": "unit",
+      "path": "tests/test_heart_window.sh"
+    },
+    {
+      "kind": "regression",
+      "path": "tests/test_organ_roster.sh"
+    }
+  ],
+  "version": "1.0.0"
+}

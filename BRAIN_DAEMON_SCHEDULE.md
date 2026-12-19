@@ -8,11 +8,11 @@
 > engine or `brain-daemon.sh` as legacy, that reflects the September
 > tree, not the current deployment.
 
-## The live table (brain-daemon.sh, 31 jobs)
+## The live table (brain-daemon.sh, 33 jobs)
 
-Reconciled 2026-12-12 against the `JOBS` table in `brain-daemon.sh`
-(31 rows, all `direct`); the six encoding/womb/memory-well rows below
-were missing from this document's earlier 25-row version.
+Reconciled 2026-12-19 against the `JOBS` table in `brain-daemon.sh`
+(33 rows, all `direct`; the table carried 32 rows before this organ, one more than the earlier 31-job count in these docs); the heart-window row was added 2026-12-19 with
+the 23rd organ.
 
 Format in the table source: `name|kind|hours|minutes|target[|days]`.
 Every job in the live table is kind `direct` — the script runs as-is.
@@ -58,6 +58,7 @@ without starting anything.
 | `womb_sweep` | every hour at :29 | `womb-memory/scripts/gestation-sweep.sh` |
 | `memory_well_capture_health` | every hour at :11 and :41 | `memory-well/bin/well-health` |
 | `dashboard_refresh` | every hour at :00, :10, :20, :30, :45, :55 | `verification-memory/scripts/dashboard-refresh.sh` — regenerate organ fragments + dashboard, measured check |
+| `heart_window` | every hour at :01, :15, :31, :47 | `heart-window/scripts/heart-window.sh` — snapshot pulse/organ signals/salience/gate verdicts/subconscious (last twelve turns) into `memory/heart.json` *(added 2026-12-19, 23rd organ)* |
 
 Notes on the live table:
 
@@ -83,7 +84,7 @@ Notes on the live table:
 as written. It documents the consolidation of the per-skill cron entries
 into the September kernel table (30 jobs) and the reasoning behind the
 minute assignments. Dated correction (2026-11-25): in the current
-deployment the live engine is `brain-daemon.sh` with the 31-job table
+deployment the live engine is `brain-daemon.sh` with the 33-job table
 above (25 jobs at the 2026-11-25 correction); `deep-brain-kernel.py` remains in the tree. Job minutes and
 hour-sets in the live table were re-derived from the same
 unique-minute invariant this document established.*

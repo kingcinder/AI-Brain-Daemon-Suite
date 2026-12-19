@@ -96,9 +96,11 @@ trap 'rm -f "$OUTPUT_FILE"' EXIT
 
 # ── Static registry of known AI Brain Series tabs ────────────────────────────
 # order|id|label|icon|install_slug
-# 22-organ roster (2026-12-14): original 19 + womb-memory, memory-well,
-# mnemonic-membrane. Every organ has a generate-dashboard.sh fragment writer.
+# 23-organ roster (2026-12-19): original 19 + womb-memory, memory-well,
+# mnemonic-membrane, heart-window. Every organ has a generate-dashboard.sh
+# fragment writer.
 REGISTRY="
+3|heart_window|Heart Window|🫀|heart-window
 5|immuneSystem|Immune System|🛡️|immune-system-memory
 10|hippocampus|Memory|🧠|hippocampus-memory
 12|executive|Governance|🎛️|executive-function
