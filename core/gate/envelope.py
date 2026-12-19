@@ -200,7 +200,7 @@ def cmd_ingress(argv):
     esc=immune_escalation(ws)
     if esc["blocked"] and not is_immune_fix(env):
         print(json.dumps({"rejected":True,"immune_escalation":esc,
-          "reasons":["🔴 IMMUNE RED (%d cells): Atlas blocked from non-immune-fix work until repaired"%esc["maxCells"]]}),file=sys.stderr)
+          "reasons":["🔴 IMMUNE RED (%d cells): Haxx blocked from non-immune-fix work until repaired"%esc["maxCells"]]}),file=sys.stderr)
         return 5
     if esc["annoying"]:
         for _ in range(3):

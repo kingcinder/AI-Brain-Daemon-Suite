@@ -125,14 +125,14 @@ HTML=$(cat << 'HTMLEOF'
 <div id="immuneEscalation"></div>
 <div class="card"><div class="card-title">Body Map — all 23 organs, live</div>
 <div id="immuneMap" style="text-align:center"></div>
-<div class="list-sub" style="text-align:center"><span style="color:#10b981">●</span> live fragment &nbsp;<span style="color:#a3e635">●</span> 1 cell yellow-green &nbsp;<span style="color:#f97316">●</span> 2 cells ORANGE &nbsp;<span style="color:#ef4444">●</span> 3+ RED/blocked &nbsp;<span style="color:#f59e0b">●</span> stale &nbsp;·&nbsp; hover any organ for detail. Heart patrolled like everything else.</div></div>
+<div class="list-sub" style="text-align:center"><span style="color:#10b981">●</span> live fragment &nbsp;<span style="color:#a3e635">●</span> 1 cell yellow-green &nbsp;<span style="color:#f97316">●</span> 2 cells ORANGE &nbsp;<span style="color:#ef4444">●</span> 3+ RED/blocked &nbsp;<span style="color:#f59e0b">●</span> stale &nbsp;·&nbsp; hover any organ for detail. The Subconscious patrolled like every organ.</div></div>
 <div class="card"><div class="stats">
 <div class="stat"><div class="stat-val" id="immuneOpen">—</div><div class="stat-label">Open Stations</div></div>
 <div class="stat"><div class="stat-val" id="immuneVerdict" style="font-size:14px">—</div><div class="stat-label">Latest Patrol Verdict</div></div>
 </div></div>
 <div class="card"><div class="card-title">Stations &amp; Repairs</div><div id="immuneStations"></div></div>
 <div class="card"><div class="card-title">Latest Pulse</div><div id="immunePulse" class="list-sub"></div></div>
-<div class="card"><div class="card-title">The Drain — the queue Atlas answers</div><div class="stats">
+<div class="card"><div class="card-title">The Drain — the queue Haxx answers</div><div class="stats">
 <div class="stat"><div class="stat-val" id="drainDepth">?</div><div class="stat-label">Queue Depth (unacked)</div></div>
 <div class="stat"><div class="stat-val" id="drainOldest" style="font-size:14px">—</div><div class="stat-label">Oldest Unacked</div></div>
 <div class="stat"><div class="stat-val" id="drainLast" style="font-size:14px">—</div><div class="stat-label">Last Drain</div></div>
@@ -153,7 +153,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
  const col={ok:'#10b981',stale:'#f59e0b',stationed:'#f59e0b',missing:'#ef4444',yellowgreen:'#a3e635',orange:'#f97316',red:'#ef4444'};
  const escState=s.escalation||{};
  const eb=document.getElementById('immuneEscalation');
- if(escState.level>=3) eb.innerHTML='<div class="card" style="border:2px solid #ef4444;background:rgba(239,68,68,0.15)"><div class="card-title" style="color:#ef4444">🔴 IMMUNE RED — '+esc(escState.maxCells)+' CELLS — ATLAS BLOCKED</div><div class="list-sub">Non-immune-fix work is hard-blocked at the gate; daemon jobs paused except immune/dashboard. Fix the immune stations to proceed. 🔴🔴🔴</div></div>';
+ if(escState.level>=3) eb.innerHTML='<div class="card" style="border:2px solid #ef4444;background:rgba(239,68,68,0.15)"><div class="card-title" style="color:#ef4444">🔴 IMMUNE RED — '+esc(escState.maxCells)+' CELLS — HAXX BLOCKED</div><div class="list-sub">Non-immune-fix work is hard-blocked at the gate; daemon jobs paused except immune/dashboard. Fix the immune stations to proceed. 🔴🔴🔴</div></div>';
  else if(escState.level===2) eb.innerHTML='<div class="card" style="border:2px solid #f97316;background:rgba(249,115,22,0.15)"><div class="card-title" style="color:#f97316">🟠 IMMUNE ORANGE — 2 CELLS — FIX IT BEFORE RED 🟠🟠🟠</div><div class="list-sub">Gate penalizes non-immune work; warnings repeat on every signal and job until cells drop. Ignoring this is meant to hurt.</div></div>';
  else if(escState.level===1) eb.innerHTML='<div class="card" style="border:1px solid #a3e635"><div class="card-title" style="color:#a3e635">🟡🟢 Immune yellow-green — 1 cell stationed</div></div>';
  const organs=s.organs||[];

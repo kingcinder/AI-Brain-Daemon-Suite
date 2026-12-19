@@ -84,7 +84,7 @@ def main():
                " 2026-11-24 is preserved as IMMUNE_STATE.seed-2026-11-24.md.")
     out.append("")
     if jam.get("jammed"):
-        out.append("## 🛑 IMMUNE JAM — THE SYSTEM IS JAMMED UNTIL ATLAS REPAIRS IT")
+        out.append("## 🛑 IMMUNE JAM — THE SYSTEM IS JAMMED UNTIL HAXX REPAIRS IT")
         out.append("")
         for j in jam.get("organs", []):
             out.append(f"- **{j.get('organ')}**: {j.get('cells')} immune cells accumulated "
@@ -100,7 +100,7 @@ def main():
     if esc:
         icon={0:"🟢",1:"🟡🟢",2:"🟠",3:"🔴"}.get(esc.get("level"),"⚪")
         out.append(f"## {icon} IMMUNE ESCALATION: {str(esc.get('name','')).upper()} — max {esc.get('maxCells')} cell(s) (1=yellow-green, 2=orange, 3+=red)")
-        if esc.get("blocked"): out.append("**🔴 RED: Atlas is BLOCKED from non-immune-fix work until this is repaired. Daemon jobs paused except immune/dashboard. Gate ingress rejects non-immune-fix signals.**")
+        if esc.get("blocked"): out.append("**🔴 RED: Haxx is BLOCKED from non-immune-fix work until this is repaired. Daemon jobs paused except immune/dashboard. Gate ingress rejects non-immune-fix signals.**")
         elif esc.get("annoying"):
             for _ in range(3): out.append("**🟠 ORANGE: fix this now — gate penalizes non-immune work and this warning repeats everywhere until cells drop.**")
         out.append("")

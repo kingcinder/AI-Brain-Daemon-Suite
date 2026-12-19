@@ -139,8 +139,8 @@ else
     fail "self-mod fragment renderer missing"
 fi
 
-# ── Test 3: builder assembles all 22 tabs ───────────────────────────────
-echo "Test 3: dashboard-builder assembles all 22 tabs"
+# ── Test 3: builder assembles all 23 tabs ───────────────────────────────
+echo "Test 3: dashboard-builder assembles all 23 tabs"
 
 # verification is NOT in the builder's REGISTRY — its tab appears only when
 # verification.json exists. Generate it from a fixture so all 15 skill
@@ -169,14 +169,14 @@ fi
 # Fresh build via the canonical builder (no --focus → deterministic order).
 "$ROOT/skills/cerebellum-memory/scripts/dashboard-builder.sh" >/dev/null 2>&1 || true
 
-TABS=$(grep -o 'data-tab="[a-z_]*"' "$TEST_WORKSPACE/brain-dashboard.html" | sed 's/data-tab="//;s/"//' | sort -u)
+TABS=$(grep -o 'data-tab="[a-zA-Z_]*"' "$TEST_WORKSPACE/brain-dashboard.html" | sed 's/data-tab="//;s/"//' | sort -u)
 TAB_COUNT=$(echo "$TABS" | wc -l)
-EXPECTED="subconscious acc_conflict acc_error amygdala basal cerebellum claustrum executive glymphatic heartbeat hippocampus hypothalamus insula memory_well mnemonic prefrontal self_mod social thalamus verification vta womb"
+EXPECTED="subconscious immuneSystem acc_conflict acc_error amygdala basal cerebellum claustrum executive glymphatic heartbeat hippocampus hypothalamus insula memory_well mnemonic prefrontal self_mod social thalamus verification vta womb"
 # Compare as sorted line-sets (avoids trailing-space/echo pitfalls).
 GOT_SET=$(echo "$TABS" | sort)
 WANT_SET=$(printf '%s\n' $EXPECTED | sort)
 if [ "$GOT_SET" = "$WANT_SET" ]; then
-    pass "all 22 tabs present in dashboard ($TAB_COUNT)"
+    pass "all 23 tabs present in dashboard ($TAB_COUNT)"
 else
     fail "tab set mismatch — got [$TABS], want [$EXPECTED]"
 fi

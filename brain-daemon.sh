@@ -507,13 +507,13 @@ run_job() {
     else
       # The jam (Dither-ordered 2026-11-27): while any organ holds >= 3
       # accumulated immune cells, the organs' reasoning work (spawn jobs)
-      # is deferred — loudly, at every firing — until Atlas repairs the
+      # is deferred — loudly, at every firing — until Haxx repairs the
       # underlying aspect and a patrol stands the cells down. Direct jobs
       # never seize: the heartbeat is the alarm, the patrol is the senses,
       # and the repair path stays open. Same seam as PSI backpressure.
       if [ -f "$WORKSPACE/memory/immune-jam.json" ] && grep -q '"jammed": true' "$WORKSPACE/memory/immune-jam.json"; then
         JAM_ORGANS=$(python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print("; ".join("%s %s cells" % (o.get("organ"), o.get("cells")) for o in j.get("organs", [])))' "$WORKSPACE/memory/immune-jam.json" 2>/dev/null || echo "jammed organ unreadable")
-        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Atlas repairs it"
+        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Haxx repairs it"
       elif [ -n "$OPENCLAW_BIN" ]; then
         log "$name: spawning agent session (waiting on shared spawn lock if another spawn job is mid-run)"
         # Single shared lock across all spawn-kind jobs: two Atlas turns
