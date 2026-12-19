@@ -164,7 +164,7 @@ glymphatic_sweep|direct|0,4,8,12,16,20|19|glymphatic-memory/scripts/clearance-sw
 womb_sweep|direct|*|29|womb-memory/scripts/gestation-sweep.sh
 memory_well_capture_health|direct|*|11,41|memory-well/bin/well-health
 dashboard_refresh|direct|*|0,10,20,30,45,55|verification-memory/scripts/dashboard-refresh.sh
-heart_window|direct|*|1,15,31,47|heart-window/scripts/heart-window.sh
+subconscious|direct|*|1,15,31,47|subconscious/scripts/subconscious.sh
 "
 
 # Prefer PATH, then the two supported per-user shim locations. This keeps the
@@ -507,13 +507,13 @@ run_job() {
     else
       # The jam (Dither-ordered 2026-11-27): while any organ holds >= 3
       # accumulated immune cells, the organs' reasoning work (spawn jobs)
-      # is deferred — loudly, at every firing — until Atlas repairs the
+      # is deferred — loudly, at every firing — until Haxx repairs the
       # underlying aspect and a patrol stands the cells down. Direct jobs
       # never seize: the heartbeat is the alarm, the patrol is the senses,
       # and the repair path stays open. Same seam as PSI backpressure.
       if [ -f "$WORKSPACE/memory/immune-jam.json" ] && grep -q '"jammed": true' "$WORKSPACE/memory/immune-jam.json"; then
         JAM_ORGANS=$(python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print("; ".join("%s %s cells" % (o.get("organ"), o.get("cells")) for o in j.get("organs", [])))' "$WORKSPACE/memory/immune-jam.json" 2>/dev/null || echo "jammed organ unreadable")
-        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Atlas repairs it"
+        err "$name: 🛑 IMMUNE JAM — spawn deferred ($JAM_ORGANS); the system stays jammed until Haxx repairs it"
       elif [ -n "$OPENCLAW_BIN" ]; then
         log "$name: spawning agent session (waiting on shared spawn lock if another spawn job is mid-run)"
         # Single shared lock across all spawn-kind jobs: two Atlas turns

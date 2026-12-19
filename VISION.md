@@ -130,7 +130,7 @@ or skipping regression gates).
 
 | Vision element | Current implementation |
 |---|---|
-| Persistent skills | `skills/` — 24 skill packages (23-organ roster incl. the two ACC organs, executive, verification, immune system, self-mod runner, womb, memory-well, mnemonic-membrane, heart-window; plus turn-boundary) with persistent state |
+| Persistent skills | `skills/` — 24 skill packages (23-organ roster incl. the two ACC organs, executive, verification, immune system, self-mod runner, womb, memory-well, mnemonic-membrane, subconscious; plus turn-boundary) with persistent state |
 | Experience synthesis | Per-skill encode/decay/consolidate pipelines + **Integrative State Layer** (global neuromod vector, shared workspace snapshot, cross-region modulation) + the conversation wire feeding the agent's own turns to the organs |
 | Scheduling + supervision | `brain-daemon.sh` (live; 33-job table) + `bin/helm-keeper`, under the `systemd/` units; `deep-brain-kernel.py` (async scheduler, PSI, GPU VRAM, cgroups, pidfd tracking) in the tree from the September line |
 | Executive function | `core/executive/` — goals, isolated reflection, load gating |

@@ -389,7 +389,7 @@ _score_signal() {
         "immune-system-memory|immune_repair"|"immune-system-memory|immune.jam-clear") immune_fix=1;;
     esac
     if [[ "$immune_max" -ge 3 && "$immune_fix" -eq 0 ]]; then
-        echo "🔴 IMMUNE RED: $immune_max cells — signal suppressed; Atlas blocked until immune repair" >&2
+        echo "🔴 IMMUNE RED: $immune_max cells — signal suppressed; Haxx blocked until immune repair" >&2
         score=0; immune_penalty=1
     elif [[ "$immune_max" -eq 2 ]]; then
         for _i in 1 2 3; do echo "🟠 IMMUNE ORANGE: 2 cells — FIX IT before red (warning $_i/3, repeats every signal)" >&2; done

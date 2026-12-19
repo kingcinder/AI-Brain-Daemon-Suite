@@ -1,9 +1,9 @@
 #!/bin/bash
-# generate-dashboard.sh — Heart Window organ dashboard fragment (23-organ
+# generate-dashboard.sh — Subconscious organ dashboard fragment (23-organ
 # roster): pulse waveform, organ signal graph, salience/affect, gate
 # verdicts, proposals, memory-well depth, sub-self activity, and the
-# subconscious (rolling last twelve recorded turns). Refreshes memory/heart.json first, then
-# writes the fragment; live-refreshes from GET /__heart when served.
+# subconscious (rolling last twelve recorded turns). Refreshes memory/subconscious.json first, then
+# writes the fragment; live-refreshes from GET /__subconscious when served.
 # All rendered strings are XSS-escaped in the fragment script.
 set -euo pipefail
 WORKSPACE="${WORKSPACE:-${BRAIN_WORKSPACE:-$HOME/workspace/harness}}"
@@ -12,25 +12,25 @@ export WORKSPACE BRAIN_WORKSPACE="$WORKSPACE"
 FRAGMENTS_DIR="$WORKSPACE/memory/dashboard-fragments"
 mkdir -p "$FRAGMENTS_DIR"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-bash "$SCRIPT_DIR/heart-window.sh" >/dev/null
-DATA_JSON=$(python3 "$SCRIPT_DIR/heart_window.py" fragment-data)
+bash "$SCRIPT_DIR/subconscious.sh" >/dev/null
+DATA_JSON=$(python3 "$SCRIPT_DIR/subconscious.py" fragment-data)
 
 HTML=$(cat << 'HTMLEOF'
-        <div class="card"><div class="card-title">🫀 Heart Window — Haxx's subconscious, pulse, organ signals</div>
+        <div class="card"><div class="card-title">🫀 The Subconscious — pulse, organ signals</div>
         <div class="stats-4">
-          <div class="stat"><div class="stat-val-sm" id="hwThoughts">—</div><div class="stat-label">Subconscious entries</div></div>
-          <div class="stat"><div class="stat-val-sm" id="hwSalience">—</div><div class="stat-label">Salience (latest)</div></div>
-          <div class="stat"><div class="stat-val-sm" id="hwOrgans">—</div><div class="stat-label">Organs ok</div></div>
-          <div class="stat"><div class="stat-val-sm" id="hwPulse">—</div><div class="stat-label">Pulse</div></div>
+          <div class="stat"><div class="stat-val-sm" id="scThoughts">—</div><div class="stat-label">Subconscious entries</div></div>
+          <div class="stat"><div class="stat-val-sm" id="scSalience">—</div><div class="stat-label">Salience (latest)</div></div>
+          <div class="stat"><div class="stat-val-sm" id="scOrgans">—</div><div class="stat-label">Organs ok</div></div>
+          <div class="stat"><div class="stat-val-sm" id="scPulse">—</div><div class="stat-label">Pulse</div></div>
         </div>
-        <div id="hwDegraded" class="list-sub" style="margin-top:8px"></div>
-        <div class="list-sub">Raw inference is not capturable; this window shows recorded deliberations, decisions and organ signals.</div></div>
-        <div class="card"><div class="card-title">Pulse waveform · salience over time</div><div id="hwWave"></div></div>
-        <div class="card"><div class="card-title">Organ signals — firing in the thought ledger · health</div><div id="hwOrganGraph"></div><div id="hwOrganGrid"></div></div>
-        <div class="card"><div class="card-title">Affect — amygdala · insula · neuromodulators</div><div id="hwAffect"></div></div>
-        <div class="card"><div class="card-title">Subconscious — last twelve turns, deliberations &amp; decisions</div><div id="hwThoughtStream"></div></div>
-        <div class="card"><div class="card-title">Gate verdicts · kill-switch</div><div id="hwGate"></div></div>
-        <div class="card"><div class="card-title">Self-mod proposals · memory well · sub-selves</div><div id="hwQueues"></div></div>
+        <div id="scDegraded" class="list-sub" style="margin-top:8px"></div>
+        <div class="list-sub">Raw inference is not capturable; the subconscious shows recorded deliberations, decisions and organ signals.</div></div>
+        <div class="card"><div class="card-title">Pulse waveform · salience over time</div><div id="scWave"></div></div>
+        <div class="card"><div class="card-title">Organ signals — firing in the thought ledger · health</div><div id="scOrganGraph"></div><div id="scOrganGrid"></div></div>
+        <div class="card"><div class="card-title">Affect — amygdala · insula · neuromodulators</div><div id="scAffect"></div></div>
+        <div class="card"><div class="card-title">Subconscious — last twelve turns</div><div id="scThoughtStream"></div></div>
+        <div class="card"><div class="card-title">Gate verdicts · kill-switch</div><div id="scGate"></div></div>
+        <div class="card"><div class="card-title">Self-mod proposals · memory well · sub-selves</div><div id="scQueues"></div></div>
 HTMLEOF
 )
 
@@ -48,19 +48,19 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     const organs = s.organs || [];
     const ok = organs.filter(o => o.health === 'ok').length;
     const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-    set('hwThoughts', ledger.total ?? 0);
-    set('hwSalience', typeof sal.latest === 'number' ? sal.latest.toFixed(2) : '—');
-    set('hwOrgans', ok + '/' + (s.organ_count ?? organs.length));
+    set('scThoughts', ledger.total ?? 0);
+    set('scSalience', typeof sal.latest === 'number' ? sal.latest.toFixed(2) : '—');
+    set('scOrgans', ok + '/' + (s.organ_count ?? organs.length));
     const pulse = s.pulse || {};
-    set('hwPulse', pulse.beat_count ?? (pulse.tick ? pulse.tick.runs_last_hour + ' runs/h' : '—'));
+    set('scPulse', pulse.beat_count ?? (pulse.tick ? pulse.tick.runs_last_hour + ' runs/h' : '—'));
     const flags = (s.degraded && s.degraded.flags) || [];
     const kill = s.gate && s.gate.kill_switch && s.gate.kill_switch.engaged;
-    set('hwDegraded', (kill ? '⛔ KILL-SWITCH ENGAGED · ' : '') +
+    set('scDegraded', (kill ? '⛔ KILL-SWITCH ENGAGED · ' : '') +
       (flags.length ? 'degraded: ' + flags.join(', ') : 'core not degraded') +
       (s.generated_at ? ' · snapshot ' + s.generated_at : ''));
     // Waveform: salience series as an SVG polyline over a pulse baseline.
     const series = sal.series || [];
-    const wave = document.getElementById('hwWave');
+    const wave = document.getElementById('scWave');
     if (wave) {
       if (series.length > 1) {
         const pts = series.map((p, i) => (i / (series.length - 1) * 100).toFixed(1) + ',' + (38 - (p.salience || 0) * 34).toFixed(1)).join(' ');
@@ -75,16 +75,16 @@ SCRIPT=$(cat << 'SCRIPTEOF'
     // Organ signal graph: ledger firing counts; health grid below.
     const firing = ledger.organ_firing || {};
     const maxFire = Math.max(1, ...Object.values(firing));
-    const graph = document.getElementById('hwOrganGraph');
+    const graph = document.getElementById('scOrganGraph');
     if (graph) graph.innerHTML = organs.map(o =>
       bar(o.label, (firing[o.id] || 0) / maxFire, o.health === 'ok' ? '#10b981' : (o.health === 'missing' || o.health === 'red') ? '#ef4444' : '#f59e0b')
     ).join('');
-    const grid = document.getElementById('hwOrganGrid');
+    const grid = document.getElementById('scOrganGrid');
     if (grid) grid.innerHTML = '<div class="list-sub">' + organs.map(o =>
       esc(o.label) + ': ' + esc(o.health) + (o.immune_cells ? ' (' + o.immune_cells + ' cell(s))' : '')).join(' · ') + '</div>';
     // Affect channels.
     const affect = s.affect || {};
-    const aff = document.getElementById('hwAffect');
+    const aff = document.getElementById('scAffect');
     if (aff) {
       let html = '';
       [['amygdala', '#ec4899'], ['insula', '#14b8a6']].forEach(([name, color]) => {
@@ -96,7 +96,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       aff.innerHTML = html || '<div class="list-sub">Affect sources recorded: 0 in this snapshot.</div>';
     }
     // Thought stream, newest first.
-    const stream = document.getElementById('hwThoughtStream');
+    const stream = document.getElementById('scThoughtStream');
     if (stream) {
       const recent = [...(s.subconscious || ledger.recent || [])].slice(-12).reverse();
       stream.innerHTML = recent.length ? recent.map(e =>
@@ -108,7 +108,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       ).join('') : '<div class="list-sub">Thoughts recorded: 0 — append via thought-append.sh.</div>';
     }
     // Gate verdicts.
-    const gateEl = document.getElementById('hwGate');
+    const gateEl = document.getElementById('scGate');
     if (gateEl) {
       const verdicts = [...((s.gate || {}).verdicts || [])].reverse();
       gateEl.innerHTML = (verdicts.length ? verdicts.map(v =>
@@ -120,7 +120,7 @@ SCRIPT=$(cat << 'SCRIPTEOF'
         ' · signal-bus entries: ' + (((s.gate || {}).signals || {}).total ?? '—') + '</div>';
     }
     // Queues: self-mod, memory well, sub-selves.
-    const q = document.getElementById('hwQueues');
+    const q = document.getElementById('scQueues');
     if (q) {
       const sm = s.self_mod || {}, well = s.memory_well || {}, sub = s.sub_selves || {};
       let html = '<div class="list-sub">self-mod queue depth ' + (sm.queue_depth ?? '—') +
@@ -138,13 +138,13 @@ SCRIPT=$(cat << 'SCRIPTEOF'
       q.innerHTML = html;
     }
   }
-  render(state.heart_window);
-  // Live refresh from the read-only /__heart endpoint when served.
+  render(state.subconscious);
+  // Live refresh from the read-only /__subconscious endpoint when served.
   if (window.fetch && location.protocol.indexOf('http') === 0) {
     const pull = () => {
       const headers = {};
       if (window.__DASH_TOKEN) headers['X-Dashboard-Token'] = window.__DASH_TOKEN;
-      fetch('/__heart', {headers}).then(r => r.ok ? r.json() : null)
+      fetch('/__subconscious', {headers}).then(r => r.ok ? r.json() : null)
         .then(d => { if (d) render(d); }).catch(() => {});
     };
     setInterval(pull, 15000);
@@ -155,9 +155,9 @@ SCRIPTEOF
 
 FRAG_TMP="$(mktemp -d)"; trap 'rm -rf "$FRAG_TMP"' EXIT
 printf '%s' "$HTML" > "$FRAG_TMP/html"; printf '%s' "$SCRIPT" > "$FRAG_TMP/script"
-jq -n --arg id "heart_window" --argjson order 3 --arg label "Heart Window" --arg icon "🫀" \
+jq -n --arg id "subconscious" --argjson order 3 --arg label "The Subconscious" --arg icon "🫀" \
   --rawfile html "$FRAG_TMP/html" --rawfile script "$FRAG_TMP/script" --argjson data "$DATA_JSON" \
   '{id:$id, order:$order, label:$label, icon:$icon, html:$html, script:$script, data:$data}' \
-  > "$FRAGMENTS_DIR/heart_window.json"
-bash "$WORKSPACE/core/dashboard/dashboard-builder.sh" --focus heart_window 2>/dev/null || \
-  bash "$(cd "$SCRIPT_DIR/../../.." && pwd)/core/dashboard/dashboard-builder.sh" --focus heart_window
+  > "$FRAGMENTS_DIR/subconscious.json"
+bash "$WORKSPACE/core/dashboard/dashboard-builder.sh" --focus subconscious 2>/dev/null || \
+  bash "$(cd "$SCRIPT_DIR/../../.." && pwd)/core/dashboard/dashboard-builder.sh" --focus subconscious

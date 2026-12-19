@@ -45,7 +45,7 @@ ID_ORGAN = {
     "mnemonic": "mnemonic-membrane",
     "prefrontal": "prefrontal-cortex",
     "self_mod": "self-mod-runner",
-    "heart_window": "heart-window",
+    "subconscious": "subconscious",
 }
 
 PLACEHOLDER_STRINGS = {

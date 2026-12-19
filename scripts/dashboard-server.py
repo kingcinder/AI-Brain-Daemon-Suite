@@ -18,10 +18,13 @@ Serves $WORKSPACE over HTTP and keeps the dashboard live:
     lastChosenAction from heartbeat-state.json) + per-job stats and the most
     recent successful job run (from deep-brain-kernel-state.json) + the M7
     autonomy contract mode (memory/self-mod/autonomy-state.json).
-  * `/__heart` — the heart-window organ's snapshot (memory/heart.json)
-    merged with a live subconscious tail (last twelve recorded turns),
-    between snapshot cycles. Read-auth gated like every read route and
-    strictly read-only: this handler never writes, snapshots, or appends.
+  * `/__subconscious` — the subconscious organ's snapshot
+    (memory/subconscious.json, read-fallback to the pre-rename
+    memory/heart.json alias shim) merged with a live subconscious tail
+    (last twelve recorded turns), between snapshot cycles. Read-auth
+    gated like every read route and strictly read-only: this handler
+    never writes, snapshots, or appends. `/__heart` is kept as a
+    read-only alias shim for the same payload.
   * `POST /__regenerate` — **regen-token-gated** (header-only
     X-Dashboard-Regen-Token + X-Dashboard-CSRF: 1; never injected, never
     a cookie). Runs every skill's sync-state.sh
@@ -369,13 +372,15 @@ class Handler(SimpleHTTPRequestHandler):
         return {"count": len(frags), "fragments": frags, "lastChanged_ns": last}
 
 
-    def _heart_payload(self):
-        """Heart-window snapshot + live ledger tail. Read-only: no file
+    def _subconscious_payload(self):
+        """Subconscious snapshot + live ledger tail. Read-only: no file
         is written, no snapshot is triggered, no ledger entry appended —
         the only writers are the organ's own snapshot/append paths."""
-        heart = self._load_json(os.path.join(WORKSPACE, "memory", "heart.json"))
-        if not isinstance(heart, dict):
-            heart = {"schema": 1, "organ": "heart-window", "present": False,
+        payload = self._load_json(os.path.join(WORKSPACE, "memory", "subconscious.json"))
+        if not isinstance(payload, dict):  # alias shim: pre-rename state
+            payload = self._load_json(os.path.join(WORKSPACE, "memory", "heart.json"))
+        if not isinstance(payload, dict):
+            payload = {"schema": 1, "organ": "subconscious", "present": False,
                      "thought_ledger": {"path": "memory/thought-ledger.jsonl",
                                         "total": 0, "recent": []}}
         ledger_path = os.path.join(WORKSPACE, "memory", "thought-ledger.jsonl")
@@ -402,20 +407,20 @@ class Handler(SimpleHTTPRequestHandler):
         except OSError:
             pass
         if recent:
-            ledger = heart.get("thought_ledger")
+            ledger = payload.get("thought_ledger")
             if not isinstance(ledger, dict):
                 ledger = {}
-                heart["thought_ledger"] = ledger
+                payload["thought_ledger"] = ledger
             ledger["recent"] = list(recent)
-            heart["subconscious"] = list(recent)
+            payload["subconscious"] = list(recent)
             # _tail_lines is byte-bounded, so `total` is a floor; never
             # report fewer thoughts than the snapshot counted.
             ledger["total"] = max(total, ledger.get("total") or 0)
-            salience = heart.get("salience")
+            salience = payload.get("salience")
             if isinstance(salience, dict) and recent[-1].get("salience") is not None:
                 salience["latest"] = recent[-1]["salience"]
-        heart["served_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        return heart
+        payload["served_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return payload
 
     def _daemon_payload(self):
         payload = {"heartbeat": None, "jobs": {"stats": {}, "lastFired": {}, "history": {}}, "summary": {"lastJobRun": None, "unhealthyJobs": []}, "autonomy": None, "lastDeferral": None}
@@ -724,8 +729,9 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/__fragments":
             self._send_json(self._fragments_payload(), set_cookie=via)
             return
-        if path == "/__heart":
-            self._send_json(self._heart_payload(), set_cookie=via)
+        # /__heart: read-only alias shim for /__subconscious.
+        if path in ("/__subconscious", "/__heart"):
+            self._send_json(self._subconscious_payload(), set_cookie=via)
             return
         if path == "/__daemon":
             self._send_json(self._daemon_payload(), set_cookie=via)

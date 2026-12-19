@@ -993,9 +993,9 @@
       },
       "id": "thought-ledger",
       "kind": "log",
-      "producer": "heart-window/scripts/thought-append.sh (bin/thought-append.sh)",
-      "reader": "heart-window snapshot + dashboard Heart Window tab (subconscious, last twelve turns) + GET /__heart",
-      "reader_rhythm": "daemon heart_window (hourly :01,:15,:31,:47) + live subconscious tail",
+      "producer": "subconscious/scripts/thought-append.sh (bin/thought-append.sh)",
+      "reader": "subconscious snapshot + dashboard Subconscious tab (subconscious, last twelve turns) + GET /__subconscious",
+      "reader_rhythm": "daemon subconscious (hourly :01,:15,:31,:47) + live subconscious tail",
       "semantics": "append",
       "sla_seconds": 3600,
       "store": "memory/thought-ledger.jsonl"
@@ -1004,27 +1004,27 @@
       "evidence": {
         "path": "brain-dashboard.html"
       },
-      "id": "heart-snapshot",
+      "id": "subconscious-snapshot",
       "kind": "state",
-      "producer": "heart-window/scripts/heart-window.sh",
-      "reader": "dashboard Heart Window tab + GET /__heart",
-      "reader_rhythm": "daemon heart_window (hourly :01,:15,:31,:47) + thought appends",
+      "producer": "subconscious/scripts/subconscious.sh",
+      "reader": "dashboard Subconscious tab + GET /__subconscious",
+      "reader_rhythm": "daemon subconscious (hourly :01,:15,:31,:47) + thought appends",
       "semantics": "merge",
       "sla_seconds": 3600,
-      "store": "memory/heart.json"
+      "store": "memory/subconscious.json"
     },
     {
       "evidence": {
         "path": "brain-dashboard.html"
       },
-      "id": "heart-history",
+      "id": "subconscious-history",
       "kind": "log",
-      "producer": "heart-window/scripts/heart-window.sh",
-      "reader": "heart-window snapshot (graphing history)",
-      "reader_rhythm": "daemon heart_window (hourly :01,:15,:31,:47)",
+      "producer": "subconscious/scripts/subconscious.sh",
+      "reader": "subconscious snapshot (graphing history)",
+      "reader_rhythm": "daemon subconscious (hourly :01,:15,:31,:47)",
       "semantics": "append",
       "sla_seconds": 3600,
-      "store": "memory/heart-history.jsonl"
+      "store": "memory/subconscious-history.jsonl"
     }
   ],
   "internal_stores": [

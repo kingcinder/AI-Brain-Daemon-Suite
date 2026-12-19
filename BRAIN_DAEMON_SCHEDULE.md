@@ -11,7 +11,7 @@
 ## The live table (brain-daemon.sh, 33 jobs)
 
 Reconciled 2026-12-19 against the `JOBS` table in `brain-daemon.sh`
-(33 rows, all `direct`; the table carried 32 rows before this organ, one more than the earlier 31-job count in these docs); the heart-window row was added 2026-12-19 with
+(33 rows, all `direct`; the table carried 32 rows before this organ, one more than the earlier 31-job count in these docs); the subconscious row was added 2026-12-19 with
 the 23rd organ.
 
 Format in the table source: `name|kind|hours|minutes|target[|days]`.
@@ -58,7 +58,7 @@ without starting anything.
 | `womb_sweep` | every hour at :29 | `womb-memory/scripts/gestation-sweep.sh` |
 | `memory_well_capture_health` | every hour at :11 and :41 | `memory-well/bin/well-health` |
 | `dashboard_refresh` | every hour at :00, :10, :20, :30, :45, :55 | `verification-memory/scripts/dashboard-refresh.sh` — regenerate organ fragments + dashboard, measured check |
-| `heart_window` | every hour at :01, :15, :31, :47 | `heart-window/scripts/heart-window.sh` — snapshot pulse/organ signals/salience/gate verdicts/subconscious (last twelve turns) into `memory/heart.json` *(added 2026-12-19, 23rd organ)* |
+| `subconscious` | every hour at :01, :15, :31, :47 | `subconscious/scripts/subconscious.sh` — snapshot pulse/organ signals/salience/gate verdicts/subconscious (last twelve turns) into `memory/subconscious.json` *(added 2026-12-19, 23rd organ)* |
 
 Notes on the live table:
 

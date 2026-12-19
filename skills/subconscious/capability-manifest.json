@@ -1,6 +1,6 @@
 {
   "capabilities": [
-    "heart_snapshot",
+    "subconscious_snapshot",
     "subconscious_ledger",
     "organ_health_roster",
     "salience_visualization",
@@ -45,16 +45,16 @@
       "type": "state_file"
     }
   ],
-  "module": "heart-window",
+  "module": "subconscious",
   "outputs": [
     {
-      "name": "heart_snapshot",
-      "target": "memory/heart.json",
+      "name": "subconscious_snapshot",
+      "target": "memory/subconscious.json",
       "type": "state_write"
     },
     {
-      "name": "heart_history",
-      "target": "memory/heart-history.jsonl",
+      "name": "subconscious_history",
+      "target": "memory/subconscious-history.jsonl",
       "type": "log_entry"
     },
     {
@@ -64,7 +64,7 @@
     },
     {
       "name": "dashboard_fragment",
-      "target": "memory/dashboard-fragments/heart_window.json",
+      "target": "memory/dashboard-fragments/subconscious.json",
       "type": "state_write"
     }
   ],
@@ -76,7 +76,7 @@
   "tests": [
     {
       "kind": "unit",
-      "path": "tests/test_heart_window.sh"
+      "path": "tests/test_subconscious.sh"
     },
     {
       "kind": "regression",

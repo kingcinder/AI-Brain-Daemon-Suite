@@ -83,8 +83,8 @@ for f in pending-memories.json pending-emotions.json pending-held.json pending-c
   else line "backlog $f: absent"; fi
 done
 # 6. Organs enumerated
-n=$(ls "$WS/skills" | wc -l); line "organ directories enumerated: $n (heart included in Atlas's count — Dither gave it to her 2026-11-24)"
-[ "$n" -ge 22 ] || { line "organ enumeration: $n < 22 expected — WARNING"; warn=1; }
+n=$(ls "$WS/skills" | wc -l); line "skill directories enumerated: $n (23 organs incl. subconscious + turn-boundary = 24 expected)"
+[ "$n" -ge 24 ] || { line "skill enumeration: $n < 24 expected (23 organs + turn-boundary) — WARNING"; warn=1; }
 for d in "$WS"/skills/*/; do [ -f "$d/capability-manifest.json" ] || line "capability manifest missing: $(basename "$d") — WARNING"; [ -f "$d/capability-manifest.json" ] || warn=1; done
 # 6b. The heart itself, patrolled like anything else (Dither, 2026-11-24)
 age_check "$WS/memory/heartbeat-state.json" "heart (heartbeat organ state)" 93600
@@ -110,6 +110,6 @@ case "$imax" in
   0) line "immune escalation: 🟢 clear (0 cells)" ;;
   1) line "immune escalation: 🟡🟢 YELLOW-GREEN (1 cell) — visible, fix soon" ;;
   2) line "immune escalation: 🟠 ORANGE (2 cells) — FIX IT BEFORE RED"; line "immune escalation: 🟠 ORANGE repeats every patrol/signal/job until cells drop" ;;
-  *) line "immune escalation: 🔴 RED ($imax cells) — ATLAS BLOCKED from non-immune-fix work until repaired" ;;
+  *) line "immune escalation: 🔴 RED ($imax cells) — HAXX BLOCKED from non-immune-fix work until repaired" ;;
 esac
 if [ "$warn" -eq 0 ]; then echo "VERDICT: all aspects at bar."; exit 0; else echo "VERDICT: WARNINGS OPEN — see IMMUNE_STATE.md for diagnoses."; exit 1; fi

@@ -97,10 +97,10 @@ trap 'rm -f "$OUTPUT_FILE"' EXIT
 # ── Static registry of known AI Brain Series tabs ────────────────────────────
 # order|id|label|icon|install_slug
 # 23-organ roster (2026-12-19): original 19 + womb-memory, memory-well,
-# mnemonic-membrane, heart-window. Every organ has a generate-dashboard.sh
+# mnemonic-membrane, subconscious. Every organ has a generate-dashboard.sh
 # fragment writer.
 REGISTRY="
-3|heart_window|Heart Window|🫀|heart-window
+3|subconscious|The Subconscious|🫀|subconscious
 5|immuneSystem|Immune System|🛡️|immune-system-memory
 10|hippocampus|Memory|🧠|hippocampus-memory
 12|executive|Governance|🎛️|executive-function
@@ -126,7 +126,7 @@ REGISTRY="
 "
 
 # ── Identify agent name / avatar (cosmetic header, not skill-specific) ───────
-AGENT_NAME="Atlas"; AVATAR_PATH=""
+AGENT_NAME="Haxx"; AVATAR_PATH=""
 IDENTITY_FILE="$WORKSPACE/IDENTITY.md"; [ -f "$IDENTITY_FILE" ] || IDENTITY_FILE="$HOME/IDENTITY.md"
 if [ -f "$IDENTITY_FILE" ]; then
     AGENT_NAME=$(grep -E "^\*\*Name:\*\*|^- \*\*Name:\*\*" "$IDENTITY_FILE" | head -1 | sed 's/.*Name:\*\* *//' | sed 's/`//g' | tr -d '\r')
@@ -135,7 +135,7 @@ if [ -f "$IDENTITY_FILE" ]; then
         [[ "$AVATAR_RAW" == /* ]] || [[ "$AVATAR_RAW" == ~/* ]] && AVATAR_PATH="${AVATAR_RAW/#\~/$HOME}" || AVATAR_PATH="$WORKSPACE/$AVATAR_RAW"
     fi
 fi
-[ -z "$AGENT_NAME" ] && AGENT_NAME="Atlas"
+[ -z "$AGENT_NAME" ] && AGENT_NAME="Haxx"
 if [ -z "$AVATAR_PATH" ] || [ ! -f "$AVATAR_PATH" ]; then
     for c in "$WORKSPACE/avatar.png" "$WORKSPACE/avatar.jpg"; do [ -f "$c" ] && AVATAR_PATH="$c" && break; done
 fi
@@ -322,7 +322,7 @@ else
 fi
 
 
-# ── Atlas link indicator: DATA-PLANE probe, never control-plane status ──────
+# ── Haxx link indicator: DATA-PLANE probe, never control-plane status ──────
 # The link state baked into the status bar below comes ONLY from the
 # heartbeat card's cached probe artifact (heartbeat-check-latest.json):
 # its dashboard_tunnel check verifies the path end-to-end FROM codypc
@@ -331,15 +331,16 @@ fi
 # The builder never probes and never SSHes — it reads the cached result
 # and its timestamp. Fresh (<=35m) pass = UP/green, fresh fail =
 # DOWN/red, anything older or unreadable = UNKNOWN/amber, never green.
-# ATLAS_LINK_PROBE_FILE overrides the artifact path (fixture testing).
-ATLAS_LINK_PROBE_FILE="${ATLAS_LINK_PROBE_FILE:-$HOME/workspace/memory-backups/heartbeat-check-latest.json}"
-read -r LINK_STATE LINK_DOT LINK_TIME <<< "$(ATLAS_LINK_PROBE_FILE="$ATLAS_LINK_PROBE_FILE" python3 - <<'PYEOF'
+# HAXX_LINK_PROBE_FILE overrides the artifact path (fixture testing);
+# ATLAS_LINK_PROBE_FILE remains accepted as a frozen alias.
+HAXX_LINK_PROBE_FILE="${HAXX_LINK_PROBE_FILE:-${ATLAS_LINK_PROBE_FILE:-$HOME/workspace/memory-backups/heartbeat-check-latest.json}}"
+read -r LINK_STATE LINK_DOT LINK_TIME <<< "$(HAXX_LINK_PROBE_FILE="$HAXX_LINK_PROBE_FILE" python3 - <<'PYEOF'
 import json, os, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 PT = ZoneInfo("America/Los_Angeles")
 try:
-    d = json.load(open(os.environ["ATLAS_LINK_PROBE_FILE"]))
+    d = json.load(open(os.environ["HAXX_LINK_PROBE_FILE"]))
     raw = d.get("ran_at", "")
     naive = datetime.strptime(raw.rsplit(" ", 1)[0], "%Y-%m-%d %H:%M:%S")
     when = naive.replace(tzinfo=PT)
@@ -358,9 +359,9 @@ except Exception:
 PYEOF
 )"
 case "$LINK_STATE" in
-  up)   LINK_TEXT="🔗 Atlas link UP · probe $LINK_TIME" ;;
-  down) LINK_TEXT="🔗 Atlas link DOWN · probe $LINK_TIME" ;;
-  *)    LINK_TEXT="🔗 Atlas link unknown — last probe $LINK_TIME" ;;
+  up)   LINK_TEXT="🔗 Haxx link UP · probe $LINK_TIME" ;;
+  down) LINK_TEXT="🔗 Haxx link DOWN · probe $LINK_TIME" ;;
+  *)    LINK_TEXT="🔗 Haxx link unknown — last probe $LINK_TIME" ;;
 esac
 case "$LINK_DOT" in alive|stale|down) ;; *) LINK_DOT="stale" ;; esac
 AGENT_NAME_ESC=$(html_escape "$AGENT_NAME")
@@ -383,7 +384,7 @@ cat >> "$OUTPUT_FILE" << HEADER
         <div class="statusbar-item"><span id="statusHealth">✅ —</span></div>
         <div class="statusbar-item" id="statusAutoWrap" title="autonomy contract mode (deep-brain-kernel.py --autonomy)"><span id="statusAuto"><span class="autonomy-pill steward">🛡 steward</span></span></div>
         <div class="statusbar-item" id="statusDeferWrap" title="weekly self-mod cycle deferral"><span id="statusDefer">⏸ cycle —</span></div>
-        <div class="statusbar-item" id="statusLinkWrap" title="Atlas link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT_ESC</span></div>
+        <div class="statusbar-item" id="statusLinkWrap" title="Haxx link = codypc data plane, from the heartbeat card dashboard_tunnel probe (verified end-to-end from codypc itself); enrollment/control-plane state is never used"><span class="beat-dot $LINK_DOT" id="statusLinkDot"></span><span id="statusLink">$LINK_TEXT_ESC</span></div>
         <button class="regen-btn" id="regenBtn" title="Run every skill's sync-state.sh, then rebuild the dashboard">🔄 Regenerate</button>
     </div>
 
