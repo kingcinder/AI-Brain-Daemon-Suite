@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""heart_window.py — the heart-window organ's engine.
+"""subconscious.py — the subconscious organ's engine.
 
-A window into the harness's heart and subconscious: each snapshot reads the other organs'
+Haxx's subconscious: each snapshot reads the other organs'
 state (read-only), the thought ledger, the gate/self-mod ledgers and the
-pulse records, and atomically writes memory/heart.json. The dashboard
-fragment and the /__heart endpoint render that snapshot (plus a live
+pulse records, and atomically writes memory/subconscious.json. The dashboard
+fragment and the /__subconscious endpoint render that snapshot (plus a live
 ledger tail) for the operator.
 
 Honest limit: raw model inference / chain-of-thought is not capturable.
@@ -12,13 +12,13 @@ This organ shows *recorded* deliberations, decisions and signals — what
 the agent wrote to the thought ledger and what the organs measured.
 
 Subcommands:
-  snapshot            write memory/heart.json (+ append heart-history point)
+  snapshot            write memory/subconscious.json (+ append subconscious-history point)
   append [thought] [decision] [salience] [organs-csv]
                       append one thought-ledger entry (thought may come
-                      from stdin when omitted / "-"); refreshes heart.json
-                      unless HEART_WINDOW_NO_REFRESH=1
+                      from stdin when omitted / "-"); refreshes subconscious.json
+                      unless SUBCONSCIOUS_NO_REFRESH=1
   fragment-data       print the measured-check-safe fragment projection
-                      of heart.json as JSON (nulls dropped, 0.0 -> 0)
+                      of subconscious.json as JSON (nulls dropped, 0.0 -> 0)
 
 Env: WORKSPACE / BRAIN_WORKSPACE (default ~/workspace/harness),
      THOUGHT_LEDGER_MAX_BYTES (rotation cap, default 5 MiB),
@@ -37,7 +37,7 @@ from collections import Counter, deque
 from datetime import datetime, timezone
 
 HONEST_LIMIT = (
-    "Raw model inference / chain-of-thought is not capturable; this window "
+    "Raw model inference / chain-of-thought is not capturable; the subconscious "
     "shows recorded deliberations, decisions and organ signals."
 )
 LEDGER_REL = os.path.join("memory", "thought-ledger.jsonl")
@@ -45,10 +45,14 @@ MAX_THOUGHT_CHARS = 4000
 HISTORY_KEEP = 2000
 HISTORY_SHOW = 200
 LEDGER_SHOW = 12  # the subconscious: rolling last twelve turns
+# Alias shims for the pre-rename state files: reads fall back to these
+# when the subconscious-named files are absent; writes never go there.
+LEGACY_STATE = "heart.json"  # alias shim
+LEGACY_HISTORY = "heart-history.jsonl"  # alias shim
 
 # organ id -> (label, dashboard fragment id, state file under memory/)
 ORGANS = [
-    ("heart-window", "Heart Window", "heart_window", "heart.json"),
+    ("subconscious", "The Subconscious", "subconscious", "subconscious.json"),
     ("hippocampus-memory", "Hippocampus", "hippocampus", "index.json"),
     ("amygdala-memory", "Amygdala", "amygdala", "emotional-state.json"),
     ("vta-memory", "VTA Drive", "vta", "reward-state.json"),
@@ -491,9 +495,9 @@ def snapshot(ws=None):
             flags.append("organ-%s:%s" % (organ["health"], organ["id"]))
     if pulse["tick"]["failures_recent"] >= 3:
         flags.append("daemon-job-failures")
-    heart = {
+    snap = {
         "schema": 1,
-        "organ": "heart-window",
+        "organ": "subconscious",
         "generated_at": now_iso(),
         "honest_limit": HONEST_LIMIT,
         "organ_count": len(roster),
@@ -517,9 +521,9 @@ def snapshot(ws=None):
         "history": [],
     }
     # Append a compact history point (graphing), then embed the tail.
-    history_path = os.path.join(mem, "heart-history.jsonl")
+    history_path = os.path.join(mem, "subconscious-history.jsonl")
     point = {
-        "timestamp": heart["generated_at"],
+        "timestamp": snap["generated_at"],
         "beat_count": pulse["beat_count"],
         "queue_depth": pulse["helm"]["queue_depth"],
         "salience_mean": ledger["salience"]["mean_recent"],
@@ -529,9 +533,19 @@ def snapshot(ws=None):
                                 default=0),
         "degraded": bool(flags),
     }
-    lock_path = os.path.join(mem, "heart.json.lock")
+    lock_path = os.path.join(mem, "subconscious.json.lock")
     with open(lock_path, "a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        # One-time history migration from the legacy alias-shim file.
+        legacy_history = os.path.join(mem, LEGACY_HISTORY)
+        if not os.path.exists(history_path) and \
+                os.path.exists(legacy_history):
+            try:
+                with open(legacy_history, encoding="utf-8") as src, \
+                        open(history_path, "w", encoding="utf-8") as dst:
+                    dst.write(src.read())
+            except OSError:
+                pass
         with open(history_path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(point) + "\n")
         lines = []
@@ -546,23 +560,23 @@ def snapshot(ws=None):
                 fh.writelines(lines[-HISTORY_KEEP:])
             os.replace(tmp, history_path)
             lines = lines[-HISTORY_KEEP:]
-        heart["history"] = []
+        snap["history"] = []
         for line in lines[-HISTORY_SHOW:]:
             try:
-                heart["history"].append(json.loads(line))
+                snap["history"].append(json.loads(line))
             except ValueError:
                 continue
-        tmp = os.path.join(mem, "heart.json.tmp.%d" % os.getpid())
+        tmp = os.path.join(mem, "subconscious.json.tmp.%d" % os.getpid())
         with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(heart, fh, indent=1)
+            json.dump(snap, fh, indent=1)
             fh.write("\n")
-        os.replace(tmp, os.path.join(mem, "heart.json"))
+        os.replace(tmp, os.path.join(mem, "subconscious.json"))
         fcntl.flock(lock, fcntl.LOCK_UN)
-    return heart
+    return snap
 
 
 def append_thought(thought, decision="", salience="0.5",
-                   organs="heart-window", ws=None):
+                   organs="subconscious", ws=None):
     ws = ws or workspace()
     thought = (thought or "").strip()
     if not thought:
@@ -578,7 +592,7 @@ def append_thought(thought, decision="", salience="0.5",
         "decision": (decision or "").strip()[:MAX_THOUGHT_CHARS] or None,
         "salience": max(0.0, min(1.0, sal)),
         "organs": [o.strip()[:64] for o in str(organs).split(",")
-                   if o.strip()][:16] or ["heart-window"],
+                   if o.strip()][:16] or ["subconscious"],
     }
     ledger = os.path.join(ws, LEDGER_REL)
     os.makedirs(os.path.dirname(ledger), exist_ok=True)
@@ -598,7 +612,8 @@ def append_thought(thought, decision="", salience="0.5",
         with open(ledger, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry) + "\n")
         fcntl.flock(lock, fcntl.LOCK_UN)
-    if os.environ.get("HEART_WINDOW_NO_REFRESH") != "1":
+    if os.environ.get("SUBCONSCIOUS_NO_REFRESH") != "1" and \
+            os.environ.get("HEART_WINDOW_NO_REFRESH") != "1":  # alias shim
         try:
             snapshot(ws)
         except Exception:
@@ -643,26 +658,28 @@ def measured_safe(value):
 
 def fragment_data(ws=None):
     ws = ws or workspace()
-    heart = load_json(os.path.join(ws, "memory", "heart.json"))
-    if heart is None:
-        heart = snapshot(ws)
-    data = measured_safe(heart)
+    snap = load_json(os.path.join(ws, "memory", "subconscious.json"))
+    if snap is None:  # alias shim: pre-rename state file
+        snap = load_json(os.path.join(ws, "memory", LEGACY_STATE))
+    if snap is None:
+        snap = snapshot(ws)
+    data = measured_safe(snap)
     data["installed"] = True
     data["measuredAt"] = now_iso()
-    data["source"] = ("memory/heart.json + memory/thought-ledger.jsonl "
-                      "(heart-window snapshot)")
+    data["source"] = ("memory/subconscious.json + memory/thought-ledger.jsonl "
+                      "(subconscious snapshot)")
     return data
 
 
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "snapshot"
     if cmd == "snapshot":
-        heart = snapshot()
-        print(json.dumps({"organ": "heart-window",
-                          "generated_at": heart["generated_at"],
-                          "organs": heart["organ_count"],
-                          "thoughts": heart["thought_ledger"]["total"],
-                          "degraded": heart["degraded"]["degraded"]}))
+        snap = snapshot()
+        print(json.dumps({"organ": "subconscious",
+                          "generated_at": snap["generated_at"],
+                          "organs": snap["organ_count"],
+                          "thoughts": snap["thought_ledger"]["total"],
+                          "degraded": snap["degraded"]["degraded"]}))
         return 0
     if cmd == "append":
         args = argv[2:]
@@ -674,7 +691,7 @@ def main(argv):
                 thought,
                 args[1] if len(args) > 1 else "",
                 args[2] if len(args) > 2 else "0.5",
-                args[3] if len(args) > 3 else "heart-window")
+                args[3] if len(args) > 3 else "subconscious")
         except ValueError as exc:
             print("thought-append: %s" % exc, file=sys.stderr)
             return 2
@@ -683,7 +700,7 @@ def main(argv):
     if cmd == "fragment-data":
         print(json.dumps(fragment_data()))
         return 0
-    print("usage: heart_window.py [snapshot|append|fragment-data]",
+    print("usage: subconscious.py [snapshot|append|fragment-data]",
           file=sys.stderr)
     return 2
 

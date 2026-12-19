@@ -171,7 +171,7 @@ fi
 
 TABS=$(grep -o 'data-tab="[a-z_]*"' "$TEST_WORKSPACE/brain-dashboard.html" | sed 's/data-tab="//;s/"//' | sort -u)
 TAB_COUNT=$(echo "$TABS" | wc -l)
-EXPECTED="heart_window acc_conflict acc_error amygdala basal cerebellum claustrum executive glymphatic heartbeat hippocampus hypothalamus insula memory_well mnemonic prefrontal self_mod social thalamus verification vta womb"
+EXPECTED="subconscious acc_conflict acc_error amygdala basal cerebellum claustrum executive glymphatic heartbeat hippocampus hypothalamus insula memory_well mnemonic prefrontal self_mod social thalamus verification vta womb"
 # Compare as sorted line-sets (avoids trailing-space/echo pitfalls).
 GOT_SET=$(echo "$TABS" | sort)
 WANT_SET=$(printf '%s\n' $EXPECTED | sort)

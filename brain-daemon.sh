@@ -164,7 +164,7 @@ glymphatic_sweep|direct|0,4,8,12,16,20|19|glymphatic-memory/scripts/clearance-sw
 womb_sweep|direct|*|29|womb-memory/scripts/gestation-sweep.sh
 memory_well_capture_health|direct|*|11,41|memory-well/bin/well-health
 dashboard_refresh|direct|*|0,10,20,30,45,55|verification-memory/scripts/dashboard-refresh.sh
-heart_window|direct|*|1,15,31,47|heart-window/scripts/heart-window.sh
+subconscious|direct|*|1,15,31,47|subconscious/scripts/subconscious.sh
 "
 
 # Prefer PATH, then the two supported per-user shim locations. This keeps the

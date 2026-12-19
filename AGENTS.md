@@ -13,7 +13,7 @@ file adds project-local constraints.
 > **`brain-daemon.sh`** under **`aibrain.service`**, with
 > **`helm-keeper.service`** running `bin/helm-keeper`. The roster is 23
 > organ skills (the original 19 plus `womb-memory`, `memory-well`,
-> `mnemonic-membrane`, and `heart-window` — built 2026-12-19; 24 skill
+> `mnemonic-membrane`, and `subconscious` — built 2026-12-19; 24 skill
 > directories on disk including `turn-boundary`; see README count note). Sections below are corrected accordingly; the standing
 > rules (immutable core, fixture discipline) are unchanged.
 
@@ -46,7 +46,7 @@ Only peripheral modules with a valid `capability-manifest.json` are modifiable.
 | `core/dashboard/` | Shared dashboard builder (assembles per-organ fragments into `brain-dashboard.html`) |
 | `scripts/` | `serve-dashboard.sh` + `dashboard-server.py` (live dashboard serve), `ci-gate.sh`, `deep-verify.sh` |
 | `tests/run_skill_unit_tests.sh` | Per-skill unit suite (incl. verification-memory self-test) |
-| `skills/` | 24 skill packages: the 23 organ skills (memory/cognition organs + executive-function + self-mod-runner + verification-memory + immune-system-memory + `womb-memory`, `memory-well`, `mnemonic-membrane`, `heart-window`) plus `turn-boundary` |
+| `skills/` | 24 skill packages: the 23 organ skills (memory/cognition organs + executive-function + self-mod-runner + verification-memory + immune-system-memory + `womb-memory`, `memory-well`, `mnemonic-membrane`, `subconscious`) plus `turn-boundary` |
 | `skills/verification-memory/` | **Verification region (proprioception):** manifest-driven runner of every module's declared tests; publishes `tests_passed`/`test_failure` signals; self-mod's `evaluate-proposal.sh` runs it as the pre-deploy regression gate |
 | `tests/test_verification_region.sh` | verification-memory self-test (gates the gate) |
 | `tests/run_phase1_harness.sh` | Phase 1a/1b regression suite |

@@ -90,7 +90,7 @@ ORGANS=[
  ('memory-well','Memory Well','memory_well',360,368,'L'),
  ('womb-memory','Womb','womb',360,428,'R'),
  ('claustrum-memory','Claustrum','claustrum',404,96,'R'),
- ('heart-window','Heart Window','heart_window',404,238,'R'),
+ ('subconscious','The Subconscious','subconscious',404,238,'R'),
 ]
 organs=[]
 for oid,label,frag,x,y,side in ORGANS:

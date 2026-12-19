@@ -51,7 +51,7 @@ encode/decay (or equivalent) passes, and a dashboard fragment.
 
 Count note (verified 2026-12-19): the roster is 23 organs — the original
 19 plus `womb-memory`, `memory-well`, `mnemonic-membrane`
-(experimental; no scheduler), and `heart-window` (built 2026-12-19).
+(experimental; no scheduler), and `subconscious` (built 2026-12-19).
 The tree carries 24 skill directories: the 23 organs plus
 `turn-boundary`. All 23 organs carry a `capability-manifest.json`
 (`turn-boundary` does not); with the 2 core manifests
@@ -83,7 +83,7 @@ One-line roles for all 23:
 | `womb-memory` | Gestation — gestates candidate capabilities and lineages in a protected, selective interior (placenta), measures readiness against pre-registered criteria, and delivers at term through a gated birth that must pass a sealed eval. |
 | `memory-well` | Verbatim evidence — exact past exchanges with Cody, checked before stating what he said, decided, or corrected; quotes carry fidelity and citations. |
 | `mnemonic-membrane` | Interpreted recall — bidirectional memory interface with attenuated, per-organ recall gains and selective dream evidence review (experimental; no scheduler, opt-in marker). |
-| `heart-window` | The window into the heart — Haxx's subconscious — the rolling last twelve recorded turns (`memory/thought-ledger.jsonl` via `bin/thought-append.sh`), pulse, organ signals, salience/affect, and gate verdicts, snapshotted to `memory/heart.json` and rendered as the dashboard's Heart Window tab + read-only `GET /__heart`. Raw inference is not capturable; the window shows recorded deliberations and signals. |
+| `subconscious` | Haxx's subconscious — the rolling last twelve recorded turns (`memory/thought-ledger.jsonl` via `bin/thought-append.sh`), pulse, organ signals, salience/affect, and gate verdicts, snapshotted to `memory/subconscious.json` and rendered as the dashboard's The Subconscious tab + read-only `GET /__subconscious`. Raw inference is not capturable; the subconscious shows recorded deliberations and signals. |
 
 ### Why are there two ACC skills?
 
@@ -157,8 +157,8 @@ verification: 17 proposals — 9 deployed, 5 rejected, 2 rolled back,
 the shared builder assembles them into `brain-dashboard.html`. The page is
 served live by `scripts/dashboard-server.py` on a loopback port (8123)
 via `scripts/serve-dashboard.sh`, with a token-gated `POST /__regenerate`
-endpoint, a read-auth-gated read-only `GET /__heart` endpoint (the
-heart-window snapshot + live subconscious tail (last twelve turns)), and auto-reload on
+endpoint, a read-auth-gated read-only `GET /__subconscious` endpoint (the
+subconscious snapshot + live subconscious tail (last twelve turns)), and auto-reload on
 file change; a static copy is also delivered
 to the operator's desktop, and the live page is exposed back to the
 operator's machine through a loopback-only reverse tunnel, so the operator
