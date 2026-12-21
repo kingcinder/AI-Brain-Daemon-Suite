@@ -1804,7 +1804,7 @@
         "limitation": "Altered ledger and stale interpreted references refused. Full anchor and receipt discontinuity matrix remains."
       },
       "B05": {
-        "status": "PASS",
+        "status": "IN_PROGRESS",
         "evidence": [
           "tests/memory-well/test_authority_containment.py"
         ],
