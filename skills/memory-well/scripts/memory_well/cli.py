@@ -438,6 +438,15 @@ def main(argv: list[str] | None = None) -> int:
     return 2
 
 
+def _integrity_valid(root: pathlib.Path) -> bool:
+    """Check local chain and manifests. Caller holds the Well writer lock."""
+    from .verify import verify
+    try:
+        return verify(root, sample_size=0)["status"] == "PASS"
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
 def evidence_reference(root: pathlib.Path, seq: int, digest: str) -> dict:
     """Return only an authoritative, metadata-only reference, never claim semantics."""
     if not (root / "ledger.jsonl").is_file():
@@ -445,12 +454,7 @@ def evidence_reference(root: pathlib.Path, seq: int, digest: str) -> dict:
     with whole_run_lock(root):
         # A matching tail receipt alone cannot detect an earlier altered row.
         # Recheck the local chain and manifests while holding the writer lock.
-        from .verify import verify
-        try:
-            integrity = verify(root, sample_size=0)
-        except (OSError, ValueError, TypeError, KeyError, AttributeError):
-            return {"status": "citation_mismatch", "verified": False}
-        if integrity["status"] != "PASS":
+        if not _integrity_valid(root):
             return {"status": "citation_mismatch", "verified": False}
         previous = GENESIS
         target = None

@@ -152,7 +152,7 @@ def surface(workspace, root, key):
     here = pathlib.Path(__file__).resolve()
     scripts = here.parents[2] / "memory-well/scripts"
     sys.path.insert(0, str(scripts))
-    from memory_well.cli import _verification_gate
+    from memory_well.cli import _integrity_valid, _verification_gate
     from memory_well.canonical import record_hash, GENESIS
     from memory_well.locking import whole_run_lock
     p = load(workspace / "run/mnemonic-membrane-dream.json", {})
@@ -177,6 +177,8 @@ def surface(workspace, root, key):
     evidence = []
     previous = GENESIS
     with whole_run_lock(root):
+        if not _integrity_valid(root):
+            return {"status": "archive_integrity_failed"}
         if not _verification_gate(root, max(wanted)):
             return {"status": "archive_verification_not_current"}
         with (root / "ledger.jsonl").open("rb") as f:
