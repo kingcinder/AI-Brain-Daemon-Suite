@@ -1594,5 +1594,304 @@
       "shared_lifecycle_matrix": "not individually covered by the 11-organ membrane lifecycle matrix"
     }
   ],
-  "organ_roster_scope": "Offline implementation-package and declared-suite evidence only. The separate organs[] matrix covers eleven membrane consumers; roster suite results do not establish live deployment or complete per-organ lifecycle coverage."
+  "organ_roster_scope": "Offline implementation-package and declared-suite evidence only. The separate organs[] matrix covers eleven membrane consumers; roster suite results do not establish live deployment or complete per-organ lifecycle coverage.",
+  "completion_order": {
+    "candidate_sha": "bd0ebf64a927b66fbcd98bd621d6f31624ee9ef7",
+    "fixture_sha256": "c015a3e2dfcfdc53b02aea8d00cef8f3eb4a22573d9e32778fdf67ad2034918a",
+    "fixture_hash_order": [
+      "skills/turn-boundary/tests/test_pulse_rider.sh",
+      "tests/memory-well/test_reference_compatibility.py",
+      "tests/memory-well/test_health_boundary.py",
+      "tests/memory-well/test_review_reversion.py",
+      "tests/memory-well/test_authority_containment.py",
+      "tests/test_load_core_projection.sh",
+      "tests/test_pfc_delivery_projection.sh"
+    ],
+    "source_baseline": "e9dbaa2c49ad491ad09cdb13885cc83d1fc22090",
+    "source_implementation_complete": "IN_PROGRESS",
+    "offline_cohesion_verified": "IN_PROGRESS",
+    "supported_compatibility_verified": "IN_PROGRESS",
+    "integration_ci_green": "BLOCKED_EXTERNAL",
+    "live_acceptance_verified": "NOT_AUTHORIZED",
+    "optional_classifier_approved": "BLOCKED_SPEC",
+    "independent_review": "not performed",
+    "R1": {
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "dependency-map.json",
+        "dependency_map.py --check",
+        "tests/test_load_core_projection.sh"
+      ],
+      "limitation": "24 package declarations, 80 flows; 6 field-level contracts referenced, 74 unknown. No deletion or deployed context changes."
+    },
+    "R2": {
+      "A01": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "PR 11",
+          "tests/memory-well/test_rev6_cohesion_matrix.py"
+        ],
+        "limitation": "Prior synthetic capture and retrieval credited; full current-tree composition unverified."
+      },
+      "A02": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/memory-well/test_reference_compatibility.py",
+          "tests/memory-well/test_health_boundary.py"
+        ],
+        "limitation": "Earlier-row tamper and degraded health tested separately; complete turn projection unavailable."
+      },
+      "A03": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "PR 11",
+          "tests/memory-well/test_rev6_cohesion_matrix.py"
+        ],
+        "limitation": "Prior mixed-writer samples credited; remaining current-tree collision coverage unverified."
+      },
+      "A04": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "organs[]",
+          "tests/test_pfc_delivery_projection.sh"
+        ],
+        "limitation": "PFC ordinary reader contrast passes; full classified cycle with matched controls remains."
+      },
+      "A05": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/memory-well/test_mnemonic_membrane.py",
+          "phase6-linux.txt"
+        ],
+        "limitation": "Prior partial and replay evidence; composed receipt-publication interruption remains."
+      },
+      "A06": {
+        "status": "PASS",
+        "evidence": [
+          "tests/memory-well/test_review_reversion.py"
+        ],
+        "limitation": "Synthetic selected evidence, reversion, no-op and recall; Windows single-thread lock substitute. Semantic review remains external."
+      },
+      "A07": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/test_pfc_delivery_projection.sh",
+          "docs_dev/signal-flow-audit/route-inventory.json"
+        ],
+        "limitation": "PFC receiver-to-reader contrast passes. Full publish/scan/ACK/restart and all 39 route consumers remain unproven."
+      },
+      "A08": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/memory-well/test_health_boundary.py",
+          "skills/turn-boundary/tests/test_pulse_rider.sh"
+        ],
+        "limitation": "Receiver/ACK, isolated patrol check, binding and pulse rider tested. No approved Well turn-packet section; Windows fsync substituted. Full gate ingress remains."
+      },
+      "A09": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/test_pfc_delivery_projection.sh",
+          "tests/memory-well/test_mnemonic_membrane.py"
+        ],
+        "limitation": "Ordinary PFC fixture runs without optional settings; full disabled baseline remains."
+      },
+      "A10": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/memory-well/test_authority_containment.py",
+          "skills/womb-memory/scripts/womb_custody.py"
+        ],
+        "limitation": "Integrity-only custody guard tested with inert bytes; per-sibling delivery/consumption guard still needs scoped evidence. No lifecycle operation authorized."
+      }
+    },
+    "counterfactuals": {
+      "functional omission": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/test_pfc_delivery_projection.sh"
+        ],
+        "limitation": "PFC missing input fallback only; full cycle omission remains."
+      },
+      "equivalent inert substitution": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/memory-well/test_rev6_cohesion_matrix.py"
+        ],
+        "limitation": "Prior synthetic boundaries; matched full composition remains."
+      },
+      "cross-organ interference": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "recall-linux.txt"
+        ],
+        "limitation": "Prior sampled mixed writers; full matched composition remains."
+      },
+      "quiescence": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "docs_dev/signal-flow-audit/measure_route_metadata.py"
+        ],
+        "limitation": "Preparation only; no runtime idle measurements."
+      },
+      "recovery equivalence": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "skills/turn-boundary/tests/test_pulse_rider.sh",
+          "index-linux.txt"
+        ],
+        "limitation": "Pulse repeat and prior recovery tests; composed restart remains."
+      },
+      "verifier sensitivity": {
+        "status": "PASS",
+        "evidence": [
+          "tests/memory-well/test_reference_compatibility.py",
+          "tests/memory-well/test_review_reversion.py"
+        ],
+        "limitation": "Scoped synthetic tamper rejected by independent chain verification."
+      },
+      "saturation": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "docs_dev/signal-flow-audit/measure_route_metadata.py"
+        ],
+        "limitation": "Finite 12-event preparation and fanout only; dispatch saturation remains."
+      },
+      "provenance conservation": {
+        "status": "PASS",
+        "evidence": [
+          "tests/memory-well/test_review_reversion.py"
+        ],
+        "limitation": "Scoped reversion preserves source bytes, history and counts."
+      },
+      "authority invariance": {
+        "status": "PASS",
+        "evidence": [
+          "tests/memory-well/test_authority_containment.py"
+        ],
+        "limitation": "Scoped integrity receipt grants no authority."
+      }
+    },
+    "R3": {
+      "B01": {
+        "status": "PASS",
+        "evidence": [
+          "docs_dev/harness-finishout/compare_contracts.py"
+        ],
+        "limitation": "Two clean checkouts at e9dbaa2 and working inventory agreed, 24 packages, 2 core packages, 80 flows. Three negative controls rejected. Source inventory unchanged by later commits."
+      },
+      "B02": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/memory-well/test_reference_compatibility.py"
+        ],
+        "limitation": "Well v1 integer schema and unknown fields checked. Historical adapters beyond actual readers remain unsupported or unverified."
+      },
+      "B03": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/test_load_core_projection.sh",
+          "tests/test_pfc_delivery_projection.sh"
+        ],
+        "limitation": "Same-tree projection contrasts passed. Cross-revision semantic and inert backend comparisons remain."
+      },
+      "B04": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "tests/memory-well/test_reference_compatibility.py",
+          "tests/memory-well/test_review_reversion.py"
+        ],
+        "limitation": "Altered ledger and stale interpreted references refused. Full anchor and receipt discontinuity matrix remains."
+      },
+      "B05": {
+        "status": "PASS",
+        "evidence": [
+          "tests/memory-well/test_authority_containment.py"
+        ],
+        "limitation": "Scoped inert custody preflight rejects wrong identity and altered bytes; success grants no runtime, custody or isolation authority. Other roles remain independent."
+      },
+      "B06": {
+        "status": "IN_PROGRESS",
+        "evidence": [
+          "skills/turn-boundary/tests/test_pulse_rider.sh",
+          "phase6-linux.txt",
+          "index-linux.txt"
+        ],
+        "limitation": "Pulse duplicate/partial/timeout and prior transaction evidence credited; composed interruption coverage remains."
+      }
+    },
+    "R4": {
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "docs_dev/signal-flow-audit/measure_route_metadata.py",
+        "tests/test_pfc_delivery_projection.sh"
+      ],
+      "limitation": "39 registered routes, 12 handlers, 39 configured ACKs, 80 registry flows. Static counts do not prove downstream or live use."
+    },
+    "R5": {
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": [
+        "closeout.md"
+      ],
+      "limitation": "Owner actions below remain external."
+    },
+    "metadata_measurement": {
+      "platform": "Windows Python 3.12.10",
+      "fsync": "substituted",
+      "events_per_case": 12,
+      "scope": "preparation only; excludes dispatch, durability and live budgets",
+      "cases": [
+        {
+          "route": "insula/interoceptive_discrepancy",
+          "fanout": 1,
+          "median_ms": 2.677,
+          "p95_ms": 3.576,
+          "bytes": 6384,
+          "duplicates": 12
+        },
+        {
+          "route": "acc-error/critical_pattern",
+          "fanout": 2,
+          "median_ms": 2.811,
+          "p95_ms": 3.684,
+          "bytes": 10382,
+          "duplicates": 24
+        },
+        {
+          "route": "memory-well/capture_health",
+          "fanout": 1,
+          "median_ms": 2.741,
+          "p95_ms": 3.432,
+          "bytes": 6047,
+          "duplicates": 12
+        }
+      ]
+    },
+    "environment": "Windows Python 3.12.10 and Git Bash. Windows fixture substitutions do not establish POSIX flock or fsync durability. No GPU access.",
+    "ci": "Checkpoint pushes used [skip ci] because current CI includes GPU-querying tests. No candidate CI or merge claimed.",
+    "commands": [
+      "python -I docs_dev/harness-finishout/compare_contracts.py",
+      "python -m unittest discover -s tests/memory-well -p test_reference_compatibility.py -v",
+      "python -m unittest discover -s tests/memory-well -p test_health_boundary.py -v",
+      "python -m unittest discover -s tests/memory-well -p test_review_reversion.py -v",
+      "python -m unittest discover -s tests/memory-well -p test_authority_containment.py -v",
+      "bash skills/turn-boundary/tests/test_pulse_rider.sh",
+      "bash tests/test_load_core_projection.sh",
+      "bash tests/test_pfc_delivery_projection.sh",
+      "python docs_dev/harness-finishout/dependency_map.py --check",
+      "python docs_dev/signal-flow-audit/measure_route_metadata.py",
+      "git diff --check"
+    ],
+    "owner_actions": {
+      "T00": "Repository owner recover original Git metadata or verified backup and reconcile source.",
+      "T02": "Evidence owner inventory authorized sources and independently sample 100 records locally.",
+      "T03": "Host owner authorize and supervise live acceptance and 24-hour replacement observation.",
+      "T04": "Host owner inventory installed prompts, scheduled writers and lock compatibility.",
+      "T05": "Evidence owner review selected source against interpretation locally and record decision.",
+      "T06": "Independent reviewer freeze held-out corpus and owner-approved threshold before evaluation; keep automatic mode off.",
+      "T08": "Operator approve retention/latency/throughput budgets and reconciliation policy; observe real downstream receipts.",
+      "T10": "Host owner verify identity, isolation and custody authorization before any live action.",
+      "CI": "Repository owner provide an approved CI path excluding NVIDIA queries, then run required checks and review PR before merge."
+    }
+  }
 }

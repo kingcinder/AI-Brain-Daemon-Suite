@@ -151,3 +151,20 @@ The Verification Gate exercised declared offline suites for all 20 rostered pack
 The T04 pending/index crash boundary is now tested and passes. The scoped read-only searches of `.openclaw/workspace` and `.juno-brain/workspace` found no candidate prompt or schedule files, but do not constitute a complete authorized-host inventory. T04 therefore remains open for that inventory. The other remaining owner or live gates are T00 source metadata recovery, T02 authorized source counts and independent sample, T03 explicitly not authorized, T05 evidence-owner citation review, T06 independent held-out evaluation and threshold approval, T08 downstream application receipts and operator budgets, and T10 authorized host identity/custody review. No live memory, classifier activation, model transfer, birth, deployment, or custody action was performed.
 
 PRs #1–#11 are merged. At this checkpoint there are no open PRs or remote branches ahead of `main`.
+## Remaining-gate attempt
+
+Candidate source `bd0ebf64a927b66fbcd98bd621d6f31624ee9ef7` contains the scoped fixes and tests. The [status ledger](status.json#completion_order) records the A/B rows, nine counterfactuals, commands, fixture hash and limits. The [dependency map](dependency-map.json) covers 24 packages and 80 registered flows. Six field contracts have source references. The remaining 74 stay unknown pending reader review.
+
+The Well reference reader now checks local chain and manifest integrity under the writer lock. The selected-evidence surface uses the same check. Degraded health statuses survive the receiver and binding, and patrol rejects inconsistent healthy receipts. The pulse rider was applied only in a disposable fixture and reversed. No deployed configuration changed.
+
+Scoped fixtures passed for structural reconstruction, pulse behavior, selected-evidence reversion, custody metadata, health handling and PFC reader response. The Windows health fixture substitutes filesystem sync, and the shell fixtures substitute locks where unavailable. These results do not establish POSIX durability or concurrency. The full integrated matrix remains open, particularly all-route ingress/ACK/restart, the fully disabled baseline and cross-revision comparisons.
+
+The [measurement](../signal-flow-audit/measure_route_metadata.py) prepared 12 events per case, with fanouts of 1, 2 and 1. Windows timings with sync substituted ranged from 2.677 to 2.811 ms median and 3.432 to 3.684 ms p95. Receipt storage was 6,384, 10,382 and 6,047 bytes respectively. These are preparation measurements only. Dispatch, quiescence and live budgets remain open.
+
+Checkpoint pushes used `[skip ci]` because the existing CI invokes GPU-querying tests. No candidate CI pass or merge is claimed. The repository owner must provide an approved path that excludes prohibited GPU access before running required checks and requesting review.
+
+### Operator handoff
+
+The repository owner must recover the original Git metadata for T00. The evidence owner must inventory authorized sources and independently sample 100 records for T02, and review selected interpretations locally for T05. The host owner must authorize T03 live observation, inventory installed prompts and writers for T04, and establish host identity, isolation and custody authority for T10. T08 requires operator-approved retention, latency and throughput budgets, reconciliation policy and real downstream observation. Keep all live actions disabled until authorized.
+
+For optional T06, freeze a separate held-out corpus and its hash before evaluation. Have an independent reviewer adjudicate labels and abstentions, and have the owner approve thresholds before seeing results. Compare literal-v1 against explicit choices on identical cases. Report precision, coverage, abstention and errors with the corpus identity. The existing handcrafted cases do not establish independent quality. Automatic classification stays off pending approval. No new provider or training is required.
