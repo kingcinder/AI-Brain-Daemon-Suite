@@ -443,6 +443,15 @@ def evidence_reference(root: pathlib.Path, seq: int, digest: str) -> dict:
     if not (root / "ledger.jsonl").is_file():
         return {"status": "evidence_unavailable", "verified": False}
     with whole_run_lock(root):
+        # A matching tail receipt alone cannot detect an earlier altered row.
+        # Recheck the local chain and manifests while holding the writer lock.
+        from .verify import verify
+        try:
+            integrity = verify(root, sample_size=0)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return {"status": "citation_mismatch", "verified": False}
+        if integrity["status"] != "PASS":
+            return {"status": "citation_mismatch", "verified": False}
         previous = GENESIS
         target = None
         with (root / "ledger.jsonl").open("rb") as stream:

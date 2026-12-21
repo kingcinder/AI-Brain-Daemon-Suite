@@ -472,7 +472,7 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(result["reference"], {"seq": seq, "hash": head, "fidelity": "transcript"})
             self.assertNotIn("fixture evidence", json.dumps(result))
             self.assertEqual(evidence_reference(self.root, seq, "f" * 64)["status"], "citation_mismatch")
-            with sqlite3.connect(self.root / "index.sqlite") as db:
+            with contextlib.closing(sqlite3.connect(self.root / "index.sqlite")) as db, db:
                 db.execute("UPDATE turns SET text='altered derived text' WHERE seq=?", (seq,))
             output = io.StringIO()
             with contextlib.redirect_stdout(output):

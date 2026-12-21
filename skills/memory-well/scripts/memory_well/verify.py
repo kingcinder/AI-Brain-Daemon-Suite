@@ -119,7 +119,7 @@ def _ledger_record_error(row: dict[str, Any]) -> str | None:
     missing = sorted(required - row.keys())
     if missing:
         return "missing required fields: " + ",".join(missing)
-    if row.get("v") != 1 or row.get("chat_kind") not in {"main", "side", "voice", "external"}:
+    if type(row.get("v")) is not int or row["v"] != 1 or row.get("chat_kind") not in {"main", "side", "voice", "external"}:
         return "unsupported schema or chat_kind"
     # Canonical cody/atlas plus explicit historical dither (Cody's old
     # handle) and juno (predecessor agent, distinct from Atlas).
@@ -157,7 +157,7 @@ def _gap_record_error(row: dict[str, Any]) -> str | None:
     missing = sorted(required - row.keys())
     if missing:
         return "missing required fields: " + ",".join(missing)
-    if row.get("v") != 1 or row.get("kind") not in {
+    if type(row.get("v")) is not int or row["v"] != 1 or row.get("kind") not in {
         "missing_turn", "missing_span", "aggregate_skip", "withheld_body", "unretrievable_final",
         "text_conflict", "ts_conflict", "paraphrase_only_period", "source_absent", "rowless_candidate"}:
         return "unsupported gap schema or kind"

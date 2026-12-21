@@ -9,7 +9,9 @@ import tempfile
 
 STATUSES = {"current", "missed_capture", "inconsistent_capture",
             "future_capture_timestamp", "capture_evidence_unavailable",
-            "monitor_config_invalid"}
+            "monitor_config_invalid", "pending_batch", "verify_failed", "index_stale",
+            "ledger_unavailable", "index_unavailable", "verify_stale", "verify_unavailable",
+            "verify_unknown", "index_unknown", "receipt_ledger_mismatch"}
 
 
 def observation(workspace, now):

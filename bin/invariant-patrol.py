@@ -478,7 +478,7 @@ try:
             report("FAIL", "memory_well.monitor", "monitor receipt stale or future-dated")
         elif _well_receipt.get("signal_delivery") not in ("published", "not_needed"):
             report("FAIL", "memory_well.monitor", "capture health signal delivery failed")
-        elif _well_receipt.get("healthy") is not True:
+        elif _well_receipt.get("healthy") is not True or _well_receipt.get("status") != "current":
             report("FAIL", "memory_well.monitor", "capture health check reports unhealthy")
         else:
             report("PASS", "memory_well.monitor", "recent healthy capture monitor receipt")
