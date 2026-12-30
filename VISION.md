@@ -1,5 +1,9 @@
 # AI Brain Daemon Suite — Vision & Scope
 
+[Repository documentation](docs/README.md)
+
+The project's authoritative design ambition: persistent agent experience, cooperation among specialized cognitive modules, and evidence-controlled self-improvement. Explore the current source through [Architecture](docs/ARCHITECTURE.md), [Advanced systems](docs/ADVANCED_SYSTEMS.md) and the [whole-repository analysis](docs/TECHNICAL_ANALYSIS.md). The trajectory below describes the research vision and its intended evolution; the source guides describe the actual implementation surfaces.
+
 > **Companion document:** [`ROADMAP.md`](ROADMAP.md) maps these stages onto
 > concrete, sequenced milestones against the existing codebase.
 

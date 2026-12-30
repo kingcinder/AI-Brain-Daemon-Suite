@@ -1,5 +1,9 @@
 # Security
 
+[Repository documentation](docs/README.md)
+
+The repository's security and disclosure guidance is part of its engineering discipline. It complements the [immutable-core contract](core/self-mod/IMMUTABLE.md), [Recovery runbook](RECOVERY.md) and [verification architecture](docs/ADVANCED_SYSTEMS.md#verification--bounded-self-improvement).
+
 ## Reporting
 
 Report suspected credential exposure or gate bypasses to the repository

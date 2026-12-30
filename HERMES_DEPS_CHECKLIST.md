@@ -1,5 +1,9 @@
 # Hermes Dependency Checklist
 
+[Repository documentation](docs/README.md)
+
+A record of the integration interfaces and how responsibilities map to a self-contained suite. For the public-source module inventory, see [Technical analysis](docs/TECHNICAL_ANALYSIS.md).
+
 Tracks the "eclipse over replacement" metric from VISION.md Stage 2: each
 item is either **INTERNALIZED** (no hermes needed), **OPTIONAL** (hermes
 enhances but isn't required), or **REQUIRES HERMES** (data source or

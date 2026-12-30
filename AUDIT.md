@@ -1,5 +1,9 @@
 # AI Brain Daemon Suite — Vision Gap Audit
 
+[Repository documentation](docs/README.md)
+
+A dated engineering audit tracing the suite's mission to specific modules, milestones and evidence. For a current feature-by-feature tour, start with the [technical analysis](docs/TECHNICAL_ANALYSIS.md) and [architecture guide](docs/ARCHITECTURE.md).
+
 > **Status:** Living document. Gap report against [`VISION.md`](VISION.md),
 > tracked against the milestones in [`ROADMAP.md`](ROADMAP.md). Every gap
 > names the code that proves it, and every milestone check-in updates the

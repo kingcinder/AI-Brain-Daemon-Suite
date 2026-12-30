@@ -1,5 +1,9 @@
 # Substrate-Binding Survey — AI Brain Daemon Suite
 
+[Repository documentation](docs/README.md)
+
+A design-history survey of substrate responsibilities across memory, scheduler, reasoning and runtime interfaces. The companion [Runtime Contract](core/runtime/RUNTIME_CONTRACT.md) gives the proposed portable abstraction and [Technical analysis](docs/TECHNICAL_ANALYSIS.md) describes the code organization.
+
 Branch: `refactor/runtime-contract`. Read-only scan of the repo at `262aa0d`
 (`legacy-IGNORE/` excluded). Purpose: enumerate every place the suite assumes
 the codypc host, so a substrate-independent runtime contract can abstract the

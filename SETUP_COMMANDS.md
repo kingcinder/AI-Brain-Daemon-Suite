@@ -1,35 +1,27 @@
-# System Setup — deep-brain-kernel.py (Ubuntu 24.04 / kernel 6.8+)
+# System setup — service deployment and Python engine host reference
 
-## 0. Current deployment (2026-11-25) — read this first
+[Repository documentation](docs/README.md) · [Getting started](docs/GETTING_STARTED.md)
 
-This document's sections 1–5 are the host-setup record for the
-**`deep-brain-kernel.py`** engine on its original host, and remain
-accurate for that engine. The **live deployment** (since the Stage 3
-cutover, 2026-11-10) runs a different shape, and its setup/verification
-commands are these:
+## Documented service deployment
+
+For the Bash scheduler/keeper service layout described in [Current state](CURRENT_STATE.md), use [Recovery](RECOVERY.md) for the ordered rebuild, state generation, identity, transport configuration and supervision steps. The service definition directory includes scheduler, keeper, dashboard and dashboard-tunnel unit sources. [Dependencies](DEPENDENCIES.md) contains the software prerequisites.
+
+Inspect an already configured deployment:
 
 ```bash
-# supervision — unit sources ship in systemd/
-systemctl status aibrain.service        # ExecStart: brain-daemon.sh
-systemctl status helm-keeper.service    # ExecStart: bin/helm-keeper
+systemctl status aibrain.service
+systemctl status helm-keeper.service
+systemctl status aibrain-dashboard.service
 
-# job-table validation (live table: 33 jobs)
 bash brain-daemon.sh --check
-# expect: every job's script "ok", zero minute collisions
-
-# dashboard (live serve; no systemd unit supervises the server —
-# see CURRENT_STATE.md, residual note 1)
-bash scripts/serve-dashboard.sh start   # loopback :8123
 bash scripts/serve-dashboard.sh status
 ```
 
-Live-deployment health is not a one-time setup check: the heartbeat
-card (11 checks) runs every 30 minutes against the running harness,
-backed by the heartbeat regression suite (58/58 on 2026-11-25). See
-`CURRENT_STATE.md` for the card, the bounded repair doctor, and the
-verified state. Where sections below say "all 30 jobs," that is the
-kernel's table on the original host; the live bash table has 33 jobs
-(`BRAIN_DAEMON_SCHEDULE.md`).
+The current Bash table contains 33 jobs; the [scheduler reference](BRAIN_DAEMON_SCHEDULE.md) describes their timing. The [architecture guide](docs/ARCHITECTURE.md) distinguishes the Bash service model from the Python engine.
+
+## Python engine host setup reference
+
+The following host-level sections describe the original Ubuntu/Linux `deep-brain-kernel.py` setup. They retain the implementation-specific operational details and prerequisites for that engine.
 
 ## What's NOT here, and why
 

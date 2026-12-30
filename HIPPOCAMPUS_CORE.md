@@ -1,5 +1,9 @@
 # Hippocampus Core Memories
 
+[Repository documentation](docs/README.md)
+
+The core-memory reference is the original orientation to episodic encoding and maintained experience. See the [memory system tour](docs/ADVANCED_SYSTEMS.md#memory--evidence-and-interpreted-recall) and [organ atlas](docs/ORGAN_ATLAS.md#hippocampus-memory).
+
 *Auto-generated from index.json | 36 memories | threshold ≥ 0.75*
 *Last sync: 2026-12-15 06:16*
 

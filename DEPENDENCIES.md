@@ -1,5 +1,9 @@
 # Dependencies
 
+[Repository documentation](docs/README.md)
+
+This is the software dependency reference for reproducing runtime and verification environments: declared version floors, exact package pins, test tooling and platform-specific numerical profiles. See [Getting started](docs/GETTING_STARTED.md) for the reading and setup path.
+
 Declared 2026-12-18 (pen-test C18: previously no manifest existed at all —
 torch/tokenizers/pytest were imported but declared nowhere, and the
 installer checked only that `jq` and `python3` existed).

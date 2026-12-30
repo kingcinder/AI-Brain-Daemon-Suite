@@ -1,5 +1,9 @@
 # AI Brain Daemon Suite — Roadmap to Full Autonomy
 
+[Repository documentation](docs/README.md)
+
+This milestone sequence connects the suite's persistent experience architecture to its long-term design direction. See the [vision](VISION.md) for objectives and the [advanced systems guide](docs/ADVANCED_SYSTEMS.md) for a detailed tour of the current source.
+
 > **Status:** Working roadmap. Companion to [`VISION.md`](VISION.md).
 > Maps each stage of the vision onto the code that exists today, names the
 > concrete milestones that close each gap, and defines "done" for every

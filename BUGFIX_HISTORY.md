@@ -1,5 +1,9 @@
 # Bugfix History — AI Brain Daemon Suite
 
+[Repository documentation](docs/README.md)
+
+The suite's chronological engineering record documents changes and verification in the context of the runtime's evolution. The [technical analysis](docs/TECHNICAL_ANALYSIS.md) describes the resulting architecture, and the [verification index](docs/verification/VERIFICATION_REPORT.md) provides supporting evidence.
+
 This file is a security/correctness audit trail for the suite as a whole. It
 is **not** the same thing as a per-skill `CHANGELOG.md` (e.g.
 `skills/hippocampus-memory/CHANGELOG.md`), which tracks feature history for

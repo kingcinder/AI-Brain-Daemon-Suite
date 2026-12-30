@@ -1,4 +1,23 @@
-# Current State — Verified 2026-11-25 (PST)
+# Current state — public source and documented deployment
+
+[Repository documentation](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Advanced systems](docs/ADVANCED_SYSTEMS.md)
+
+## Public source snapshot: December 19, 2026
+
+The current public main implementation at `e9dbaa2c49ad491ad09cdb13885cc83d1fc22090` provides the following source inventory (counted from the source tree, not extrapolated from a running host):
+
+- 23 organ manifests plus the separate Turn Boundary skill package; two additional core manifests.
+- 33 scheduled job-table rows in the Bash daemon: including Womb sweep, Memory Well capture-health monitoring, dashboard refresh and Subconscious snapshot.
+- 80 registered gate flows and 39 declared internal stores.
+- The Womb developmental registry, corpus-filtering machinery, foundation-model growth, founder and sibling construction interfaces.
+- Memory Well evidence retrieval, the opt-in Mnemonic Membrane interpreted-recall interfaces, and the Subconscious rolling recorded-turn view.
+- Two GitHub Actions verification workflows, with manifest validation, syntax checks, declared-test execution, phase/runtime fixtures and scheduled deep verification.
+
+Read the [complete organ inventory](docs/ORGAN_ATLAS.md) and [whole-repository technical analysis](docs/TECHNICAL_ANALYSIS.md) for linked implementation evidence.
+
+## Deployment verification record — November 25, 2026 (PST)
+
+The historical record below preserves its original measurement, timing and configuration context.
 
 This file records the state of the **live deployment** of the AI Brain
 Daemon Suite as measured on 2026-11-25. It is a dated snapshot, not a

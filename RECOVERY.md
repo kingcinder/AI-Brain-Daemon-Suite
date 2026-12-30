@@ -1,5 +1,9 @@
 # Recovery — rebuild, backup/restore, break-glass
 
+[Repository documentation](docs/README.md)
+
+The operational authority for reconstructing the documented service deployment, preserving state generations and restoring a validated host. Begin with [Getting started](docs/GETTING_STARTED.md) and keep this runbook beside the [dependency reference](DEPENDENCIES.md).
+
 Written 2026-12-18 (pen-test C12: no rebuild path existed for the live
 deployment; the only installer built the superseded Hermes shape, backup
 was single-generation and self-destroying, and there was no kill-switch

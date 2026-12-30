@@ -1,5 +1,9 @@
 # Brain Daemon Schedule — Live Table and Migration Reference
 
+[Repository documentation](docs/README.md)
+
+The scheduler reference connects each organ's encoding, decay, pulse, maintenance and development passes to the daemon's clock. See the [runtime architecture](docs/ARCHITECTURE.md#1-execution-and-coordination) alongside the [source job table](brain-daemon.sh).
+
 > **Live implementation (2026-11-25):** the schedule below is the JOBS
 > table of `brain-daemon.sh`, executed under `aibrain.service`. It was
 > regenerated from the live table on 2026-11-25. The migration reference

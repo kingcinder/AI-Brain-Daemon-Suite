@@ -1,5 +1,9 @@
 # Neuroscience Mapping Audit
 
+[Repository documentation](docs/README.md)
+
+The functional mapping reference describes the biological roles inspiring the architecture. Pair it with the [organ atlas](docs/ORGAN_ATLAS.md), which enumerates the 23 shipped organ contracts and their executable test paths.
+
 *Correctness/honesty pass on the brain-region naming of the AI Brain Daemon Suite's memory skills — not a capability milestone.*
 
 The suite names its memory skills after brain regions as an organizing metaphor. This document audits how far that metaphor holds: for each region-named skill, it states what the region's *actual, literature-grounded computational function* is (anchored to named computational/systems-neuroscience frameworks, not pop psychology), what the skill actually does in code, and an honest verdict — **AUTHENTIC** (the skill implements the region's core computational role), **PARTIAL** (the skill has the region's signature data structure but was missing its signature learning signal), or **METAPHOR-ONLY** (the name is an organizational label; no specific mechanism is claimed).

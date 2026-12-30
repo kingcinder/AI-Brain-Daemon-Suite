@@ -1,5 +1,9 @@
 # Hermes Agent Compatibility Audit
 
+[Repository documentation](docs/README.md)
+
+Integration history for the Hermes substrate, documenting how cognition-oriented skills, scheduling and transports were connected. The [architecture guide](docs/ARCHITECTURE.md) describes the documented daemon/keeper service architecture; the [runtime contract](core/runtime/RUNTIME_CONTRACT.md) captures the portable interface design.
+
 > **Status update (2026-11-25) — read this first.** The live deployment
 > no longer runs under Hermes Agent. Since the Stage 3 cutover
 > (2026-11-10), the suite's live instance runs as the agent Atlas's own
