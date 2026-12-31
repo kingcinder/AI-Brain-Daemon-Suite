@@ -20,10 +20,19 @@ from recall_cycle import SCRIPTS, ORDER
 
 class Roster(unittest.TestCase):
     def test_roster_and_entrypoints(self):
-        doc = (ROOT / "README.md").read_text(encoding="utf8")
-        section = doc.split("## The 23 organs", 1)[1].split("\n## ", 1)[0]
-        roster = set(re.findall(r"^\| `([a-z-]+)` \|", section, re.M))
+        doc = (ROOT / "docs/ORGAN_ATLAS.md").read_text(encoding="utf8")
+        self.assertEqual(doc.count("## Roster at a glance\n"), 1)
+        self.assertEqual(doc.count("## Supporting non-organ packages\n"), 1)
+        atlas = doc.split("## Roster at a glance\n", 1)[1].split("## Supporting non-organ packages\n", 1)[0]
+        section = atlas.split("\n## ", 1)[0]
+        links = re.findall(r"^\| \[[^\]\n]+\]\(#([a-z-]+)\) \|", section, re.M)
+        roster = set(links)
+        headings = re.findall(r"^## ([a-z-]+)$", atlas, re.M)
+        self.assertEqual(len(links), 23, links)
         self.assertEqual(len(roster), 23, roster)
+        self.assertEqual(len(headings), 23, headings)
+        self.assertEqual(set(headings), roster)
+        self.assertEqual(roster, {p.parent.name for p in SKILLS.glob("*/capability-manifest.json")})
         self.assertEqual(set(ORDER), set(SCRIPTS))
         self.assertEqual(len(ORDER), 11)
         for script in SCRIPTS.values():
